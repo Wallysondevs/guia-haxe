@@ -11,6 +11,10 @@
 <h3>Comece com a menor lista</h3>
 <p>Imagine a folha presa na porta de uma biblioteca. Hoje há papel para separar e uma horta para regar. O título é a parte que a pessoa reconhece. O código permite escolher um título sem precisar redigitá-lo. A marca mostra o que ainda falta. Nesta oficina você não precisa inventar uma tela para resolver esses três problemas.</p>
 <p>Guarde cada versão em uma pasta de estudo diferente se quiser voltar a ela. Os exemplos de uma versão substituem o conteúdo do arquivo da versão anterior; as saídas não dependem de você ter rodado a aula inteira. Só a sequência indicada como sessão da versão final compartilha os dados entre comandos.</p>
+<h3>Antes do código, descreva uma tarde de uso</h3>
+<p>Ana vai preparar a horta. Primeiro anota “regar os vasos”. Mais tarde, alguém pede o mesmo serviço em outro local. Os títulos podem até ser iguais, mas os dois pedidos continuam distintos. Se a pessoa disser apenas o título, como o programa saberá qual deles terminar? Por isso a interface devolve um número próprio para cada inclusão. Ele não serve apenas para numerar a impressão.</p>
+<p>Agora imagine a sequência de trabalho real. A pessoa abre um terminal, faz uma inclusão e vai embora. Outra execução, iniciada no mesmo diretório, precisa encontrar a tarefa. Só olhar para duas chamadas de função dentro do mesmo programa não prova isso. A prova final inicia um novo processo para cada ação. Isso elimina a possibilidade de os dados terem sobrevivido apenas numa variável ainda viva.</p>
+<p>Separe os materiais antes de copiar os exemplos. O arquivo de código é o que você consegue reescrever consultando a página. O arquivo de dados contém o que foi aceito durante as sessões. Use nomes de tarefas inventados enquanto estuda. Um erro no fonte se investiga corrigindo o trecho; um erro nos dados se investiga trabalhando em uma cópia. Não confunda essas duas operações.</p>
 </section>
 <section id="v1"><h2>Versão 1: guardar textos enquanto o programa está aberto</h2>
 <h3>Numere para mostrar, não para gravar</h3>
@@ -28,6 +32,27 @@
 2. regar a horta</pre>
 </div>
 <p>A soma está entre parênteses porque precisamos somar números antes de juntar o ponto e o título. Encerrar o processo descarta esse array. Se você trocar a ordem dos nomes no código, o número mostrado também troca. Ainda não temos um código permanente.</p>
+<h3>O que uma posição consegue responder</h3>
+<p>Na primeira versão, a segunda linha do papel corresponde ao índice um do array. Isso explica por que a impressão soma um. Agora imagine que uma nova tarefa é colocada no começo. O antigo índice um vira dois sem que a tarefa tenha sido concluída ou alterada. Quem anotou o número mostrado ontem acabaria pedindo outro serviço. Num programa que serve por vários dias, a posição não basta como identificação.</p>
+<p>Você pode testar a ideia sem editar o código da versão final. No exemplo a seguir, o array tem códigos guardados nos objetos, e a apresentação usa uma ordem diferente. O resultado deve continuar ligando o mesmo número ao mesmo título. Preveja o que sairia se o programa imprimisse a posição atual em vez do campo id. Só depois compare sua previsão com a saída.</p>
+<h3>Leia duas ordens sem trocar a identidade</h3>
+<p>O array original ficou na ordem de entrada. Uma lista separada indica quais posições consultar primeiro. Nenhum registro é renumerado.</p>
+<div class="ensaio" data-caso="indice-codigo">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="indice-codigo-main-hx">class Main {
+  static function main() {
+    var itens = [{id:1, nome:&quot;horta&quot;}, {id:2, nome:&quot;pátio&quot;}];
+    for (indice in [1, 0]) {
+      var t = itens[indice];
+      Sys.println(&quot;posição &quot; + indice + &quot; | #&quot; + t.id + &quot; &quot; + t.nome);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+posição 1 | #2 pátio
+posição 0 | #1 horta</pre>
+</div>
+<p>O item exibido primeiro ainda carrega o código dois. A ordem visual pode mudar sem romper uma anotação feita anteriormente. Na entrega desta página mantemos a ordem de criação para facilitar a conferência, mas ela não é a definição do código.</p>
 </section>
 <section id="v2"><h2>Versão 2: separar código, nome e estado</h2>
 <h3>Marque só a primeira tarefa</h3>
@@ -68,6 +93,17 @@ class Main {
 }</pre>
 </div>
 <details><summary>Uma pista</summary><p>O ponto de exclamação inverte a condição. Não troque a ordem dos itens.</p></details>
+<h3>Leia o que realmente mudou</h3>
+<p>Para reproduzir uma falha, anote três coisas: qual era o estado, a operação pedida e o que deveria permanecer igual. Uma consulta que imprime corretamente mas grava outra linha continua sendo um erro.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Momento</th><th scope="col">O que significa</th><th scope="col">O que verificar</th></tr></thead><tbody>
+<tr><td>Começo</td><td>Nenhum registro carregado.</td><td>Listar não precisa criar nada.</td></tr>
+<tr><td>Inclusão aceita</td><td>Uma nova linha declara o próximo código livre.</td><td>O contador de tarefas aumenta de um.</td></tr>
+<tr><td>Conclusão aceita</td><td>Outra linha muda o estado do código já existente.</td><td>O contador de tarefas não aumenta.</td></tr>
+<tr><td>Consulta ou recusa</td><td>O programa apenas informa o que aconteceu.</td><td>A quantidade de linhas no arquivo não se altera.</td></tr>
+</tbody></table></div>
+<h3>Como escolher entre dois campos parecidos</h3>
+<p>Na estrutura, id responde “qual pedido?” e feita responde “essa tarefa terminou?”. Uma variável chamada status que às vezes recebe um número e às vezes recebe um texto misturaria as duas perguntas. Veja a vantagem de separá-las quando chegar a hora de listar: a escolha entre colchetes vazios e um xis depende apenas de feita. Nem o título nem o número entram nessa decisão.</p>
+<p>Experimente planejar uma função de resumo no papel. Para saber quantas tarefas estão abertas, percorremos todos os registros e acrescentamos um somente para os marcados como não concluídos. Contar as linhas do histórico não basta: duas linhas podem representar a criação e a conclusão de uma única tarefa. Essa diferença aparece na prova de persistência e na missão complementar no fim.</p>
 </section>
 <section id="v3"><h2>Versão 3: experimentar um registro em disco</h2>
 <h3>Grave e leia uma ação</h3>
@@ -88,6 +124,35 @@ class Main {
 nova #1: separar papel</pre>
 </div>
 <p>O programa reabre o arquivo para ler a primeira linha. Não verifica a ordem textual das chaves JSON: a ordem das chaves não define o sentido do registro. Se você executar esta demonstração outra vez na mesma pasta, ela acrescentará outra linha; o projeto final é que verifica os códigos.</p>
+<h3>O que exatamente é salvo</h3>
+<p>Neste projeto não salvamos uma frase de tela como “Concluída número um”. Uma frase muda se você ajustar a tradução ou a pontuação. O arquivo registra campos: a operação, o código e, quando necessário, o título. A tela usa esses campos para montar uma mensagem. Assim podemos alterar a aparência do marcador de conclusão sem precisar converter dados de todos os dias anteriores.</p>
+<p>Um arquivo JSON que contém um array inteiro começa com colchete e precisa fechar o conjunto. O nosso não tem esse formato. Cada linha física tem seu próprio objeto JSON completo. A leitura separa as linhas e chama o analisador para cada uma. O nome da extensão não muda esse contrato. Tentar passar as três linhas juntas a uma função que espera um único valor JSON não é a mesma operação.</p>
+<p>A quebra no fim é parte da convenção da oficina. Ela permite detectar um registro que ficou pela metade depois de uma interrupção. Também há falhas que uma quebra não detecta. Uma linha pode ser JSON válido e apontar para um código inexistente. Por isso a função primeiro analisa a sintaxe e depois verifica o significado de cada evento na sequência já lida.</p>
+<h3>Reconstrua uma tarefa a partir de duas linhas pequenas</h3>
+<p>Nesta passagem entre memória e arquivo, as duas linhas estão dentro do programa. A primeira declara a criação e a segunda a conclusão. Repare no que aumenta uma vez e no que só muda de valor.</p>
+<div class="ensaio" data-caso="dois-registros">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="dois-registros-main-hx">class Main {
+  static function main() {
+    var linhas = [&#x27;{&quot;op&quot;:&quot;nova&quot;,&quot;id&quot;:1,&quot;nome&quot;:&quot;horta&quot;}&#x27;, &#x27;{&quot;op&quot;:&quot;feita&quot;,&quot;id&quot;:1}&#x27;];
+    var nomes:Array&lt;String&gt; = [];
+    var feitas:Array&lt;Bool&gt; = [];
+    for (linha in linhas) {
+      var e:Dynamic = haxe.Json.parse(linha);
+      if (e.op == &quot;nova&quot;) { nomes.push(e.nome); feitas.push(false); }
+      else if (e.op == &quot;feita&quot;) { var id:Int = e.id; feitas[id - 1] = true; }
+    }
+    Sys.println(&quot;linhas: &quot; + linhas.length);
+    Sys.println(&quot;tarefas: &quot; + nomes.length);
+    Sys.println(nomes[0] + &quot; concluída: &quot; + feitas[0]);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+linhas: 2
+tarefas: 1
+horta concluída: true</pre>
+</div>
+<p>Esta amostra curta lê apenas dois eventos conhecidos. Não é um leitor seguro para um arquivo externo: não verifica a ordem dos códigos nem os tipos de todos os campos. Compare com carregar na entrega completa. As verificações a mais tratam precisamente o que a amostra simples pressupõe.</p>
 </section>
 <section id="v4"><h2>Versão 4: um comando de verdade a cada execução</h2>
 <h3>Arquivo completo e sessão de aceitação</h3>
@@ -199,6 +264,29 @@ Use um nome de 1 a 80 caracteres, em uma linha.</pre>
 <p>Quando a lista ainda não existe, carregar entrega um array vazio. Depois da primeira inclusão, a função lê a sequência de ações. Uma inclusão só entra se o código for o próximo esperado e o nome couber no limite. Uma conclusão precisa apontar para um código já aceito. Só depois dessas verificações o comando pedido pode acrescentar uma linha.</p>
 <p>As aspas simples ao redor do título são do terminal. Elas preservam os espaços de um único argumento e não entram no título. A regra de códigos do projeto não permite zero, sinal nem letras depois do número. Limitar o tamanho também evita tentar converter uma sequência de dígitos gigantesca.</p>
 <p>Este é um programa local de uma pessoa por vez. Duas inclusões simultâneas poderiam calcular o mesmo próximo código antes de qualquer uma gravar. O fechamento do fluxo conclui a escrita normal, mas não faz o arquivo sobreviver a qualquer queda de energia. Uma aplicação compartilhada exigiria controle de concorrência e cópias de segurança.</p>
+<h3>Aceite complementar: dois pedidos com o mesmo nome</h3>
+<p>Inicie esta sessão com a versão completa em outra pasta vazia. Inclua o mesmo título duas vezes, conclua apenas o segundo pedido e tente uma forma de código que o programa não aceita.</p>
+<div class="ensaio" data-caso="titulos-iguais">
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="haxe --run Main adicionar &#x27;regar&#x27;" data-estado="0">ana@notebook:~$ haxe --run Main adicionar &#x27;regar&#x27;
+Criada #1</pre>
+<pre class="term" data-comando="haxe --run Main adicionar &#x27;regar&#x27;" data-estado="0">ana@notebook:~$ haxe --run Main adicionar &#x27;regar&#x27;
+Criada #2</pre>
+<pre class="term" data-comando="haxe --run Main concluir 2" data-estado="0">ana@notebook:~$ haxe --run Main concluir 2
+Concluída #2</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="0">ana@notebook:~$ haxe --run Main listar
+1 [ ] regar
+2 [x] regar</pre>
+<pre class="term" data-comando="haxe --run Main concluir 01" data-estado="0">ana@notebook:~$ haxe --run Main concluir 01
+Tarefa não encontrada.</pre>
+<pre class="term" data-comando="wc -l &lt; tarefas.json" data-estado="0">ana@notebook:~$ wc -l &lt; tarefas.json
+3</pre>
+</div>
+<p>A recusa do último comando é deliberada. Esta interface exige a representação decimal positiva sem zero inicial. A operação não confunde os dois registros nem insere uma quarta linha. Se você preferir aceitar zeros à esquerda no seu programa, altere a política e escreva um novo teste que prove exatamente esse comportamento.</p>
+<h3>Percorra uma inclusão por dentro</h3>
+<p>Quando Main recebe o comando adicionar, a lista atual já passou por carregar. Isso importa: se o código seguinte fosse calculado antes da leitura, o segundo processo poderia criar outro número um. A versão final usa a quantidade de tarefas válidas mais um. A linha de conclusão não aumenta essa quantidade. Em seguida, o nome perde os espaços das pontas e passa pelos limites adotados. Só então a função abre o fluxo de escrita.</p>
+<p>O programa escreve uma linha terminada e fecha o fluxo antes de anunciar a criação. Uma mensagem de sucesso anterior à gravação enganaria a pessoa se o disco recusasse a escrita. A mensagem de erro não garante que o armazenamento conseguiu desfazer uma escrita parcial; por isso a próxima leitura verifica terminação e conteúdo. Essa distinção explica por que não carimbamos o arquivo como novo quando a leitura falha.</p>
+<p>O teste de largura do nome usa a medida de comprimento de String no alvo empregado. Não trate isso como uma especificação de quantas letras visualmente percebidas cabem num sistema internacional: uma mesma aparência pode depender de mais de uma unidade textual. Os nomes curtos da prática evitam essa dúvida. Uma aplicação que exiba um contador de caracteres para o público precisa definir e testar essa medida.</p>
 </section>
 <section id="erros"><h2>Quando dá errado</h2>
 <h3>Um array não tem uma única marca</h3>
@@ -230,11 +318,50 @@ Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
 {&quot;op&quot;:</pre>
 </div>
 <p>No uso normal, não recrie uma lista vazia por cima do arquivo que falhou. Primeiro copie o material para um local seguro, confira se está na pasta certa e peça ajuda para recuperar linhas incompletas. Aqui os testes partiram de material fictício e separado.</p>
+<h3>JSON válido, evento impossível: não aceite o próximo comando</h3>
+<p>Esta pasta de ensaio contém uma linha bem formada que tenta concluir o código um antes da primeira criação. O tamanho da lista naquele momento é zero. Confira a recusa de leitura e a integridade da linha.</p>
+<div class="ensaio" data-caso="ordem-ruim">
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p><strong>Arquivo: <code>tarefas.json</code></strong></p>
+<pre class="file" data-file="tarefas.json" id="ordem-ruim-tarefas-json">{&quot;op&quot;:&quot;feita&quot;,&quot;id&quot;:1}
+</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="2">ana@notebook:~$ haxe --run Main listar
+Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
+<pre class="term" data-comando="cat tarefas.json" data-estado="0">ana@notebook:~$ cat tarefas.json
+{&quot;op&quot;:&quot;feita&quot;,&quot;id&quot;:1}</pre>
+</div>
+<p>Esse diagnóstico é produzido pela aplicação, não pelo compilador. O código de saída dois marca a falha. O JSON em si pode ser lido; o problema é a sequência de eventos. Não acrescente uma inclusão artificial depois da conclusão para “equilibrar” a contagem: a ordem passada ainda seria impossível.</p>
+<h3>Recupere um exemplo incompleto sem editar o original</h3>
+<p>Use somente esta amostra conhecida, em uma pasta de testes nova. Sabemos que as duas primeiras ações são válidas e que a terceira está interrompida. Primeiro confirme a recusa. Depois crie uma pasta que ainda não existe e leve apenas o código e o prefixo conhecido para ela. O comando da cópia só continua se mkdir realmente criar a pasta.</p>
+<div class="ensaio" data-caso="recuperacao">
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p><strong>Arquivo: <code>tarefas.json</code></strong></p>
+<pre class="file" data-file="tarefas.json" id="recuperacao-tarefas-json">{&quot;op&quot;:&quot;nova&quot;,&quot;id&quot;:1,&quot;nome&quot;:&quot;catalogar sementes&quot;}
+{&quot;op&quot;:&quot;feita&quot;,&quot;id&quot;:1}
+{&quot;op&quot;:&quot;nova&quot;,&quot;id&quot;:2</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="2">ana@notebook:~$ haxe --run Main listar
+Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
+<pre class="term" data-comando="mkdir tentativa &amp;&amp; cp Main.hx tentativa/Main.hx &amp;&amp; head -n 2 tarefas.json &gt; tentativa/tarefas.json" data-estado="0">ana@notebook:~$ mkdir tentativa &amp;&amp; cp Main.hx tentativa/Main.hx &amp;&amp; head -n 2 tarefas.json &gt; tentativa/tarefas.json</pre>
+<pre class="term" data-comando="cd tentativa &amp;&amp; haxe --run Main listar" data-estado="0">ana@notebook:~$ cd tentativa &amp;&amp; haxe --run Main listar
+1 [x] catalogar sementes</pre>
+<pre class="term" data-comando="tail -n 1 tarefas.json" data-estado="0">ana@notebook:~$ tail -n 1 tarefas.json
+{&quot;op&quot;:&quot;nova&quot;,&quot;id&quot;:2</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="2">ana@notebook:~$ haxe --run Main listar
+Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
+</div>
+<p>A última recusa é uma boa notícia neste ensaio: o original continua exatamente no estado que estamos investigando. O título da terceira ação não foi recuperado nem inventado. A pasta tentativa contém apenas um candidato de leitura que o programa conseguiu verificar. Ela não substitui o original.</p>
+<h3>Decida se a recuperação demonstrada se aplica</h3>
+<p>O número dois no comando head não é um valor mágico que serve para qualquer arquivo. São duas linhas porque você consegue apontar aqui as duas operações completas e coerentes. Se a falha estiver no meio de uma lista real, podem existir registros posteriores com informação válida que depende de um código anterior. Nesse caso, cortar o restante sem examinar destruiria a relação entre ações. Não aplique essa receita diretamente a um arquivo de trabalho.</p>
+<p>Se só aparece a mensagem de uso, o programa conseguiu interpretar os dados, mas não reconheceu o conjunto de argumentos. Compare a escrita do comando e as aspas que agrupam o título. Se aparece “Tarefa não encontrada”, confira se o número existe e se foi digitado no formato previsto. Se aparece a mensagem de leitura ou gravação, pare as alterações e confirme a pasta e as permissões. São três causas diferentes; trocar a chave de uma condição no código não resolve todas elas.</p>
+<p>No experimento com uma pasta nova, o comando mkdir não imprime uma mensagem de sucesso. Isso não prova por si só que os dados já estejam recuperados. A confirmação vem da leitura feita pelo próprio programa dentro da pasta tentativa e da comparação com a lista esperada. Se essa leitura também falhar, não continue adicionando dados ao candidato nem anuncie que a recuperação deu certo.</p>
 </section>
 <section id="continuar"><h2>Ideias para continuar</h2>
 <h3>Acrescente uma opção sem mexer na gravação</h3>
 <p>Implemente pendentes como uma variação de listar que mostra apenas os registros com a marca desligada. Use a mesma função carregar. Essa opção não deve abrir o arquivo para escrita; antes e depois de consultá-la, a quantidade de linhas deve permanecer igual.</p>
 <p>Outra melhoria é procurar uma palavra no título. Defina antes se a busca distingue maiúsculas ou acentos. Faça uma lista com dois títulos que compartilhem uma palavra e um terceiro que não compartilhe. Verifique os três resultados; procurar só um título não revela se o filtro descartou registros bons.</p>
+<h3>Prepare um pequeno roteiro antes de alterar o formato</h3>
+<p>Se decidir incluir uma prioridade no futuro, escolha primeiro o que acontecerá com as tarefas antigas que não têm esse campo. Uma regra simples é considerar prioridade normal quando a informação estiver ausente. Teste um histórico antigo sem prioridade junto de uma tarefa nova com prioridade alta. A pessoa deve conseguir listar as duas sem precisar digitar outra vez o título antigo.</p>
+<p>Outro bom exercício é exportar apenas os títulos abertos para uma mensagem. Faça a exportação como consulta. Rode-a, anote a quantidade de linhas do histórico e consulte de novo. Se o arquivo cresceu, a exportação saiu de sua responsabilidade. Separar leitura de alteração simplifica a decisão de repetir uma ação depois de um erro: repetir uma consulta é diferente de repetir uma inclusão.</p>
 </section>
 <section id="desafio"><h2>Missão final: a próxima identificação</h2>
 <h3>Calcule o próximo código, inclusive depois de concluir</h3>
@@ -256,6 +383,27 @@ Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
 }</pre>
 </div>
 <details><summary>Uma pista</summary><p>A quantidade inclui também tarefas concluídas; o primeiro código da convenção é um.</p></details>
+<h3>Missão de investigação: conte tarefas, não eventos</h3>
+<div class="tryhaxe" data-goal="abertas: 2">
+<p class="try-task"><strong>Missão:</strong> Três inclusões e uma conclusão resultaram nos três registros abaixo. Ajuste a condição para anunciar quantas tarefas ainda pedem trabalho. Calcule pelo estado atual; não conte as operações do histórico.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = [{id:1, feita:true}, {id:2, feita:false}, {id:3, feita:false}];
+    var abertas = 0;
+    for (t in itens) if (t.feita) abertas++;
+    Sys.println(&quot;abertas: &quot; + abertas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = [{id:1, feita:true}, {id:2, feita:false}, {id:3, feita:false}];
+    var abertas = 0;
+    for (t in itens) if (!t.feita) abertas++;
+    Sys.println(&quot;abertas: &quot; + abertas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Some um apenas quando o marcador de conclusão estiver desligado. O código serve para identificar o registro, não informa se ele está aberto.</p></details>
 </section>
 <section id="exercicios"><h2>Exercícios</h2>
 <h3>1. Por que não guardar apenas os títulos ainda abertos?</h3>
@@ -264,6 +412,10 @@ Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
 <details><summary>Conferir a resposta</summary><p>A listagem informa que não há tarefas. Ela não precisa criar arquivo para fazer uma consulta.</p></details>
 <h3>3. Como provar que o estado não ficou só na memória?</h3>
 <details><summary>Conferir a resposta</summary><p>Use um comando para incluir, deixe-o terminar e inicie outro comando para listar, na mesma pasta.</p></details>
+<h3>4. Se uma inclusão pareceu falhar durante a gravação, por que não repetir o comando automaticamente?</h3>
+<details><summary>Conferir a resposta</summary><p>Talvez o registro já tenha sido gravado ou tenha ficado incompleto. Preserve o arquivo, abra uma consulta e confira o resultado antes de criar outro pedido.</p></details>
+<h3>5. Uma leitura por prefixo mostrou uma tarefa. Isso prova que ela recuperou todos os pedidos originais?</h3>
+<details><summary>Conferir a resposta</summary><p>Não. Ela só demonstrou que o prefixo testado é coerente e produz aquela tarefa. Uma linha parcial ou posterior pode conter informações que o teste não recupera.</p></details>
 </section>
 <section id="resumo"><h2>Resumo</h2><p>A versão final lê um histórico pequeno, valida cada ação e só então modifica a lista. Você pode distinguir uma consulta, uma atualização aceita e uma recusa observando tanto a tela quanto o número de linhas no arquivo.</p></section>
 <p><strong>Para conferir e explorar:</strong> <a href="arquivos.html">Leitura e escrita de arquivos</a>, <a href="json.html">JSON no Haxe</a>, <a href="args.html">Argumentos do processo</a>.</p>

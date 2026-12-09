@@ -1,15 +1,14 @@
-<!doctype html>
-<html lang="pt-BR"><head>
+<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Incremento e decremento | Guia Haxe</title><meta name="description" content="Na fila da biblioteca, cada empréstimo avança o contador exatamente uma posição. A ficha entregue deve ter o número antigo ou o número que você acabou de gerar? Um único detalhe na escrita muda a resposta.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
-<h1>Incremento e decremento</h1><p class="lead">Na fila da biblioteca, cada empréstimo avança o contador exatamente uma posição. A ficha entregue deve ter o número antigo ou o número que você acabou de gerar? Um único detalhe na escrita muda a resposta.</p></header><p><code>++</code> soma uma unidade e <code>--</code> subtrai uma. Quando o operador aparece sozinho na linha, basta acompanhar a variável. Quando seu resultado é usado na mesma expressão, a posição do operador também importa.</p>
-<section><h2 id="primeiro">Uma unidade por vez</h2><p>Comece com a senha dez, avance uma posição e depois volte uma. O programa imprime o contador após cada movimento. Pense no número que deverá aparecer no fim.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Incremento e decremento</h1><p class="lead">Na fila da biblioteca, cada empréstimo avança o contador exatamente uma posição. A ficha entregue deve ter o número antigo ou o número que você acabou de gerar? Um único detalhe na escrita muda a resposta.</p></header>
+<p><code>++</code> soma uma unidade e <code>--</code> subtrai uma. Quando o operador aparece sozinho na linha, basta acompanhar a variável. Quando seu resultado é usado na mesma expressão, a posição do operador também importa.</p>
+<section><h2 id="ideia">A ideia</h2><p>Um guichê chama uma pessoa de cada vez. A ficha que a pessoa recebe tem um número; a máquina também guarda o número preparado para a próxima pessoa. Esses dois números podem coincidir ou não. Se o procedimento for “entregue o atual e depois avance”, a ficha vai com o antigo. Se for “avance antes de entregar”, ela vai com o novo. Escreva essa ordem em português antes de escolher a posição dos sinais.</p>
+<p>Um incremento aumenta uma variável numérica em uma unidade. Um decremento a diminui em uma unidade. Há dois efeitos que você pode observar: o valor que ficou na variável e o valor que a expressão forneceu para outra parte do programa. Em uma instrução isolada, só o primeiro interessa. Quando uma impressão ou uma atribuição usa a expressão, os dois efeitos passam a importar. Nesta aula vamos testar contadores inteiros pequenos, para que cada atendimento possa ser conferido à mão.</p></section>
+<section><h2 id="passo-1">1. Uma unidade por vez</h2><p>Comece com a senha dez, avance uma posição e depois volte uma. O programa imprime o contador após cada movimento. Pense no número que deverá aparecer no fim.</p><p>Faça no papel uma coluna para o contador. Comece por dez. Não escreva nada na margem quando vir a declaração. O programa só pede uma linha ao terminal depois da primeira alteração. Faça a mesma distinção na segunda metade do arquivo. Assim você não contará a capacidade inicial como se fosse uma chamada a um cliente. A posição da impressão é tão importante quanto a posição dos sinais.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
   static function main() {
     var senha = 10;
     senha++;
@@ -17,34 +16,42 @@
     senha--;
     Sys.println(senha);
   }
-}</pre>
-<dl class="anatomy"><dt>senha</dt><dd>Nome da variável que guarda o número atual.</dd>
-<dt>++</dt><dd>Aumenta o número em uma unidade e modifica a própria variável. Nesta linha ninguém usa o valor da expressão.</dd>
-<dt>;</dt><dd>Termina a instrução. A próxima linha enxerga a variável já atualizada.</dd></dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre><dl class="anatomy"><dt>senha</dt><dd>Nome da variável que guarda o número atual.</dd><dt>++</dt><dd>Aumenta o número em uma unidade e modifica a própria variável. Nesta linha ninguém usa o valor da expressão.</dd><dt>;</dt><dd>Termina a instrução. A próxima linha enxerga a variável já atualizada.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
 11
-10</pre><p>Depois do avanço aparece onze. Depois de voltar, aparece dez. Lido sozinho numa instrução, <code>senha++</code> tem o mesmo efeito sobre esse inteiro que <code>senha += 1</code>. Para passos maiores prefira indicar o tamanho, como em <code>senha += 5</code>.</p></section>
-<section><h2 id="missao-1">Experimente: Ocupar um lugar</h2>
-<div class="tryhaxe" data-goal="1">
-<p class="try-task"><strong>Missão:</strong> A sala tem dois lugares livres. Uma inscrição deve diminuir essa quantidade. Troque o operador para que apareça <code>1</code>.</p>
-<pre class="script" data-file="Main.hx">class Main {
+10</pre><p>Depois do avanço aparece onze. Depois de voltar, aparece dez. Lido sozinho numa instrução, <code>senha++</code> tem o mesmo efeito sobre esse inteiro que <code>senha += 1</code>. Para passos maiores prefira indicar o tamanho, como em <code>senha += 5</code>.</p><p>Se alguém pediu uma contagem que começa em dez e termina em dez, esse resultado final é correto, mas não informa quantos movimentos aconteceram. O contador avançou e voltou. As duas impressões permitem auditar as etapas. Em um programa maior, mostrar só a última linha esconderia uma chamada registrada a mais e logo anulada por outra operação. Para testar os operadores, observe o estado a cada mudança.</p></section>
+<section><h2 id="passo-2">2. Voltar uma posição antes ou depois da entrega</h2><p>Uma pessoa está na página três de uma lista. A primeira ação registra qual página ela está deixando e volta uma posição. A segunda volta outra posição e registra a página de chegada. As duas ações diminuem o contador. Só muda a ordem entre a entrega do resultado e a alteração. Identifique quais linhas do programa registram a página entregue e quais consultam o contador depois da operação.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var pagina = 3;
+    var guardada = pagina--;
+    Sys.println(guardada);
+    Sys.println(pagina);
+    var impressa = --pagina;
+    Sys.println(impressa);
+    Sys.println(pagina);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+2
+1
+1</pre><p>O primeiro resultado preserva a página que estava visível antes de voltar. Logo depois, uma consulta à variável já encontra a página dois. Na segunda ação o contador vai de dois para um antes de fornecer o resultado. Por isso as duas últimas linhas coincidem. Se o botão da interface disser “guardar página atual”, usar a forma que entrega a anterior pode ser o comportamento correto. Se disser “qual página abriu?”, o resultado deve representar a chegada.</p><div class="tryhaxe" data-goal="1"><p class="try-task"><strong>Experimente: Ocupar um lugar.</strong> A sala tem dois lugares livres. Uma inscrição deve diminuir essa quantidade. Troque o operador para que apareça <code>1</code>.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
   static function main() {
     var lugares = 2;
     lugares++;
     Sys.println(lugares);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
   static function main() {
     var lugares = 2;
     lugares--;
     Sys.println(lugares);
   }
-}</pre>
-</div><details><summary>Uma pista</summary><p>A quantidade de lugares livres anda um passo para trás.</p></details></section>
-<section><h2 id="segundo">Entregar antes ou depois de avançar</h2><p>Agora outra variável recebe o valor da expressão. Em <code>ficha++</code>, o resultado entregue é o anterior à atualização; em <code>++ficha</code>, é o posterior. Separe as duas perguntas: “quanto ficou guardado?” e “qual número foi entregue?”.</p>
-<pre class="file" data-file="Main.hx">class Main {
+}</pre></div><details><summary>Uma pista</summary><p>A quantidade de lugares livres anda um passo para trás.</p></details></section>
+<section><h2 id="passo-3">3. Entregar antes ou depois de avançar</h2><p>Agora outra variável recebe o valor da expressão. Em <code>ficha++</code>, o resultado entregue é o anterior à atualização; em <code>++ficha</code>, é o posterior. Separe as duas perguntas: “quanto ficou guardado?” e “qual número foi entregue?”.</p><p>A fila deste exemplo começa na ficha dois. Há duas atribuições a nomes diferentes, além das mudanças no contador. Leia uma atribuição por vez. Para a primeira, escreva o número recebido pela pessoa. Em seguida consulte o contador separadamente. Não tente decidir o resultado olhando apenas para o valor do contador depois que as duas atribuições já aconteceram. Nessa altura a primeira entrega já ficou para trás.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
   static function main() {
     var ficha = 2;
     var entregue = ficha++;
@@ -55,21 +62,39 @@
     Sys.println(ficha);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2
 3
 4
-4</pre><p>A primeira entrega recebe dois e o contador passa a três. Na segunda operação o contador vai de três a quatro antes de o resultado ser entregue; por isso quatro aparece duas vezes. Essas regras também valem para <code>n--</code> e <code>--n</code>, só que o movimento é de menos uma unidade.</p></section>
-<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
-<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
-<tbody><tr><td>Quero só avançar o contador</td><td><code>n++;</code></td><td>Em uma instrução isolada não há diferença de resultado final para <code>++n;</code>.</td></tr>
-<tr><td>Entregar a senha atual e preparar a próxima</td><td><code>var entregue = n++;</code></td><td>A cópia recebe o número anterior.</td></tr>
-<tr><td>Avançar e então entregar o número novo</td><td><code>var entregue = ++n;</code></td><td>A cópia recebe o número já aumentado.</td></tr>
-<tr><td>Voltar um lugar</td><td><code>n--;</code></td><td>O inteiro diminui uma unidade.</td></tr></tbody></table></div>
-<section><h2 id="missao-2">Experimente: Entregar o bilhete atual</h2>
-<div class="tryhaxe" data-goal="9&#10;10">
-<p class="try-task"><strong>Missão:</strong> O guichê deve entregar o bilhete atual e deixar o contador pronto para o seguinte. Mova os dois sinais, sem mudar o nove. As linhas desejadas são <code>9</code> e <code>10</code>.</p>
-<pre class="script" data-file="Main.hx">class Main {
+4</pre><p>A primeira entrega recebe dois e o contador passa a três. Na segunda operação o contador vai de três a quatro antes de o resultado ser entregue; por isso quatro aparece duas vezes. Essas regras também valem para <code>n--</code> e <code>--n</code>, só que o movimento é de menos uma unidade.</p><p>Compare os pares de linhas do terminal. No primeiro par há diferença entre o que foi entregue e o que ficou. No segundo, os valores coincidem. O operador não cria dois incrementos por aparecer dentro de uma atribuição: em cada uso ocorre apenas uma mudança de uma unidade. Uma dúvida comum é somar mais uma vez ao ver a impressão do contador. Imprimir não acrescenta nada; apenas lê o que a instrução anterior deixou.</p></section>
+<section><h2 id="passo-4">4. Escrever a entrega em duas instruções claras</h2><p>No atendimento real, uma colega pode não conhecer a diferença entre as duas posições. Há outra forma de escrever o procedimento: copie primeiro a senha atual para o recibo e aumente depois o contador, em uma instrução própria. O programa abaixo descreve essa rotina por extenso. Localize a cópia, a atualização e, por fim, as duas consultas que formam a conferência.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var senha = 7;
+    var entregue = senha;
+    senha += 1;
+    Sys.println(entregue);
+    Sys.println(senha);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+8</pre><p>O recibo mostra sete, enquanto o equipamento já está pronto para oito. O resultado combina com o incremento usado depois do nome. A versão em duas instruções tem uma vantagem ao investigar um defeito: você pode inspecionar a cópia antes da atualização. Ela não é mais correta por ser longa nem menos correta por não usar a abreviação. A escolha depende de quem revisa o código e de quão fácil é reconhecer o instante da entrega.</p></section>
+<section><h2 id="passo-5">5. Atualizar duas contagens que representam coisas diferentes</h2><p>Há duas vagas abertas e nenhum atendimento realizado. Uma pessoa chega. O número de vagas diminui e o de atendimentos aumenta. São dois nomes e duas alterações. Usar somente um deles para representar a operação levaria a um relatório incompleto. Antes de rodar, conte a soma das duas colunas e veja o que deveria acontecer com a soma quando mover uma pessoa de uma situação para a outra.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var abertas = 2;
+    var atendidas = 0;
+    abertas--;
+    atendidas++;
+    Sys.println(abertas);
+    Sys.println(atendidas);
+    Sys.println(abertas + atendidas);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+1
+2</pre><p>Depois da transferência há uma vaga aberta e um atendimento. A soma ainda vale dois. Essa conferência é útil porque revela uma alteração esquecida: se o programa reduzisse as vagas sem aumentar os atendimentos, perderia uma unidade na soma. Ela não substitui consultar cada coluna. Um programa que não alterasse nenhuma delas também conservaria a soma, apesar de ignorar a chegada. Confira as partes e depois o total.</p><div class="tryhaxe" data-goal="9&#10;10"><p class="try-task"><strong>Experimente: Entregar o bilhete atual.</strong> O guichê deve entregar o bilhete atual e deixar o contador pronto para o seguinte. Mova os dois sinais, sem mudar o nove. As linhas desejadas são <code>9</code> e <code>10</code>.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
   static function main() {
     var bilhete = 9;
     var entregue = ++bilhete;
@@ -77,41 +102,131 @@
     Sys.println(bilhete);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
   static function main() {
     var bilhete = 9;
     var entregue = bilhete++;
     Sys.println(entregue);
     Sys.println(bilhete);
   }
+}</pre></div><details><summary>Uma pista</summary><p>A variável <code>entregue</code> precisa receber o valor de antes da atualização. O operador pode ficar à direita do nome.</p></details>
+<h3>Seguir a ficha entregue em seis pontos de partida</h3><p>O arquivo da bancada faz sempre a mesma coisa. Entrega uma cópia do valor atual, aumenta o contador uma unidade e imprime os dois resultados. Cada execução começa de novo, com o valor indicado na tabela. Não leve o contador final de uma linha para a abertura da seguinte. Use o primeiro programa completo para identificar onde cada resultado foi produzido.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var contador = -1;
+    var entregue = contador++;
+    Sys.println(entregue);
+    Sys.println(contador);
+  }
 }</pre>
-</div><details><summary>Uma pista</summary><p>A variável <code>entregue</code> precisa receber o valor de antes da atualização. O operador pode ficar à direita do nome.</p></details></section>
-<section><h2 id="diagnostico">Não há incremento sem escrita</h2><p>Embora não apareça um sinal de igual, o operador tenta colocar um número novo no nome. Por isso o efeito sobre um nome declarado <code>final</code> merece um teste.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+-1
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Contador inicial</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>-1</code></td><td><code>-1</code><br><code>0</code></td><td>Esta entrada negativa serve apenas para observar a operação sobre um inteiro. A ficha anterior vale menos um e o contador chega a zero. Uma fila de clientes de verdade precisaria decidir separadamente se números negativos são permitidos.</td></tr>
+<tr><td>2.</td><td><code>0</code></td><td><code>0</code><br><code>1</code></td><td>Com a abertura em zero, o primeiro resultado pode ser zero sem que tenha ocorrido falha. O segundo é um. A saída é numérica e visível; não confunda zero com ausência de impressão.</td></tr>
+<tr><td>3.</td><td><code>1</code></td><td><code>1</code><br><code>2</code></td><td>A entrega da primeira unidade e a preparação da segunda mostram a diferença básica entre número entregue e próximo número. Se forem registrados dois e dois, o sistema avançou antes de entregar.</td></tr>
+<tr><td>4.</td><td><code>9</code></td><td><code>9</code><br><code>10</code></td><td>A passagem de nove para dez não exige nenhuma instrução especial. O número de algarismos da representação muda, mas o passo continua sendo exatamente uma unidade.</td></tr>
+<tr><td>5.</td><td><code>10</code></td><td><code>10</code><br><code>11</code></td><td>Agora a saída começa em dez. Compará-la com a linha anterior ajuda a entender que cada programa foi iniciado de novo. A primeira impressão sempre corresponde à entrada escolhida naquele ensaio.</td></tr>
+<tr><td>6.</td><td><code>99</code></td><td><code>99</code><br><code>100</code></td><td>A passagem de noventa e nove para cem confirma que não se acrescenta o caractere um ao fim do texto da ficha. O contador armazena um número e executa uma operação numérica.</td></tr></tbody></table></div><p>Para conferir um equipamento de senhas, peça os dois valores e não apenas o próximo número. Tanto a forma anterior quanto a posterior deixam o contador aumentado. Se o seu teste olhar só o aparelho depois da chamada, aceitará os dois procedimentos, mesmo quando um deles imprime o número errado no recibo da pessoa.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Na tabela, todas as atualizações têm passo de uma unidade. Se um pacote contém cinco itens ou a fila avançou duas pessoas de uma vez, indique o tamanho correto da alteração. Não use várias expressões com efeitos difíceis de acompanhar apenas para evitar escrever a quantidade. Quando a atualização e a entrega participarem de tarefas diferentes, separar em duas linhas também torna o comprovante mais fácil de revisar.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Quero só avançar o contador</td><td><code>n++;</code></td><td>Em uma instrução isolada não há diferença de resultado final para <code>++n;</code>.</td></tr><tr><td>Entregar a senha atual e preparar a próxima</td><td><code>var entregue = n++;</code></td><td>A cópia recebe o número anterior.</td></tr><tr><td>Avançar e então entregar o número novo</td><td><code>var entregue = ++n;</code></td><td>A cópia recebe o número já aumentado.</td></tr><tr><td>Voltar um lugar</td><td><code>n--;</code></td><td>O inteiro diminui uma unidade.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos três arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Não há incremento sem escrita</h3><p>Embora não apareça um sinal de igual, o operador tenta colocar um número novo no nome. Por isso o efeito sobre um nome declarado <code>final</code> merece um teste.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
   static function main() {
     final copos = 3;
     copos++;
     Sys.println(copos);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-Main.hx:4: characters 5-10 : Cannot assign to final</pre><p>“Cannot assign to final” significa que <code>copos++</code> tentou reatribuir o nome fixo. Troque <code>final</code> por <code>var</code> se a contagem deve mudar. Outra solução para uma contagem original que precisa permanecer intacta é criar um segundo nome para <code>copos + 1</code>.</p>
-<details><summary>Ver o arquivo corrigido e o resultado</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-10 : Cannot assign to final</pre><p>“Cannot assign to final” significa que <code>copos++</code> tentou reatribuir o nome fixo. Troque <code>final</code> por <code>var</code> se a contagem deve mudar. Outra solução para uma contagem original que precisa permanecer intacta é criar um segundo nome para <code>copos + 1</code>.</p><p>Verifique se a quantidade realmente deveria mudar. Num relatório, o total da abertura pode permanecer fixo, enquanto a contagem de agora é que deve aceitar o incremento. Nessa situação mantenha o nome fixo intacto e use outro nome para a contagem em andamento. Trocar todas as declarações por variáveis alteráveis não seria uma correção cuidadosa.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
   static function main() {
     var copos = 3;
     copos++;
     Sys.println(copos);
   }
-}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
 4</pre></details>
-<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
-<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Preencha só com o operador que faz a contagem cair uma unidade.</p>
-<div class="ex-code">lugares<input data-answer="--" aria-label="Complete a instrução">;</div></div>
-<div class="mc" data-answer="3"><p class="mc-q">Com <code>var n = 4; var entregue = ++n;</code>, quanto vale <code>entregue</code>?</p>
-<label><input type="radio" name="q-incremento"> 3, porque diminuiu.</label>
-<label><input type="radio" name="q-incremento"> 4, porque a atualização vem depois.</label>
-<label><input type="radio" name="q-incremento"> 5, porque o incremento prefixado entrega o novo valor.</label></div>
-<details><summary>Conferir o motivo da resposta</summary><p>O operador à esquerda primeiro incrementa e depois fornece o resultado.</p></details></section>
-<section><h2 id="resumo">Resumo</h2><p>Sempre distinga o novo estado do contador do valor produzido pela expressão. Se misturar leitura e atualização complicar o entendimento, faça em duas linhas: copie o valor e depois avance, ou avance e só depois copie.</p><p>Quando vários operadores aparecem na mesma expressão, precedência e parênteses ajudam a enxergar os agrupamentos.</p></section>
+<h3>Tentar incrementar uma etiqueta de texto</h3><p>O valor entre aspas parece três aos olhos da pessoa, mas o programa o registrou como texto. Incrementar significa fazer uma atualização numérica. O compilador não pode transformar qualquer etiqueta em quantidade: amanhã essa etiqueta poderia ser uma letra ou incluir zeros importantes no começo.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = &quot;3&quot;;
+    texto++;
+    Sys.println(texto);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-10 : String should be Int</pre><p>O diagnóstico aponta para a incompatibilidade entre texto e inteiro. No exemplo corrigido a quantidade de copos foi declarada como número e o incremento leva ao próximo inteiro. Se você está lidando com um código de produto, não faça essa correção sem pensar. O código pode precisar continuar como texto, e o contador de quantas unidades chegaram deve ser outro dado.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var copos = 3;
+    copos++;
+    Sys.println(copos);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details>
+<h3>Aplicar o operador a uma conta que não pode receber o resultado</h3><p>A expressão entre parênteses calcula o número imediatamente posterior ao da fila. O programa tenta incrementar esse resultado temporário. Pergunte onde o novo valor deveria ficar armazenado. A conta produz um valor, mas o lado escolhido não é um nome que o programa possa atualizar.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var fila = 3;
+    (fila + 1)++;
+    Sys.println(fila);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-15 : Invalid assign</pre><p>A mensagem informa uma atribuição inválida. O efeito de escrita distingue incremento de uma soma simples. Se você quer atualizar a fila, aplique o operador à variável. Se quer apenas informar um número posterior sem mudar a fila, calcule uma soma e imprima o resultado. A segunda opção não deve produzir o efeito de atualizar o contador usado no atendimento seguinte.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var fila = 3;
+    fila++;
+    Sys.println(fila);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details>
+<h3>E quando não aparece nada?</h3><p>O arquivo registra uma chamada e termina. Ele não envia a mudança ao terminal automaticamente. Esse silêncio não prova que o operador seja inválido nem que o contador ainda esteja em zero. É preciso observar o valor após a atualização.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var chamadas = 0;
+    chamadas++;
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>A segunda versão acrescenta uma impressão em outra instrução. Assim a própria observação não provoca novo incremento. Se você colocasse outro incremento dentro da impressão, estaria modificando a experiência e registraria uma chamada que não existia no atendimento descrito.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var chamadas = 0;
+    chamadas++;
+    Sys.println(chamadas);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Passo unitário</dt><dd>Uma execução acrescenta ou subtrai exatamente uma unidade do inteiro; o número de algarismos exibidos não altera esse passo.</dd><dt>Operador antes do nome</dt><dd>Primeiro atualiza, depois fornece o valor novo à expressão que pediu o resultado. Serve para avançar e entregar o número de chegada.</dd><dt>Operador depois do nome</dt><dd>Fornece o valor anterior como resultado, embora a variável já esteja atualizada quando a instrução seguinte a consultar.</dd><dt>Leitura sem efeito</dt><dd>Consultar o nome sozinho não muda o contador. Isso é importante em uma impressão de conferência que não deveria registrar outra chamada.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Preencha só com o operador que faz a contagem cair uma unidade.</p><div class="ex-code">lugares<input aria-label="Complete a instrução" data-answer="--">;</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Com <code>var n = 4; var entregue = ++n;</code>, quanto vale <code>entregue</code>?</p><label><input type="radio" name="q-incremento"> 3, porque diminuiu.</label><label><input type="radio" name="q-incremento"> 4, porque a atualização vem depois.</label><label><input type="radio" name="q-incremento"> 5, porque o incremento prefixado entrega o novo valor.</label></div><details><summary>Conferir a explicação</summary><p>O operador à esquerda primeiro incrementa e depois fornece o resultado.</p></details>
+<h3>Emitir duas senhas seguidas</h3><p>O contador inicia em zero. As duas primeiras impressões entregam a senha daquele instante e preparam a próxima. A última só lê o contador. Tente prever as três linhas marcando em quais delas realmente existe um operador que altera a variável.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var indice = 0;
+    Sys.println(indice++);
+    Sys.println(indice++);
+    Sys.println(indice);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+1
+2</pre><p>A primeira entrega zero e a segunda entrega um. O último dois mostra o estado pronto para a próxima chamada; essa última impressão não entregou nem incrementou outro número. Se a regra do serviço disser que as senhas começam em um, a quantidade inicial também precisa refletir essa decisão. A posição do operador não corrige sozinha um ponto de partida inadequado.</p>
+<div class="tryhaxe" data-goal="3&#10;2"><p class="try-task"><strong>Experimente: Devolver a ficha atual e reduzir o estoque.</strong> O caixa começa com a ficha três e quer registrar qual foi retirada. Depois deve restar a ficha dois como próxima disponível. Altere o operador e sua posição, sem mudar as impressões. As linhas esperadas são <code>3</code> e <code>2</code>.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var livre = 3;
+    var ficha = ++livre;
+    Sys.println(ficha);
+    Sys.println(livre);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var livre = 3;
+    var ficha = livre--;
+    Sys.println(ficha);
+    Sys.println(livre);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Escolha primeiro a direção da mudança: o contador deve cair. Depois decida se a cópia precisa da ficha que existia antes ou da que restará depois.</p></details><p>Dê ao atendente duas informações distintas: o número que ficou na mão do cliente e o número que o equipamento mostra agora. Se a explicação usar apenas a expressão “o número atual”, peça que ele diga em qual momento. Essa pergunta simples evita corrigir a direção da contagem e esquecer que a ordem da entrega também estava errada.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Sempre distinga o novo estado do contador do valor produzido pela expressão. Se misturar leitura e atualização complicar o entendimento, faça em duas linhas: copie o valor e depois avance, ou avance e só depois copie.</p><p>Um teste completo registra a abertura, o valor entregue pela expressão e o estado da variável depois. Para uma instrução isolada, basta verificar o estado final. Para uma variável de recibo, confira os dois resultados. Se ficar difícil explicar essa sequência em uma frase curta, use a versão com cópia e atualização separadas.</p><p>Quando vários operadores aparecem na mesma expressão, precedência e parênteses ajudam a enxergar os agrupamentos.</p></section>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

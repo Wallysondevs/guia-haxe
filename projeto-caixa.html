@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caixa de loja: de um item ao recibo | Guia Haxe</title>
+<meta name="description" content="Escreva um caixa pequeno que recebe produtos, soma quantidades, aplica uma promoção e confere o pagamento. A última versão imprime um recibo completo ou explica por que a venda foi recusada."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · PROJETOS · OFICINA 4</p><h1>Caixa de loja: de um item ao recibo</h1><p class="lead">Escreva um caixa pequeno que recebe produtos, soma quantidades, aplica uma promoção e confere o pagamento. A última versão imprime um recibo completo ou explica por que a venda foi recusada.</p></header>
+<p>O catálogo e os valores desta loja são fictícios. O projeto não move dinheiro e não grava compras. Abra uma pasta nova para o código. Comece por um item que dá para conferir de cabeça antes de ligar a entrada de teclado.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#plano">O plano</a></li><li><a href="#v1">Versão 1: multiplicar sem perder centavos</a></li><li><a href="#v2">Versão 2: reconhecer a promoção na borda</a></li><li><a href="#v3">Versão 3: transformar o inteiro em dinheiro legível</a></li><li><a href="#v4">Versão 4: entregar o recibo completo</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#continuar">Ideias para continuar</a></li><li><a href="#missao">Missão final: devolver o troco correto</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="plano"><h2>O plano</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Catálogo</dt><dd>Três códigos fixos, com preços inteiros em centavos.</dd><dt>Pedido</dt><dd>Um argumento com o pagamento; na entrada padrão, uma linha por código e quantidade.</dd><dt>Regra</dt><dd>Desconto de 10% a partir de 2.000 centavos, com frações de centavo descartadas.</dd><dt>Aceite</dt><dd>Se o pagamento não cobre o total ou uma linha é inválida, não se imprime um recibo parcial.</dd></dl>
+<h3>Conheça o balcão</h3>
+<p>Use letras minúsculas sem acento nos códigos. O nome com acento pode aparecer na explicação; para o programa, o identificador do primeiro produto é lapis.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Código de entrada</th><th scope="col">Preço da unidade</th><th scope="col">Para conferir</th></tr></thead><tbody>
+<tr><td>lapis</td><td>250 centavos</td><td>Dois custam R$ 5,00.</td></tr>
+<tr><td>caderno</td><td>750 centavos</td><td>Dois custam R$ 15,00.</td></tr>
+<tr><td>fita</td><td>333 centavos</td><td>Sete custam R$ 23,31 antes da promoção.</td></tr>
+</tbody></table></div>
+<h3>O que entra na conta</h3>
+<p>Em uma venda, todas as unidades do mesmo produto têm o mesmo preço. Uma linha de pedido não é uma linha do recibo: a pessoa pode pedir lápis duas vezes. Agruparemos essas linhas antes de imprimir. O recibo segue a ordem do catálogo, não a ordem interna de um mapa.</p>
+</section>
+<section id="v1"><h2>Versão 1: multiplicar sem perder centavos</h2>
+<h3>Duas fitas</h3>
+<p>Use inteiros enquanto calcula. Imprimir o preço com vírgula é uma tarefa diferente da multiplicação.</p>
+<div class="ensaio" data-caso="um">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="um-main-hx">class Main {
+  static function main() {
+    var preco = 333;
+    var qtd = 2;
+    var sub = preco * qtd;
+    Sys.println(sub + &quot; centavos&quot;);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+666 centavos</pre>
+</div>
+<p>Os dois últimos dígitos são centavos, mas o número 666 sozinho não guarda a unidade. Dê nomes às variáveis e escreva a unidade no resultado. Assim uma futura leitura do código não interpreta esse número como seiscentos e sessenta e seis reais.</p>
+</section>
+<section id="v2"><h2>Versão 2: reconhecer a promoção na borda</h2>
+<h3>Compare antes, na borda e depois</h3>
+<p>Nesta loja a promoção usa o subtotal inteiro. O valor é descontado uma só vez no fim da venda. Teste também um número que produz fração de centavo.</p>
+<div class="ensaio" data-caso="limiar">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="limiar-main-hx">class Main {
+  static function main() {
+    for (sub in [1999, 2000, 2331]) {
+      var d = sub &gt;= 2000 ? Std.int(sub / 10) : 0;
+      Sys.println(sub + &quot; - &quot; + d + &quot; = &quot; + (sub - d));
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+1999 - 0 = 1999
+2000 - 200 = 1800
+2331 - 233 = 2098</pre>
+</div>
+<p>Em 2.331 centavos, dez por cento dariam 233,1 centavos. A política escrita manda desprezar a fração do desconto, não arredondar cada produto. Cobrar por item com arredondamentos individuais mudaria alguns resultados.</p>
+<h3>Experimente: a compra no valor exato da promoção</h3>
+<div class="tryhaxe" data-goal="desconto 200">
+<p class="try-task"><strong>Missão:</strong> A regra diz a partir de vinte reais. Conserte a borda sem alterar o valor comprado nem a taxa.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var sub = 2000;
+    var d = sub &gt; 2000 ? Std.int(sub / 10) : 0;
+    Sys.println(&quot;desconto &quot; + d);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var sub = 2000;
+    var d = sub &gt;= 2000 ? Std.int(sub / 10) : 0;
+    Sys.println(&quot;desconto &quot; + d);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Inclua a igualdade na comparação.</p></details>
+</section>
+<section id="v3"><h2>Versão 3: transformar o inteiro em dinheiro legível</h2>
+<h3>Faça o mesmo formato para zero, sete e cento e sete centavos</h3>
+<p>Use a divisão inteira para a parte de reais e o resto para os dois dígitos decimais. Preencha à esquerda quando houver um só.</p>
+<div class="ensaio" data-caso="formatar">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="formatar-main-hx">class Main {
+  static function main() {
+    for (c in [0, 7, 107, 2098]) {
+      var inteiro = Std.int(c / 100);
+      var parte = StringTools.lpad(Std.string(c % 100), &quot;0&quot;, 2);
+      Sys.println(&quot;R$ &quot; + inteiro + &quot;,&quot; + parte);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+R$ 0,00
+R$ 0,07
+R$ 1,07
+R$ 20,98</pre>
+</div>
+<p>A formatação foi definida para valores não negativos desta oficina. As recusas exibem quanto falta como uma diferença positiva. Não transforme o texto com vírgula de volta em dinheiro para o cálculo; o programa final conserva sempre o inteiro original.</p>
+</section>
+<section id="v4"><h2>Versão 4: entregar o recibo completo</h2>
+<h3>Salve dois arquivos na mesma pasta</h3>
+<p>O tipo Linha pertence ao módulo Regras. Por isso Main escreve Regras.Linha. As funções que calculam preço e desconto não leem o teclado. Quem recebe os dados e decide se pode imprimir é Main.</p>
+<div class="ensaio" data-caso="entrega">
+<p><strong>Arquivo: <code>Regras.hx</code></strong></p>
+<pre class="file" data-file="Regras.hx" id="entrega-regras-hx">typedef Linha = {produto:String, qtd:Int, preco:Int};
+class Regras {
+  public static final ordem = [&quot;lapis&quot;, &quot;caderno&quot;, &quot;fita&quot;];
+  public static function preco(nome:String):Int return switch (nome) {
+    case &quot;lapis&quot;: 250; case &quot;caderno&quot;: 750; case &quot;fita&quot;: 333; default: 0;
+  }
+  public static function natural(s:String, max:Int):Int {
+    if (!~/^[0-9]{1,7}$/.match(s)) return -1;
+    var n = Std.parseInt(s);
+    return n != null &amp;&amp; n &lt;= max ? n : -1;
+  }
+  public static function dinheiro(c:Int):String {
+    var reais = Std.int(c / 100);
+    return &quot;R$ &quot; + reais + &quot;,&quot; + StringTools.lpad(Std.string(c % 100), &quot;0&quot;, 2);
+  }
+  public static function desconto(sub:Int):Int return sub &gt;= 2000 ? Std.int(sub / 10) : 0;
+}</pre>
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="entrega-main-hx">class Main {
+  static function erro(m:String) {
+    Sys.stderr().writeString(&quot;Venda recusada: &quot; + m + &quot;\n&quot;);
+    Sys.exit(2);
+  }
+  static function main() {
+    var a = Sys.args();
+    if (a.length != 1) { erro(&quot;informe o pagamento em centavos.&quot;); return; }
+    var pago = Regras.natural(a[0], 9999999);
+    if (pago &lt; 0) { erro(&quot;pagamento inválido.&quot;); return; }
+    var contagem:Map&lt;String, Int&gt; = [];
+    var un = 0;
+    var numero = 0;
+    var entrada = Sys.stdin();
+    while (true) {
+      var linha:String;
+      try linha = entrada.readLine() catch (_:haxe.io.Eof) break;
+      numero++;
+      var limpa = StringTools.trim(linha);
+      if (limpa == &quot;&quot;) continue;
+      var p = ~/\s+/.split(limpa);
+      if (p.length != 2 || Regras.preco(p[0]) == 0) {
+        erro(&quot;produto ou formato na linha &quot; + numero + &quot;.&quot;); return;
+      }
+      var n = Regras.natural(p[1], 200);
+      if (n &lt; 1 || un + n &gt; 200) { erro(&quot;quantidade na linha &quot; + numero + &quot;.&quot;); return; }
+      var antes = contagem.get(p[0]);
+      contagem.set(p[0], (antes == null ? 0 : antes) + n);
+      un += n;
+    }
+    if (un == 0) { erro(&quot;nenhum item.&quot;); return; }
+    var linhas:Array&lt;Regras.Linha&gt; = [];
+    var sub = 0;
+    for (nome in Regras.ordem) {
+      var n = contagem.get(nome);
+      if (n == null) continue;
+      var preco = Regras.preco(nome);
+      linhas.push({produto:nome, qtd:n, preco:preco});
+      sub += n * preco;
+    }
+    var desc = Regras.desconto(sub);
+    var total = sub - desc;
+    if (pago &lt; total) { erro(&quot;faltam &quot; + Regras.dinheiro(total - pago) + &quot;.&quot;); return; }
+    Sys.println(&quot;RECIBO&quot;);
+    for (l in linhas)
+      Sys.println(l.qtd + &quot; x &quot; + l.produto + &quot; = &quot; + Regras.dinheiro(l.qtd * l.preco));
+    Sys.println(&quot;Subtotal: &quot; + Regras.dinheiro(sub));
+    Sys.println(&quot;Desconto: &quot; + Regras.dinheiro(desc));
+    Sys.println(&quot;Total: &quot; + Regras.dinheiro(total));
+    Sys.println(&quot;Pago: &quot; + Regras.dinheiro(pago));
+    Sys.println(&quot;Troco: &quot; + Regras.dinheiro(pago - total));
+  }
+}</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;caderno 2&#x27; &#x27;lapis 1&#x27; &#x27;lapis 1&#x27; | haxe --run Main 2000" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;caderno 2&#x27; &#x27;lapis 1&#x27; &#x27;lapis 1&#x27; | haxe --run Main 2000
+RECIBO
+2 x lapis = R$ 5,00
+2 x caderno = R$ 15,00
+Subtotal: R$ 20,00
+Desconto: R$ 2,00
+Total: R$ 18,00
+Pago: R$ 20,00
+Troco: R$ 2,00</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;fita 7&#x27; | haxe --run Main 2098" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;fita 7&#x27; | haxe --run Main 2098
+RECIBO
+7 x fita = R$ 23,31
+Subtotal: R$ 23,31
+Desconto: R$ 2,33
+Total: R$ 20,98
+Pago: R$ 20,98
+Troco: R$ 0,00</pre>
+</div>
+<p>Cada formato %s seguido de uma quebra no printf entrega uma linha ao programa. O símbolo vertical conecta essa saída à entrada padrão do caixa. O argumento numérico depois de Main é o pagamento, também em centavos. Para digitar à mão em Linux, execute haxe --run Main 2000, digite as linhas e sinalize fim de entrada com Ctrl+D em uma linha vazia.</p>
+<h3>Por que o recibo só sai depois de ler tudo</h3>
+<p>A entrada pode conter o mesmo produto várias vezes. Somar as quantidades e conferir o limite acumulado impede que duas linhas separadas ultrapassem duzentas unidades. O limite também mantém a conta longe da faixa em que um Int não comportaria a soma.</p>
+<p>Se a última linha trouxer um erro, nada do pedido deve parecer aprovado. Por isso o laço só guarda quantidades, e a impressão fica depois de todas as verificações. Uma venda recusada manda a explicação à saída de erros e retorna código dois. Um recibo aceito vai à saída normal.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Exercite as recusas sem inventar saída</h3>
+<p>Reutilize os mesmos dois arquivos. No primeiro pedido falta um centavo; no segundo, a quantidade contém uma letra. No terceiro, uma linha correta é seguida de um código desconhecido.</p>
+<div class="ensaio" data-caso="recusas">
+<p data-reuso="entrega-regras-hx"><a href="#entrega-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;fita 7&#x27; | haxe --run Main 2097" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;fita 7&#x27; | haxe --run Main 2097
+Venda recusada: faltam R$ 0,01.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 2x&#x27; | haxe --run Main 1000" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 2x&#x27; | haxe --run Main 1000
+Venda recusada: quantidade na linha 1.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;cola 1&#x27; | haxe --run Main 1000" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;cola 1&#x27; | haxe --run Main 1000
+Venda recusada: produto ou formato na linha 2.</pre>
+<pre class="term" data-comando="printf &#x27;&#x27; | haxe --run Main 1000" data-estado="2">ana@notebook:~$ printf &#x27;&#x27; | haxe --run Main 1000
+Venda recusada: nenhum item.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;fita 150&#x27; &#x27;fita 51&#x27; | haxe --run Main 90000" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;fita 150&#x27; &#x27;fita 51&#x27; | haxe --run Main 90000
+Venda recusada: quantidade na linha 2.</pre>
+</div>
+<p>Nenhum desses resultados contém o cabeçalho RECIBO. Pré-converter com parseInt sem validar o texto seria perigoso: o programa precisa rejeitar a linha inteira se houver caracteres fora do formato. Uma linha vazia isolada é ignorada, mas um pedido sem nenhuma unidade é recusado.</p>
+<h3>O nome de um campo não corrige o tipo</h3>
+<p>Uma quantidade ainda escrita como texto não cabe automaticamente no inteiro que a multiplicação exige.</p>
+<div class="ensaio" data-caso="tipo">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="tipo-main-hx">class Main {
+  static function main() {
+    var qtd:Int = &quot;2&quot;;
+    Sys.println(qtd * 250);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-23 : String should be Int</pre>
+</div>
+<p>Ao ler uma linha, valide o texto, converta e só então multiplique. Não use cast para esconder a incompatibilidade: isso não confirma que todos os caracteres são dígitos.</p>
+</section>
+<section id="continuar"><h2>Ideias para continuar</h2>
+<h3>Conserve um caso que poderia quebrar</h3>
+<p>Para introduzir outro produto, acrescente o código à lista que define a ordem e à função que dá o preço. Faça uma compra só com ele e uma compra misturada. Se o produto for validado mas não for impresso nem somado, provavelmente faltou a sua entrada na ordem do catálogo.</p>
+<p>Para outro desconto, escreva primeiro o caso imediatamente anterior ao novo limite e o caso que cai exatamente nele. Decida o que acontece quando mais de uma promoção se aplica. Não esconda essa decisão em duas condições que alteram o mesmo subtotal.</p>
+</section>
+<section id="missao"><h2>Missão final: devolver o troco correto</h2>
+<h3>Separe subtotal e total</h3>
+<div class="tryhaxe" data-goal="102 centavos">
+<p class="try-task"><strong>Missão:</strong> A entrada já é válida. Ajuste o cálculo do troco para considerar o desconto, mantendo os valores da venda.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var sub = 2331;
+    var desconto = 233;
+    var pago = 2200;
+    var troco = pago - sub;
+    Sys.println(troco + &quot; centavos&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var sub = 2331;
+    var desconto = 233;
+    var pago = 2200;
+    var troco = pago - (sub - desconto);
+    Sys.println(troco + &quot; centavos&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Primeiro descubra quanto é devido. Depois subtraia esse valor do pagamento.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Por que não formatar o desconto antes de subtrair?</h3>
+<details><summary>Conferir a resposta</summary><p>O valor formatado é texto. As operações de dinheiro continuam em centavos inteiros até o fim.</p></details>
+<h3>2. Como verificar que um erro não aprovou metade de um pedido?</h3>
+<details><summary>Conferir a resposta</summary><p>Envie uma linha válida e outra inválida. Espere recusa, sem cabeçalho nem itens de recibo.</p></details>
+<h3>3. Que entrada pega um erro de arredondamento no desconto?</h3>
+<details><summary>Conferir a resposta</summary><p>Sete fitas custam 2.331 centavos. O desconto deve ser 233, e o total deve ser 2.098.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>Você construiu um caixa reproduzível. Os preços, os limites, a ordem e a política de arredondamento ficaram explícitos. As sessões verificam cobrança normal, desconto, troco zero e recusas, sem usar valores monetários de uma compra real.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="aritmetica.html">Contas com inteiros</a>, <a href="entrada.html">Entrada padrão</a>, <a href="map.html">Busca por código em Map</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

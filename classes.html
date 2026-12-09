@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelar objetos com classes | Guia Haxe</title>
+<meta name="description" content="Construa armários independentes a partir de uma classe e descubra a diferença entre criar um objeto e copiar a referência."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · OBJETOS</p><h1>Modelar objetos com classes</h1><p class="lead">Um centro cultural tem armários no teatro e no ateliê. Quando alguém ocupa uma vaga no teatro, como impedir que a ficha do ateliê mude junto?</p></header><p>Você já usou variáveis para guardar valores. Agora há um problema novo: guardar juntas informações que pertencem a uma mesma coisa e criar mais de uma coisa com essa organização. Vamos modelar armários de um centro cultural. Nenhum arquivo nem banco de dados é necessário; as mudanças acontecem somente durante cada execução.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine que a coordenação do centro cultural mandou imprimir fichas em branco. Cada ficha tem um campo para setor e outro para vagas livres. O desenho da ficha existe uma vez; os armários de verdade são muitos. Se você escrever teatro em uma ficha, as outras não passam a pertencer ao teatro. Uma classe é uma descrição que podemos usar para criar objetos com a mesma organização. Cada objeto construído a partir dela é uma instância.</p>
+<p>Agora imagine que duas pessoas se referem à mesma ficha física: a recepção a chama de armário da entrada, a manutenção a chama de armário em vistoria. Se a manutenção risca uma vaga da ficha, a recepção vai encontrar o risco quando olhar aquela mesma folha. Não houve uma cópia só porque surgiu outro nome. Esse detalhe costuma surpreender quem acaba de aprender a copiar números entre variáveis. Vamos tornar as duas situações observáveis no terminal.</p>
+<p>Para ler os exemplos, faça um desenho simples: retângulos são objetos; setas partem dos nomes usados no programa e chegam a esses retângulos. Dentro de cada retângulo escreva setor e quantidade livre. Só desenhe um retângulo novo quando houver uma construção de objeto. Se uma linha apenas fizer outro nome apontar para algo que já existe, acrescente uma seta. Essa representação será mais útil do que decorar uma definição de orientação a objetos.</p>
+</section>
+<section id="passo-1"><h2>1. Dar forma à ficha de um armário</h2>
+<p>Comece escolhendo o que vale a pena guardar junto. O setor responde aonde a pessoa deve ir. O número livre responde se ainda há espaço. Ambos descrevem o mesmo armário; por isso fazem sentido na mesma ficha. A cor da parede do centro cultural não será usada neste problema e fica de fora. Uma classe pequena pode ser um modelo bom justamente por não tentar descrever todos os detalhes do mundo.</p>
+<h3>Definir o modelo e consultar a primeira instância</h3>
+<p>Neste exercício as duas classes aparecem no mesmo arquivo, chamado Main.hx. A execução começa em Main. A classe Armario, escrita depois, fornece a organização do objeto que a entrada constrói.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var movel = new Armario();
+    Sys.println(movel.setor);
+    Sys.println(movel.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Reserva
+3</pre>
+<p>A criação produziu um armário com as condições iniciais que o modelo declara. A palavra Reserva e o número três são dados desta instância, não nomes de novas classes. A chamada à construção sozinha não foi uma impressão.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>class Armario</dt><dd>Declara o modelo e lhe dá um nome de tipo. A classe Main continua sendo a porta de entrada do programa deste arquivo; as duas classes têm tarefas diferentes.</dd>
+<dt>public var livres:Int</dt><dd>Descreve um campo que guarda a quantidade no objeto. Ele é público para que o exemplo possa consultá-lo a partir da outra classe. O tipo inteiro ajuda a evitar que entre um rótulo no lugar da contagem.</dd>
+<dt>new Armario()</dt><dd>Cria uma instância usando o construtor disponível. Neste primeiro modelo o construtor é vazio e não recebe dados extras. A próxima aula vai ampliar justamente essa parte.</dd>
+<dt>movel.setor</dt><dd>A parte à esquerda do ponto seleciona qual objeto consultar. A parte à direita escolhe qual dos campos dessa ficha será lido.</dd>
+</dl>
+<p>Compare com duas variáveis soltas chamadas setor e vagas. Elas bastariam enquanto existisse somente uma ficha e todo mundo soubesse a que armário pertencem. Quando entram outros setores, combinar as variáveis corretas passa a depender da memória de quem escreve. O objeto leva os dois valores juntos e permite passá-los adiante como a ficha de uma coisa só.</p>
+</section>
+<section id="passo-2"><h2>2. Construir duas instâncias e mudar apenas uma</h2>
+<p>O teatro e o ateliê recebem armários do mesmo modelo. Ter a mesma descrição não significa compartilhar a ocupação. No desenho, comece com dois retângulos e dois conjuntos de valores iniciais. Escreva teatro e ateliê nas suas fichas. Agora chega uma pessoa que ocupa uma vaga no teatro. Em qual retângulo você vai riscar o número antigo? A expressão à esquerda do ponto precisa responder a essa pergunta.</p>
+<h3>Dois objetos com a mesma organização</h3>
+<p>Conte quantas construções existem antes de acompanhar as mudanças. A capacidade inicial de cada um vinha do modelo; só uma instância sofreu a ocupação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var teatro = new Armario();
+    var atelie = new Armario();
+    teatro.setor = &quot;Teatro&quot;;
+    atelie.setor = &quot;Atelie&quot;;
+    teatro.livres = teatro.livres - 1;
+    Sys.println(teatro.setor + &quot;: &quot; + teatro.livres);
+    Sys.println(atelie.setor + &quot;: &quot; + atelie.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Teatro: 2
+Atelie: 3</pre>
+<p>O ateliê conservou três vagas. Os dois campos chamados livres fazem parte de objetos diferentes. Alterar um deles não espalha o novo valor para todas as instâncias que possuem um campo com aquele nome.</p>
+<h3>Experimente: registrar a ocupação no armário certo</h3>
+<div class="tryhaxe" data-goal="3&#10;2">
+<p class="try-task"><strong>Missão:</strong> A ficha de manhã pertence à recepção e a outra à oficina. Quem ocupou uma vaga foi a oficina. Troque somente o objeto que recebe a alteração para que a recepção conserve três vagas e a oficina fique com duas.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var recepcao = new Armario();
+    var oficina = new Armario();
+    recepcao.livres = 2;
+    Sys.println(recepcao.livres);
+    Sys.println(oficina.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var recepcao = new Armario();
+    var oficina = new Armario();
+    oficina.livres = 2;
+    Sys.println(recepcao.livres);
+    Sys.println(oficina.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O campo a mudar já está correto; o problema é qual ficha vem à esquerda do ponto.</p>
+</details>
+<p>Para conferir a independência, não use só o setor como prova. Dois armários podem ter exatamente o mesmo rótulo e a mesma quantidade inicial e mesmo assim ser objetos diferentes. A experiência mais forte muda o estado de um e observa o outro. Se o resultado esperado for independência, o valor do segundo deve continuar como estava antes da ocupação.</p>
+</section>
+<section id="passo-3"><h2>3. Distinguir copiar a referência de construir outro armário</h2>
+<p>Uma coordenadora entrega à manutenção o acesso à ficha do teatro. Se a manutenção precisa agir sobre o mesmo móvel, compartilhar a referência é exatamente o comportamento desejado. O erro seria achar que recebeu uma cópia independente para simular mudanças sem consequências. A palavra referência significa aqui uma maneira de chegar ao objeto. O valor da variável que aponta para a ficha pode ser entregue a outro nome sem construir ficha alguma.</p>
+<h3>Duas setas para a mesma ficha</h3>
+<p>No desenho há uma construção e duas variáveis. Não duplique o retângulo ao copiar o acesso. A atualização foi escrita com o nome usado pela manutenção.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var teatro = new Armario();
+    var vistoria = teatro;
+    vistoria.livres = 1;
+    Sys.println(teatro.livres);
+    Sys.println(vistoria.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1
+1</pre>
+<p>Quem consulta pela recepção observa um, assim como quem consulta pela manutenção. Os campos não ficaram sincronizados por um mecanismo especial; só existe uma ficha com um campo que as duas pessoas conseguem ler.</p>
+<h3>Uma cópia escolhida campo por campo</h3>
+<p>Agora a simulação começa construindo uma segunda ficha. Só então copia os dois valores usados no exercício e altera a vaga do ensaio.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var teatro = new Armario();
+    teatro.setor = &quot;Teatro&quot;;
+    var ensaio = new Armario();
+    ensaio.setor = teatro.setor;
+    ensaio.livres = teatro.livres;
+    ensaio.livres = 1;
+    Sys.println(teatro.livres);
+    Sys.println(ensaio.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+1</pre>
+<p>A contagem real não mudou. Este modelo contém apenas campos simples. Não generalize a cópia manual como uma técnica que automaticamente duplica tudo dentro de qualquer objeto; um campo de outro tipo poderia também apontar para um objeto compartilhado.</p>
+<p>Antes de copiar, explique o propósito: a manutenção precisa modificar o armário real ou experimentar um cenário? Para agir sobre o real, dois nomes apontando para ele resolvem. Para um ensaio isolado, você precisa de outro objeto e de uma decisão sobre o que copiar. A maior parte dos erros dessa etapa nasce de não ter escolhido qual das duas histórias o código deveria contar.</p>
+</section>
+<section id="passo-4"><h2>4. Levar uma ficha inteira até quem precisa dela</h2>
+<p>A recepção quer imprimir o setor e as vagas de qualquer armário. Em vez de passar um setor de uma ficha e um número tirado de outra por engano, podemos passar a instância inteira. A função que recebe o armário consulta os campos de que necessita. Isso não transforma a função numa parte da classe Armario; neste exemplo ela continua sendo um auxílio da classe de entrada.</p>
+<h3>Consultar uma instância recebida por uma função</h3>
+<p>Leia o tipo depois do nome do parâmetro como a descrição do que o relatório espera receber. O corpo da função não cria outro armário; ele consulta o objeto que a chamada entregou.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function linha(item:Armario):String {
+    return item.setor + &quot; / &quot; + item.livres;
+  }
+  static function main() {
+    var a = new Armario();
+    a.setor = &quot;Leitura&quot;;
+    Sys.println(linha(a));
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Leitura / 3</pre>
+<p>O setor foi alterado antes do relatório. A linha usa os campos da mesma ficha e não depende de dois argumentos que alguém poderia combinar na ordem errada.</p>
+<h3>Guardar duas fichas em uma lista</h3>
+<p>O tipo da lista indica que cada elemento é uma instância desse modelo. Repare que as construções ocorreram antes de a lista ser montada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    var b = new Armario();
+    b.setor = &quot;Atelie&quot;;
+    var fila:Array&lt;Armario&gt; = [a, b];
+    for (item in fila) Sys.println(item.setor);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Reserva
+Atelie</pre>
+<p>A lista conservou o acesso a cada objeto. Pôr uma instância dentro de uma lista não cria automaticamente uma nova ficha; o laço apenas percorre as referências que foram colocadas ali.</p>
+<p>Se o relatório precisa apenas consultar, escreva o corpo de modo que não altere os campos. Em uma revisão, procure as atribuições para distinguir leitura de mudança. O fato de uma função receber a referência não implica que ela vá modificar o móvel, mas permite consultar a ficha real em vez de trabalhar com números soltos cuja origem ninguém lembra.</p>
+</section>
+<section id="passo-5"><h2>5. Conferir a identidade antes de apresentar a contagem</h2>
+<p>Uma lista de ocupação pode estar visualmente correta no primeiro dia e ainda usar a mesma ficha para dois setores. Isso acontece quando o código precisava de uma segunda construção, mas apenas copiou o acesso existente. Escolha um teste que produza resultados diferentes nesses dois cenários. Mudaremos o setor da segunda entrada e perguntaremos pela primeira. É um teste sobre os objetos, não apenas sobre a grafia dos nomes.</p>
+<h3>Trocar de ficha não move o primeiro objeto</h3>
+<p>No começo dois nomes consultam a mesma ficha. Depois um dos nomes passa a apontar para um armário recém-construído. Aponte no desenho o momento exato em que surge o segundo retângulo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var primeiro = new Armario();
+    var referencia = primeiro;
+    referencia = new Armario();
+    referencia.setor = &quot;Danca&quot;;
+    Sys.println(primeiro.setor);
+    Sys.println(referencia.setor);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Reserva
+Danca</pre>
+<p>A alteração de setor aconteceu depois da nova construção. Por isso o primeiro objeto ficou como estava. Mudar o destino de uma referência não obriga todos os outros nomes a mudarem de destino junto.</p>
+<h3>Experimente: dar à segunda equipe um armário próprio</h3>
+<div class="tryhaxe" data-goal="3&#10;1">
+<p class="try-task"><strong>Missão:</strong> A equipe do ensaio altera a ficha e sem querer reduz a capacidade real. Altere a origem de ensaio para uma nova instância com a capacidade inicial do modelo. Preserve as duas impressões de conferência.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var real = new Armario();
+    var ensaio = real;
+    ensaio.livres = 1;
+    Sys.println(real.livres);
+    Sys.println(ensaio.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var real = new Armario();
+    var ensaio = new Armario();
+    ensaio.livres = 1;
+    Sys.println(real.livres);
+    Sys.println(ensaio.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Uma nova variável pode continuar apontando para o objeto antigo. Conte as construções, não os nomes de variáveis.</p>
+</details>
+<p>Num teste desse tipo, escolha valores iniciais que não escondam a mudança. Se reduzir três para três, o resultado parecerá independente mesmo quando as duas variáveis apontarem para a mesma coisa. Testar objetos exige uma observação capaz de distinguir hipóteses: quais campos mudaram, em qual ficha, e quais deveriam continuar disponíveis para a outra equipe?</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Representar vários móveis com a mesma organização.</td><td>Defina a classe uma vez e construa uma instância para cada móvel.</td><td>Campos com o mesmo nome passam a existir em cada objeto, sem obrigá-los a ter o mesmo valor.</td></tr><tr><td>Dar outro acesso ao móvel real.</td><td>Copie a referência para outro nome.</td><td>Uma alteração pelos dois acessos chega aos mesmos campos.</td></tr><tr><td>Fazer um ensaio independente.</td><td>Construa outra instância e escolha os valores que deseja copiar.</td><td>Mudar o ensaio não deve modificar a ficha real.</td></tr><tr><td>Passar setor e capacidade sem misturar fichas.</td><td>Entregue a instância ao relatório.</td><td>A função pode consultar dados pertencentes à mesma coisa.</td></tr></tbody></table></div>
+<p>Essas escolhas descrevem relações do trabalho. Uma referência compartilhada não é um defeito por definição; pode ser justamente o que permite à manutenção atualizar o estado real. O defeito aparece quando a equipe pediu independência e recebeu compartilhamento, ou pediu acesso real e recebeu uma cópia que ninguém mais enxerga.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Consultar um campo que o modelo não declara</h3>
+<p>A ideia de vagas faz sentido no centro cultural, mas o modelo escolheu outro nome para seu campo. Procure o nome real na declaração da classe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    Sys.println(a.vagas);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-24 : Armario has no field vagas</pre>
+<p>Use o campo livres ou ajuste conscientemente a declaração e todos os seus usos quando a regra mudar. Inventar um campo na hora de consultar não cria uma coluna nova na ficha.</p>
+<h3>Pedir à classe o campo de uma instância</h3>
+<p>O programa quer quantas vagas livres existem, mas não informou em qual armário. A quantidade é um campo das instâncias deste modelo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Armario.livres);
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 25-31 : Static access to instance field livres is not allowed</pre>
+<p>Construa ou receba um objeto e consulte o campo por ele. Não transforme o campo em compartilhado só para evitar escolher a ficha; isso mudaria o significado do cadastro.</p>
+<h3>Colocar um aviso no campo numérico</h3>
+<p>A recepção gostaria de mostrar uma palavra quando as vagas acabam. O campo do modelo, porém, descreve uma quantidade inteira.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    a.livres = &quot;lotado&quot;;
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-24 : String should be Int</pre>
+<p>Guarde a quantidade correta e monte o aviso na apresentação. Essa separação preserva a possibilidade de fazer contas sem misturar números com frases.</p>
+<h3>Criar e atualizar sem pedir relatório</h3>
+<p>As duas instruções mudam o estado do programa, mas nenhuma pede que o terminal mostre esse estado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    a.livres = 1;
+  }
+}
+
+class Armario {
+  public var setor:String = &quot;Reserva&quot;;
+  public var livres:Int = 3;
+  public function new() {}
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não significa que a classe não funciona. Acrescente uma observação do campo no objeto certo para conferir. Não conte uma construção como se fosse uma chamada de impressão.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Onde fica a descrição da ficha?</td><td>Na declaração da classe, que nomeia campos e tipos.</td><td>Construir outra instância não exige copiar a declaração da classe.</td></tr><tr><td>Quantas fichas foram criadas?</td><td>Acompanhe as construções realmente executadas.</td><td>O número de variáveis ou de posições numa lista pode ser maior que o de objetos.</td></tr><tr><td>Quem será alterado?</td><td>Leia o objeto indicado à esquerda do ponto.</td><td>Outros nomes podem observar a mesma alteração se apontarem para ele.</td></tr><tr><td>Como separar dois ensaios?</td><td>Comece com instâncias distintas e teste uma mudança observável.</td><td>Dados iguais no início não provam que se trata da mesma ficha.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra usada para construir outra instância da classe.</p>
+<div class="ex-code">var outro = <input aria-label="Complete a palavra usada para construir outra instância da classe." data-answer="new"> Armario();</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Duas variáveis passaram a apontar para o mesmo armário. Alterar o campo por uma delas muda o que a outra enxerga?</p><label><input type="radio" name="revisao-classes"> Não, porque toda atribuição duplica um objeto inteiro.</label>
+<label><input type="radio" name="revisao-classes"> Sim, porque os dois nomes consultam o mesmo objeto.</label>
+<label><input type="radio" name="revisao-classes"> Só quando os nomes das variáveis têm o mesmo tamanho.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Copiar a referência não constrói outro armário. Os nomes são diferentes, mas o objeto consultado pelos dois é o mesmo.</p>
+</details>
+<h3>Dois crachás, uma chave</h3>
+<p>A recepção e a manutenção precisam ver imediatamente a mesma contagem quando um depósito fica ocupado. Qual relação entre suas variáveis resolve esse pedido? Por que construir um segundo armário sem outras medidas faria a manutenção ver um dado diferente?</p>
+<details><summary>Comparar o raciocínio</summary><p>As duas devem consultar a mesma instância. Uma nova construção cria outra ficha com seus próprios campos e nenhuma atualização automática entre as duas. O acesso compartilhado faz sentido aqui porque as duas equipes estão falando do mesmo móvel real.</p>
+</details>
+<h3>O teste que não detecta nada</h3>
+<p>Uma pessoa quer provar que existem duas instâncias e imprime o número inicial de vagas de cada uma. As duas linhas mostram três. Proponha uma experiência que consiga distinguir duas instâncias de dois acessos à mesma instância.</p>
+<details><summary>Comparar o raciocínio</summary><p>Altere a segunda ficha para um valor distinto do inicial e observe a primeira sem tocá-la. Se o estado da primeira também mudar, havia compartilhamento. Se ficar em três enquanto a outra mostra o novo número, o comportamento corresponde a fichas independentes.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>A classe descreve a organização da ficha. Cada construção cria uma instância. Campos de instância pertencem a essa instância, e duas variáveis podem apontar para a mesma ficha sem multiplicar os objetos.</p>
+<p>No próximo modelo, a classe poderá receber setor e capacidade já no momento da construção. Antes disso, guarde o desenho das setas: um nome não é um móvel e uma atribuição não cria, por si só, outra instância. Saber onde um objeto nasce evita boa parte das trocas de ficha no balcão.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/types-class-instance.html">Instâncias de classes no manual Haxe</a>, <a href="https://haxe.org/manual/class-field.html">Campos de uma classe</a>.</p>
+<p>Na próxima aula o construtor vai receber os dados de abertura, para que você não precise corrigir cada armário só depois de criá-lo.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

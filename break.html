@@ -1,0 +1,273 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sair de um laço com break | Guia Haxe</title><meta name="description" content="O cadastro contém selos válidos e um marcador que encerra o lote. Há outros dados depois do marcador, mas eles pertencem a outro atendimento. Como parar a leitura no ponto correto e ainda emitir o recibo final?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Sair de um laço com break</h1><p class="lead">O cadastro contém selos válidos e um marcador que encerra o lote. Há outros dados depois do marcador, mas eles pertencem a outro atendimento. Como parar a leitura no ponto correto e ainda emitir o recibo final?</p></header>
+<p><code>break</code> encerra o laço em que é executado. Ele não encerra automaticamente o programa inteiro. Você vai localizar a condição de parada, distinguir um item observado de um item aceito e entender qual laço termina quando há um dentro de outro.</p>
+<section><h2 id="ideia">A ideia</h2><p>A escola recebeu uma sequência de medições. O zero é um marcador de fim de lote, não uma medição válida. Podem existir outras medições depois do zero porque o arquivo reúne vários lotes. Se a tarefa é emitir o recibo apenas do primeiro, continuar somando depois do marcador seria incorreto. Ao mesmo tempo, parar o programa inteiro impediria a emissão do próprio recibo. Precisamos de uma saída que encerre a repetição e permita continuar o trabalho depois dela.</p>
+<p>Nem toda busca precisa ler todos os elementos. Se queremos o primeiro valor correspondente, podemos parar assim que ele for encontrado. Se queremos contar quantas correspondências existem, parar na primeira seria um defeito. Escreva primeiro o que será entregue no fim: o primeiro resultado, os itens anteriores ao marcador ou um total de toda a lista? A mesma palavra de saída atende alguns desses pedidos e prejudica outros.</p></section>
+<section><h2 id="passo-1">1. Parar antes de processar o marcador</h2><p>A lista contém lua, onda, fim e sol. O marcador é uma palavra da lista, mas não é um selo que deve aparecer no recibo. Veja se a verificação foi colocada antes ou depois da impressão e do contador.</p><p>Faça duas listas no papel. Na primeira anote os valores que o laço chega a examinar. Na outra, os valores que chegam à impressão. O marcador aparece na primeira lista, pois é preciso examiná-lo para decidir parar. Ele não aparece na segunda se a verificação vier antes da impressão. O sol depois do marcador não aparece em nenhuma das duas listas neste atendimento.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var lidos = 0;
+    for (selo in [&quot;lua&quot;, &quot;onda&quot;, &quot;fim&quot;, &quot;sol&quot;]) {
+      if (selo == &quot;fim&quot;) break;
+      Sys.println(selo);
+      lidos++;
+    }
+    Sys.println(lidos);
+  }
+}</pre><dl class="anatomy"><dt>for (selo in …)</dt><dd>Entrega ao bloco um selo por passagem, na ordem dada pela lista.</dd><dt>if (selo == &quot;fim&quot;)</dt><dd>Identifica precisamente o marcador. Os demais valores seguem para as instruções posteriores.</dd><dt>break;</dt><dd>Encerra esta repetição imediatamente. As instruções que ainda restavam nesse bloco não serão executadas nesta passagem.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lua
+onda
+2</pre><p>Lua e onda são impressos e contados. Ao encontrar fim, o laço encerra sem imprimir esse marcador nem visitar sol. A última impressão ainda ocorre e mostra dois, pois está fora da repetição.</p><p>O número dois do recibo mede selos válidos processados, não consultas feitas à condição. O programa precisou consultar também o marcador. Se o cliente pedir quantos itens o leitor examinou, será necessária outra contagem em outra posição. Não mude o significado do número final sem mudar também sua descrição. A colocação do incremento decide se ele inclui ou exclui a leitura que mandou parar.</p></section>
+<section><h2 id="passo-2">2. Tratar uma busca sem correspondência</h2><p>A pesquisa quer o número sete em uma sequência que contém três, oito e cinco. Não existe nenhum sete. A variável que indica sucesso começa falsa e só mudaria dentro do caso correspondente. Veja em que momento o laço terminaria mesmo sem executar a saída antecipada. Toda lista finita também pode se encerrar por falta de próximo elemento.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var encontrado = false;
+    for (valor in [3, 8, 5]) {
+      if (valor == 7) {
+        encontrado = true;
+        break;
+      }
+    }
+    Sys.println(encontrado);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre><p>A resposta final continua falsa. Isso não quer dizer que a busca deixou de rodar: os três valores foram considerados e nenhum satisfez a condição. Se o sistema precisasse distinguir lista vazia de lista não vazia sem sucesso, seria necessário guardar também a contagem de visitas. Um único resultado booleano responde “encontrei?”, mas não responde todas as perguntas possíveis sobre o caminho da busca.</p><div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Experimente: Parar no item nove.</strong> A sequência contém dois valores antes do marcador nove. Corrija a verificação para o contador informar <code>2</code> e não processar os valores posteriores.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var vistos = 0;
+    for (n in [2, 4, 9, 1]) {
+      if (n == 10) break;
+      vistos++;
+    }
+    Sys.println(vistos);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var vistos = 0;
+    for (n in [2, 4, 9, 1]) {
+      if (n == 9) break;
+      vistos++;
+    }
+    Sys.println(vistos);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O valor que encerra o lote está definido no enunciado, não numa quantidade aproximada.</p></details></section>
+<section><h2 id="passo-3">3. Descobrir qual dos dois laços termina</h2><p>Há duas filas de assentos. Dentro de cada fila, o programa deve parar ao chegar ao assento dois. A consulta de uma fila não deveria cancelar a vistoria da fila seguinte. Observe onde a palavra de parada está em relação às duas aberturas de laço.</p><p>Cada passagem do laço de fora escolhe uma fila. Para essa fila nasce uma visita aos assentos. A verificação de assento dois está dentro do segundo laço. A palavra de saída não recebe o nome de uma fila distante: ela se aplica ao nível de repetição mais próximo que a contém. Siga um par de números por vez e identifique quando o controle volta a pedir a fila seguinte.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    for (fila in 1...3) {
+      for (assento in 1...4) {
+        if (assento == 2) break;
+        Sys.println(fila + &quot;:&quot; + assento);
+      }
+    }
+    Sys.println(&quot;vistoria pronta&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1:1
+2:1
+vistoria pronta</pre><p>Em cada fila apenas o assento um é impresso. O comando encerra o laço interno dos assentos, não o laço externo das filas. A mensagem final confirma que o programa continuou após ambos.</p><p>A segunda fila ainda é visitada, embora o primeiro percurso pelos assentos tenha sido encerrado antes do fim. Uma saída dentro do laço interno não significa cancelar a vistoria de todas as filas. Se a regra real for cancelar tudo ao encontrar uma falha grave, será preciso comunicar esse resultado ao nível externo e decidir ali o que fazer. Não suponha que adicionar mais chaves em volta da mesma palavra mude o nível atingido.</p></section>
+<section><h2 id="passo-4">4. Contar o que foi lido e o que foi aceito</h2><p>Uma remessa contém os pesos dois, quatro, zero e sete. O zero termina o lote. O programa precisa indicar quantos registros foram lidos até reconhecer o fim e quantos pesos entraram no recibo. Há dois incrementos. Um vem antes de examinar o marcador; o outro fica depois. Descubra qual deles conta o próprio zero e qual não conta.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var vistos = 0;
+    var aceitos = 0;
+    for (peso in [2, 4, 0, 7]) {
+      vistos++;
+      if (peso == 0) break;
+      aceitos++;
+    }
+    Sys.println(vistos);
+    Sys.println(aceitos);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+2</pre><p>O relatório mostra três leituras e duas aceitações. A diferença de uma unidade é esperada: o marcador teve de ser lido para ser reconhecido, mas não foi aceito como peso. O sete não entra nem como leitura deste lote porque aparece depois da saída. Se as duas quantidades fossem sempre atualizadas lado a lado, não seria possível separar esses significados. Defina a unidade de cada contador antes de escolher sua posição.</p></section>
+<section><h2 id="passo-5">5. Interromper os pedidos quando faltar estoque</h2><p>A fila precisa ser atendida na ordem apresentada. A loja tem oito unidades, e os pedidos são de três, sete e uma. A regra proíbe atender de forma parcial e também proíbe furar a fila. Procure quem é o primeiro cliente que não pode ser atendido por inteiro. Em seguida veja se o pedido pequeno que vem mais tarde deveria ser considerado.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var restante = 8;
+    var pedidos = [3, 7, 1];
+    for (pedido in pedidos) {
+      if (pedido &gt; restante) break;
+      restante -= pedido;
+    }
+    Sys.println(restante);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre><p>Depois de atender o primeiro pedido, restam cinco. O pedido de sete não cabe e encerra a fila daquele atendimento. A unidade solicitada depois dele não é separada, apesar de fisicamente disponível. Isso não é uma limitação aritmética: é a política de respeitar a ordem. Se a loja permitisse ignorar temporariamente um cliente e atender o seguinte, o algoritmo seria outro. Uma palavra de controle pode representar uma decisão operacional importante.</p><div class="tryhaxe" data-goal="6"><p class="try-task"><strong>Experimente: Não aproveitar o lote seguinte.</strong> Zero encerra a remessa. Troque a instrução que hoje apenas pula o zero, para que a soma fique em <code>6</code> mesmo havendo mais um peso depois.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var soma = 0;
+    for (peso in [4, 2, 0, 8]) {
+      if (peso == 0) continue;
+      soma += peso;
+    }
+    Sys.println(soma);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var soma = 0;
+    for (peso in [4, 2, 0, 8]) {
+      if (peso == 0) break;
+      soma += peso;
+    }
+    Sys.println(soma);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Pular e continuar lendo não serve quando os valores seguintes já pertencem a outra remessa.</p></details>
+<h3>Descobrir se o marcador entra na contagem</h3><p>A bancada percorre inteiros e conta apenas os valores anteriores ao primeiro zero. O primeiro arquivo usa uma lista vazia para estabelecer a contagem de partida. As outras execuções mudam apenas a lista. Construa sua previsão riscando mentalmente tudo o que estiver depois do primeiro zero, e não apenas o zero isolado. Compare também o que acontece quando o marcador não existe.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var v:Array&lt;Int&gt; = [];
+    var lidos = 0;
+    for (n in v) { if (n == 0) break; lidos++; }
+    Sys.println(lidos);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Dados recebidos</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>[]</code></td><td><code>0</code></td><td>A lista está vazia. Nenhum marcador foi encontrado e nenhum peso foi aceito. O total zero não permite afirmar se havia um marcador na abertura ou se não havia dados; esse detalhe exigiria outro registro.</td></tr>
+<tr><td>2.</td><td><code>[0]</code></td><td><code>0</code></td><td>O primeiro valor já encerra a leitura. Ele foi examinado, mas o contador não aumentou. O número de aceitos continua igual ao do caso vazio, embora o caminho que levou a ele seja diferente.</td></tr>
+<tr><td>3.</td><td><code>[4, 0]</code></td><td><code>1</code></td><td>O valor quatro é aceito antes da chegada do zero. O contador informa uma unidade processada. Repare que é uma contagem de itens, não a soma dos pesos; a saída não deve ser quatro.</td></tr>
+<tr><td>4.</td><td><code>[0, 4]</code></td><td><code>0</code></td><td>O zero aparece primeiro. O valor quatro depois dele pertence a outro lote e não deve ser visitado. Este caso distingue uma saída definitiva de uma instrução que pularia apenas o marcador.</td></tr>
+<tr><td>5.</td><td><code>[2, 3, 0, 8]</code></td><td><code>2</code></td><td>Dois valores contribuem antes do marcador. O oito posterior não altera o total. Um procedimento que apenas ignorasse zeros registraria três itens e produziria um recibo de lote errado.</td></tr>
+<tr><td>6.</td><td><code>[2, 3]</code></td><td><code>2</code></td><td>A lista acaba naturalmente, sem zero. Os dois valores contam. A saída antecipada não precisa acontecer para que o programa chegue ao relatório após uma sequência finita.</td></tr></tbody></table></div><p>No arquivo do cliente, o primeiro zero pode aparecer na abertura, no meio, no fim ou não aparecer. Inclua ao menos um valor depois de um marcador em seus testes. Se o marcador for sempre o último, uma implementação que simplesmente o pule produzirá a mesma contagem e você não saberá se o restante da remessa foi realmente protegido.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Há duas maneiras de concluir um laço apresentado nesta aula. A sequência pode terminar porque não há mais elementos, e uma condição interna pode autorizar uma saída antecipada. Nem sempre é necessário usar uma saída interna. Se o próximo trabalho já puder ser decidido por uma condição simples do início, um laço com teste inicial pode ser mais claro. Se a condição depende do item que acabou de ser lido, examiná-lo dentro da visita costuma ser natural.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Procurar apenas até o primeiro marcador</td><td><code>if (n == 0) break;</code></td><td>Os itens posteriores não pertencem ao processamento atual.</td></tr><tr><td>Pular um item mas aceitar os seguintes</td><td>Use <code>continue</code> no laço.</td><td>O próximo elemento ainda é visitado; essa é uma regra diferente.</td></tr><tr><td>Saber se houve correspondência</td><td>Guarde uma resposta antes de sair.</td><td>Encerrar a repetição não fornece sozinho o valor que o relatório deve imprimir.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Tentar sair sem estar dentro de uma repetição</h3><p>Uma condição não é um laço. Este arquivo tem chaves e uma pergunta, mas não tem nenhuma repetição para encerrar. Confira qual estrutura contém a palavra de parada.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var parar = true;
+    if (parar) {
+      break;
+    }
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 7-12 : Break outside loop</pre><p>“Break outside loop” informa que não há laço envolvente nesse ponto. Se a intenção era encerrar a leitura de uma sequência, faça a verificação dentro dela. Se a intenção era apenas escolher uma ação, organize os caminhos com <code>if</code> e <code>else</code> sem pedir uma saída de laço.</p><p>O erro não afirma que uma condição de parada seja proibida. Ele diz que a instrução está em um ponto sem repetição para encerrar. Mover a mesma palavra para uma função chamada de dentro de um laço não cria automaticamente um laço no corpo dessa outra função. Para o exemplo atual, mantenha a decisão no próprio percurso dos itens.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var parar = true;
+    for (i in 0...2) {
+      if (parar) break;
+      Sys.println(i);
+    }
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fim</pre></details>
+<h3>Pedir a saída com um inteiro no lugar da condição</h3><p>A pessoa quer encerrar a leitura ao encontrar um valor específico, mas passa o próprio número para o comando de decisão. O dado zero pode significar fim em um procedimento e medição legítima em outro. Escrever apenas o número não explicita qual desses contratos está em vigor.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [0, 1]) {
+      if (n) break;
+      Sys.println(n);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-19 : Int should be Bool</pre><p>O diagnóstico solicita uma resposta booleana. Na versão corrigida o marcador selecionado é um, e a pergunta compara o valor recebido com esse marcador. O zero anterior ainda é impresso. Compare com o primeiro exemplo da aula, em que uma palavra servia de marcador. Em ambos os casos o princípio é uma pergunta explícita sobre o item atual.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [0, 1]) {
+      if (n == 1) break;
+      Sys.println(n);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre></details>
+<h3>Perder o nome que o relatório deveria consultar</h3><p>O corpo cria uma variável para o último item observado e decide parar quando ele vale três. Depois das chaves, o relatório pede essa variável. A posição da declaração limita onde o nome é conhecido. A saída antecipada não transporta as variáveis locais para o trecho seguinte.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [1, 3]) {
+      var ultimo = n;
+      if (n == 3) break;
+    }
+    Sys.println(ultimo);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 17-23 : Unknown identifier : ultimo
+Main.hx:7: characters 17-23 : ... For function argument 'v'</pre><p>O nome desconhecido precisa existir num bloco que inclua também o relatório. O exemplo corrigido prepara um nome antes da repetição e o atualiza a cada leitura, antes do teste de parada. Assim o último valor registrado é o marcador três. Se o pedido fosse registrar o último valor válido antes dele, a atribuição deveria ficar depois da verificação. A diferença é de requisito, não de compilação.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var ultimo = 0;
+    for (n in [1, 3]) {
+      ultimo = n;
+      if (n == 3) break;
+    }
+    Sys.println(ultimo);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre></details>
+<h3>E quando não aparece nada?</h3><p>O primeiro item da lista já manda encerrar e a única impressão do arquivo está depois dessa verificação, dentro do laço. Nenhuma linha de saída é normal. A presença de um segundo item não obriga o programa a visitá-lo após o marcador.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [0, 2]) {
+      if (n == 0) break;
+      Sys.println(n);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Para observar o resultado, conte os itens aceitos e imprima depois da repetição. Com os mesmos dados o resultado será zero. Não retire o marcador para fazer a impressão interna aparecer: isso mudaria a fronteira do lote, em vez de comprovar o que aconteceu no atendimento que você quer investigar.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var aceitos = 0;
+    for (n in [0, 2]) {
+      if (n == 0) break;
+      aceitos++;
+    }
+    Sys.println(aceitos);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Marcador</dt><dd>Valor cujo significado especial foi definido pelo procedimento. Saiba se deve ser contado como lido, aceito ou nenhum dos dois.</dd><dt>Saída antecipada</dt><dd>Abandona o laço antes de seu encerramento natural. As instruções que ainda restavam naquela passagem não são executadas.</dd><dt>Laço mais próximo</dt><dd>Quando há repetições aninhadas, é a que contém diretamente a saída. O nível externo pode continuar com seu próximo item.</dd><dt>Valor preservado</dt><dd>Informação que o relatório consulta depois da busca. Guarde-a antes da saída num nome que continue visível quando a repetição terminar.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Qual palavra encerra o laço atual?</p><div class="ex-code">if (fim) <input aria-label="Complete a instrução" data-answer="break">;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Num laço de assentos dentro de um laço de filas, qual termina com a saída escrita dentro dos assentos?</p><label><input type="radio" name="q-break"> Todos os laços e o programa.</label><label><input type="radio" name="q-break"> Só o laço de assentos.</label><label><input type="radio" name="q-break"> Apenas o laço externo de filas.</label></div><details><summary>Conferir a explicação</summary><p>A instrução age sobre a repetição mais próxima que a contém.</p></details>
+<h3>Guardar o primeiro valor que atende à condição</h3><p>A consulta quer o primeiro número da lista que seja maior que cinco. Antes de achar um, o relatório usa menos um como convenção para representar ausência neste exemplo de dados positivos. Dentro do caso encontrado, a atribuição vem antes da saída. Tente prever qual número será guardado e qual outra correspondência não chegará a substituí-lo.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var primeira = -1;
+    for (n in [4, 7, 6, 8]) {
+      if (n &gt; 5) {
+        primeira = n;
+        break;
+      }
+    }
+    Sys.println(primeira);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre><p>O sete é a primeira correspondência. O número seis que aparece depois também seria maior que cinco, mas não será visitado nessa busca. Se a saída fosse retirada, o relatório acabaria com outra correspondência. Para usar uma convenção como menos um em dados gerais, confirme que esse número não pode ser também um valor válido; caso contrário, guarde uma indicação separada de sucesso.</p>
+<div class="tryhaxe" data-goal="2&#10;7"><p class="try-task"><strong>Experimente: Fechar a remessa antes do próximo lote.</strong> A lista contém três e quatro, um zero de encerramento e nove de outro lote. Preserve a soma e o contador. Troque a decisão para que o relatório mostre <code>2</code> itens e <code>7</code> unidades, sem alterar a lista de entrada.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas = 0;
+    var total = 0;
+    for (n in [3, 4, 0, 9]) {
+      if (n == 0) continue;
+      paginas++;
+      total += n;
+    }
+    Sys.println(paginas);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas = 0;
+    var total = 0;
+    for (n in [3, 4, 0, 9]) {
+      if (n == 0) break;
+      paginas++;
+      total += n;
+    }
+    Sys.println(paginas);
+    Sys.println(total);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A lista seguinte não deve entrar em nenhuma das duas quantidades. Pular apenas o zero não protege o restante.</p></details><p>No resultado esperado, dois é quantidade de registros e sete é quantidade total de unidades. Um teste com um único item de valor um não separaria essas unidades nem revelaria bem o uso de um marcador. Explique por que a presença do nove depois do zero é importante: ele prova que o programa não voltou a processar pesos após encerrar o lote.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Posicione o teste de parada antes das ações que o marcador não deve receber. Guarde a informação necessária ao relatório antes de sair. Depois da repetição, o programa pode continuar normalmente.</p><p>Para conferir uma saída antecipada, siga três pontos: o primeiro item que aciona a condição, o que já foi registrado quando ela aparece e a primeira instrução após as chaves. Se você puder responder aos três usando os dados do arquivo, saberá explicar tanto o que entrou no recibo quanto o que ficou para o próximo atendimento.</p><p>Na próxima aula, <code>continue</code> pula uma passagem sem impedir a leitura das seguintes.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

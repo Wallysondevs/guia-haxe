@@ -1,0 +1,447 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Propriedades: controlar a leitura e a escrita | Guia Haxe</title><meta name="description" content="O painel de som aceita níveis de zero a oito. Uma tela tenta gravar doze. Como manter uma escrita simples do lado da tela e impedir que o volume guarde um nível impossível?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Propriedades: controlar a leitura e a escrita</h1><p class="lead">O painel de som aceita níveis de zero a oito. Uma tela tenta gravar doze. Como manter uma escrita simples do lado da tela e impedir que o volume guarde um nível impossível?</p></header><p>Você vai distinguir a propriedade que o programa usa do dado em que a classe guarda um valor. Também vai experimentar leituras calculadas, escritas limitadas e uma contagem que só aumenta quando uma mudança é realmente solicitada.</p>
+<section><h2 id="ideia">A ideia</h2><p>Uma propriedade permite escrever uma consulta ou atribuição com a forma de um campo. A classe declara como a leitura e a escrita vão funcionar. Depois do nome, aparecem dois controles entre parênteses: o primeiro é da leitura, o segundo é da escrita. Eles não são os valores inicial e final; descrevem o que acontece de cada lado de uma atribuição.</p><p>No painel de som, a tela informa o nível desejado. A classe decide o nível aceito. Para valores entre zero e oito, o aceito é o próprio pedido. Abaixo do mínimo, guarda zero. Acima do máximo, guarda oito. Depois, a tela pode ler o nível para mostrar o que realmente ficou valendo. Separar pedido e resposta evita exibir doze quando o aparelho já limitou o som.</p><p>Outro aparelho pode precisar de uma propriedade que nunca seja gravada diretamente. Uma bandeja tem lugares disponíveis calculados a partir de capacidade e uso. Não há vantagem em deixar alguém escolher um total de livres incompatível com esses dois dados. Nessa situação, a classe oferece a leitura e reserva o cálculo para si em vez de manter três inteiros que podem discordar.</p><p>Para reproduzir um terminal, salve o exemplo completo em <code>Main.hx</code>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section>
+<section><h2 id="passo-1">1. Aplicar uma regra ao receber um valor</h2><p>Encontre a atribuição de doze no programa principal e depois o método responsável pela escrita. O argumento desse método recebe o número pedido. Siga as duas comparações até encontrar o inteiro que chega ao campo interno. O método de leitura é separado e devolve justamente esse campo.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var som = new Volume();
+    som.nivel = 12;
+    Sys.println(som.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><dl class="anatomy"><dt><code>nivel(get, set)</code></dt><dd>Ao ler, a classe usa o método de leitura; ao escrever, usa o de escrita. A ordem desses dois controles importa.</dd><dt><code>atual</code></dt><dd>Campo interno que conserva o inteiro já aceito. Os dois métodos consultam ou alteram esse dado segundo suas responsabilidades.</dd><dt><code>set_nivel(n)</code></dt><dd>Recebe o pedido, escolhe um valor válido, guarda esse resultado e devolve o inteiro aceito para a expressão de atribuição.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>O terminal mostra oito. A classe recebeu doze mas guardou o maior nível permitido. O nome que a tela usa não é o nome do dado interno. Isso permite verificar a entrada antes de alterar o estado. Observe também que o método de escrita devolve o valor aceito neste exemplo, em vez de devolver uma mensagem de confirmação em texto.</p><h3>Agora mude uma coisa</h3><p>Peça o nível seis, sem mudar a regra nem a impressão. Ele não é negativo nem ultrapassa oito, então passa pelo caminho que mantém o valor. Faça a previsão antes de abrir o terminal. Isso verifica que a regra não transformou toda tentativa no máximo permitido.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var som = new Volume();
+    som.nivel = 6;
+    Sys.println(som.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>Seis foi aceito sem alteração. Confira os sinais nas comparações: este caso verifica o meio da faixa. Mais adiante você também vai testar as duas pontas e os dois lados de fora. Uma faixa que funciona com uma entrada intermediária ainda pode ter um erro exatamente no limite.</p></section>
+<section><h2 id="passo-2">2. Calcular uma leitura com os dados atuais</h2><p>A bandeja começa com oito lugares e três usados. O número de lugares livres não foi gravado em um terceiro campo. Procure a subtração que responde à leitura. Depois siga o aumento nos lugares usados e repita a conta antes de conferir o comando de impressão.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new Bandeja(8, 3);
+    Sys.println(b.livres);
+    b.usados++;
+    Sys.println(b.livres);
+  }
+}
+
+class Bandeja {
+  public var livres(get, never):Int;
+  public var lugares:Int;
+  public var usados:Int;
+  public function new(n:Int, u:Int) { lugares = n; usados = u; }
+  function get_livres():Int { return lugares - usados; }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+4</pre><p>A primeira leitura dá cinco. Depois de ocupar mais um lugar, a segunda dá quatro. O programa não chamou uma função especial para atualizar os livres entre as impressões. Ele pediu a propriedade novamente e o método de leitura consultou os valores que existiam naquele momento.</p><h3>Agora mude uma coisa</h3><p>Na variação, mantenha a primeira leitura, mas acrescente três à capacidade em vez de ocupar um lugar. A conta continua subtraindo os usados. Escreva quais dos dois termos mudaram e se a diferença deve aumentar ou diminuir.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new Bandeja(8, 3);
+    Sys.println(b.livres);
+    b.lugares += 3;
+    Sys.println(b.livres);
+  }
+}
+
+class Bandeja {
+  public var livres(get, never):Int;
+  public var lugares:Int;
+  public var usados:Int;
+  public function new(n:Int, u:Int) { lugares = n; usados = u; }
+  function get_livres():Int { return lugares - usados; }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+8</pre><p>A primeira linha não mudou. A segunda passou a oito, pois há onze lugares e três usados. Esta classe ilustra um cálculo, não um sistema completo de reservas. Ela não impede que alguém escreva uma utilização maior que a capacidade; seria uma regra adicional a decidir em um projeto real.</p><div class="tryhaxe" data-goal="5"><p class="try-task"><strong>Experimente: Pedir um nível permitido.</strong> Faça o volume mostrar cinco usando a propriedade pública. Não mude seu valor interno inicial nem escreva a resposta pronta na impressão.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var v = new Volume();
+    Sys.println(v.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var v = new Volume();
+    v.nivel = 5;
+    Sys.println(v.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Entre a construção e a consulta, acrescente uma atribuição dentro da faixa.</p></details></section>
+<section><h2 id="passo-3">3. Observar o resultado de uma atribuição</h2><p>A entrada solicita um nível negativo dentro de uma expressão e guarda o resultado dessa atribuição em uma variável local. Na linha seguinte imprime a variável e depois pede uma nova leitura da propriedade. São duas observações diferentes, mesmo que os inteiros coincidam nesta implementação.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var v = new Volume();
+    var recebido = (v.nivel = -2);
+    Sys.println(recebido);
+    Sys.println(v.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+0</pre><p>O método de escrita substituiu o pedido negativo por zero e devolveu o valor que tinha guardado. Por isso tanto o resultado da atribuição quanto a leitura posterior mostram zero. Não presuma que a expressão exibirá necessariamente o inteiro cru que apareceu no lado direito do sinal de atribuição.</p><h3>Agora mude uma coisa</h3><p>Faça agora um pedido acima do máximo. Mantenha as duas impressões para poder distinguir o retorno da escrita da consulta seguinte. Identifique o único ponto do método responsável por escolher o maior valor permitido.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var v = new Volume();
+    var recebido = (v.nivel = 22);
+    Sys.println(recebido);
+    Sys.println(v.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+8</pre><p>Os dois resultados passam a oito. A coincidência não é prova de que a leitura nunca foi executada. Ela mostra que o método devolveu e guardou o mesmo valor, e depois o método de leitura forneceu esse dado. A distinção fica particularmente útil se você estiver investigando um método que devolve por engano a entrada não corrigida.</p></section>
+<section><h2 id="passo-4">4. Permitir leitura pública e escrita pela própria classe</h2><p>O bilhete mostra seu código publicamente. O construtor define o valor inicial e uma operação da classe pode trocá-lo. A declaração usa leitura comum e limita a escrita direta de quem está fora. Veja onde ocorre a atribuição: na entrada há uma chamada para pedir a troca, não uma atribuição externa ao código.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new Bilhete(6);
+    Sys.println(b.codigo);
+    b.trocar(9);
+    Sys.println(b.codigo);
+  }
+}
+
+class Bilhete {
+  public var codigo(default, null):Int;
+  public function new(n:Int) { codigo = n; }
+  public function trocar(n:Int):Void { codigo = n; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+9</pre><p>A primeira consulta mostra seis e a segunda mostra nove. O acesso de escrita limitado não transforma o código em um valor que jamais possa mudar. Neste desenho a mudança tem de passar pela ação que a classe oferece. Isso permite acrescentar uma regra nessa ação sem obrigar a tela a manipular o armazenamento diretamente.</p><h3>Agora mude uma coisa</h3><p>Peça uma troca para o mesmo código já guardado. Não remova a chamada. Antes de executar, separe o fato de uma operação ter sido pedida do fato de o número final ser diferente. As duas impressões sozinhas conseguem dizer quantas chamadas foram feitas?</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new Bilhete(6);
+    Sys.println(b.codigo);
+    b.trocar(6);
+    Sys.println(b.codigo);
+  }
+}
+
+class Bilhete {
+  public var codigo(default, null):Int;
+  public function new(n:Int) { codigo = n; }
+  public function trocar(n:Int):Void { codigo = n; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+6</pre><p>O código aparece igual nas duas linhas. Isso não demonstra que a ação foi pulada; dá apenas o valor observado antes e depois. Se for necessário medir a quantidade de escritas, registre as solicitações em um dado próprio, como faz a próxima experiência.</p></section>
+<section><h2 id="passo-5">5. Distinguir uma nova escrita de uma conta local</h2><p>O medidor de amostras tem uma propriedade de peso e um contador de registros. Toda entrada no método de escrita acrescenta um ao contador. Após atribuir dez, o programa pede um acréscimo de dois pela própria propriedade. Pergunte quantas vezes foi necessário escrever nela.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Amostra();
+    a.peso = 10;
+    a.peso += 2;
+    Sys.println(a.peso);
+    Sys.println(a.registros);
+  }
+}
+
+class Amostra {
+  public var peso(get, set):Int;
+  var ultimo:Int = 0;
+  public var registros(default, null):Int = 0;
+  public function new() {}
+  function get_peso():Int { return ultimo; }
+  function set_peso(n:Int):Int { registros++; ultimo = n; return n; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12
+2</pre><p>O peso final é doze, mas a quantidade de registros é dois. Uma atribuição composta precisa do valor atual para somar e depois grava o resultado. Só a leitura não acrescenta registro. O resultado não significa que foram medidas doze amostras: ele é o peso atual de uma amostra com duas escritas.</p><h3>Agora mude uma coisa</h3><p>Substitua a atribuição composta por uma conta que guarda a soma em uma variável local. O cálculo ainda lê o peso e acrescenta dois ao número calculado. A questão é para onde vai esse resultado. Não adicione uma impressão da variável nova; queremos observar o estado da amostra.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Amostra();
+    a.peso = 10;
+    var copia = a.peso + 2;
+    Sys.println(a.peso);
+    Sys.println(a.registros);
+  }
+}
+
+class Amostra {
+  public var peso(get, set):Int;
+  var ultimo:Int = 0;
+  public var registros(default, null):Int = 0;
+  public function new() {}
+  function get_peso():Int { return ultimo; }
+  function set_peso(n:Int):Int { registros++; ultimo = n; return n; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+1</pre><p>O peso da amostra fica em dez e o número de registros permanece um. A conta local não solicitou outra escrita na propriedade. Quando um contador de alterações parecer baixo, procure a diferença entre produzir um valor e guardá-lo de volta no dado observado.</p><div class="tryhaxe" data-goal="6"><p class="try-task"><strong>Experimente: Ocupar mais dois lugares.</strong> A bandeja tem dez lugares e dois usados. Altere o dado que representa a ocupação para que a leitura calculada mostre seis livres.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new Bandeja(10, 2);
+    Sys.println(b.livres);
+  }
+}
+
+class Bandeja {
+  public var livres(get, never):Int;
+  public var lugares:Int;
+  public var usados:Int;
+  public function new(n:Int, u:Int) { lugares = n; usados = u; }
+  function get_livres():Int { return lugares - usados; }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new Bandeja(10, 2);
+    b.usados += 2;
+    Sys.println(b.livres);
+  }
+}
+
+class Bandeja {
+  public var livres(get, never):Int;
+  public var lugares:Int;
+  public var usados:Int;
+  public function new(n:Int, u:Int) { lugares = n; usados = u; }
+  function get_livres():Int { return lugares - usados; }
+}</pre></div><details><summary>Uma pista</summary><p>Não tente escrever diretamente na quantidade livre. Ela responde a partir da capacidade e dos lugares usados.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Para escolher os controles de uma propriedade, anote a origem da informação que precisa aparecer na tela. O nível vem de uma entrada que exige limite. Os lugares livres vêm de uma conta com dados que já existem. O código do bilhete é guardado diretamente, mas não deve aceitar escrita livre de quem o consulta. Use a forma que expressa esse trabalho específico.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Validar ou limitar cada atribuição</td><td>Propriedade com método de escrita</td><td>Toda solicitação recebida por esse caminho passa pela regra antes que o valor definitivo fique disponível.</td></tr><tr><td>Mostrar uma quantidade calculada</td><td>Leitura por método, sem oferecer escrita</td><td>O resultado pode ser calculado no momento da consulta a partir dos dados que realmente o determinam.</td></tr><tr><td>Exibir um código que a classe controla</td><td>Leitura comum e escrita externa restrita</td><td>A entrada pode conhecer o código e pedir operações autorizadas, sem atribuí-lo diretamente.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Na versão em dois arquivos, mantenha a propriedade, o campo interno e os dois métodos na classe do volume. A entrada deve conter apenas o pedido e a consulta. Antes de executar, confirme que você não copiou o valor máximo para a tela: é a classe que deve aplicá-lo.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var som = new Volume();
+    som.nivel = 12;
+    Sys.println(som.nivel);
+  }
+}</pre></details><details><summary>Volume.hx</summary><pre class="file" data-exemplo="mult" data-file="Volume.hx">class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>O painel continua mostrando oito para o pedido de doze. Uma boa verificação é procurar a regra em um único arquivo. Se a tela e a classe limitarem separadamente valores de maneiras diferentes, a resposta apresentada poderá discordar do que o objeto realmente guarda.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Tentar escrever em uma nota que só permite leitura</h3><p>A propriedade oferece o método de consulta e declara que não pode receber escrita nessa forma. A entrada tenta atribuir dois diretamente. O diagnóstico informa que a expressão não está disponível para escrita. Não há um problema no tipo do inteiro dois.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    f.nota = 2;
+  }
+}
+
+class Ficha {
+  public var nota(get, never):Int;
+  public function new() {}
+  function get_nota():Int { return 7; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-11 : This expression cannot be accessed for writing</pre><p>Neste exemplo a tarefa correta é consultar a nota já determinada pela classe. A correção imprime sete. Se o requisito fosse alterar a nota, essa correção de leitura não bastaria por si só: seria preciso desenhar explicitamente qual operação poderia mudar o dado e sob quais condições.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    Sys.println(f.nota);
+  }
+}
+
+class Ficha {
+  public var nota(get, never):Int;
+  public function new() {}
+  function get_nota():Int { return 7; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre></details><h3>Declarar o leitor e esquecer seu método</h3><p>O nome da propriedade promete leitura com método, mas a classe não define a operação correspondente. O compilador indica o método que falta e pode também reclamar do acesso na expressão de impressão. A primeira causa está na declaração incompleta, não na presença do terminal.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    Sys.println(f.nota);
+  }
+}
+
+class Ficha {
+  public var nota(get, never):Int;
+  public function new() {}
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:9: characters 3-35 : Method get_nota required by property nota is missing
+Main.hx:4: characters 17-23 : Could not resolve accessor
+Main.hx:4: characters 17-23 : ... For function argument &#x27;v&#x27;</pre><p>Defina o método com o nome esperado e devolva o tipo da propriedade. A saída corrigida permite confirmar a leitura. Se você só trocar o nome da propriedade na entrada, continua faltando a implementação que a classe declarou usar.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    Sys.println(f.nota);
+  }
+}
+
+class Ficha {
+  public var nota(get, never):Int;
+  public function new() {}
+  function get_nota():Int { return 7; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre></details><h3>Retornar texto do método de escrita de um inteiro</h3><p>A assinatura apresentada pelo método devolve texto, embora a propriedade em questão seja inteira. O compilador mostra as duas formas comparadas. A palavra “pronto” parece uma confirmação adequada para uma pessoa, mas não cumpre o retorno exigido para esta escrita.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var m = new Medidor();
+    m.numero = 4;
+  }
+}
+
+class Medidor {
+  public var numero(default, set):Int;
+  public function new() {}
+  function set_numero(n:Int):String { return &quot;pronto&quot;; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:11: characters 3-57 : In method set_numero required by property numero
+Main.hx:11: characters 3-57 : error: String should be Int
+Main.hx:11: characters 3-57 : ... have: (...) -&gt; String
+Main.hx:11: characters 3-57 : ... want: (...) -&gt; Int</pre><p>A versão corrigida guarda o inteiro fornecido e devolve um inteiro. Depois a entrada lê o valor que ficou no medidor. Confirmações para uma interface de usuário podem ser mostradas em outra etapa; não altere o tipo exigido pelo método para misturar as duas tarefas.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var m = new Medidor();
+    m.numero = 4;
+    Sys.println(m.numero);
+  }
+}
+
+class Medidor {
+  public var numero(default, set):Int;
+  public function new() {}
+  function set_numero(n:Int):Int { return numero = n; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details><h3>Quando não aparece nada</h3><p>A atribuição de quatro realmente entra no método de escrita. O caso está dentro da faixa, mas nem o método nem a entrada pediram que o terminal mostrasse algo. Voltar ao prompt sem diagnóstico não significa que o campo interno permaneceu em zero.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var v = new Volume();
+    v.nivel = 4;
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Na versão seguinte, leia a propriedade depois da escrita e imprima o resultado. A observação vem do próprio caminho de leitura, não de um texto fixo sobre o que você esperava que fosse gravado. Isso conserva o valor do teste mesmo se a regra mudar mais tarde.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var v = new Volume();
+    v.nivel = 4;
+    Sys.println(v.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Primeira posição entre parênteses</dt><dd>Define a forma de leitura. O leitor pode calcular um resultado em vez de buscar um campo do mesmo nome.</dd><dt>Segunda posição entre parênteses</dt><dd>Define a forma de escrita. Verifique se há método para limitar valores ou se a atribuição é impedida.</dd><dt>Método de escrita desta faixa</dt><dd>Recebe o valor solicitado e devolve o aceito. Diferencie entrada, dado conservado e retorno da expressão.</dd><dt>Observação por contador</dt><dd>Duas leituras iguais não contam quantas vezes houve escrita. Uma medida de frequência exige registro específico.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Testar o nível nos dois limites</h3><p>Comece cada linha com um volume novo. A entrada da tabela é o pedido entregue à escrita; a saída é a leitura posterior do nível. Marque os ensaios em três grupos antes de calcular: abaixo, dentro e acima da faixa. Inclua nas comparações tanto o valor exato de cada extremidade quanto um pedido do lado de fora.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var som = new Volume();
+    som.nivel = -2;
+    Sys.println(som.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>-2</td><td><code>0</code></td><td>O pedido negativo está fora da faixa. A leitura apresenta o mínimo aceito, em vez de conservar o sinal negativo.</td></tr><tr><td>0</td><td><code>0</code></td><td>Zero já coincide com o limite inferior. A saída igual à anterior veio desta vez de uma entrada válida.</td></tr><tr><td>1</td><td><code>1</code></td><td>O primeiro valor positivo da tabela é aceito sem ser elevado automaticamente ao máximo.</td></tr><tr><td>7</td><td><code>7</code></td><td>Sete também pertence à faixa e fica logo antes do limite superior. Confira que não foi arredondado para oito.</td></tr><tr><td>8</td><td><code>8</code></td><td>Oito é permitido, não é um valor que deva ser reduzido apenas por tocar a borda.</td></tr><tr><td>11</td><td><code>8</code></td><td>O pedido onze ultrapassa a faixa. A resposta coincide com a da linha anterior, mas a classe precisou limitar o valor.</td></tr></tbody></table></div><p>Compare as duas linhas que terminam no mínimo e as duas que terminam no máximo. Pedidos diferentes podem chegar ao mesmo nível aceito. Não use apenas o valor final para tentar reconstruir o pedido original se a tela precisar informar que houve um ajuste.</p><div class="exercise"><p>Complete o nome que indica o método usado para leitura.</p><div class="ex-code">public var nivel(<input aria-label="Complete a instrução" data-answer="get">, set):Int;</div></div><div class="mc" data-answer="2"><p class="mc-q">Somar dois ao peso e guardar a resposta em uma variável local conta como uma escrita de peso neste medidor?</p><label><input type="radio" name="q-propriedades"> Sim, toda soma muda o objeto.</label><label><input type="radio" name="q-propriedades"> Não, o resultado não foi atribuído à propriedade.</label><label><input type="radio" name="q-propriedades"> Sim, mas apenas quando o peso é positivo.</label></div><details><summary>Conferir o raciocínio</summary><p>A variação do quinto passo manteve o peso e o contador antigos. A leitura necessária para calcular uma soma não chama por si só o método de escrita.</p></details><h3>Comparar dois aparelhos independentes</h3><p>Dois objetos de volume começam em zero. O programa pede sete ao primeiro e consulta ambos. Preveja o estado do segundo verificando se alguma atribuição o escolheu como destino. A regra de faixa é a mesma para os dois.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Volume();
+    var q = new Volume();
+    p.nivel = 7;
+    Sys.println(p.nivel);
+    Sys.println(q.nivel);
+  }
+}
+
+class Volume {
+  public var nivel(get, set):Int;
+  var atual:Int = 0;
+  public function new() {}
+  function get_nivel():Int { return atual; }
+  function set_nivel(n:Int):Int {
+    atual = n &lt; 0 ? 0 : (n &gt; 8 ? 8 : n);
+    return atual;
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+0</pre><p>A primeira leitura dá sete e a segunda zero. Compartilhar a definição de uma propriedade em uma classe não obriga seus objetos a guardarem o mesmo nível. O campo interno deste exemplo pertence a cada volume que foi construído.</p><div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Experimente: Contar a segunda escrita.</strong> A amostra já recebeu peso três uma vez. Faça uma atualização pela propriedade para a consulta de registros responder dois.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Amostra();
+    a.peso = 3;
+    Sys.println(a.registros);
+  }
+}
+
+class Amostra {
+  public var peso(get, set):Int;
+  var ultimo:Int = 0;
+  public var registros(default, null):Int = 0;
+  public function new() {}
+  function get_peso():Int { return ultimo; }
+  function set_peso(n:Int):Int { registros++; ultimo = n; return n; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Amostra();
+    a.peso = 3;
+    a.peso += 2;
+    Sys.println(a.registros);
+  }
+}
+
+class Amostra {
+  public var peso(get, set):Int;
+  var ultimo:Int = 0;
+  public var registros(default, null):Int = 0;
+  public function new() {}
+  function get_peso():Int { return ultimo; }
+  function set_peso(n:Int):Int { registros++; ultimo = n; return n; }
+}</pre></div><details><summary>Uma pista</summary><p>Uma soma local não atende ao objetivo. O resultado precisa voltar para a propriedade da amostra.</p></details><p>Se uma interface tiver dois controles de som, identifique sempre qual objeto recebeu a atribuição e qual objeto foi usado para atualizar a tela. Uma faixa aparentemente correta pode estar sendo aplicada perfeitamente ao aparelho errado.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Leia os controles da propriedade na ordem: primeiro consulta, depois escrita. Distinga o valor oferecido do valor aceito e o campo interno da resposta calculada. Para inspecionar um resultado, peça a mesma leitura que seria usada pela tela real.</p><p>A próxima aula parte de dois objetos que podem guardar dados parecidos. Você vai investigar quando são o mesmo objeto e quando apenas concordam em um valor, sem depender da aparência das saídas.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

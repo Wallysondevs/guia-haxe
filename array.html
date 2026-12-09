@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guardar uma sequência em Array | Guia Haxe</title>
+<meta name="description" content="Numere as posições de uma lista, consulte ou troque itens, percorra uma sequência e proteja acessos fora do intervalo com Haxe nativo.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · COLEÇÕES E TEXTO</p><h1>Guardar uma sequência em Array</h1><p class="lead">A biblioteca combina a ordem em que três caixas serão abertas. Guardar só a quantidade três não diz qual vem primeiro. Como manter os itens juntos sem perder a posição de cada um?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um Array é uma sequência de elementos. Ele preserva posições que você pode consultar por índice. Os índices começam em zero. Isso não muda a maneira de falar “primeira caixa”; muda o número que escrevemos para pedir essa primeira posição no arquivo.</p>
+<p>Coloque três cartões em uma fileira e escreva as cores azul, verde e roxa. Embaixo deles ponha os números zero, um e dois. Em outra folha anote três como quantidade de cartões. Agora há dois tipos de resposta possíveis: uma cor na posição pedida ou a quantidade de posições que existem. O último número escrito embaixo dos cartões é dois, mas a quantidade é três. Essa diferença pequena é a origem de muitos enganos com listas. Sempre que uma pergunta mencionar “último” ou “quantos”, confira qual das duas folhas contém a resposta.</p>
+<p>Guardar cada cor sob um nome separado funcionaria para três cartões de hoje, mas tornaria difícil escrever uma única instrução para consultar a posição pedida amanhã. Sob um nome só podemos guardar a sequência inteira e escolher o índice durante a execução. Isso não transforma posição em identidade permanente. Se os itens forem reordenados, a posição poderá receber outro conteúdo. Para uma sequência de entrega isso é exatamente o que queremos; para localizar uma caixa por um código fixo, aprenderemos adiante outra organização.</p>
+</section>
+<section id="passo-1"><h2>1. Distinguir a primeira posição da quantidade total</h2>
+<p>Faça primeiro um inventário simples. A fila de caixas contém três etiquetas. A etiqueta do meio será lida entre a primeira e a última para que você acompanhe a ordem. Não acrescente um quarto cartão só porque aparece o número três na contagem. Veja como a mesma variável fornece tanto uma posição específica quanto a quantidade de elementos.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var cores:Array&lt;String&gt; = [&quot;azul&quot;, &quot;verde&quot;, &quot;roxa&quot;];
+    Sys.println(cores[0]);
+    Sys.println(cores[1]);
+    Sys.println(cores[2]);
+    Sys.println(cores.length);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>Array&lt;String&gt;</code></dt><dd>A anotação apresenta uma sequência cujos elementos são textos. O tipo entre os sinais angulares descreve o elemento, não o tamanho da coleção.</dd>
+<dt><code>[&quot;azul&quot;, &quot;verde&quot;, &quot;roxa&quot;]</code></dt><dd>Os colchetes à direita criam a sequência nessa ordem. As vírgulas separam os elementos e não fazem parte das cores.</dd>
+<dt><code>cores[0]</code></dt><dd>Depois do nome, os colchetes consultam uma posição. O zero corresponde ao primeiro cartão, não a uma coleção vazia.</dd>
+<dt><code>cores.length</code></dt><dd>Informa quantos itens existem. Para coleções não vazias, a última posição válida é uma unidade menor que essa quantidade.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul
+verde
+roxa
+3</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>As três primeiras linhas do terminal são itens da fileira. A última não é um quarto item. É a contagem obtida pela propriedade length. Os colchetes depois de cores escolhem uma posição; o ponto seguido de length pede uma informação sobre a coleção inteira. Se a sala receber uma nova cor no final, a primeira posição continuará sendo zero e a quantidade deixará de ser três. Por isso, quando a contagem puder mudar, não grave o número de hoje como se fosse parte da definição de lista.</p>
+</section>
+<section id="passo-2"><h2>2. Ler a última posição somente quando ela existir</h2>
+<p>Uma lista de empréstimos muda de tamanho. A equipe quer mostrar o nome da última caixa sem contar cartões à mão. Para uma lista não vazia, o último índice está uma unidade antes da quantidade. No caso vazio não há uma última posição. Esta função trata as duas situações separadamente e devolve uma mensagem compreensível para o balcão.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function ultima(itens:Array&lt;String&gt;):String {
+    if (itens.length == 0) return &quot;sem caixas&quot;;
+    return itens[itens.length - 1];
+  }
+  static function main() {
+    Sys.println(ultima([&quot;A&quot;, &quot;B&quot;, &quot;C&quot;]));
+    Sys.println(ultima([&quot;unica&quot;]));
+    Sys.println(ultima([]));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+C
+unica
+sem caixas</pre>
+<p>Com três itens, a última posição é dois. Com um único item, a última e a primeira são a mesma posição zero. A chamada com uma coleção vazia termina no teste inicial, antes de pedir uma posição. Uma regra que só subtraísse um da quantidade tentaria consultar menos um nesse caso. É melhor declarar o que o balcão deve dizer quando não houver caixa do que transformar um acesso inválido em parte normal da rotina.</p>
+</section>
+<section id="passo-3"><h2>3. Trocar um item sem alterar a quantidade de posições</h2>
+<p>Uma etiqueta foi corrigida por quem organizou a exposição. A segunda caixa se chamava sala e agora deve se chamar pátio. Não entrou uma caixa nova. Faça uma marca apenas embaixo do segundo cartão. No programa isso será uma atribuição àquela posição; não substituiremos o nome que leva à sequência inteira.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var rota = [&quot;porta&quot;, &quot;sala&quot;, &quot;saida&quot;];
+    Sys.println(rota[1]);
+    rota[1] = &quot;patio&quot;;
+    Sys.println(rota[1]);
+    Sys.println(rota.length);
+    Sys.println(rota[2]);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sala
+patio
+3
+saida</pre>
+<p>A primeira e a segunda impressão olham a mesma posição em instantes diferentes. A quantidade continuou três porque a substituição usou uma posição que já existia. A última impressão confirma que a caixa seguinte permaneceu no mesmo lugar. Esse é um caso diferente de remover um item e aproximar seus vizinhos, que aparecerá na aula de métodos. Ao revisar um pedido de alteração, procure a palavra troca ou remoção: elas descrevem mudanças diferentes na fileira.</p>
+<h3>Experimente: ler a segunda parada</h3>
+<p>Escreva os índices sob os três nomes da rota antes de executar. Isso separa o costume de dizer primeira e segunda da numeração realmente usada na consulta.</p>
+<div class="tryhaxe" data-goal="feira"><p class="try-task"><strong>Missão:</strong> O aviso deve mostrar a segunda parada da lista, que é feira. Ajuste só o índice da consulta. Mantenha os três lugares e não escreva a palavra diretamente na impressão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var rota = [&quot;porta&quot;, &quot;feira&quot;, &quot;sala&quot;];
+    Sys.println(rota[2]);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var rota = [&quot;porta&quot;, &quot;feira&quot;, &quot;sala&quot;];
+    Sys.println(rota[1]);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Se a primeira posição usa zero, qual índice corresponde à segunda?</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sala</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+feira</pre>
+<p>A regra da consulta permanece válida mesmo que as palavras sejam trocadas por nomes de novas salas. A posição, não a grafia decorada da resposta, é o objetivo da missão.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Percorrer os itens e, quando necessário, suas posições</h2>
+<p>O telão da escola precisa anunciar a lista na ordem combinada. Às vezes basta dizer os nomes; em outros momentos é necessário mostrar também a posição usada no cadastro. Compare dois laços curtos. O primeiro lê cada item diretamente. O segundo percorre índices válidos e faz a consulta correspondente. Preveja quantas linhas cada um vai acrescentar ao relatório.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var paradas = [&quot;rio&quot;, &quot;sol&quot;];
+    for (nome in paradas) {
+      Sys.println(nome);
+    }
+    for (i in 0...paradas.length) {
+      Sys.println(i + &quot;: &quot; + paradas[i]);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+rio
+sol
+0: rio
+1: sol</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O intervalo começa em zero e não inclui o limite final. Por isso, com dois itens, o segundo laço usa zero e um, não dois. No primeiro, o nome de cada parada já está disponível e não precisamos pedir ao Array que encontre o item pelo índice. Prefira o laço mais direto quando só o conteúdo interessar. Prefira o índice quando o relatório mostrar a posição, comparar vizinhos ou atualizar um item específico. A escolha vem da informação necessária, não de um laço ser sempre superior ao outro.</p>
+<h3>Experimente: corrigir apenas a etiqueta do meio</h3>
+<p>A correção pede uma substituição, não a criação de uma quarta posição. Uma boa conferência olha tanto o conteúdo corrigido quanto o vizinho que deveria permanecer intacto.</p>
+<div class="tryhaxe" data-goal="A&#10;X"><p class="try-task"><strong>Missão:</strong> A fila deve permanecer A, X, C. Troque a posição que recebe X e mantenha as impressões da primeira e da segunda etiquetas. A meta é A e depois X.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var fila = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;];
+    fila[0] = &quot;X&quot;;
+    Sys.println(fila[0]);
+    Sys.println(fila[1]);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var fila = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;];
+    fila[1] = &quot;X&quot;;
+    Sys.println(fila[0]);
+    Sys.println(fila[1]);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A alteração atual está atingindo a primeira posição. Não mude o comprimento nem a ordem dos demais itens.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+X
+B</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+A
+X</pre>
+<p>A primeira linha da solução é importante: ela confirma que a etiqueta A não foi sobrescrita acidentalmente enquanto a posição do meio era corrigida.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Proteger a consulta que chega de fora</h2>
+<p>Alguém envia um número de posição para o balcão consultar. A pessoa pode enviar a última posição válida, um número igual à quantidade de elementos ou até um número negativo. Não conte com uma resposta útil de um acesso inválido. Teste as duas extremidades e devolva uma mensagem definida pela biblioteca sem tentar consultar a lista nesses casos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function ler(nomes:Array&lt;String&gt;, i:Int):String {
+    if (i &lt; 0 || i &gt;= nomes.length) return &quot;fora da lista&quot;;
+    return nomes[i];
+  }
+  static function main() {
+    var caixas = [&quot;A&quot;, &quot;B&quot;];
+    Sys.println(ler(caixas, 1));
+    Sys.println(ler(caixas, 2));
+    Sys.println(ler(caixas, -1));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+B
+fora da lista
+fora da lista</pre>
+<p>Com dois itens, um ainda está dentro do intervalo e dois já está fora. O teste usa a palavra lógica ou, escrita com duas barras verticais, para detectar qualquer um dos lados inválidos. Se houver problema, a função volta com a mensagem e não alcança a consulta nos colchetes. Isso é mais claro do que esperar uma mensagem do próprio alvo. A regra passa a descrever exatamente o comportamento que o balcão quer oferecer a quem digitar uma posição impossível.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Uma fila pode ser usada para saber o tamanho, anunciar seus membros, alterar uma posição ou conferir se um número informado é aceito. Evite escolher a primeira operação da qual você se lembra antes de identificar a pergunta do balcão. Uma instrução que responde quantos não entrega o nome do último item; uma que lista conteúdos não explica necessariamente as posições.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher entre a coleção, um índice e um elemento</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Preciso da primeira etiqueta.</td><td><code>itens[0]</code></td><td>Quando a lista é conhecida como não vazia. Se a lista puder estar vazia, faça o teste de quantidade antes.</td></tr>
+<tr><td>Preciso do número de etiquetas.</td><td><code>itens.length</code></td><td>Quando a resposta pedida é uma contagem. Não a use diretamente como último índice.</td></tr>
+<tr><td>Quero anunciar cada conteúdo sem números de posição.</td><td><code>for (item in itens)</code></td><td>Quando o conteúdo já resolve a tarefa e você não precisa acessar a posição em outra expressão.</td></tr>
+<tr><td>Recebi a posição de outra pessoa.</td><td><code>i &gt;= 0 &amp;&amp; i &lt; itens.length</code></td><td>Quando a leitura depende de verificar os dois limites e você precisa definir uma resposta para posições fora do intervalo.</td></tr>
+</tbody></table></div>
+<p>Se a pergunta for “qual etiqueta corresponde ao código azul?”, não suponha que azul seja um número de posição. Uma busca pode localizar um valor dentro da lista, mas a ordem e a identidade têm finalidades diferentes. Nesta aula a posição é o que a escola combinou para a fila. A aula de métodos mostra como procurar conteúdos sem confundi-los com seus índices.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Distinga um dado que não cabe no tipo dos elementos, um índice que não é inteiro e um pedido por uma propriedade que não existe. Todos podem acontecer na mesma linha de impressão, mas os consertos são diferentes. Leia a primeira mensagem do compilador e aponte a parte concreta da expressão para a qual ela chama atenção.</p>
+<h3>Tentei pôr um número numa lista declarada de textos</h3>
+<p>A posição existe. O problema é o tipo do novo item que a atribuição tenta guardar naquela posição. Uma placa escrita com algarismos pode continuar sendo uma etiqueta de texto.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var caixas:Array&lt;String&gt; = [&quot;A&quot;];
+    caixas[0] = 4;
+    Sys.println(caixas[0]);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-18 : Int should be String</pre>
+<p>O compilador compara o tipo do elemento exigido pela coleção com o inteiro oferecido. Na correção a grafia da etiqueta foi preservada como texto, incluindo o zero usado pela escola. Se a tarefa fosse contar objetos, talvez a coleção correta fosse de inteiros; não transforme números em etiquetas apenas para encobrir uma escolha de modelagem errada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var caixas:Array&lt;String&gt; = [&quot;A&quot;];
+    caixas[0] = &quot;04&quot;;
+    Sys.println(caixas[0]);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+04</pre>
+</details>
+<h3>Procurei uma posição fracionária</h3>
+<p>Uma média de posições pode dar um número com fração, mas isso não cria um cartão na posição um e meio. Tente a consulta e veja o tipo esperado no índice.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var caixas = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;];
+    Sys.println(caixas[1.5]);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 24-27 : Float should be Int
+Main.hx:4: characters 24-27 : ... For function argument &#39;v&#39;</pre>
+<p>Os índices da sequência são inteiros. A correção usa um porque a tarefa escolheu a segunda caixa. Não arredonde arbitrariamente um número vindo de fora para esconder o erro. Se existir uma regra real para escolher entre duas posições, formule-a primeiro e só depois faça uma consulta por um índice válido.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var caixas = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;];
+    Sys.println(caixas[1]);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+B</pre>
+</details>
+<h3>Pedi a quantidade usando um nome que não existe na coleção</h3>
+<p>Quem lê em português pode imaginar que a propriedade se chame tamanho. A biblioteca, porém, define uma grafia específica que precisa ser usada mesmo quando os nomes escolhidos por nós estão em português.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var caixas = [&quot;A&quot;, &quot;B&quot;];
+    Sys.println(caixas.tamanho);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 24-31 : Array&lt;String&gt; has no field tamanho</pre>
+<p>A mensagem informa que essa coleção não possui o campo solicitado. A propriedade real é length e já fornece um número; não acrescente uma posição entre colchetes para tentar obter o tamanho. A distinção é útil ao ler a documentação: um campo sobre a lista e uma consulta a um item não são a mesma operação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var caixas = [&quot;A&quot;, &quot;B&quot;];
+    Sys.println(caixas.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A sequência foi criada e uma etiqueta foi substituída. O arquivo termina sem solicitar que o resultado seja escrito. Criar ou alterar dados não faz uma lista se anunciar.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var fila = [&quot;A&quot;, &quot;B&quot;];
+    fila[1] = &quot;C&quot;;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Escolha uma observação compatível com a pergunta. Imprimir a quantidade confirmaria que ainda há duas posições, mas não confirmaria se a segunda etiqueta mudou de B para C. A versão corrigida lê justamente a posição alterada e assim testa o comportamento que a escola queria observar.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var fila = [&quot;A&quot;, &quot;B&quot;];
+    fila[1] = &quot;C&quot;;
+    Sys.println(fila[1]);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+C</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Escreva a quantidade acima da fileira e os índices embaixo dos cartões. Eles pertencem ao mesmo Array, mas não respondem à mesma pergunta.</p>
+<dl><dt>Elemento</dt><dd>Um valor guardado em uma posição. A anotação da coleção restringe que tipos de elementos aquela sequência deve aceitar.</dd>
+<dt>Índice</dt><dd>Número inteiro usado para identificar uma posição. Em uma coleção não vazia, vai de zero até a quantidade menos um.</dd>
+<dt>Quantidade</dt><dd>Número de elementos presentes. Pode ser zero mesmo quando a variável guarda uma coleção perfeitamente válida e pronta para receber itens mais tarde.</dd>
+<dt>Percurso</dt><dd>Ação de visitar itens em ordem. O laço pode receber diretamente cada valor ou percorrer os índices válidos para que o programa use também a posição.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome da propriedade que informa quantas etiquetas há na fila.</p><div class="ex-code">fila.<input aria-label="Propriedade de contagem do Array" data-answer="length"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma fila tem quatro etiquetas. Qual dos números é a posição válida da última?</p>
+<label><input type="radio" name="revisao-array"> Quatro, porque é essa a quantidade.</label>
+<label><input type="radio" name="revisao-array"> Três, porque os índices começam em zero.</label>
+<label><input type="radio" name="revisao-array"> Cinco, porque precisamos ultrapassar a última etiqueta para enxergá-la.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>As posições válidas são zero, um, dois e três. Quatro já está uma posição além da fileira.</p>
+<p>Se a distinção ainda ficar confusa, faça o mesmo desenho para uma fila de apenas um item. Há uma etiqueta e seu índice é zero. A regra geral começa nesse caso pequeno.</p>
+</details>
+<h3>Faça uma conferência sem usar o terminal</h3>
+<p>A lista de entregas contém as etiquetas A, B e C. Uma pessoa troca B por X e anuncia que agora há quatro entregas porque foi escrito um nome novo. Outra diz que a quantidade continua três e que a última etiqueta ainda é C. Qual relato corresponde à substituição de uma posição existente? Que duas observações você faria para demonstrá-lo?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A substituição não acrescentou um novo lugar à fileira. A quantidade continua três. Consultar a segunda posição mostra X e consultar a última mostra C; pedir a quantidade confirma separadamente que a lista não cresceu. Essas observações respondem a perguntas diferentes e, juntas, mostram mais do que simplesmente imprimir X e supor que o restante ficou como estava.</p>
+</details>
+<h3>Experimente: usar o último índice permitido</h3>
+<p>O caso da missão garante que exista pelo menos um elemento. Em aplicações mais amplas, conserve a proteção para o caso vazio; não apague a função de verificação só para chegar à última etiqueta de hoje.</p>
+<div class="tryhaxe" data-goal="sul"><p class="try-task"><strong>Missão:</strong> A função ler já verifica os limites. Faça a chamada procurar o último item da lista não vazia, seja qual for o tamanho. Não troque os itens por uma palavra pronta. A saída deve ser sul.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function ler(nomes:Array&lt;String&gt;, i:Int):String {
+    if (i &lt; 0 || i &gt;= nomes.length) return &quot;fora da lista&quot;;
+    return nomes[i];
+  }
+  static function main() {
+    var lados = [&quot;norte&quot;, &quot;sul&quot;];
+    Sys.println(ler(lados, lados.length));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function ler(nomes:Array&lt;String&gt;, i:Int):String {
+    if (i &lt; 0 || i &gt;= nomes.length) return &quot;fora da lista&quot;;
+    return nomes[i];
+  }
+  static function main() {
+    var lados = [&quot;norte&quot;, &quot;sul&quot;];
+    Sys.println(ler(lados, lados.length - 1));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A quantidade conta itens a partir de um; as posições começam em zero. Use essa diferença para calcular o índice.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fora da lista</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul</pre>
+<p>A tentativa inicial cai na proteção do limite. Na solução, o índice calculado fica dentro da faixa e a função pode fazer a consulta real.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use Array para uma sequência em que a ordem importa. A quantidade descreve a coleção inteira, enquanto um índice aponta para uma posição específica.</p>
+<p>Antes de consultar, diga qual cartão você espera ler e verifique se ele existe. Antes de alterar, diga se está substituindo um conteúdo ou mudando a quantidade de posições. Essas duas perguntas evitam a maioria das confusões entre o último índice, o tamanho do Array e a identidade de um item.</p>
+<p>A aula seguinte mostra os métodos que adicionam, removem e procuram itens e quais resultados cada operação devolve.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/std-Array.html">Manual do Haxe: Array</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

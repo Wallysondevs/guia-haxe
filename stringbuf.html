@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montar texto com StringBuf | Guia Haxe</title>
+<meta name="description" content="Construa etiquetas por partes e descubra onde entram separadores, números e quebras de linha."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · BIBLIOTECA E FERRAMENTAS</p><h1>Montar texto com StringBuf</h1><p class="lead">Um balcão de achados imprime etiquetas. Umas têm dois itens, outras têm vinte. Como montar uma única etiqueta sem imprimir linhas antes da hora?</p></header><p>Vamos fazer o papel dessa impressora. Os objetos serão inventados: um mapa, uma fita, uma chave. Nosso produto é uma cadeia de caracteres com uma ordem previsível. Durante a montagem ninguém precisa ver o que ainda está pela metade.</p>
+<section id="ideia"><h2>A ideia</h2>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>new StringBuf()</dt><dd>Abre uma montagem vazia. Guarde a referência para continuar na mesma etiqueta.</dd>
+<dt>b.add(peca)</dt><dd>Acrescenta a representação da peça; não imprime por conta própria.</dd>
+<dt>b.toString()</dt><dd>Entrega o texto formado até aqui sem limpar o acumulador.</dd>
+</dl>
+<p>Pense em uma fita de papel recebendo carimbos da esquerda para a direita. Se você carimba MAPA e depois SALA, a fita não adivinha que deveria haver um espaço. Também não sabe que SALA talvez seja um título. Ela conserva a sequência. Cada operação acrescenta algo ao fim. O desenho ajuda a responder três perguntas diferentes: quem recebe a peça? Qual peça chega? Em que ordem a peça deve aparecer na etiqueta?</p>
+<p>Uma cadeia comum representa um texto já escolhido. Se você combina duas cadeias, obtém outro texto. Um StringBuf é um objeto de trabalho que aceita novas peças. Uma função pode acrescentar material a ele; quem já tinha uma referência àquele mesmo objeto enxerga o acréscimo quando pede o resultado. Isso ajuda uma rotina a montar o cabeçalho enquanto outra cuida dos itens. Também significa que compartilhar um acumulador por descuido pode misturar etiquetas de entregas diferentes.</p>
+<p>Não tome a aula como uma disputa de velocidade. Uma frase curta com o nome de um objeto e um número pode ficar mais clara com interpolação. Uma lista pronta pode ser unida com um separador. O acumulador se torna especialmente útil quando decisões e repetições determinam quais pedaços realmente existem. Nosso critério de sucesso será simples: comparar a etiqueta final, incluindo espaços e pontuação, com o pedido que chegou ao balcão.</p>
+</section>
+<section id="passo-1"><h2>1. Separe a montagem da impressão</h2>
+<h3>Identifique as duas ações</h3>
+<p>O segundo pedaço já começa com um espaço. Antes de executar, procure a instrução que escreve no terminal.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;Caixa&quot;);
+    b.add(&quot; A3&quot;);
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Caixa A3</pre>
+<p>Há uma linha de saída embora haja duas adições. Alimentar o acumulador não manda imprimir.</p>
+<h3>Monte em silêncio</h3>
+<p>O texto fica em uma variável local. Nenhum pedido de impressão recebe essa variável.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;Ficha&quot;);
+    var texto = b.toString();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O retorno silencioso é sucesso. Falta uma instrução de saída se a tarefa exigir mostrar a etiqueta.</p>
+<p>Siga o estado com três pequenos riscos no papel. Primeiro risco, nada escrito. Segundo risco, cinco letras que dão nome à caixa. No terceiro já existe o espaço e a identificação. O método que imprime só aparece depois. Se o segundo pedaço fosse apenas A3, sem espaço, a impressora produziria uma etiqueta grudada. Isso não seria erro do compilador. Todos os dados teriam os tipos esperados; a diferença estaria na regra visual que escolhemos.</p>
+<p>Você pode tratar o espaço como parte do identificador ou como uma peça separada. Escolha uma convenção visível para quem lê o código. Se cada identificador vier de um cadastro, é melhor guardar o campo sem espaços extras e acrescentar o separador na montagem. Assim o mesmo identificador serve para procurar a caixa e para escrever sua etiqueta. Uma correção visual não muda a chave usada na busca.</p>
+<p>Um teste útil é montar só a parte fixa. Se ela aparece corretamente, acrescente o segundo pedaço e procure a diferença na fronteira entre os dois. Esse mesmo truque localiza um hífen duplicado ou um espaço que faltou antes de um número. Você não precisa desmontar a impressão inteira para investigar um defeito que só existe entre a quarta e a quinta peça. Reveja as chamadas correspondentes àquelas duas peças.</p>
+</section>
+<section id="passo-2"><h2>2. Dê lugar aos separadores</h2>
+<h3>Uma barra só nos intervalos</h3>
+<p>O primeiro objeto vai sem barra. Todo objeto seguinte ganha uma barra antes do próprio nome.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    var itens = [&quot;mapa&quot;,&quot;fita&quot;,&quot;chave&quot;];
+    for (i in 0...itens.length) {
+      if (i &gt; 0) b.add(&quot; / &quot;);
+      b.add(itens[i]);
+    }
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+mapa / fita / chave</pre>
+<p>A regra não deixa uma barra sobrando ao fim da lista. Com um objeto a condição nunca acrescenta a barra.</p>
+<h3>Quando a lista está pronta</h3>
+<p>A lista já contém precisamente os nomes visíveis.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;mapa&quot;,&quot;fita&quot;];
+    Sys.println(nomes.join(&quot; / &quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+mapa / fita</pre>
+<p>Uma chamada de união evita escrever à mão o controle do primeiro item.</p>
+<p>Uma estratégia tentadora é acrescentar uma barra depois de cada objeto e arrancar a última no final. Para três nomes isso parece barato. Mas o que você arranca de uma lista vazia? E se o separador ganhar espaços dos dois lados? A decisão de pôr a barra antes de todo elemento que tem um anterior evita essas perguntas. Aqui o índice serve porque todos os objetos passam pela mesma porta: nenhum é descartado durante o laço.</p>
+<p>Se a lista contiver campos vazios que devem ser ignorados, o índice original deixa de contar uma história confiável. Imagine que os primeiros dois registros estejam vazios e só o terceiro diga fita. Ele tem índice maior que zero, mas será o primeiro nome visível. Faça a seleção antes de unir os nomes ou mantenha um contador do que efetivamente entrou. Registros examinados e objetos impressos não são a mesma medida.</p>
+<p>Uma prova boa para o balcão inclui três encomendas diferentes. A primeira não tem objetos e produz um corpo de etiqueta vazio. A segunda só tem mapa e não leva barra. A terceira junta os três objetos e leva exatamente duas barras. A versão da lista vazia ainda executaria a impressão de uma linha vazia. Isso não equivale à experiência anterior, na qual o programa nem chegou a pedir uma saída.</p>
+</section>
+<section id="passo-3"><h2>3. Copie o trecho certo</h2>
+<h3>Tire os algarismos do código</h3>
+<p>Conte da posição zero e use o tamanho do trecho, não a posição final.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.addSub(&quot;CX-472&quot;, 3, 3);
+    b.addChar(33);
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+472!</pre>
+<p>Os três algarismos são texto. O inteiro trinta e três vira uma exclamação; não vira dois algarismos.</p>
+<h3>Experimente: Mude o separador da placa</h3>
+<div class="tryhaxe" data-goal="Main.hx:7: A/3">
+<p class="try-task"><strong>Missão:</strong> Troque apenas o separador. A placa deve dizer A/3, sem espaços.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;A&quot;);
+    b.add(&quot;-&quot;);
+    b.add(&quot;3&quot;);
+    trace(b.toString());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;A&quot;);
+    b.add(&quot;/&quot;);
+    b.add(&quot;3&quot;);
+    trace(b.toString());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A barra vai entre aspas: ela é uma peça de texto e não uma divisão.</p>
+</details>
+<p>Escreva C, X, hífen, quatro, sete e dois em seis quadradinhos. Numere os quadradinhos de zero a cinco. O primeiro algarismo fica na posição três, embora seja a quarta coisa que você vê. Abra uma janela de três posições começando ali. Essa é a parte selecionada. A operação não muda a cadeia de origem; manda o trecho escolhido para o fim da montagem que já estava aberta.</p>
+<p>Quando outra pessoa fornece a origem, não suponha que a palavra tenha o tamanho esperado. Para extrair três posições após um prefixo, confira se o prefixo existe e se há espaço para as três posições. A API não promete um único comportamento para intervalos inválidos em todos os alvos. Isso importa mesmo se uma experiência particular devolver algo aparentemente conveniente. Para as primeiras verificações escolha letras simples e limites que consiga desenhar.</p>
+<p>Também não confunda código de caráter com número de inventário. O balcão pode querer o item trinta e três escrito com dois algarismos, ou pode querer o sinal de exclamação. Uma semelhança na entrada não torna os efeitos iguais. Quando o objetivo é deixar a pontuação clara no código, escrever a exclamação diretamente costuma ser mais amigável. A operação por código faz mais sentido quando você recebe justamente o número correspondente ao caráter.</p>
+</section>
+<section id="passo-4"><h2>4. Guarde uma fotografia e continue</h2>
+<h3>Compare as duas vias</h3>
+<p>A primeira variável guarda um texto pronto. Só depois a montagem ganha um número.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;Via&quot;);
+    var primeira = b.toString();
+    b.add(&quot; 2&quot;);
+    Sys.println(primeira);
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Via
+Via 2</pre>
+<p>A fotografia continua curta. A segunda linha mostra que converter não esvaziou o acumulador.</p>
+<h3>Dois nomes para o mesmo objeto</h3>
+<p>Neste programa só aparece um construtor. O segundo nome recebe o objeto já aberto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new StringBuf();
+    var outro = a;
+    a.add(&quot;fita&quot;);
+    outro.add(&quot; azul&quot;);
+    Sys.println(a.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+fita azul</pre>
+<p>Mudar por um nome e ler pelo outro torna visível que os dois chegam à mesma montagem.</p>
+<p>Pense numa via impressa e num letreiro que ainda aceita alterações. Você pode fotografar o letreiro ao meio-dia e acrescentar um aviso à tarde. A fotografia continua mostrando o meio-dia. A comparação funciona porque guardamos o texto pronto. Se guardássemos outro nome apontando para o próprio acumulador, os dois nomes permitiriam chegar ao mesmo letreiro. Duas variáveis no programa não garantem que existam dois objetos independentes.</p>
+<p>Essa diferença serve quando se monta um relatório dividido em seções. Você pode entregar a versão curta a uma tela e continuar a trabalhar na versão completa. Se a segunda etiqueta deveria começar vazia, abra um novo acumulador. Reaproveitar a instância sem intenção é uma maneira discreta de repetir dados da peça anterior. O programa compila e a saída parece quase correta, sobretudo quando os dois objetos têm o mesmo cabeçalho.</p>
+<p>Para investigar o problema, escreva etiquetas claramente diferentes, como mapa e fita, em vez de repetir o mesmo nome nos dois testes. Ver mapa grudado em fita torna o erro óbvio. Depois confira a ordem de criação das instâncias, não apenas a linha que imprime. Quem escolhe quando abrir a montagem decide onde termina um documento e onde começa o outro. Corrigir a impressora não separa dados que já chegaram misturados.</p>
+</section>
+<section id="passo-5"><h2>5. Confira a unidade da medida</h2>
+<h3>Compare comprimento e conteúdo</h3>
+<p>Letras simples e um único algarismo permitem contar tudo sem adivinhar como a plataforma trata outros símbolos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    Sys.println(b.length);
+    b.add(&quot;CX&quot;);
+    b.add(4);
+    Sys.println(b.length);
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0
+3
+CX4</pre>
+<p>A terceira linha confirma o conteúdo. A segunda só confirma o comprimento que o acumulador informa para este exemplo.</p>
+<p>Duas etiquetas com o mesmo tamanho podem dizer coisas diferentes. Mapa e fita têm o mesmo número de letras; o balcão não pode entregar uma no lugar da outra por causa disso. Uma boa verificação olha a cadeia inteira quando pontuação e ordem fazem parte do contrato. O tamanho dá uma pista adicional útil. Não é uma prova isolada de que o objeto certo chegou à caixa.</p>
+<p>Também existe uma escolha de unidade. O comprimento observado aqui é o informado pelo acumulador para texto simples. Não o use como número de bytes de um arquivo escrito em uma codificação qualquer. Em UTF-8 um acento pode exigir mais de um byte; um símbolo desenhado na tela também pode reunir mais de uma parte. Quando a medida desejada é espaço de arquivo, transforme o texto usando a codificação escolhida e conte os bytes resultantes.</p>
+<p>Marque quem responde pela transformação de dados em palavras legíveis. Acrescentar um inteiro pequeno pode bastar para um número de caixa. Para um preço, data ou objeto complexo, defina o formato que o leitor deve enxergar. Não deixe que a aparência casual de uma representação interna vire formato público por acidente. Faz diferença dizer que se trata da caixa quatro ou apresentar apenas um quatro solto na última linha do recibo.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Pedido</th><th scope="col">Opção</th><th scope="col">Indício</th></tr></thead><tbody><tr><td>Juntar uma lista pronta.</td><td>União com separador.</td><td>A barra aparece somente entre os nomes.</td></tr><tr><td>Anexar peças condicionais.</td><td>Acumulador.</td><td>Cada decisão escolhe se a peça entra.</td></tr><tr><td>Mostrar uma frase fixa e dois valores.</td><td>Interpolação.</td><td>O leitor reconhece a frase de uma vez.</td></tr><tr><td>Criar etiquetas independentes.</td><td>Nova instância por etiqueta.</td><td>O texto anterior não vaza.</td></tr></tbody></table></div>
+<p>Pegue um pedido do balcão e descreva em voz alta sua regra. Se disser “para cada item aceito, acrescente estas peças”, o acumulador acompanha o raciocínio. Se disser “escreva estes campos nesta frase”, uma frase interpolada pode ficar melhor. Quando a lista já contém exatamente os nomes que devem aparecer, a união economiza o controle explícito da barra. A escolha de montagem não precisa alterar o contrato da etiqueta.</p>
+<p>Outra diferença está no momento da entrega. Se quem recebe deveria escolher entre tela e arquivo, devolva o texto pronto e deixe a saída para esse consumidor. Se duas rotinas do mesmo documento precisam contribuir para ele, pode fazer sentido passar o acumulador. Entregar o objeto de trabalho permite alterações; entregar só o texto oferece o retrato fechado. Escolha a menor liberdade que resolve a tarefa sem impedir quem precisa continuar a construção.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Símbolo escrito não é código inteiro</h3>
+<p>A operação numérica recebeu texto. Procure o ponto da diferença indicado pelo compilador.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.addChar(&quot;!&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 15-18 : String should be Int
+Main.hx:4: characters 15-18 : ... For function argument &#x27;c&#x27;</pre>
+<p>Para anexar o símbolo escrito, use a adição comum. Para trabalhar com o código, use o inteiro válido do terceiro passo.</p>
+<h3>O tamanho não é um ajuste</h3>
+<p>A propriedade existe para consulta. Tentar reservar espaço atribuindo a ela um valor não funciona.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.length = 9;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-13 : This expression cannot be accessed for writing</pre>
+<p>Para aumentar o conteúdo, acrescente as peças que deveriam entrar. Para começar outra etiqueta, abra uma nova montagem.</p>
+<h3>O acumulador não é uma lista</h3>
+<p>Dois tipos podem aceitar peças no fim e ainda assim dar nomes diferentes a essa operação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.push(&quot;mapa&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-11 : StringBuf has no field push</pre>
+<p>Consulte o tipo que recebeu a chamada. O primeiro exemplo mostra a adição de texto que funciona para ele.</p>
+<p>Se há uma saída visível mas a pontuação está errada, não espere necessariamente um diagnóstico como os de cima. Anote esperado e obtido, inclusive espaços. Encontre o primeiro caráter diferente e associe aquela posição à peça que deveria ter entrado. Um erro de apresentação e um erro que impede a compilação pedem investigações diferentes. Não adianta procurar uma mensagem de tipo para uma barra escrita no lugar errado.</p>
+<p>Um problema ainda mais discreto ocorre quando faltam dados no cadastro e surge a palavra inglesa para nulo no recibo. O acumulador consegue anexar uma representação de um valor ausente; isso não diz qual regra o balcão deseja adotar. Antes de anexar, decida se um nome faltante deve impedir a etiqueta, aparecer como “sem descrição” ou simplesmente ser omitido. Um recibo legível não deve deixar essa escolha por conta de um detalhe da biblioteca.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Diagnóstico pela pergunta</caption><thead><tr><th scope="col">Dúvida</th><th scope="col">Olhe aqui</th><th scope="col">Decida</th></tr></thead><tbody><tr><td>Nada apareceu?</td><td>Última saída.</td><td>Montar não implica mostrar.</td></tr><tr><td>Barra na frente?</td><td>Primeiro item visível.</td><td>Conte quem entrou.</td></tr><tr><td>Título antigo voltou?</td><td>Criação da instância.</td><td>Novo documento ou continuação?</td></tr></tbody></table></div>
+<h3>Experimente: Escreva o sinal de exclamação</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: !">
+<p class="try-task"><strong>Missão:</strong> Sem alterar o número nem a linha da saída, interprete o valor como código de caráter.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(33);
+    trace(b.toString());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.addChar(33);
+    trace(b.toString());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Uma operação representa o valor em texto; a outra toma aquele inteiro como código de um símbolo.</p>
+</details>
+<p>Ao revisar etiquetas, separe os testes por finalidade. Use uma encomenda vazia para conferir regras do cabeçalho. Use uma encomenda de um item para observar se nasce uma barra solitária. Use duas etiquetas seguidas para investigar compartilhamento involuntário. Use espaço e pontuação visíveis para comparar a saída inteira. Esses casos pequenos contam histórias diferentes; passar no teste de comprimento não substitui passar no teste de duas encomendas feitas em sequência.</p>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o método que entrega o texto já formado.</p>
+<div class="ex-code">var etiqueta = b.<input aria-label="Complete o método que entrega o texto já formado." data-answer="toString">();</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Um título apareceu duas vezes. O que investigar primeiro?</p><label><input type="radio" name="revisao-stringbuf"> Se foi anexado duas vezes ao mesmo acumulador.</label>
+<label><input type="radio" name="revisao-stringbuf"> Se converter em texto apagou o título.</label>
+<label><input type="radio" name="revisao-stringbuf"> Se o terminal embaralhou as peças.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O acumulador recebe as chamadas na ordem em que foram feitas. Pedir o texto pronto não repete nem apaga o que você acrescentou.</p>
+</details>
+<h3>A entrega vazia</h3>
+<p>A encomenda não tem itens, mas o cabeçalho deve ficar. Em que momento ele entra?</p>
+<details><summary>Comparar o raciocínio</summary><p>Coloque o título antes do laço. Confira separadamente se o pedido exige uma linha final vazia.</p>
+</details>
+<h3>Duas caixas independentes</h3>
+<p>A segunda via diz mapafita. Como diferenciar um problema de separação de um erro de reaproveitamento?</p>
+<details><summary>Comparar o raciocínio</summary><p>Ela contém material que não pertence a essa etiqueta de forma alguma. Um espaço não vai eliminar a palavra indevida. Confira se uma nova montagem foi aberta.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Quando as peças chegam em etapas, anexe cada uma no ponto certo e converta no fim. Reserve a decisão de imprimir para quem usa o texto pronto.</p>
+<p>Explique onde fica a peça atual, onde fica o documento em construção e quando ele passa a ser texto pronto. Essas três perguntas localizam a maioria das etiquetas inesperadas.</p>
+<p>Se o código ficar grande, escreva na margem de cada operação o nome da peça que ela representa: cabeçalho, separador, identificação, observação ou fim. Uma peça sem nome provavelmente está fazendo mais de um trabalho. Uma peça necessária que não corresponde a nenhuma operação explica uma omissão. O balcão não precisa saber como o acumulador funciona por dentro para exigir uma etiqueta exata.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/StringBuf.html">StringBuf na API do Haxe</a>, <a href="https://api.haxe.org/String.html">String na API do Haxe</a>.</p>
+<p>A próxima aula mede uma coisa diferente: os bytes de uma etiqueta codificada.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

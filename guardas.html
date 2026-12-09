@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restringir um padrão com uma guarda | Guia Haxe</title>
+<meta name="description" content="Classifique pedidos com a forma da entrada e uma condição adicional. Confira limites, ordem de casos, capturas e diagnósticos nativos em Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Restringir um padrão com uma guarda</h1><p class="lead">A expedição usa o carrinho quando um pacote tem cinco ou mais itens. Todo pacote tem a mesma forma no sistema. Como distinguir os grandes sem criar uma espécie nova de pacote para cada quantidade?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um padrão reconhece a forma do valor. Uma guarda acrescenta uma pergunta sobre aquele caso, escrita com if antes dos dois-pontos. O caso só é escolhido se o padrão combinar e a pergunta responder verdadeiro. Quando a pergunta falha, o switch continua procurando.</p>
+<p>Na mesa há três fichas: sem pedido, um lote de dois itens e um lote de cinco. Uma primeira conferência separa fichas vazias de lotes. A segunda só faz sentido para um lote, pois precisa consultar sua quantidade. Numa fila física, você primeiro identifica o tipo de formulário e depois lê o campo que decide a prioridade. Uma guarda expressa essa segunda conferência no próprio caso. Não é um novo construtor de enum e não transforma a quantidade do lote. É uma exigência adicional para seguir aquele caminho.</p>
+<p>Faça dois quadrinhos no papel, um chamado forma e outro chamado condição. Para o aviso sem pedido, o primeiro quadrinho já impede consultar a quantidade de um lote. Para o pacote de dois itens, a forma combina, mas o peso da regra ainda pode não bastar para usar o carrinho. Para o de cinco, os dois quadrinhos podem passar. Essa separação ajuda a prever qual será o próximo caso a examinar e evita o erro de tratar uma guarda falsa como se fosse um retorno imediato de todo o switch.</p>
+</section>
+<section id="passo-1"><h2>1. Reconhecer a forma e depois conferir o limite</h2>
+<p>A escola combinou que cinco itens, inclusive, já justificam o carrinho. Separe três cartões de teste: um com quatro itens, outro com cinco e um sem pedido. O primeiro mostra o que acontece quando a forma está certa, mas o limite não foi atingido. O segundo testa a fronteira exata. O último mostra que não há uma quantidade disponível para conferir.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 4)));
+    Sys.println(destino(Lote(&quot;Luz&quot;, 5)));
+    Sys.println(destino(SemPedido));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>case Lote(_, n)</code></dt><dd>O construtor exige que o valor seja um lote. A captura n fica disponível para a guarda e para a resposta daquele caso.</dd>
+<dt><code>if (n &gt;= 5)</code></dt><dd>A palavra if introduz a condição adicional e o sinal de comparação inclui o próprio cinco. A pergunta precisa produzir um Bool.</dd>
+<dt><code>: &quot;carro&quot;</code></dt><dd>Os dois-pontos encerram o padrão com sua guarda e introduzem a expressão usada quando ambos passam.</dd>
+<dt><code>case Lote(_, _)</code></dt><dd>Reconhece os lotes restantes depois da tentativa com guarda. Não alcança a alternativa sem pedido, que tem outra forma.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cesta
+carro
+aguardar</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>Na primeira chamada o caso com guarda encontra um lote e captura a quantidade. A pergunta sobre o mínimo responde falso. O caso seguinte continua disponível, reconhece qualquer lote e escolhe a cesta. A chamada com cinco passa na guarda e já entrega o destino carro. A ausência de pedido só encontra o caso próprio. A ordem das linhas do terminal permite comprovar que falhar numa guarda não lançou um erro e não descartou o pacote: ele ainda recebeu um destino apropriado.</p>
+</section>
+<section id="passo-2"><h2>2. Comparar duas partes capturadas no mesmo padrão</h2>
+<p>Uma ficha de oficina carrega duas contagens, a prevista e a conferida. Para saber se sobrou, faltou ou empatou, reconhecer apenas que existem duas posições não basta. A decisão depende da relação entre os valores encontrados dentro delas. Use capturas com nomes que conservem sua ordem. Invertê-las mudaria o sentido de sobra e falta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function saldo(xs:Array&lt;Int&gt;):String {
+    return switch (xs) {
+      case [prev, real] if (real &gt; prev): &quot;sobra&quot;;
+      case [prev, real] if (real &lt; prev): &quot;falta&quot;;
+      case [_, _]: &quot;igual&quot;;
+      case _: &quot;ficha invalida&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(saldo([4, 6]));
+    Sys.println(saldo([6, 4]));
+    Sys.println(saldo([4, 4]));
+    Sys.println(saldo([4]));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sobra
+falta
+igual
+ficha invalida</pre>
+<p>A terceira ficha tem duas posições e falha nas duas comparações estritas. Ela chega ao caso sem guarda que reconhece o par e por isso ganha a resposta igual. A ficha de uma posição não deveria ganhar essa resposta: falha já na forma e vai para o último caso. Observe como o padrão geral de duas posições foi colocado depois dos casos que exigem uma comparação. Se o colocasse antes, não haveria motivo para continuar procurando sobras ou faltas quando a forma de par já tivesse sido aceita.</p>
+</section>
+<section id="passo-3"><h2>3. Combinar uma etiqueta fixa com uma pergunta sobre seu conteúdo</h2>
+<p>A escola tem uma bancada especial para pacotes grandes do setor Som. Um pacote grande de Artes não deve ir até lá, nem um pacote de Som pequeno. Em vez de espalhar verificações pelo programa, use o padrão para reconhecer o texto fixo do setor e a guarda para verificar a quantidade encontrada na outra posição.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(&quot;Som&quot;, n) if (n &gt;= 4): &quot;bancada do som&quot;;
+      case Lote(_, _): &quot;balcao geral&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 4)));
+    Sys.println(destino(Lote(&quot;Artes&quot;, 6)));
+    Sys.println(destino(Lote(&quot;Som&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+bancada do som
+balcao geral
+balcao geral</pre>
+<p>O segundo lote é grande, mas tem setor diferente; não passou pela forma específica do primeiro caso. O terceiro tem o setor certo e falha no mínimo. Ambos aparecem com o mesmo destino geral, mas por razões diferentes. Ao testar uma regra com duas exigências, prepare pelo menos um caso que falhe em cada uma. Testar apenas um pacote correto e uma ficha sem pedido não provaria que a regra respeita o setor e a quantidade separadamente.</p>
+<h3>Experimente: incluir o primeiro lote aceito pelo carrinho</h3>
+<p>A missão foi escolhida para expor a diferença entre maior e maior ou igual. Testar só lotes de muitos itens faria as duas formas parecerem igualmente corretas.</p>
+<div class="tryhaxe" data-goal="carro&#10;cesta"><p class="try-task"><strong>Missão:</strong> O mínimo para o carrinho é cinco. Ajuste somente a comparação da regra especial e mantenha o caso geral. Para os lotes de cinco e de quatro, a saída deve ser carro e cesta.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt; 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+    Sys.println(destino(Lote(&quot;Som&quot;, 4)));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+    Sys.println(destino(Lote(&quot;Som&quot;, 4)));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Uma comparação estrita exclui o valor da fronteira.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cesta
+cesta</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+carro
+cesta</pre>
+<p>O lote que estava no limite passa a ter o tratamento pretendido e o lote pequeno continua no caminho geral. Essa dupla observação evita resolver por uma resposta fixa.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Ordenar regras que podem valer ao mesmo tempo</h2>
+<p>O galpão agora tem três destinos: cesta para lotes pequenos, carrinho para os que têm pelo menos cinco itens e bancada de carga para os que têm pelo menos dez. Um lote de doze cumpre os dois mínimos. Qual deles deve ser considerado primeiro? Coloque a exigência mais específica antes da mais abrangente quando a prioridade combinada for atender primeiro as cargas maiores.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 10): &quot;bancada&quot;;
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;A&quot;, 12)));
+    Sys.println(destino(Lote(&quot;A&quot;, 7)));
+    Sys.println(destino(Lote(&quot;A&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+bancada
+carro
+cesta</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O lote de doze não recebe dois destinos. O primeiro caso aplicável encerra a escolha do switch para aquele valor. O de sete falha no mínimo dez mas ainda encontra o mínimo cinco. O de dois falha nos dois e chega ao caso comum de lote. Não dependa de o compilador ler as frases em português e descobrir qual prioridade você queria; duas condições válidas podem se sobrepor. Desenhar intervalos na régua das quantidades torna a sobreposição visível antes de escolher a ordem dos casos.</p>
+<h3>Experimente: priorizar a carga grande</h3>
+<p>Aqui não falta uma condição nova. As duas comparações já representam os cortes combinados; o problema está na primeira que ganha o direito de decidir.</p>
+<div class="tryhaxe" data-goal="bancada&#10;carro"><p class="try-task"><strong>Missão:</strong> Dez ou mais itens exigem bancada e os lotes de cinco a nove usam carro. Reordene os casos condicionados sem mudar os dois limites. Os lotes de dez e seis precisam mostrar bancada e carro.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, n) if (n &gt;= 10): &quot;bancada&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Luz&quot;, 10)));
+    Sys.println(destino(Lote(&quot;Luz&quot;, 6)));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 10): &quot;bancada&quot;;
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Luz&quot;, 10)));
+    Sys.println(destino(Lote(&quot;Luz&quot;, 6)));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A regra do carrinho também aceita dez se for examinada primeiro.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+carro
+carro</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+bancada
+carro</pre>
+<p>Trocar a ordem altera somente as situações de sobreposição que precisam da prioridade maior. O lote intermediário ainda encontra a regra do carrinho.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Comparar a decisão com o recurso a uma função auxiliar</h2>
+<p>Uma guarda muito longa pode esconder a forma que o caso está tentando reconhecer. Quando a regra tem nome no trabalho da escola, uma função curta que devolve Bool pode torná-la legível. Neste arquivo apenas os lotes entre duas e quatro peças, com as extremidades incluídas, entram na bandeja. O auxiliar representa essa política e não imprime mensagens.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function cabeNaBandeja(n:Int):Bool {
+    return n &gt;= 2 &amp;&amp; n &lt;= 4;
+  }
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (cabeNaBandeja(n)): &quot;bandeja&quot;;
+      case Lote(_, _): &quot;outro&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;A&quot;, 1)));
+    Sys.println(destino(Lote(&quot;A&quot;, 2)));
+    Sys.println(destino(Lote(&quot;A&quot;, 4)));
+    Sys.println(destino(Lote(&quot;A&quot;, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+outro
+bandeja
+bandeja
+outro</pre>
+<p>As duas saídas centrais testam os limites aceitos; as de fora testam vizinhos recusados. O auxiliar só responde à pergunta e não mexe na fila. Isso facilita ler a guarda como um critério. Poderíamos escrever as duas comparações ali mesmo sem mudar a decisão. O motivo para extrair a função não é que uma guarda curta seja mais poderosa: é que o nome da política ajuda outra pessoa a saber por que existem os números dois e quatro naquele formulário.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Leia a regra do balcão em voz alta e determine o que pode ser decidido só pela forma do formulário. Uma alternativa fixa, ou um texto literal no construtor, talvez dispense uma guarda. Já comparar duas contagens ou aplicar uma faixa de valores pede uma condição. Reserve uma resposta honesta para os valores que têm a forma esperada mas não cumprem a condição específica.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a posição da regra</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Qualquer lote deve receber o mesmo tratamento.</td><td><code>case Lote(_, _):</code></td><td>Quando a forma por si só basta e a quantidade não altera a resposta.</td></tr>
+<tr><td>A quantidade capturada deve atingir um mínimo.</td><td><code>case Lote(_, n) if (n &gt;= 5):</code></td><td>Quando o valor precisa ser conhecido antes de decidir se aquele caso serve.</td></tr>
+<tr><td>Só um setor e uma faixa de quantidade importam.</td><td>Literal no padrão e comparação na guarda.</td><td>Quando a exigência fixa se refere ao formato da ficha e a outra é uma pergunta sobre seu conteúdo.</td></tr>
+<tr><td>Duas faixas podem aceitar o mesmo lote.</td><td>Ordenar os casos conforme a prioridade.</td><td>Quando apenas um destino será escolhido e a política diz qual regra vence a sobreposição.</td></tr>
+<tr><td>A condição tem um nome reconhecido pela equipe.</td><td>Chamar uma função que devolve Bool na guarda.</td><td>Quando separar a política deixa visíveis a forma da ficha e a razão do critério.</td></tr>
+</tbody></table></div>
+<p>Nem toda decisão precisa ser escrita como guarda. Se você quer primeiro selecionar uma alternativa e depois executar várias ações internas enevoadas por outros motivos, uma decisão no corpo do caso pode tornar o fluxo mais claro. A diferença prática é esta: uma guarda falsa permite tentar casos seguintes; entrar num caso e então fazer um if interno não reinicia a procura por outro padrão.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Quando algo falha, procure em qual das duas partes surgiu o problema. O padrão pode não capturar o nome usado na condição, a condição pode não produzir verdadeiro ou falso, ou os casos sem guarda podem não cobrir o que ficou de fora. Um programa aceito também pode encaminhar o limite para o lado errado se a comparação for mais estrita que a política.</p>
+<h3>A guarda devolveu quantidade em vez de resposta lógica</h3>
+<p>O nome n é uma quantidade. Colocá-lo sozinho depois de if não informa se o critério é ser positivo, maior que cinco ou igual a zero.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n): &quot;carro&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 27-28 : Int should be Bool</pre>
+<p>O compilador esperava uma condição do tipo Bool e encontrou um inteiro. A correção escreve a pergunta real do galpão. Transformar toda quantidade em algum sim ou não genérico esconderia justamente a decisão sobre o mínimo. Repare que o padrão e a entrada podem permanecer idênticos; o problema estava no significado da guarda.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+carro</pre>
+</details>
+<h3>Li um campo que tinha sido ignorado</h3>
+<p>O padrão abaixo deixou as duas partes do lote sem nome. Logo depois, a guarda tenta consultar quantidade como se houvesse uma captura com essa grafia.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, _) if (quantidade &gt;= 5): &quot;carro&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 27-37 : Unknown identifier : quantidade</pre>
+<p>O nome declarado no construtor do enum não vira automaticamente uma variável com o mesmo nome em todos os casos. O padrão precisa capturar a parte que a guarda vai usar. A correção substitui apenas o segundo curinga por uma captura. O setor permanece ignorado porque a regra do exemplo não depende dele.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, quantidade) if (quantidade &gt;= 5): &quot;carro&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+carro</pre>
+</details>
+<h3>Esqueci os lotes que não passam no mínimo</h3>
+<p>O arquivo reconhece a alternativa sem pedido e alguns lotes grandes. Ainda existem lotes que têm a forma correta e não satisfazem a guarda.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 20-21 : Unmatched patterns: Lote</pre>
+<p>Uma alternativa coberta apenas por um caso condicionado ainda pode ficar sem resposta. A correção acrescenta o caminho sem guarda para os lotes restantes. Colocar esse caminho antes da regra especial esconderia justamente os pacotes grandes. Escolha tanto a resposta que faltava quanto a posição correta para ela na sequência.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cesta</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>O pacote tem a forma e a quantidade necessárias. Mesmo assim o arquivo abaixo encerra sem uma única linha de saída, pois ninguém apresentou o destino devolvido.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    destino(Lote(&quot;Som&quot;, 5));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Uma guarda seleciona um caso; não é uma chamada de impressão. Para observar a decisão, mostre o retorno da função e conserve os mesmos argumentos. Se mudar ao mesmo tempo a quantidade e a operação de impressão, você perderá a chance de distinguir falta de apresentação de um critério mal escrito.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 5): &quot;carro&quot;;
+      case Lote(_, _): &quot;cesta&quot;;
+      case SemPedido: &quot;aguardar&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Som&quot;, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+carro</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Para revisar a escolha do galpão, escreva cada caso numa linha e percorra a lista de cima para baixo para uma única entrada de cada vez.</p>
+<dl><dt>Forma</dt><dd>Primeira exigência do caso. Ela define qual alternativa e quais partes podem ser examinadas com segurança.</dd>
+<dt>Guarda</dt><dd>Pergunta adicional que deve devolver verdadeiro ou falso. Só é avaliada para a forma correspondente; se falhar, os outros casos continuam candidatos.</dd>
+<dt>Fronteira</dt><dd>Valor que distingue duas políticas vizinhas. Teste o mínimo, uma quantidade abaixo e uma acima, em vez de testar só exemplos extremos.</dd>
+<dt>Sobreposição</dt><dd>Situação em que mais de uma regra aceitaria o mesmo dado. O primeiro caso aplicável decide, por isso a ordem precisa refletir a prioridade humana.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra que introduz a condição adicional do caso.</p><div class="ex-code">case Lote(_, n) <input aria-label="Palavra que introduz a guarda" data-answer="if"> (n &gt;= 5):</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">A forma do primeiro caso combinou, mas sua guarda respondeu falso. O que acontece?</p>
+<label><input type="radio" name="revisao-guardas"> O programa seleciona a resposta daquele caso mesmo assim.</label>
+<label><input type="radio" name="revisao-guardas"> O switch continua tentando os casos seguintes.</label>
+<label><input type="radio" name="revisao-guardas"> A função inteira termina automaticamente com falso.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A guarda faz parte da seleção do caso. Falhar nela é diferente de já ter entrado no corpo do caso e devolvido um valor.</p>
+<p>Reconstrua o pacote de quatro itens do primeiro passo. Ele tinha a forma de lote e mesmo assim chegou ao caso da cesta, o que comprova que a busca continuou.</p>
+</details>
+<h3>Desenhe três testes para a mesa de embalagem</h3>
+<p>A escola cria uma caixa especial para pacotes de Arte entre três e cinco itens, incluindo os limites. Escolha entradas que mostrem separadamente o limite inferior, o superior, uma quantidade recusada e um setor errado com quantidade válida. Depois diga por que um único pacote aceito não comprova a regra completa.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Arte com três e Arte com cinco testam as extremidades aceitas. Arte com dois ou seis testa uma vizinhança recusada; para cobrir as duas direções, experimente ambos. Som com quatro testa que a forma do setor também importa. Um único pacote correto poderia passar em uma regra ampla demais, por exemplo uma regra que aceitasse qualquer setor ou todas as quantidades acima de três.</p>
+</details>
+<h3>Experimente: dar tratamento especial apenas à oficina certa</h3>
+<p>A entrega do setor Arte é um controle importante. A solução deve mudar aquela resposta sem estragar o atendimento do setor Luz.</p>
+<div class="tryhaxe" data-goal="especial&#10;comum"><p class="try-task"><strong>Missão:</strong> A faixa especial é para o setor Luz com pelo menos quatro peças. Corrija o padrão mantendo a guarda. Os dois lotes de quatro devem mostrar especial para Luz e comum para Arte.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(_, n) if (n &gt;= 4): &quot;especial&quot;;
+      case _: &quot;comum&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Luz&quot;, 4)));
+    Sys.println(destino(Lote(&quot;Arte&quot;, 4)));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">enum Pedido {
+  SemPedido;
+  Lote(setor:String, quantidade:Int);
+}
+class Main {
+  static function destino(p:Pedido):String {
+    return switch (p) {
+      case Lote(&quot;Luz&quot;, n) if (n &gt;= 4): &quot;especial&quot;;
+      case _: &quot;comum&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(destino(Lote(&quot;Luz&quot;, 4)));
+    Sys.println(destino(Lote(&quot;Arte&quot;, 4)));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A quantidade sozinha não distingue dois lotes de quatro. O primeiro campo oferecido pelo construtor é o setor.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+especial
+especial</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+especial
+comum</pre>
+<p>Forma e condição dividiram o trabalho: uma identifica o setor, a outra confere o tamanho. Os dois dados da entrada continuam disponíveis sem criar novas alternativas de enum.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use o padrão para reconhecer o formato e a guarda para fazer uma pergunta adicional sobre o que foi reconhecido.</p>
+<p>Antes de aprovar uma regra de classificação, confira uma entrada que falha na forma, uma que falha na guarda e outra que passa nas duas. Quando duas regras puderem passar juntas, teste também essa sobreposição. Essa leitura permite explicar cada destino com um motivo concreto em vez de depender de tentar condições até a saída parecer certa.</p>
+<p>Na aula seguinte, estruturas anônimas agrupam informações nomeadas numa ficha sem exigir uma nova classe.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/lf-pattern-matching-guards.html">Manual do Haxe: guardas de padrões</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

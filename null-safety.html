@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificar a segurança de nulos | Guia Haxe</title>
+<meta name="description" content="Ative a análise com @:nullSafety(Strict), declare o que pode faltar e aprenda a ler os diagnósticos antes de executar."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · COMPILADOR</p><h1>Verificar a segurança de nulos</h1><p class="lead">Um museu tem fichas com autoria pendente. Dá para pedir que o compilador aponte uma tentativa de abreviar o nome de uma autora antes de verificar se o nome chegou?</p></header><p>Na aula sobre ausência aprendemos como representar um dado que falta. Agora pediremos uma análise adicional do compilador para o código do museu. Usaremos Haxe 4.3.7 com a marca de modo estrito na classe indicada. As transcrições são do laboratório; as duas caixas praticam a decisão de presença com lógica portátil, sem depender de um defeito específico de um alvo.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma obra do museu pode estar cadastrada antes de ser conhecida sua autoria. A ficha pública ainda deve existir, mas não pode prometer as iniciais de um nome que ninguém informou. Se quem programa esquece essa diferença, pode tentar descobrir o tamanho de um texto ausente. O objetivo da análise de segurança de nulos é identificar usos incompatíveis com o que o código consegue demonstrar sobre presença, antes que a ficha chegue à mesa de impressão.</p>
+<p>Pense em dois bilhetes. Um diz que este campo é opcional. Outro diz que esta operação exige um nome presente. Entre os dois precisa haver um caminho que explique o que fazer quando a informação falta e por que, quando a operação acontece, há mesmo um texto. Escrever que temos certeza em um comentário não fornece essa prova ao compilador. Uma condição, um retorno antecipado ou a construção correta de um objeto pode tornar a distinção visível no fluxo real.</p>
+<p>O nome estrito não significa que o museu ficou proibido de representar a ausência. Pelo contrário: parte importante da tarefa é declarar claramente o que pode faltar. A análise também não torna um texto de espaços um nome de autoria válido. Ela trata da possibilidade de ausência; a equipe ainda define as regras para conteúdo vazio, grafia, autoria coletiva ou etiqueta provisória. Vamos separar essas decisões para não atribuir ao compilador um conhecimento que ele não tem.</p>
+</section>
+<section id="passo-1"><h2>1. Marcar o trecho que será analisado</h2>
+<p>Comece com uma ficha que exige um título já conhecido. A palavra antes da classe é um metadado, uma indicação ao compilador sobre como tratar aquele trecho. O modo estrito aparece entre parênteses. A marca não é uma instrução que imprime uma mensagem quando o programa começa. Para observar o sucesso, o exemplo tem sua própria chamada de saída, independente do trabalho da análise.</p>
+<h3>Analisar uma classe com um valor presente</h3>
+<p>O tipo do campo local é texto sem indicação de ausência neste código analisado. A primeira atribuição fornece um texto concreto. Conte os caracteres, incluindo os dois espaços, para prever a saída.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function main() {
+    var titulo:String = &quot;Colecao de mapas&quot;;
+    Sys.println(titulo.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+16</pre>
+<p>O número foi produzido pela ação do programa, não por uma mensagem automática de aprovação do verificador. A análise permitiu o uso porque a origem do valor é compatível com a exigência daquela operação.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>@:nullSafety(Strict)</dt><dd>Pede a análise no modo estrito no trecho anotado; nos exemplos a marca está acima da classe. Não é necessário imprimir o metadado nem enviá-lo como dado para a ficha.</dd>
+<dt>String</dt><dd>Neste acordo analisado, é o tipo de um texto que não deveria ser ausente quando exigido. Uma string presente pode, apesar disso, ter zero caracteres.</dd>
+<dt>Null&lt;String&gt;</dt><dd>Declara a possibilidade de receber ausência além de texto. Não é um texto fictício para substituir o nome; é uma informação no tipo.</dd>
+<dt>guarda</dt><dd>É a decisão de fluxo que separa o caso em que falta um valor. Em um caminho protegido você usa o mesmo valor sobre o qual já demonstrou a presença.</dd>
+</dl>
+<p>Não apresente esta primeira execução como prova de que nenhum ponto do catálogo inteiro pode falhar. Nós selecionamos uma classe pequena para a análise e fizemos um teste com uma entrada conhecida. Outros módulos podem ainda depender de dados externos e o restante das regras do museu continua precisando de testes. A vantagem observada é mais modesta e verificável: podemos pedir ao compilador que rejeite determinados usos sem prova na região analisada.</p>
+</section>
+<section id="passo-2"><h2>2. Conservar opcional a informação que realmente pode faltar</h2>
+<p>Tentar declarar todos os campos como obrigatórios apenas para evitar pensar no caso nulo cria um acordo falso. A equipe do museu sabe que existe uma obra com autoria ainda pendente. Escreva a possibilidade no parâmetro da função que prepara a legenda. Daí surgem dois atendimentos: um texto provisório para o público e uma transformação do nome quando ele existe. O aviso provisório não precisa ocupar o lugar do dado ausente no cadastro original.</p>
+<h3>Uma saída antecipada protege o uso do nome</h3>
+<p>A primeira chamada oferece ausência; a segunda oferece uma autora. Procure o retorno que encerra a função antes da operação de transformar letras. Em qual dos dois caminhos a operação será realmente alcançada?</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function legenda(nome:Null&lt;String&gt;):String {
+    if (nome == null) return &quot;A confirmar&quot;;
+    return nome.toUpperCase();
+  }
+  static function main() {
+    Sys.println(legenda(null));
+    Sys.println(legenda(&quot;Bia&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A confirmar
+BIA</pre>
+<p>A frase de pendência está no caminho em que não existe nome. O outro retorno só é alcançado quando a variável não é nula. Esse desenho atende a uma regra do museu e também mostra ao verificador por que a operação sobre texto é apropriada.</p>
+<h3>Mostrar as duas situações com uma condição explícita</h3>
+<p>Outra forma é pôr o uso diretamente no ramo que confirmou a presença. Observe a direção da comparação para não colocar a leitura no ramo oposto por engano.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function main() {
+    var autora:Null&lt;String&gt; = null;
+    if (autora != null) {
+      Sys.println(autora.length);
+    } else {
+      Sys.println(&quot;Autoria pendente&quot;);
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Autoria pendente</pre>
+<p>O ramo que usa o comprimento não correu com ausência. Em ambos os estilos a lógica é a mesma: manter uma resposta verdadeira sobre a ficha e impedir que a operação receba um valor que não existe.</p>
+<h3>Experimente: escolher o aviso quando a autoria falta</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: A confirmar">
+<p class="try-task"><strong>Missão:</strong> Nesta caixa a lógica do aviso é portátil e o rastro tem a origem exibida pelo interpretador de referência. Mantenha o campo opcional e ajuste somente a escolha da frase para que a ficha sem nome não seja apresentada como uma autoria confirmada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:Null&lt;String&gt; = null;
+    var aviso = nome == null ? &quot;Confirmada&quot; : nome;
+    trace(aviso);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:Null&lt;String&gt; = null;
+    var aviso = nome == null ? &quot;A confirmar&quot; : nome;
+    trace(aviso);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Não preencha o cadastro para satisfazer a apresentação. Faça o ramo da ausência produzir uma legenda honesta.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Manter a prova ligada à leitura correta</h2>
+<p>Uma consulta pode receber um nome agora e outra consulta posterior pode receber algo diferente. Mesmo quando as duas linhas parecem referir-se ao mesmo campo, uma chamada entre elas pode alterar o objeto. O modo estrito tem regras para o que considera uma prova confiável. Um padrão simples para quem está começando é fazer uma leitura local, verificar essa leitura e usar exatamente a cópia que foi verificada.</p>
+<h3>Guardar o valor que será usado na etiqueta</h3>
+<p>Siga dois nomes na folha: o campo da ficha e o valor local lido antes da mudança. A função limpar altera o campo, não a string já mantida no nome local para esta etiqueta.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  var nome:Null&lt;String&gt;;
+  public function new(s:Null&lt;String&gt;) { nome = s; }
+  function limpar():Void { nome = null; }
+  public function imprimir():Void {
+    var recebido = nome;
+    if (recebido != null) {
+      limpar();
+      Sys.println(recebido.length);
+    }
+    Sys.println(nome == null);
+  }
+  static function main() { new Main(&quot;Lia&quot;).imprimir(); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+true</pre>
+<p>O comprimento veio da leitura confirmada, enquanto a última pergunta mostrou que o campo atual já ficou sem nome. Isso não é contradição: a etiqueta usa a fotografia e o cadastro mostra a situação posterior.</p>
+<h3>Validar uma ficha não valida a outra</h3>
+<p>A primeira autora está presente. Antes de usar a segunda, precisamos de outra conclusão. Mesmo sendo duas variáveis do mesmo tipo, elas descrevem obras diferentes.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function main() {
+    var primeira:Null&lt;String&gt; = &quot;Bia&quot;;
+    var segunda:Null&lt;String&gt; = null;
+    if (primeira != null) Sys.println(primeira.length);
+    if (segunda == null) Sys.println(&quot;Segunda pendente&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+Segunda pendente</pre>
+<p>As verificações falam de valores particulares. O sucesso da primeira não se transmite para qualquer outra string opcional. Use essa regra também quando uma função for chamada de novo para consultar uma ficha que pode ter mudado.</p>
+<p>Guardar uma cópia local não substitui todas as garantias que uma aplicação concorrente pode exigir. Aqui temos uma execução pequena e uma string lida uma vez. O que mostramos é uma forma de evitar misturar duas leituras no raciocínio. Se a decisão precisa usar sempre a situação atual, consulte de novo e trate o novo resultado em vez de usar a fotografia como se fosse uma promessa permanente sobre o campo.</p>
+</section>
+<section id="passo-4"><h2>4. Construir valores obrigatórios antes de liberá-los</h2>
+<p>Uma ficha que exige título não deveria sair do construtor sem um título. Entretanto, outra ficha pode ter observação opcional e começar legitimamente sem ela. Dizer que um campo é obrigatório muda a responsabilidade de quem prepara o objeto. A verificação não inventa um título de abertura; ela aponta a parte que deixou de cumprir a promessa. Escolha a anotação pelo que a equipe sabe de verdade ao abrir a ficha.</p>
+<h3>Obrigatório pronto e observação pendente</h3>
+<p>O construtor recebe o dado exigido para a abertura. O campo de observação possui outro acordo e pode receber ausência sem contradizer a declaração.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  var titulo:String;
+  var nota:Null&lt;String&gt;;
+  public function new(t:String) { titulo = t; nota = null; }
+  function mostrar():Void {
+    Sys.println(titulo);
+    var lida = nota;
+    Sys.println(lida == null ? &quot;Sem nota&quot; : lida);
+  }
+  static function main() { new Main(&quot;Mapa&quot;).mostrar(); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Mapa
+Sem nota</pre>
+<p>O primeiro valor pode ser entregue imediatamente. A segunda situação recebeu tratamento na apresentação. A legenda Sem nota não passou a ser o conteúdo do campo depois que o método a mostrou.</p>
+<p>Se um dado só fica conhecido depois que outra pessoa confirma o cadastro, não preencha com uma palavra arbitrária para satisfazer a análise. Talvez o tipo deva admitir ausência. Talvez a construção da ficha definitiva só deva ocorrer depois da confirmação. São modelos diferentes de processo. A boa pergunta é como um objeto deveria aparecer na primeira consulta legítima, não como fazer uma mensagem do compilador desaparecer com a menor alteração visual.</p>
+</section>
+<section id="passo-5"><h2>5. Testar presença e conteúdo como regras distintas</h2>
+<p>O catálogo quer agora evitar títulos sem nenhuma letra, além de lidar com os ausentes. A primeira verificação continua sendo sobre nulidade. Depois que se sabe que existe texto, outra regra pode perguntar sobre espaços e tamanho. Marque na folha o ponto em que termina o trabalho da prova de presença e começa o trabalho editorial do museu. Um texto em branco não precisa gerar diagnóstico de nulidade para ser inadequado ao catálogo.</p>
+<h3>Três casos que a análise sozinha não classifica</h3>
+<p>Escolha um cartão para cada espécie de entrada. O verificador pode ajudar no uso de s depois da primeira guarda. A decisão sobre o que o museu quer publicar está nas condições seguintes.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function revisar(s:Null&lt;String&gt;):String {
+    if (s == null) return &quot;Falta texto&quot;;
+    if (StringTools.trim(s).length == 0) return &quot;Texto em branco&quot;;
+    return &quot;Publicavel&quot;;
+  }
+  static function main() {
+    Sys.println(revisar(null));
+    Sys.println(revisar(&quot;  &quot;));
+    Sys.println(revisar(&quot;Mapa&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Falta texto
+Texto em branco
+Publicavel</pre>
+<p>Os dois avisos de pendência não foram misturados. Tirar espaços faz sentido apenas depois de confirmar que há uma string. O último resultado expressa a regra simples do exercício, não uma aprovação de todo o conteúdo real de uma obra.</p>
+<h3>Experimente: não confundir um nome vazio com um nome ausente</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: Em branco">
+<p class="try-task"><strong>Missão:</strong> Exercite a distinção em código Haxe portátil. O campo recebeu uma string vazia, não ausência. Ajuste a mensagem do caso vazio sem alterar o dado da ficha nem a posição do trace de referência.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:Null&lt;String&gt; = &quot;&quot;;
+    var aviso = nome == null ? &quot;Ausente&quot; : (nome.length == 0 ? &quot;Ausente&quot; : &quot;Com nome&quot;);
+    trace(aviso);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:Null&lt;String&gt; = &quot;&quot;;
+    var aviso = nome == null ? &quot;Ausente&quot; : (nome.length == 0 ? &quot;Em branco&quot; : &quot;Com nome&quot;);
+    trace(aviso);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A primeira comparação já resolveu a presença. O caminho que examina o comprimento trata uma string que existe.</p>
+</details>
+<p>Não transforme o uso da análise em disputa por menos verificações escritas. Às vezes o melhor conserto é uma guarda explícita; em outras ocasiões é corrigir a assinatura, inicializar um campo na construção ou devolver um tipo que admite ausência. O caso de teste deve mostrar tanto o valor presente quanto o ausente. Assim a mudança melhora a promessa do programa, em vez de apenas silenciar uma reclamação.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Exigir um nome que já deve existir.</td><td>Declare o tipo obrigatório e forneça o valor antes de usá-lo.</td><td>O construtor ou a origem precisa cumprir a promessa, não apenas anotá-la.</td></tr><tr><td>Aceitar uma autoria pendente.</td><td>Torne a possibilidade explícita e prepare o atendimento para ela.</td><td>Use um ramo que conserva a ausência no cadastro e fornece outra apresentação ao público.</td></tr><tr><td>Usar um campo que pode mudar com outras chamadas.</td><td>Guarde e verifique a leitura que realmente será usada, ou verifique de novo.</td><td>Não transfira para uma leitura posterior a prova feita sobre uma anterior.</td></tr><tr><td>Excluir textos só de espaços.</td><td>Aplique uma regra de conteúdo após a prova de presença.</td><td>Um texto presente ainda pode ser inadequado para publicação.</td></tr></tbody></table></div>
+<p>O modo estrito dá um diagnóstico que é útil para revisar essas escolhas, mas não deve ser tratado como simples interruptor para qualquer defeito. Quando uma verificação o incomodar, leia o acordo dos tipos, localize o caminho da ausência e decida se o dado deveria poder faltar. Evite contornar o problema com uma conversão forçada: ela adicionaria uma afirmação difícil de sustentar para a próxima pessoa que vai manter o catálogo.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Oferecer ausência para um local que exige texto</h3>
+<p>O programa afirma que titulo é obrigatório, mas escolhe ausência logo na primeira atribuição. A incompatibilidade aparece antes de a impressão ser executada.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function main() {
+    var titulo:String = null;
+    Sys.println(titulo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-30 : Null safety: Cannot assign nullable value here.</pre>
+<p>Se o título é obrigatório na abertura, forneça de fato um título. Se a política admite pendência, mude o acordo para opcional e trate o caso antes de usá-lo.</p>
+<h3>Consultar comprimento sem afastar a ausência</h3>
+<p>A assinatura avisa que pode faltar texto e o corpo faz uma operação que exige texto. A responsabilidade não será cumprida só porque a pessoa que lê o código pretende evitar chamadas com ausência.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function tamanho(s:Null&lt;String&gt;):Int { return s.length; }
+  static function main() { Sys.println(tamanho(null)); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 56-64 : Null safety: Cannot access &quot;length&quot; of a nullable value.</pre>
+<p>Teste o valor no caminho que chega à operação. Escolha o que a função deve devolver ou fazer quando não tiver texto; o exemplo das legendas oferece um caminho real de recuperação.</p>
+<h3>Prometer texto obrigatório e devolver ausência</h3>
+<p>Aqui a falta não está na atribuição local e sim no resultado prometido pela função. Quem chama seria levado a acreditar que sempre recebeu uma string.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function nome():String { return null; }
+  static function main() { Sys.println(nome()); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 35-46 : Null safety: Cannot return nullable value of String as String</pre>
+<p>Devolva um texto válido quando esse for realmente o acordo, ou declare retorno opcional e obrigue os consumidores a cuidar da possibilidade de ausência.</p>
+<h3>Deixar a ficha obrigatória sem valor inicial</h3>
+<p>A classe permitiria concluir sua construção sem preencher o campo obrigatório. Não existe título para o qual uma consulta inicial possa apontar.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  var titulo:String;
+  public function new() {}
+  static function main() { new Main(); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 3-21 : Null safety: Field &quot;titulo&quot; is not nullable thus should have an initial value or should be initialized in constructor.</pre>
+<p>Inicialize o campo em sua declaração ou no construtor com um valor legítimo. A ficha com título e nota opcional no quarto passo mostra a correção sem fabricar um dado pendente.</p>
+<h3>Uma classe aprovada sem pedido de saída</h3>
+<p>A marca está presente e o programa é compatível com os tipos. Nada nele pede um recado ao terminal.</p>
+<pre class="file" data-file="Main.hx">@:nullSafety(Strict)
+class Main {
+  static function main() {
+    var titulo:String = &quot;Mapa&quot;;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A execução silenciosa não significa que a análise esteja desligada. Para confirmá-la use um caso que realmente viole o contrato e leia o diagnóstico; para ver uma saída da aplicação, acrescente uma impressão separada.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O dado pode faltar segundo o negócio?</td><td>Confira a assinatura e a forma como a ficha nasce.</td><td>Um dado opcional não precisa ser substituído por um texto inventado.</td></tr><tr><td>Qual valor ganhou a prova de presença?</td><td>Siga a leitura local ou o ramo exato da condição.</td><td>Não use a prova de uma ficha para liberar uma operação em outra.</td></tr><tr><td>Por que a aplicação não começou?</td><td>O modo ativo pode ter encontrado uma promessa incompatível antes da execução.</td><td>Separe o diagnóstico do compilador dos avisos que o próprio museu imprime.</td></tr><tr><td>O conteúdo já foi validado?</td><td>A presença não garante comprimento, grafia nem formato aceitável.</td><td>Teste também string vazia, espaços e valor preenchido quando fizerem diferença.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Escreva o nome da marca que antecede a classe nos exemplos estritos.</p>
+<div class="ex-code">@:<input aria-label="Escreva o nome da marca que antecede a classe nos exemplos estritos." data-answer="nullSafety">(Strict)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Uma variável opcional foi copiada para um nome local e esse nome foi testado. Qual dado usar na operação protegida?</p><label><input type="radio" name="revisao-null-safety"> O mesmo valor local que passou pela guarda.</label>
+<label><input type="radio" name="revisao-null-safety"> Qualquer outro campo de texto do museu.</label>
+<label><input type="radio" name="revisao-null-safety"> Uma segunda chamada que pode devolver um resultado diferente.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A conclusão da guarda diz respeito àquela leitura. Uma mudança feita por outro método sobre o campo original não altera a fotografia local já verificada.</p>
+</details>
+<h3>A autoria mudou no meio</h3>
+<p>O programa confirmou que um campo tinha nome, chamou uma rotina que pode limpar a ficha e só depois tentou usar o campo. Que duas políticas coerentes de leitura você poderia propor ao museu?</p>
+<details><summary>Comparar o raciocínio</summary><p>Para emitir a etiqueta referente à informação anterior, guarde e teste uma leitura local e use aquela fotografia. Para emitir o estado mais recente, faça uma nova leitura depois da alteração e verifique a nova possibilidade de ausência.</p>
+</details>
+<h3>Obrigatório só no papel</h3>
+<p>Uma classe exige título pela anotação, mas seu construtor não o recebe e não tem como saber o que escrever. Que pergunta fazer antes de aumentar as exceções à análise?</p>
+<details><summary>Comparar o raciocínio</summary><p>Pergunte em que etapa a obra realmente ganha um título. Se já deveria existir, exija-o na criação e guarde-o. Se ainda não existe, modele o estado pendente ou adie a criação da ficha definitiva. Uma anotação obrigatória não substitui uma informação real.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Segurança de nulos é uma análise adicional: declare quais dados podem faltar e mostre pelo fluxo por que um uso não recebe ausência. Ela não inventa informação nem substitui a política de atendimento a um cadastro incompleto.</p>
+<p>Ao revisar uma aula sobre presença, o teste mais útil é explicar por que aquela linha de código pode contar com um valor. A resposta deve vir da assinatura, da construção ou do fluxo que já tratou a ausência, não da espera de que a primeira execução tenha sorte.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/cr-null-safety.html">Null Safety no manual Haxe</a>, <a href="https://haxe.org/manual/types-nullability.html">Nulabilidade e Null&lt;T&gt;</a>.</p>
+<p>Na aula seguinte outra opção do compilador vai interferir no produto gerado: a eliminação de código não utilizado. Não confunda essa etapa com a análise de presença de valores.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

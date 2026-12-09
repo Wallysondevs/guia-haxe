@@ -2,6 +2,7 @@
 // Verificação local da navegação, inspirada no testador do guia-base.
 const fs=require("node:fs"),path=require("node:path"),os=require("node:os"),http=require("node:http");
 const {catalogo}=require("./testar-missoes");
+const {auditarCaixas}=require("./auditoria-caixas");
 const root=path.resolve(__dirname,".."),lab=process.env.HAXE_LAB||path.join(os.homedir(),"guia-haxe-lab");
 const argv=process.argv.slice(2),mobile=argv.includes("--celular"),all=argv.includes("--todas");
 if (argv[0] !== "--isolado") {
@@ -60,13 +61,16 @@ function server(){
      q(".nivel-tabs button:last-child").click();if(q(".nivel-lista[data-nivel=ref]").hidden)errs.push("aba Referência");
      const input=q(".sidebar-filter input");input.value="HashLink";input.dispatchEvent(new Event("input",{bubbles:true}));
      if(![...document.querySelectorAll(".sidebar li")].some(el=>el.textContent.includes("HashLink")&&el.style.display!=="none"))errs.push("busca");
-     return {errs,boxes:document.querySelectorAll(".tryhaxe").length,links:[...document.querySelectorAll("a[href]")].map(a=>a.getAttribute("href"))};
+     const blocos=[...document.querySelectorAll(".tryhaxe")];
+     return {errs,boxes:blocos.length,execucoesPrevistas:blocos.reduce((n,b)=>n+(b.hasAttribute("data-goal")?2:1),0),links:[...document.querySelectorAll("a[href]")].map(a=>a.getAttribute("href"))};
     });
     problems.push(...info.errs);
     for(const href of info.links.filter(x=>x&&!/^(https?:|#|mailto:)/i.test(x))){const url=new URL(href,base+"/"+f);const p=path.resolve(root,"."+url.pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p))problems.push("link: "+href);}
-    if(info.boxes&&!argv.includes("--sem-caixas")){
-      const ok=await pg.evaluate(async()=>{if(!window.HaxeGuia?.testarPagina)return false;const result=await window.HaxeGuia.testarPagina();return result?.falhas===0;});
-      if(!ok)problems.push("editor ainda não disponível ou missão não aprovada");
+    if(!argv.includes("--sem-caixas")){
+      try{
+       const r=await auditarCaixas(info,()=>pg.evaluate(async()=>window.HaxeGuia?.testarPagina?await window.HaxeGuia.testarPagina():null));
+       console.log("CAIXAS",mobile?"celular":"desktop",f,r.caixas,r.execucoes);
+      }catch(e){problems.push(e.message);}
     }
     if(problems.length)throw Error(f+": "+problems.join("; "));
     console.log("OK",mobile?"celular":"desktop",f);

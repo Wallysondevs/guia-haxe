@@ -1,0 +1,396 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Identidade e igualdade de objetos | Guia Haxe</title><meta name="description" content="Duas fichas mostram o mesmo número. Corrigir o número de uma também vai corrigir a outra? A resposta depende de quantos objetos existem, não de quantas vezes o número aparece na tela."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Identidade e igualdade de objetos</h1><p class="lead">Duas fichas mostram o mesmo número. Corrigir o número de uma também vai corrigir a outra? A resposta depende de quantos objetos existem, não de quantas vezes o número aparece na tela.</p></header><p>Você vai comparar instâncias de uma classe comum, acompanhar referências e escrever uma comparação que use um dado escolhido. Vai também testar em que ponto uma cópia fica independente e em que ponto dois objetos ainda dividem uma ficha interna.</p>
+<section><h2 id="ideia">A ideia</h2><p>Numa gaveta há fichas de atendimento. Você cria uma ficha com o número cinco e outra com o número cinco. Os números coincidem, mas os dois registros foram criados separadamente. Em outro trecho, você pega a referência da primeira ficha e a guarda em uma segunda variável. Agora há dois nomes para chegar ao mesmo registro. As duas situações podem exibir a mesma informação antes de qualquer mudança.</p><p>Uma referência é o que a variável guarda para permitir o acesso ao objeto. Copiar essa referência não pede uma nova construção. Nesta aula, a comparação de igualdade entre duas instâncias dessa classe comum testa se elas se referem ao mesmo objeto. Comparar seus campos inteiros é outra operação: ela testa se os valores numéricos são iguais. Use como critério a pergunta do seu programa.</p><p>Se a tarefa for saber se duas telas estão editando o mesmo registro em memória, importe-se com a identidade do objeto. Se a tarefa for imprimir números de atendimento repetidos, compare os números definidos como critério. Um programa real talvez use um identificador de negócio próprio. Não confunda esse identificador com mostrar um endereço interno; os exemplos não dependem de endereços nem de uma representação específica da memória.</p><p>Para reproduzir um terminal, salve o exemplo completo em <code>Main.hx</code>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section>
+<section><h2 id="passo-1">1. Comparar duas construções e uma segunda referência</h2><p>Na entrada, conte as construções de fichas. Depois conte quantas variáveis foram declaradas. Desenhe uma linha da primeira variável até a ficha construída por ela e faça o mesmo com a segunda. Para a terceira, observe que não aparece outro pedido de construção. A linha deve chegar a um objeto existente.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(5);
+    var b = new Ficha(5);
+    var c = a;
+    Sys.println(a == b);
+    Sys.println(a == c);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><dl class="anatomy"><dt><code>new Ficha(5)</code></dt><dd>Cada ocorrência executada desta construção cria uma ficha nova, mesmo quando o inteiro entregue ao construtor coincide.</dd><dt><code>var c = a</code></dt><dd>A nova variável recebe a referência já existente. Não aparece um segundo construtor nesta atribuição.</dd><dt><code>a == b</code></dt><dd>Para essas instâncias da classe, a pergunta é se as referências chegam à mesma ficha, não se os números escritos nas fichas são iguais.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre><p>A primeira comparação é falsa: os dois objetos nasceram separadamente, ainda que tenham recebido o mesmo inteiro. A segunda é verdadeira porque a terceira variável recebeu a referência da primeira. As respostas correspondem às duas perguntas de identidade, e não a duas conferências da numeração.</p><h3>Agora mude uma coisa</h3><p>Agora faça a terceira variável receber a segunda ficha em vez da primeira. A comparação final continua perguntando se a primeira é a terceira. Mude apenas o destino de uma linha no seu desenho e faça as duas previsões sem alterar os números guardados.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(5);
+    var b = new Ficha(5);
+    var c = b;
+    Sys.println(a == b);
+    Sys.println(a == c);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+false</pre><p>As duas respostas ficam falsas. Isso não quer dizer que todas as referências são diferentes entre si: a segunda e a terceira agora apontam para o mesmo objeto, mas o programa não comparou esse par na impressão final. Sempre leia exatamente quais variáveis estão nos dois lados do teste.</p></section>
+<section><h2 id="passo-2">2. Alterar um campo por uma referência e ler pela outra</h2><p>A primeira ficha começa com cinco. A segunda variável recebe a primeira referência. A entrada atribui oito usando a segunda variável e pede o número pela primeira. Faça a previsão antes de executar. O mesmo objeto pode ser alcançado por nomes diferentes e a atribuição muda seu campo, não o nome usado para chegar até ele.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(5);
+    var b = a;
+    b.numero = 8;
+    Sys.println(a.numero);
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+true</pre><p>O oito fica visível na leitura pela primeira variável. A comparação de identidade continua verdadeira depois da troca de número. Alterar o conteúdo da ficha não a substituiu por outra ficha. Identidade do objeto e valor atual do campo são aspectos que podem mudar de forma independente.</p><h3>Agora mude uma coisa</h3><p>Crie agora uma ficha nova com cinco para a segunda variável. Mantenha a atribuição de oito pela segunda e mantenha a consulta pela primeira. A única diferença é a forma como a segunda variável recebeu seu objeto.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(5);
+    var b = new Ficha(5);
+    b.numero = 8;
+    Sys.println(a.numero);
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+false</pre><p>A primeira ficha conserva cinco e a comparação fica falsa. O valor oito existe no segundo registro, embora não seja o valor solicitado pela linha que imprime o número. Não interprete o cinco como uma falha da atribuição sem verificar qual dos dois registros a impressão realmente consulta.</p><div class="tryhaxe" data-goal="true"><p class="try-task"><strong>Experimente: Atingir a identidade verdadeira.</strong> O inicial cria duas fichas com dois. Faça a comparação final responder verdadeiro por meio de uma referência compartilhada, sem alterar o operador do teste.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(2);
+    var b = new Ficha(2);
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(2);
+    var b = a;
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre></div><details><summary>Uma pista</summary><p>A segunda variável precisa receber o objeto existente, não outra construção com o mesmo inteiro.</p></details></section>
+<section><h2 id="passo-3">3. Definir o critério de igualdade que interessa ao cadastro</h2><p>A função de comparação desta vez se chama “mesmo número”. Ela lê o campo desta ficha e o campo da ficha recebida. A entrada também faz a comparação de identidade convencional. Confira as duas linhas lado a lado para descobrir quando as duas perguntas dão respostas diferentes.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(7);
+    var b = new Ficha(7);
+    Sys.println(a == b);
+    Sys.println(a.mesmoNumero(b));
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function mesmoNumero(outra:Ficha):Bool { return numero == outra.numero; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre><p>As fichas separadas de número sete não são o mesmo objeto. Pelo critério específico de número, elas combinam. A função recebeu um nome que deixa essa escolha explícita. Se amanhã o cadastro acrescentar uma série de emissão, a aplicação pode precisar comparar série e número; o programa atual só verifica o número.</p><h3>Agora mude uma coisa</h3><p>Mude o número da segunda construção para três e mantenha a primeira em sete. Anote o que pode afetar a comparação por número e o que pode afetar a identidade. A alteração troca um argumento, mas não elimina nenhuma das duas construções.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(7);
+    var b = new Ficha(3);
+    Sys.println(a == b);
+    Sys.println(a.mesmoNumero(b));
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function mesmoNumero(outra:Ficha):Bool { return numero == outra.numero; }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+false</pre><p>As duas respostas ficam falsas, por razões diferentes. A primeira continua distinguindo objetos separados. A segunda agora distingue os inteiros diferentes. Uma coincidência entre as duas respostas deste teste não elimina a necessidade dos dois critérios; o arquivo imediatamente anterior produziu respostas diferentes.</p></section>
+<section><h2 id="passo-4">4. Copiar de forma explícita para editar separadamente</h2><p>A classe ganha um método que constrói outra ficha com o número atual. Leia a linha de retorno: ela pede uma nova instância. A entrada copia a ficha de número sete e atribui três à cópia. Preveja tanto os dois inteiros quanto a resposta sobre a identidade das fichas.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(7);
+    var b = a.copiar();
+    b.numero = 3;
+    Sys.println(a.numero);
+    Sys.println(b.numero);
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function copiar():Ficha { return new Ficha(numero); }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+3
+false</pre><p>A original ainda exibe sete e a cópia exibe três. A comparação dá falso. Neste exemplo o único dado copiado é um inteiro. A independência desse campo vem da nova construção. Não conclua que todo método chamado copiar produz automaticamente uma cópia independente de quaisquer objetos internos; é preciso examinar a implementação e os dados envolvidos.</p><h3>Agora mude uma coisa</h3><p>Substitua a chamada de cópia por uma atribuição direta da referência original. O resto do arquivo, inclusive o nome da variável que receberia a cópia, não muda. Confira se o nome escolhido para a variável é suficiente para criar uma nova instância.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(7);
+    var b = a;
+    b.numero = 3;
+    Sys.println(a.numero);
+    Sys.println(b.numero);
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function copiar():Ficha { return new Ficha(numero); }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+3
+true</pre><p>Os dois números passam a três e a comparação passa a verdadeira. A operação que cria a independência era a construção dentro do método. Se o sistema permite editar um rascunho sem mexer no registro salvo, teste também a alteração de um campo para revelar um compartilhamento involuntário.</p></section>
+<section><h2 id="passo-5">5. Distinguir o objeto externo de um objeto guardado nele</h2><p>Um pacote guarda uma referência para uma ficha. A entrada constrói dois pacotes e entrega a mesma ficha aos dois. Há três objetos importantes: os dois pacotes e a ficha. Faça dois testes separados, primeiro comparando os pacotes e depois comparando o que cada um guarda.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(1);
+    var p = new Pacote(f);
+    var q = new Pacote(f);
+    q.ficha.numero = 6;
+    Sys.println(p == q);
+    Sys.println(p.ficha == q.ficha);
+    Sys.println(p.ficha.numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}
+
+class Pacote {
+  public var ficha:Ficha;
+  public function new(f:Ficha) { ficha = f; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+true
+6</pre><p>Os pacotes são diferentes. As suas fichas internas são, nesta primeira versão, a mesma. Quando o programa modifica o número a partir do segundo pacote, o primeiro também lê seis pela referência interna. Dizer apenas “os pacotes são independentes” não descreve corretamente a situação em todos os níveis.</p><h3>Agora mude uma coisa</h3><p>Construa agora uma segunda ficha ao criar o segundo pacote. O novo registro interno também recebe um como número inicial. A mudança para seis continua sendo feita pelo segundo pacote. Confira qual dos três resultados precisa permanecer e quais denunciam a nova separação.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(1);
+    var p = new Pacote(f);
+    var q = new Pacote(new Ficha(1));
+    q.ficha.numero = 6;
+    Sys.println(p == q);
+    Sys.println(p.ficha == q.ficha);
+    Sys.println(p.ficha.numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}
+
+class Pacote {
+  public var ficha:Ficha;
+  public function new(f:Ficha) { ficha = f; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+false
+1</pre><p>Os dois pacotes continuam diferentes, mas as fichas internas deixam de ser o mesmo objeto. O primeiro pacote lê um. Isso mostra por que testar somente a igualdade dos objetos externos seria insuficiente para verificar a cópia de um cadastro mais complexo.</p><div class="tryhaxe" data-goal="4"><p class="try-task"><strong>Experimente: Editar sem trocar o número original.</strong> A alteração na segunda variável não deve mudar a primeira ficha de número quatro. Use a operação de cópia que a classe já oferece antes da edição.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(4);
+    var b = a;
+    b.numero = 8;
+    Sys.println(a.numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function copiar():Ficha { return new Ficha(numero); }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(4);
+    var b = a.copiar();
+    b.numero = 8;
+    Sys.println(a.numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function copiar():Ficha { return new Ficha(numero); }
+}</pre></div><details><summary>Uma pista</summary><p>O campo a alterar continua sendo o da segunda ficha. Mude a operação que fornece esse objeto.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escreva a pergunta de comparação inteira. “É o mesmo registro em uso agora?” exige verificar o objeto. “Tem o mesmo número impresso?” pode ser resolvida pelos campos numéricos. “Posso editar aqui sem mudar o registro anterior?” requer observar o comportamento depois de uma alteração, inclusive nos dados internos que a operação de cópia possa ter compartilhado.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Detectar a mesma instância de uma classe comum</td><td>Comparar as duas referências</td><td>Duas criações independentes permanecem distintas mesmo que todos os campos observados coincidam.</td></tr><tr><td>Agrupar fichas pelo número do atendimento</td><td>Comparar os números ou usar o método nomeado</td><td>A regra do programa fica explícita e não depende de os registros terem sido criados juntos.</td></tr><tr><td>Produzir um rascunho independente</td><td>Criar a cópia dos dados que precisam ser separados</td><td>Uma atribuição da referência não cria outro objeto; dados internos merecem um teste próprio.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Separe a classe que guarda o número e a entrada que faz as comparações. A quantidade de objetos não depende da quantidade de arquivos. Para contá-los, continue localizando as construções que o programa executa e as atribuições que apenas guardam outra referência.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(5);
+    var b = new Ficha(5);
+    var c = a;
+    Sys.println(a == b);
+    Sys.println(a == c);
+  }
+}</pre></details><details><summary>Ficha.hx</summary><pre class="file" data-exemplo="mult" data-file="Ficha.hx">class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre><p>A execução modular conserva as respostas falsa e verdadeira. Não seria possível descobrir essa diferença apenas procurando os nomes dos arquivos; ela vem das relações que a entrada cria enquanto roda. Anote essas relações antes de analisar a saída.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Usar a ficha inteira onde se espera um inteiro</h3><p>A variável seguinte foi declarada para guardar um inteiro, mas recebe o objeto. O compilador indica os dois tipos envolvidos. Um objeto com um campo numérico não se transforma automaticamente no número. Qual parte da ficha o programa pretendia usar?</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(5);
+    var n:Int = f;
+    Sys.println(n);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-19 : Ficha should be Int</pre><p>A correção consulta o campo apropriado antes de atribuir o valor. A variável passa a guardar um inteiro. Isso não cria outra ficha e não mantém nessa variável uma referência à original: ela agora contém apenas o número lido naquele momento.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(5);
+    var n:Int = f.numero;
+    Sys.println(n);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre></details><h3>Presumir que toda classe fornece uma cópia pronta</h3><p>A entrada tenta chamar um método com nome de clonagem. A classe apresentada não declara tal método. O diagnóstico indica precisamente que o campo não existe nela. Ter um construtor não acrescenta automaticamente à classe uma operação específica de cópia com aquele nome.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(4);
+    Sys.println(f.clone());
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-24 : Ficha has no field clone</pre><p>A versão corrigida implementa um método de cópia explícita, que constrói a nova ficha a partir do número. A impressão confirma o número recebido. O quarto passo complementa a verificação alterando uma das fichas e comparando as duas identidades.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(4);
+    Sys.println(f.copiar().numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function copiar():Ficha { return new Ficha(numero); }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details><h3>Tratar a resposta da comparação como uma ficha</h3><p>A variável do teste guarda a resposta de igualdade e depois tenta consultar nela o número. O diagnóstico informa que o tipo lógico não possui esse campo. Uma pergunta de igualdade devolve verdadeiro ou falso; ela não devolve uma das fichas comparadas.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(4);
+    var b = f == new Ficha(4);
+    Sys.println(b.numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 19-25 : Bool has no field numero</pre><p>Na correção, imprima o próprio resultado lógico. Se a tarefa for consultar o número, use uma variável que realmente guarda a ficha desejada. Evite usar um único nome para misturar o objeto consultado com a resposta que você recebeu sobre ele.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(4);
+    var b = f == new Ficha(4);
+    Sys.println(b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre></details><h3>Quando não aparece nada</h3><p>Neste arquivo as referências são comparadas e a resposta fica em uma variável, mas nenhuma impressão é pedida. Um terminal sem linhas não significa que o resultado foi falso: falso, quando impresso explicitamente, aparece como uma palavra.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(9);
+    var ref = a;
+    var juntas = a == ref;
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo arquivo pede a impressão da resposta já guardada. Como a segunda referência recebeu a primeira ficha, o resultado visível é verdadeiro. Isso confirma a relação criada pela atribuição, sem depender de imprimir um endereço ou a representação interna do objeto.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(9);
+    var ref = a;
+    var juntas = a == ref;
+    Sys.println(juntas);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Construção e referência</dt><dd>Conte separadamente os pedidos de objetos novos e os nomes que podem alcançar objetos já existentes.</dd><dt>Igualdade destas fichas</dt><dd>O operador entre as instâncias desta classe comum testa se são o mesmo objeto. Não aplique essa frase indistintamente a todo tipo de valor Haxe.</dd><dt>Comparação de conteúdo</dt><dd>Nomeie o critério utilizado. Dois números de atendimento iguais não provam que os registros sejam o mesmo objeto.</dd><dt>Cópia com dados internos</dt><dd>Uma nova estrutura externa pode continuar guardando uma referência compartilhada. Teste o nível que de fato será editado.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Descobrir quando as duas perguntas coincidem</h3><p>Comece cada ensaio com a primeira ficha de número quatro e uma segunda ficha recém-construída. Mude apenas o valor entregue à segunda. Em cada resposta da tabela, a primeira palavra é sobre identidade; a segunda é sobre a igualdade dos números. Leia as duas nessa ordem, mesmo quando coincidirem.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(4);
+    var b = new Ficha(0);
+    Sys.println(a == b);
+    Sys.println(a.mesmoNumero(b));
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function mesmoNumero(outra:Ficha):Bool { return numero == outra.numero; }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+false</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>false</code> · <code>false</code></td><td>A segunda ficha tem zero e foi construída separadamente. Nem a identidade nem o número coincidem com a ficha quatro.</td></tr><tr><td>1</td><td><code>false</code> · <code>false</code></td><td>A entrada um mantém a separação entre registros. Um número pequeno não altera o significado da criação de um objeto.</td></tr><tr><td>3</td><td><code>false</code> · <code>false</code></td><td>O número três está perto de quatro, mas o critério da função exige igualdade exata, não proximidade.</td></tr><tr><td>4</td><td><code>false</code> · <code>true</code></td><td>Aqui os dois números são quatro. Só a segunda pergunta fica verdadeira, porque as duas construções continuam separadas.</td></tr><tr><td>5</td><td><code>false</code> · <code>false</code></td><td>O número passou da referência quatro para cinco. Não há uma regra de maior ou menor nesta função: apenas igualdade.</td></tr><tr><td>8</td><td><code>false</code> · <code>false</code></td><td>Oito é o dobro de quatro, uma relação aritmética que não atende a nenhum dos dois critérios usados nesta bancada.</td></tr></tbody></table></div><p>Marque a única entrada desta tabela que produz respostas diferentes. Ela é um bom teste para um programa que deva detectar números repetidos, pois uma implementação equivocada com comparação de objetos falharia exatamente nessa situação.</p><div class="exercise"><p>Complete o operador que testa se as duas referências de ficha são iguais.</p><div class="ex-code">a <input aria-label="Complete a instrução" data-answer="=="> b</div></div><div class="mc" data-answer="2"><p class="mc-q">Se os dois pacotes são diferentes, suas fichas internas também são necessariamente distintas?</p><label><input type="radio" name="q-identidade"> Sim, todo objeto interno é copiado automaticamente.</label><label><input type="radio" name="q-identidade"> Não, dois pacotes podem guardar a mesma referência.</label><label><input type="radio" name="q-identidade"> Sim, desde que seus campos tenham o mesmo nome.</label></div><details><summary>Conferir o raciocínio</summary><p>O quinto passo criou dois pacotes independentes e passou a mesma ficha a ambos. A identidade externa e a identidade do dado interno são verificações separadas.</p></details><h3>Atualizar a ficha recebida por uma função</h3><p>A bancada recebe a ficha como parâmetro e escreve nove no seu campo. Na entrada, a leitura final usa a referência anterior à chamada. Pergunte se a passagem de argumento pediu uma nova ficha ou apenas deu ao método acesso àquela já existente.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var x = new Ficha(2);
+    Bancada.trocar(x);
+    Sys.println(x.numero);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+}
+
+class Bancada {
+  public static function trocar(f:Ficha):Void { f.numero = 9; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre><p>A leitura mostra nove. O método pôde alterar o objeto alcançado pela referência recebida. Isso não significa que qualquer alteração em qualquer parâmetro modifique por mágica a variável do chamador; o efeito observado aqui foi uma atribuição ao campo de um objeto compartilhado.</p><div class="tryhaxe" data-goal="false&#10;true"><p class="try-task"><strong>Experimente: Apresentar os dois critérios.</strong> Mantenha as duas fichas distintas de número seis. Mostre primeiro a resposta de identidade e depois a comparação explícita dos números.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(6);
+    var b = new Ficha(6);
+    Sys.println(a == b);
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function mesmoNumero(outra:Ficha):Bool { return numero == outra.numero; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(6);
+    var b = new Ficha(6);
+    Sys.println(a == b);
+    Sys.println(a.mesmoNumero(b));
+  }
+}
+
+class Ficha {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function mesmoNumero(outra:Ficha):Bool { return numero == outra.numero; }
+}</pre></div><details><summary>Uma pista</summary><p>Use o método que a classe declara para a segunda pergunta, em vez de construir outro objeto ou repetir a mesma igualdade.</p></details><p>Ao revisar uma função que deve apenas consultar, procure atribuições a campos dos objetos recebidos. Mesmo que a função não devolva nada, uma escrita em um objeto compartilhado pode ficar visível depois, como o teste da bancada mostrou.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Diferencie identidade do objeto, igualdade dos dados escolhidos e independência depois da edição. Faça uma construção a mais quando a tarefa realmente pede outro objeto. Em cadastros com dados internos, verifique separadamente aquilo que foi copiado e aquilo que continua compartilhado.</p><p>Na próxima aula o assunto muda: em vez de distinguir instâncias de uma classe comum, você vai representar alternativas de uma situação com um tipo de enumeração, guardando dados apenas nas alternativas que precisam deles.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

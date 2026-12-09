@@ -1,0 +1,294 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Metadados: anotar declarações no Haxe | Guia Haxe</title><meta name="description" content="Uma etiqueta de campo informa que um peso está em quilogramas. Outra anotação avisa ao compilador que um método ficou antigo. Como saber qual informação o programa pode ler e qual delas altera a verificação do código?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Metadados: anotar declarações no Haxe</h1><p class="lead">Uma etiqueta de campo informa que um peso está em quilogramas. Outra anotação avisa ao compilador que um método ficou antigo. Como saber qual informação o programa pode ler e qual delas altera a verificação do código?</p></header><p>Você vai consultar metadados de uma classe e de um campo, observar um aviso real e usar uma anotação que condiciona o acesso a uma opção de compilação. Não basta reconhecer o sinal de arroba: descubra em que declaração a anotação foi posta e quem deve interpretá-la.</p>
+<section><h2 id="ideia">A ideia</h2><p>Imagine uma lista de objetos destinados ao estoque. A classe de uma caixa pode trazer uma informação descritiva sobre o grupo a que pertence. Essa informação não é o conteúdo de cada caixa nem a quantidade de itens dentro dela. Ela descreve a declaração. Um relatório pode consultar esse metadado se ele tiver sido escrito para ficar disponível em execução.</p><p>Em outro trecho do mesmo sistema, uma operação antiga pode continuar funcionando enquanto quem compila recebe um aviso para migrar. Nesse caso a anotação tem uma função para o compilador. O funcionamento não depende de o programa procurar um texto de aviso num objeto durante a execução. Nos exemplos, compare a grafia de um metadado personalizado de execução, como <code>@grupo</code>, com a de um metadado de compilação, como <code>@:deprecated</code>.</p><p>Comece pelas perguntas concretas. A informação está na classe inteira ou em um de seus campos? Você quer que o programa leia o valor, que o compilador verifique uma regra ou que o leitor do código apenas compreenda o motivo de uma decisão? Um comentário pode atender ao último objetivo. Uma anotação tem sentido quando algum consumidor real sabe o que fazer com ela.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Ler um rótulo declarado na classe</h2><p>A classe da caixa tem uma anotação de grupo com um argumento textual. A entrada pede os metadados do tipo. Procure na consulta o nome do metadado e a posição do primeiro argumento. Os colchetes não servem para selecionar uma caixa do estoque: aqui eles selecionam um argumento da anotação específica.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var metadados = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(metadados.grupo[0]);
+  }
+}
+
+@grupo(&quot;estoque&quot;)
+class Caixa {
+  public function new() {}
+}</pre><dl class="anatomy"><dt><code>@grupo(&quot;estoque&quot;)</code></dt><dd>Anotação personalizada deste exemplo, aplicada à declaração que vem logo depois. Guarda um argumento de texto.</dd><dt><code>haxe.rtti.Meta.getType(Caixa)</code></dt><dd>Consulta os metadados de execução do tipo informado, não os valores de um objeto criado a partir da classe.</dd><dt><code>metadados.grupo[0]</code></dt><dd>Seleciona os argumentos da anotação de grupo e lê a primeira posição. A bancada conhece esse formato porque declarou o metadado junto da classe.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+estoque</pre><p>A palavra estoque vem da declaração da classe. A entrada não criou uma caixa nem leu um campo de instância. O exemplo usa o tipo como objeto da consulta da biblioteca de metadados. Essa diferença explica por que o mesmo rótulo pode descrever a classe independentemente de quantas caixas o programa venha a construir.</p><h3>Agora mude uma coisa</h3><p>Troque a anotação para indicar o grupo de vendas e deixe a consulta como estava. Pergunte de onde o texto da saída poderia vir se não houvesse nenhuma alteração na função principal. O teste verifica se o relatório está lendo a anotação de verdade ou apenas imprimindo uma palavra fixa.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var metadados = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(metadados.grupo[0]);
+  }
+}
+
+@grupo(&quot;vendas&quot;)
+class Caixa {
+  public function new() {}
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+vendas</pre><p>A saída passa a vendas. Mudar o dado descritivo alterou o relatório porque ele consulta esse dado. Se ninguém o lesse, escrever a anotação sozinha não imprimiria nada, nem moveria mercadorias entre setores.</p></section>
+<section><h2 id="passo-2">2. Encontrar a unidade de um campo</h2><p>O pacote tem um campo de peso com valor inicial dois. Junto a esse campo aparece a unidade usada no exemplo. A entrada consulta os metadados dos campos do tipo. Siga o caminho em ordem: primeiro o nome do campo, depois o nome da anotação, finalmente a posição do argumento.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var campos = haxe.rtti.Meta.getFields(Pacote);
+    Sys.println(campos.peso.unidade[0]);
+    Sys.println(new Pacote().peso);
+  }
+}
+
+class Pacote {
+  @unidade(&quot;kg&quot;) public var peso:Int = 2;
+  public function new() {}
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+kg
+2</pre><p>A primeira linha traz quilogramas abreviados; a segunda mostra o valor numérico do peso do pacote criado. Uma linha veio da descrição da declaração. A outra precisou de um objeto para consultar o campo. Elas aparecem separadas para que você veja qual consulta fornece cada parte de um relatório de medidas.</p><h3>Agora mude uma coisa</h3><p>Mude a unidade declarada para gramas mantendo o valor inicial dois. Preveja se o Haxe fará uma conversão numérica do peso automaticamente. Procure no arquivo alguma multiplicação que pudesse realizar essa transformação.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var campos = haxe.rtti.Meta.getFields(Pacote);
+    Sys.println(campos.peso.unidade[0]);
+    Sys.println(new Pacote().peso);
+  }
+}
+
+class Pacote {
+  @unidade(&quot;g&quot;) public var peso:Int = 2;
+  public function new() {}
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+g
+2</pre><p>A primeira linha muda para a abreviatura de grama, mas a segunda continua mostrando dois. O metadado é uma informação declarada, não um conversor de unidades. Num sistema de medidas real, mudar só o rótulo sem converter os dados pode produzir uma interpretação errada. Decida explicitamente onde a transformação de unidades deve acontecer.</p><div class="tryhaxe" data-goal="vendas"><p class="try-task"><strong>Experimente: Alterar o grupo consultado.</strong> Mantenha o leitor de metadados. Faça a anotação da caixa informar vendas para que a saída acompanhe a declaração.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var m = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(m.grupo[0]);
+  }
+}
+
+@grupo(&quot;estoque&quot;)
+class Caixa {
+  public function new() {}
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var m = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(m.grupo[0]);
+  }
+}
+
+@grupo(&quot;vendas&quot;)
+class Caixa {
+  public function new() {}
+}</pre></div><details><summary>Uma pista</summary><p>Altere o dado na anotação, não a impressão que pede seu primeiro argumento.</p></details></section>
+<section><h2 id="passo-3">3. Distinguir um aviso de uma falha</h2><p>Uma medição oferece uma função antiga que devolve dois e outra indicada para novos usos que devolve três. A função antiga foi marcada pelo compilador para exibir uma orientação de migração. A entrada ainda faz a chamada antiga. Observe separadamente o inteiro impresso e o diagnóstico de compilação mostrado na transcrição.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Medida.antiga());
+  }
+}
+
+class Medida {
+  @:deprecated(&quot;Use atual&quot;) public static function antiga():Int { return 2; }
+  public static function atual():Int { return 3; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+[diagnóstico do compilador]
+Main.hx:3: characters 17-30 : Warning : (WDeprecated) Use atual</pre><p>O programa produziu dois e o compilador informou a recomendação para usar a função atual. O processo terminou com sucesso nesta execução. Um aviso não apaga a implementação antiga nem escolhe sozinho o método substituto. Quando o terminal exibe as duas informações, a marca de diagnóstico nesta página separa os canais capturados.</p><h3>Agora mude uma coisa</h3><p>Troque a chamada pela função atual, não o texto da anotação. Isso ensaia a migração no ponto de uso. Faça duas previsões: o que acontecerá ao aviso e qual inteiro virá da implementação realmente chamada agora?</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Medida.atual());
+  }
+}
+
+class Medida {
+  @:deprecated(&quot;Use atual&quot;) public static function antiga():Int { return 2; }
+  public static function atual():Int { return 3; }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre><p>O resultado passa a três e o aviso anterior deixa de aparecer neste programa. Confirme as duas mudanças antes de concluir que a migração está pronta. Em um aplicativo real os métodos podem ter diferenças de argumentos ou de significado; remover o aviso não comprova por si só que o novo resultado atende ao requisito.</p></section>
+<section><h2 id="passo-4">4. Habilitar o acesso que depende de uma opção</h2><p>O painel tem um método marcado com a exigência de uma definição de compilação. O comando deste passo passa essa definição ao Haxe usando a opção indicada no terminal. Essa configuração é escolhida quando o compilador começa, não quando a entrada do programa já está pedindo a mensagem.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Painel.canal());
+  }
+}
+
+class Painel {
+  @:require(painel_extra) public static function canal():String { return &quot;extra&quot;; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main -D painel_extra --interp
+extra</pre><p>Com a definição presente, o método pode ser chamado e a palavra extra aparece. Note a diferença entre exigir a opção e programar o retorno. O metadado controla a condição de acesso deste exemplo; a cadeia de caracteres continua sendo fornecida pelo corpo comum da função.</p><h3>Agora mude uma coisa</h3><p>Mantenha a mesma definição do comando e altere somente a mensagem devolvida pelo método. Antes de executar, pergunte se a palavra usada para habilitar o acesso também determina obrigatoriamente o texto que será mostrado ao usuário.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Painel.canal());
+  }
+}
+
+class Painel {
+  @:require(painel_extra) public static function canal():String { return &quot;ativo&quot;; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main -D painel_extra --interp
+ativo</pre><p>A palavra passa a ativo. O nome da opção não mudou. Essa separação evita confundir a regra de compilação com as mensagens que a aplicação resolveu mostrar. Mais adiante, um erro real mostra o que acontece quando falta justamente a definição no comando.</p></section>
+<section><h2 id="passo-5">5. Ler mais de um argumento de uma anotação</h2><p>O controle possui uma faixa descrita por dois valores. A entrada busca os metadados do tipo e consulta as duas posições de argumentos. Marque qual posição contém o limite inferior e qual contém o superior segundo a convenção desta anotação. Nada em um nome genérico obriga qualquer outro código a adotar automaticamente essa interpretação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var meta = haxe.rtti.Meta.getType(Controle);
+    Sys.println(meta.faixa[0]);
+    Sys.println(meta.faixa[1]);
+  }
+}
+
+@faixa(2, 8)
+class Controle {}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+8</pre><p>Na saída aparecem dois e oito. O programa os mostra porque pediu as posições separadamente. O metadado não criou um campo com valor limitado nem impediu que a aplicação trabalhe com outro inteiro. Para fazer validação, algum trecho precisa buscar os dados e aplicar a condição desejada.</p><h3>Agora mude uma coisa</h3><p>Troque os valores declarados para um e cinco. Não mude as posições lidas. Faça o teste para verificar se a consulta conserva a ordem declarada. Isso também ajuda a detectar uma leitura invertida em um formulário que exibe mínimo e máximo.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var meta = haxe.rtti.Meta.getType(Controle);
+    Sys.println(meta.faixa[0]);
+    Sys.println(meta.faixa[1]);
+  }
+}
+
+@faixa(1, 5)
+class Controle {}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+5</pre><p>A primeira linha agora traz um e a segunda cinco. Se uma regra futura exigir que o primeiro seja menor que o segundo, não confie apenas no nome “faixa”. Decida como validar a própria anotação ou verifique seus argumentos antes de usá-los como limites.</p><div class="tryhaxe" data-goal="2 kg"><p class="try-task"><strong>Experimente: Exibir peso e unidade.</strong> Use o peso do objeto e a anotação de unidade do campo para formar a linha com dois e kg, separados por espaço.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Pacote();
+    Sys.println(p.peso);
+  }
+}
+
+class Pacote {
+  @unidade(&quot;kg&quot;) public var peso:Int = 2;
+  public function new() {}
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Pacote();
+    var m = haxe.rtti.Meta.getFields(Pacote);
+    Sys.println(p.peso + &quot; &quot; + m.peso.unidade[0]);
+  }
+}
+
+class Pacote {
+  @unidade(&quot;kg&quot;) public var peso:Int = 2;
+  public function new() {}
+}</pre></div><details><summary>Uma pista</summary><p>Cada parte da linha vem de uma fonte diferente. Consulte o campo e os metadados dos campos.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a forma pela pessoa ou componente que precisa da informação. Um relatório em execução precisa de um dado que possa consultar. Uma migração de API pode precisar de um aviso para quem compila. Uma opção de compilação pode proteger o acesso a uma operação restrita. Uma anotação personalizada por si só não executa a mesma lógica que um metadado reconhecido pelo compilador.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Um relatório precisa conhecer uma descrição de tipo ou campo</td><td>Usar metadado de execução e a consulta correspondente</td><td>O código lê os argumentos onde foram declarados, sem inventar um campo por instância.</td></tr><tr><td>Orientar quem ainda chama um método antigo</td><td>Usar o metadado de depreciação com uma instrução útil</td><td>A compilação avisa no ponto de uso enquanto a implementação antiga continua existindo.</td></tr><tr><td>Condicionar o acesso a uma configuração de compilação</td><td>Marcar a exigência e fornecer a definição quando apropriado</td><td>O compilador pode recusar o acesso quando a entrada de configuração estiver ausente.</td></tr></tbody></table></div><h3>Conferir duas anotações na mesma declaração</h3><p>Nos arquivos abaixo, uma caixa recebe um metadado personalizado de grupo e uma anotação de compilação para preservação. A entrada pergunta se os nomes de ambos aparecem entre os metadados de execução retornados para o tipo. Ela não está examinando o código-fonte nem o texto do arquivo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var info = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(Reflect.hasField(info, &quot;grupo&quot;));
+    Sys.println(Reflect.hasField(info, &quot;keep&quot;));
+  }
+}</pre><p><strong>Caixa.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Caixa.hx">@grupo(&quot;lote&quot;)
+@:keep
+class Caixa {}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>A consulta encontra grupo e não encontra keep nessa coleção. Isso não prova que a anotação de compilação foi ignorada pelo compilador. Mostra que não se deve usar essa consulta de execução para tentar recuperar indiscriminadamente toda anotação que aparece escrita antes da classe.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Chamar o canal que exige uma definição ausente</h3><p>O método realmente existe e a chamada tem a forma esperada. O comando do erro não fornece a opção exigida. O compilador menciona a definição necessária e também pode apontar a expressão passada à impressão. Procure a causa no acesso ao canal, não no terminal.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Painel.canal());
+  }
+}
+
+class Painel {
+  @:require(painel_extra) public static function canal():String { return &quot;extra&quot;; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 24-29 : Accessing this field requires &#x27;painel_extra&#x27; to be enabled
+Main.hx:3: characters 24-29 : ... For function argument &#x27;v&#x27;</pre><p>A correção mostra um comando que fornece a definição conhecida para este ensaio. Se o objetivo da sua compilação for não incluir esse recurso, não habilite a opção de qualquer maneira só para apagar a mensagem. Nesse caso, reveja o ponto que tentou usar a operação restrita.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Painel.canal());
+  }
+}
+
+class Painel {
+  @:require(painel_extra) public static function canal():String { return &quot;extra&quot;; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main -D painel_extra --interp
+extra</pre></details><h3>Usar um cálculo no argumento constante da anotação</h3><p>A anotação tenta calcular o texto por uma chamada que remove espaços. Para o argumento do metadado de execução deste arquivo, o compilador espera um valor constante. A operação de texto seria válida em código comum, mas esse não é o contexto onde ela foi colocada.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;ok&quot;);
+  }
+}
+
+@grupo(StringTools.trim(&quot; x &quot;))
+class Caixa {}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 8-31 : Constant value expected</pre><p>A correção usa diretamente uma constante textual e o relatório mostra o valor declarado. Se algum texto depende de entrada do usuário ou trabalho em execução, faça esse cálculo no trecho apropriado da aplicação em vez de colocá-lo como se já fosse uma constante da declaração.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var metadados = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(metadados.grupo[0]);
+  }
+}
+
+@grupo(&quot;estoque&quot;)
+class Caixa {
+  public function new() {}
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+estoque</pre></details><h3>Migrar de método e passar um argumento inexistente</h3><p>O aviso de migração indicava usar a operação atual. Na tentativa, a entrada passa um texto como argumento. A declaração atual não pede argumento algum. O método pode ser recomendado e mesmo assim a chamada pode estar incorreta por outra razão independente da anotação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int = Medida.atual(&quot;x&quot;);
+    Sys.println(n);
+  }
+}
+
+class Medida {
+  @:deprecated(&quot;Use atual&quot;) public static function antiga():Int { return 2; }
+  public static function atual():Int { return 3; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 30-33 : Too many arguments</pre><p>A correção respeita a assinatura da operação atual e obtém o inteiro três. Leia a nova declaração quando seguir um aviso de migração. Não presuma que acrescentar um parâmetro de confirmação ou repetir os argumentos de outro contexto produzirá uma chamada válida.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int = Medida.atual();
+    Sys.println(n);
+  }
+}
+
+class Medida {
+  @:deprecated(&quot;Use atual&quot;) public static function antiga():Int { return 2; }
+  public static function atual():Int { return 3; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre></details><h3>Quando não aparece nada</h3><p>A consulta de metadados da caixa pode terminar sem linhas se o programa guardar a informação e não pedir sua impressão. A existência de uma anotação personalizada não cria automaticamente uma mensagem no terminal. Isso também a distingue do aviso de compilação observado na função antiga.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var info = haxe.rtti.Meta.getType(Caixa);
+  }
+}
+
+@grupo(&quot;estoque&quot;)
+class Caixa {
+  public function new() {}
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>A versão seguinte recupera o primeiro argumento de grupo e pede uma linha de saída. Dessa vez há uma palavra visível porque a entrada escolheu o que mostrar. O próprio metadado e a classe que ele descreve não precisaram mudar.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var metadados = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(metadados.grupo[0]);
+  }
+}
+
+@grupo(&quot;estoque&quot;)
+class Caixa {
+  public function new() {}
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+estoque</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Metadado do tipo</dt><dd>Consulte a declaração adequada e só depois procure o nome e os argumentos da anotação personalizada.</dd><dt>Metadado do campo</dt><dd>A consulta passa pelo nome do campo antes de chegar à anotação e a seus argumentos.</dd><dt>Aviso de depreciação</dt><dd>Pode coexistir com execução bem-sucedida. Confira a mensagem, a operação recomendada e a assinatura real da substituição.</dd><dt>Definição exigida</dt><dd>É uma entrada de compilação. Um teste em tempo de execução não fornece retroativamente uma opção que faltou ao compilador.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Usar uma anotação como configuração de teste</h3><p>Cada ensaio busca o segundo argumento da faixa e o trata como limite superior. A regra escrita na entrada testa apenas se a quantidade é menor ou igual a esse máximo. Ela não testa o limite inferior. Leia a expressão antes de concluir que o programa estaria validando a faixa inteira.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var m = haxe.rtti.Meta.getType(Controle);
+    var limite:Int = m.faixa[1];
+    Sys.println(0 &lt;= limite);
+  }
+}
+
+@faixa(2, 8)
+class Controle {}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>true</code></td><td>Zero está abaixo do mínimo anotado, mas passa porque esta condição pergunta somente pelo máximo de oito.</td></tr><tr><td>1</td><td><code>true</code></td><td>Um também fica verdadeiro pela mesma razão. A presença de dois números no metadado não acrescenta duas comparações à expressão.</td></tr><tr><td>7</td><td><code>true</code></td><td>Sete está abaixo do máximo e também dentro da faixa completa. Esta linha isolada não revelaria a falta de verificação inferior.</td></tr><tr><td>8</td><td><code>true</code></td><td>Oito é o limite aceito. A expressão inclui igualdade, portanto não rejeita o próprio valor anotado.</td></tr><tr><td>9</td><td><code>false</code></td><td>Nove ultrapassa o máximo por uma unidade e produz a primeira resposta falsa da tabela.</td></tr><tr><td>12</td><td><code>false</code></td><td>Doze também é recusado. O teste não reduz o número para oito; ele devolve apenas a resposta lógica da comparação.</td></tr></tbody></table></div><p>O caso zero é especialmente esclarecedor. Ficou verdadeiro apesar de ser menor que o primeiro argumento da anotação. Se o cadastro precisar aplicar os dois limites, o reparo é consultar também o primeiro e escrever a condição correspondente, não apenas mudar o nome da anotação.</p><div class="exercise"><p>Complete o nome da consulta de metadados do tipo.</p><div class="ex-code">haxe.rtti.Meta.<input aria-label="Complete a instrução" data-answer="getType">(Caixa)</div></div><div class="mc" data-answer="2"><p class="mc-q">Trocar a unidade anotada de quilos para gramas altera automaticamente o número guardado no pacote?</p><label><input type="radio" name="q-metadados"> Sim, sempre multiplica o peso.</label><label><input type="radio" name="q-metadados"> Não, o metadado não contém uma instrução de conversão.</label><label><input type="radio" name="q-metadados"> Sim, se o campo for público.</label></div><details><summary>Conferir o raciocínio</summary><p>A variação do segundo passo executou as duas consultas depois de mudar apenas a anotação. A abreviatura mudou, mas o campo de peso continuou com o mesmo inteiro.</p></details><h3>Verificar a presença antes de presumir a anotação</h3><p>O relatório pergunta se o tipo informa grupo e se informa cor. Ele está consultando o objeto de metadados retornado pela biblioteca. Antes de rodar, procure no arquivo as duas declarações correspondentes e note qual delas está realmente presente.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var a = haxe.rtti.Meta.getType(Caixa);
+    Sys.println(Reflect.hasField(a, &quot;grupo&quot;));
+    Sys.println(Reflect.hasField(a, &quot;cor&quot;));
+  }
+}
+
+@grupo(&quot;estoque&quot;)
+class Caixa {
+  public function new() {}
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>Verdadeiro e falso distinguem presença de ausência. Se um leitor genérico aceitar muitos tipos, fazer essa verificação evita tratar todo tipo como se tivesse a mesma descrição. Isso é diferente de testar se o conteúdo textual guardado em um argumento é vazio ou não.</p><div class="tryhaxe" data-goal="false"><p class="try-task"><strong>Experimente: Testar a primeira quantidade acima do teto.</strong> A regra lê o limite superior oito. Faça a entrada produzir falso com uma quantidade que o exceda, preservando a consulta do metadado.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var m = haxe.rtti.Meta.getType(Controle);
+    var limite:Int = m.faixa[1];
+    Sys.println(8 &lt;= limite);
+  }
+}
+
+@faixa(2, 8)
+class Controle {}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var m = haxe.rtti.Meta.getType(Controle);
+    var limite:Int = m.faixa[1];
+    Sys.println(9 &lt;= limite);
+  }
+}
+
+@faixa(2, 8)
+class Controle {}</pre></div><details><summary>Uma pista</summary><p>Use nove em vez do próprio limite. A comparação aceita igualdade.</p></details><p>Ao desenhar um relatório de unidades, documente qual anotação é obrigatória, em qual campo ela deve ficar e o que fazer quando não existir. Uma informação ausente pode exigir aviso ou uma coluna sem unidade, mas não precisa ser inventada pelo programa.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Identifique o alvo da anotação e o consumidor que a interpreta. A consulta de execução lê os dados disponibilizados dessa forma; o compilador pode reconhecer outras anotações e emitir avisos ou exigir definições. Leia os dois tipos de resultado separadamente.</p><p>Na próxima aula a configuração do compilador passará a escolher trechos inteiros do programa. A distinção entre o que acontece durante a compilação e depois que o programa começa a rodar será essencial.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

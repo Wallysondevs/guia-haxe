@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: índice da biblioteca padrão | Guia Haxe</title><meta name="description" content="Índice por tarefa das APIs de texto, números, coleções, tempo, formatos de dados, inspeção e arquivos, com exemplos conferidos."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: índice da biblioteca padrão</h1><p class="lead">Procure pelo que você quer fazer, não apenas pelo nome que já conhece. Cada grupo distingue a entrada que a API espera, o resultado que ela entrega e uma confusão comum. Comece pelos exemplos pequenos antes de ligar uma biblioteca ao programa inteiro.</p></header>
 <p>Esta é uma seleção das APIs usadas no guia, não uma lista completa de todo tipo que o Haxe distribui. Nada nesta página exige instalar uma biblioteca externa. Algumas APIs só existem em determinados alvos. A referência da versão e um ensaio no destino real são a melhor combinação quando surgir dúvida.</p>
-<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#texto">Texto, padrões e montagem</a></li><li><a href="#numeros">Números, conversões e datas</a></li><li><a href="#colecoes">Coleções: sequência, posição ou chave</a></li><li><a href="#formatos">Dados estruturados e inspeção</a></li><li><a href="#sistema">Sistema de arquivos e ambiente</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#texto">Texto, padrões e montagem</a></li><li><a href="#numeros">Números, conversões e datas</a></li><li><a href="#colecoes">Coleções: sequência, posição ou chave</a></li><li><a href="#formatos">Dados estruturados e inspeção</a></li><li><a href="#sistema">Sistema de arquivos e ambiente</a></li><li><a href="#receitas">Escolher a API pelo defeito</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
 <section id="texto"><h2>Texto, padrões e montagem</h2>
 <p>Uma string pode ser uma etiqueta, um número escrito ou a representação de um documento. Descubra qual sentido o chamador atribuiu ao texto antes de escolher uma operação. Montar caracteres, procurar um formato e interpretar uma quantidade são tarefas diferentes.</p>
 <div class="table-wrap"><table class="ref"><caption>Encontre a API pelo pedido</caption><thead><tr><th scope="col">Pedido</th><th scope="col">API de partida</th><th scope="col">Conferência útil</th></tr></thead><tbody>
@@ -149,6 +149,130 @@ true
 4</pre>
 <p>O verdadeiro confirma a existência no ambiente desse teste; a segunda linha verifica seu conteúdo. Nenhuma conclusão depende de um arquivo da máquina real.</p>
 <ul><li><a href="arquivos.html">Ler e escrever arquivos</a></li><li><a href="sistema-arquivos.html">Consultar caminhos</a></li><li><a href="ref-alvos.html">Matriz de alvos</a></li></ul>
+</section>
+<section id="receitas"><h2>Receitas de diagnóstico: da pergunta ao menor teste</h2>
+<p>No balcão de uma feira, a mensagem “deu errado” pode querer dizer coisas bem diferentes. Um código veio com letras, uma ficha de cor veio sem valor, uma etiqueta com acento não coube no envelope, ou um caminho parece certo mas o arquivo não existe. Em todos esses casos o programa pode até saber o nome de uma ferramenta da biblioteca. O difícil é escolher a pergunta que a ferramenta deve responder. Esta seção começa pelo sintoma e mostra como verificar uma hipótese sem misturar as outras.</p>
+<p>Para cada receita, anote o dado recebido e a resposta que o balcão prometeu. Prefira exemplos pequenos em que as duas hipóteses produzam saídas diferentes. Se você testar presença de chave somente com valores preenchidos, por exemplo, não vai descobrir se seu código confunde ausência com um campo presente sem cor definida. Se medir apenas palavras sem acento, uma confusão entre letras e bytes também poderá passar despercebida.</p>
+<h3>O campo tem números, mas não é um número de caixa válido</h3>
+<p>Suponha que a etiqueta permita de um a três algarismos, com espaços opcionais apenas nas extremidades. Aceitamos zeros iniciais: a escrita zero zero quatro representa a caixa quatro. Não aceitamos letras depois do número, sinal de mais, separador decimal ou um quarto algarismo. É uma regra administrativa deste exemplo, não a definição universal de um número em Haxe. Um preço, uma temperatura ou um identificador que preserva zeros iniciais provavelmente exigiria outro contrato.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-prefixo-numerico">class Main {
+  static function main() {
+    Sys.println(Std.parseInt(&quot;12caixas&quot;));
+    Sys.println(Std.parseInt(&quot;caixas12&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-prefixo-numerico" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+12
+null</pre>
+<p>As duas linhas ajudam a desfazer um engano. A função de conversão pode usar um prefixo numérico; ela não faz, sozinha, uma inspeção da cadeia inteira segundo as exigências do balcão. Recusar somente um resultado nulo deixaria passar a primeira entrada. Não compense cortando as letras por conta própria. Isso acabaria convertendo um pedido malformado em uma caixa existente, justamente o que a regra procura evitar.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-contrato-caixa">class Main {
+  static function rotulo(s:String):String {
+    var t = StringTools.trim(s);
+    if (!~/^[0-9]{1,3}$/.match(t)) return &quot;invalido&quot;;
+    var n = Std.parseInt(t);
+    return (n == null) ? &quot;invalido&quot; : &quot;caixa &quot; + n;
+  }
+  static function main() {
+    for (s in [&quot; 004 &quot;, &quot;12caixas&quot;, &quot;1000&quot;, &quot;&quot;]) Sys.println(rotulo(s));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-contrato-caixa" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+caixa 4
+invalido
+invalido
+invalido</pre>
+<p>A solução separa três tarefas. A limpeza tira os espaços das extremidades. A expressão verifica a forma completa, do início até o fim. Só então a conversão calcula o inteiro que vai aparecer no rótulo. A vantagem não é escrever uma linha mais esperta: é conseguir dizer por que cada entrada foi aceita ou recusada. Para outro balcão que trate zero zero quatro e quatro como códigos diferentes, conserve o texto já validado em vez de transformá-lo em inteiro.</p>
+<h3>A consulta ao mapa devolveu nulo: falta a chave ou falta a informação?</h3>
+<p>Uma oficina permite registrar uma peça antes de escolher a cor final. Portanto precisamos de três estados: peça inexistente, peça cadastrada sem cor e peça com a cor preenchida. Uma consulta que só retorna a cor não distingue os dois primeiros estados. As operações de presença e leitura respondem a perguntas separadas. Use uma estrutura cujo tipo admita explicitamente o valor ausente; não dependa de uma ocorrência casual de nulo num modelo que promete sempre devolver texto.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-chave-sem-cor">class Main {
+  static function main() {
+    var cor = new haxe.ds.StringMap&lt;Null&lt;String&gt;&gt;();
+    cor.set(&quot;faixa&quot;, null);
+    cor.set(&quot;placa&quot;, &quot;azul&quot;);
+    for (k in [&quot;fita&quot;, &quot;faixa&quot;, &quot;placa&quot;]) {
+      if (!cor.exists(k)) Sys.println(k + &quot;: sem ficha&quot;);
+      else {
+        var v = cor.get(k);
+        Sys.println(k + &quot;: &quot; + (v == null ? &quot;a definir&quot; : v));
+      }
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-chave-sem-cor" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+fita: sem ficha
+faixa: a definir
+placa: azul</pre>
+<p>A ordem do relatório vem da lista de consultas escolhida no código. Ela não depende de como o mapa guarda chaves internamente. Isso deixa os testes mais claros: a primeira linha confirma a ausência de cadastro, a segunda confirma que uma escolha ficou pendente e a terceira mostra uma cor conhecida. Um teste que verificasse apenas se existe a palavra azul teria pouca chance de perceber uma troca entre as outras duas respostas.</p>
+<p>Antes de reduzir essas respostas a um valor padrão, pergunte quem vai usar a informação. Para a tela de uma pessoa que chegou à oficina, a mensagem de ficha inexistente pode oferecer abertura de cadastro. Para a peça já cadastrada, a ação adequada é preencher o detalhe que falta. Esconder ambos atrás da palavra pendente economizaria caracteres, mas acabaria orientando pelo menos uma pessoa a procurar a tela errada.</p>
+<h3>O texto visível coube, mas o envelope de bytes ficou curto</h3>
+<p>Uma etiqueta pode caber em quatro letras no papel e usar cinco bytes em uma codificação específica. Use a palavra café com o é precomposto, como está no código. Aqui não estamos medindo largura da fonte, quantidade de pontos na tela nem tamanho de um arquivo que inclua cabeçalho. Queremos somente o número de bytes da palavra convertida para UTF-8. Essa descrição curta evita atribuir à medição algo que ela não examina.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-cafe-em-bytes">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofString(&quot;café&quot;);
+    Sys.println(b.length);
+    Sys.println(b.toHex());
+    Sys.println(b.getString(0, b.length));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-cafe-em-bytes" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+5
+636166c3a9
+café</pre>
+<p>Procure os pares que terminam em c3 e a9: juntos eles representam a letra final na forma escolhida. O intervalo para recuperar a palavra usa o comprimento dos bytes; ele não usa o número de letras contado com os olhos. Um pedaço arbitrário que tenha apenas um desses dois bytes deixa de ser a representação completa daquela letra. Se o formato requer um limite de bytes, conte os bytes. Se pede um limite visual, a equipe terá de definir uma medida de apresentação diferente.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-indice-textual">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofString(&quot;café&quot;);
+    Sys.println(b.get(&quot;0&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-indice-textual" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-26 : String should be Int
+Main.hx:4: characters 23-26 : ... For function argument &#x27;pos&#x27;</pre>
+<p>Um diagnóstico de tipo aponta outro defeito: o índice de leitura precisa ser um inteiro. O texto com o símbolo zero não vira um índice apenas por se parecer com um. Para uma posição fixa, passe o inteiro; se a posição vier de um formulário, valide a cadeia, converta e compare com o comprimento antes da leitura. Essa correção resolve a escolha da posição, não muda a codificação nem aumenta o envelope.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-primeiro-byte">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofString(&quot;café&quot;);
+    if (b.length &gt; 0) Sys.println(b.get(0));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-primeiro-byte" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+99</pre>
+<p>O resultado é um inteiro que representa o primeiro byte. O método não prometeu devolver uma cadeia contendo a primeira letra. Num documento de texto seria possível interpretar dados de acordo com a codificação combinada. Num arquivo de imagem ou em um cartão binário, os mesmos valores teriam sentidos totalmente diferentes. A ferramenta de bytes guarda posições e valores; o significado vem do formato que quem escreve e quem lê combinaram.</p>
+<h3>Diferencie construir um caminho, procurar o arquivo e escolher o alvo</h3>
+<p>Vamos montar o nome de uma placa sem criar nenhuma pasta ou arquivo. Escolher componentes de um caminho é trabalho de manipulação de texto; perguntar se algo existe naquele caminho já exige acesso ao sistema de arquivos do ambiente em que o programa roda. A experiência usa uma pasta isolada sem a subpasta amostras. O resultado não descreve o conteúdo de outro computador nem prova que a pessoa teria acesso a um caminho semelhante no navegador.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-caminho-nao-cria">class Main {
+  static function main() {
+    var nome = haxe.io.Path.join([&quot;amostras&quot;, &quot;placa.txt&quot;]);
+    Sys.println(nome);
+    Sys.println(sys.FileSystem.exists(nome));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-caminho-nao-cria" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+amostras/placa.txt
+false</pre>
+<p>Uma saída com um nome bem formado não é, portanto, prova de gravação. Para testar uma gravação em um aplicativo, use um arquivo próprio no ambiente permitido, releia o que escreveu e compare o conteúdo. O exemplo de estoque da seção anterior cumpre essa finalidade. Se só precisa apresentar um nome composto na interface, não escreva um arquivo apenas para verificar uma composição que poderia ser testada como texto.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-alvo-sem-sys">class Main {
+  static function main() {
+    var texto = sys.io.File.getContent(&quot;placa.txt&quot;);
+    trace(texto);
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-alvo-sem-sys" data-comando="haxe -main Main --js app.js" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --js app.js
+Main.hx:3: characters 17-28 : You cannot access the sys package while targeting js (for sys.io.File)</pre>
+<p>A recusa acima ocorre durante a compilação para o alvo indicado, antes de qualquer tentativa de abrir a placa. Por isso criar um arquivo com esse nome não corrige o diagnóstico. Separe a leitura de ambiente da transformação do texto. O código que limpa a etiqueta pode receber o conteúdo como argumento; um programa de sistema fornece esse conteúdo por um arquivo e uma interface fornece por um campo preenchido. A mesma transformação não precisa conhecer a origem.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-regra-sem-arquivo">class Main {
+  static function main() {
+    var texto = &quot;  laço  &quot;;
+    trace(StringTools.trim(texto));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-regra-sem-arquivo" data-comando="haxe -main Main --js app.js &amp;&amp; node app.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js app.js &amp;&amp; node app.js
+Main.hx:4: laço</pre>
+<p>Neste último quadro geramos JavaScript e executamos em Node uma transformação que não lê arquivos nem usa a interface de uma página. O resultado confirma o comportamento da limpeza para aquela entrada. Não o apresente como teste de um formulário em um navegador: não houve formulário, clique nem documento na experiência. Para verificar a integração da tela, a prova adequada precisará incluir os elementos da tela que participam da entrega.</p>
+<h3>Quadro de decisão para revisar um defeito</h3>
+<div class="table-wrap"><table class="ref"><caption>O que testar antes de trocar de biblioteca</caption><thead><tr><th scope="col">Sintoma</th><th scope="col">Primeiro contraste útil</th><th scope="col">O que ele separa</th></tr></thead><tbody><tr><td>Código inválido passa na conversão.</td><td>Algarismos limpos e algarismos seguidos de letras.</td><td>Converter o início não é validar o texto inteiro.</td></tr><tr><td>Uma peça pendente aparece como inexistente.</td><td>Chave sem valor e chave nunca cadastrada.</td><td>Presença no mapa e conteúdo do valor.</td></tr><tr><td>Uma palavra ultrapassa o pacote.</td><td>Texto acentuado e os pares hexadecimais da mesma palavra.</td><td>Representação visual e contagem de bytes.</td></tr><tr><td>A placa não abre no aplicativo.</td><td>Composição de nome, existência no sistema e disponibilidade da API para o alvo.</td><td>O nome, o arquivo e o ambiente são coisas diferentes.</td></tr></tbody></table></div>
+<p>Para pedir ajuda, escolha só uma dessas diferenças e mostre os dois lados. Um pequeno programa com duas entradas e uma saída observada costuma dizer mais que uma lista de ferramentas que você tentou instalar. Volte ao índice quando descobrir a natureza do problema: uma biblioteca para números não resolve a disponibilidade do sistema de arquivos, e uma biblioteca de apresentação não conserta uma chave de cadastro que o programa nunca criou.</p>
+<p><strong>Consulta oficial:</strong> <a href="https://api.haxe.org/Std.html">API de conversões em Std</a>, <a href="https://api.haxe.org/haxe/io/Bytes.html">API de bytes</a>, <a href="https://api.haxe.org/haxe/io/Path.html">API para compor caminhos</a>, <a href="https://haxe.org/documentation/introduction/compiler-targets.html">Catálogo oficial dos alvos de compilação</a>.</p>
 </section>
 <section id="praticar"><h2>Experimente: confira o entendimento</h2>
 <p>As caixas usam APIs portáteis de texto e coleções. O ensaio de arquivos acima é nativo, em ambiente isolado; o editor não finge criar um arquivo no computador do leitor.</p>

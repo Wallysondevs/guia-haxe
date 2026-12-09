@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Associar chaves a valores com Map | Guia Haxe</title>
+<meta name="description" content="Construa um cadastro de caixas por setor com Map em Haxe. Diferencie consulta, presença, atualização e remoção sem depender da ordem das chaves.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · COLEÇÕES E TEXTO</p><h1>Associar chaves a valores com Map</h1><p class="lead">O balcão conhece o nome do setor e precisa saber quantas caixas estão reservadas para ele. A ordem em que os setores foram cadastrados não ajuda. Como localizar a reserva pelo próprio nome?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um Map guarda associações. A chave identifica uma entrada; o valor é a informação associada àquela chave. Neste cadastro as chaves serão textos como norte e sul, e os valores serão quantidades. A pergunta principal deixa de ser “quem está na posição zero?” e passa a ser “o que foi registrado para este setor?”.</p>
+<p>Imagine um quadro com envelopes identificados. No envelope norte há um cartão que diz quatro. No envelope sul há um cartão que diz dois. Para atender o setor sul, a pessoa não pergunta qual envelope foi pendurado primeiro nem quantos envelopes há no meio da fileira. Ela lê o rótulo correto e consulta o cartão correspondente. No programa o nome do setor faz o papel de chave. O número no cartão faz o papel de valor. Outra pergunta importante é se existe um envelope com determinado rótulo, mesmo quando o cartão registre zero.</p>
+<p>Uma chave de texto precisa ser usada com a mesma grafia nas operações desse cadastro. O computador não conclui que norte e Norte são o mesmo setor por parecerem iguais quando falados. Ao longo da aula faremos as consultas em uma ordem escolhida explicitamente. Isso protege o relatório contra uma suposição falsa: um mapa não promete enumerar suas entradas na ordem de chegada. Se o relatório precisa seguir a rota de entrega, guarde a rota separadamente e use o mapa para fornecer a quantidade de cada parada.</p>
+</section>
+<section id="passo-1"><h2>1. Guardar duas associações e escolher a chave da consulta</h2>
+<p>Comece com um quadro sem envelopes. Registre quatro caixas para o norte e duas para o sul. Para testar se a consulta é realmente pela chave, peça primeiro o sul, embora ele tenha sido registrado depois. Pense na diferença entre esses dois e quatro: são valores do estoque, não números de posição no cadastro.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var estoque:Map&lt;String, Int&gt; = new Map();
+    estoque.set(&quot;norte&quot;, 4);
+    estoque.set(&quot;sul&quot;, 2);
+    Sys.println(estoque.get(&quot;sul&quot;));
+    Sys.println(estoque.get(&quot;norte&quot;));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>Map&lt;String, Int&gt;</code></dt><dd>O primeiro tipo é o da chave e o segundo é o do valor. Aqui cada setor é um texto e cada contagem é um inteiro.</dd>
+<dt><code>new Map()</code></dt><dd>Cria o cadastro que receberá as associações. Como a declaração já informa os tipos, não precisamos repeti-los no construtor nesta escrita.</dd>
+<dt><code>set(&quot;norte&quot;, 4)</code></dt><dd>Registra quatro sob a chave norte. Usar novamente a mesma chave altera a associação que será lida nas consultas futuras.</dd>
+<dt><code>get(&quot;sul&quot;)</code></dt><dd>Procura a informação pelo texto sul. Não recebe uma posição e não remove a entrada que foi consultada.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+4</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>O método set recebe primeiro a chave e depois o valor. Get faz a viagem no sentido da consulta: você fornece o rótulo do setor e ele procura a informação correspondente. Os dois números saíram na ordem das duas impressões, não porque o mapa decidiu ordenar os setores daquela maneira. Se a escola mudar a ordem de cadastro amanhã, pedir sul e depois norte na fonte continuará pedindo esses mesmos dois setores. A chave representa a identidade que o relatório quer consultar.</p>
+</section>
+<section id="passo-2"><h2>2. Atualizar uma chave sem apagar a vizinha</h2>
+<p>Uma recontagem revelou que a reserva do norte é sete, não quatro. A escola não está criando um segundo setor com o mesmo nome. Está substituindo o cartão que corresponde àquela chave. Guarde o valor anterior num nome se o fechamento precisar comparar a recontagem com a informação original. O mapa não mantém automaticamente o histórico de cada mudança.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var estoque = [&quot;norte&quot; =&gt; 4, &quot;sul&quot; =&gt; 2];
+    var antes = estoque.get(&quot;norte&quot;);
+    estoque.set(&quot;norte&quot;, 7);
+    Sys.println(antes);
+    Sys.println(estoque.get(&quot;norte&quot;));
+    Sys.println(estoque.get(&quot;sul&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+7
+2</pre>
+<p>A escrita com seta dentro dos colchetes apresenta pares iniciais de chave e valor. No meio do programa, a nova chamada de set com a chave norte substitui a associação que o mapa usará nas próximas consultas. A última impressão continua encontrando duas caixas para o sul. A primeira impressão, embora aconteça depois da alteração, usa um número que já tinha sido guardado antes. Se o pedido fosse acrescentar sete à quantidade antiga, seria outra regra: precisaria ler a quantidade existente e calcular a nova, em vez de registrar sete como total da recontagem.</p>
+</section>
+<section id="passo-3"><h2>3. Separar uma quantidade zero de um cadastro inexistente</h2>
+<p>Uma sala cadastrada ainda pode estar com a reserva zerada. Outra sala talvez nem tenha entrado no levantamento. As duas situações podem exigir atendimentos diferentes. Veja uma rota com a chave leste cadastrada com zero e a chave oeste nunca cadastrada. Pergunte pela presença da chave antes de interpretar o número que recebe.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var estoque:Map&lt;String, Int&gt; = new Map();
+    estoque.set(&quot;leste&quot;, 0);
+    Sys.println(estoque.exists(&quot;leste&quot;));
+    Sys.println(estoque.get(&quot;leste&quot;));
+    Sys.println(estoque.exists(&quot;oeste&quot;));
+    Sys.println(estoque.get(&quot;oeste&quot;) == null);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+0
+false
+true</pre>
+<p>Para o leste, sabemos que a entrada existe e que a medição foi zero. Para o oeste, não há associação e a consulta devolve null. Não transforme automaticamente a ausência em zero se o cadastro precisa informar quem ainda não respondeu. Uma impressão com apenas o número talvez escondesse essa distinção num relatório feito sem cuidado. Os dois métodos respondem a perguntas diferentes: existe pede presença; obter pede o valor associado quando ele existe.</p>
+<h3>Experimente: consultar o setor que fez o pedido</h3>
+<p>O mapa de abertura já contém o dado certo. Se você substituir as quantidades apenas para que uma consulta ao setor errado coincida com a meta, terá estragado o cadastro para todos os outros leitores.</p>
+<div class="tryhaxe" data-goal="5"><p class="try-task"><strong>Missão:</strong> O balcão quer o estoque de som, não o de arte. Mantenha as duas associações e mude somente a chave usada na consulta. A única linha deve ser 5.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var mapa = [&quot;arte&quot; =&gt; 2, &quot;som&quot; =&gt; 5];
+    Sys.println(mapa.get(&quot;arte&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var mapa = [&quot;arte&quot; =&gt; 2, &quot;som&quot; =&gt; 5];
+    Sys.println(mapa.get(&quot;som&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Olhe o texto dentro de get; a posição em que o setor foi escrito na criação não deve participar da escolha.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>A solução localiza a informação existente em vez de reconstruir valores usando uma suposta posição do setor.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Ver por que presença não é a mesma coisa que valor diferente de null</h2>
+<p>Agora o protocolo permite cadastrar um setor antes da contagem. Esse setor existe, mas seu valor pode estar temporariamente sem medida. A anotação Null aceita esse estado no valor do mapa. Compare a chave pendente, que foi cadastrada sem número, com fora, que nunca foi cadastrada. Este exemplo é pequeno justamente para que cada resposta possa ser conferida no papel.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var reservas:Map&lt;String, Null&lt;Int&gt;&gt; = new Map();
+    reservas.set(&quot;pendente&quot;, null);
+    Sys.println(reservas.get(&quot;pendente&quot;) == null);
+    Sys.println(reservas.get(&quot;fora&quot;) == null);
+    Sys.println(reservas.exists(&quot;pendente&quot;));
+    Sys.println(reservas.exists(&quot;fora&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true
+true
+false</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>As duas primeiras perguntas não distinguiram as situações. Em ambos os casos o resultado de get comparou igual a null. Já as consultas de presença ficaram diferentes. Isso explica por que a API oferece exists em vez de exigir que cada pessoa deduza presença olhando para o conteúdo. O exemplo não obriga todo cadastro a admitir valores ausentes. Ele demonstra que, se essa for uma escolha do serviço, uma chave cadastrada sem medição e uma chave desconhecida podem ser representadas e investigadas sem inventar números.</p>
+<h3>Experimente: distinguir o setor zerado do setor ausente</h3>
+<p>A pessoa do balcão quer saber quem respondeu, não quantas caixas foram prometidas. Por isso o retorno lógico da consulta é mais adequado que escolher um número para significar ausência.</p>
+<div class="tryhaxe" data-goal="true&#10;false"><p class="try-task"><strong>Missão:</strong> O setor azul está cadastrado com zero. O setor verde ainda não existe. Conserve o mapa e ajuste a segunda consulta para que o relatório mostre true e depois false.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var mapa = [&quot;azul&quot; =&gt; 0];
+    Sys.println(mapa.exists(&quot;azul&quot;));
+    Sys.println(mapa.exists(&quot;azul&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var mapa = [&quot;azul&quot; =&gt; 0];
+    Sys.println(mapa.exists(&quot;azul&quot;));
+    Sys.println(mapa.exists(&quot;verde&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A segunda linha deve consultar a presença da chave que não entrou no cadastro.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>A primeira resposta é verdadeira apesar de a quantidade ser zero. A segunda é falsa porque não há a associação, não por causa de uma contagem numérica.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Remover uma entrada e imprimir uma rota em ordem definida</h2>
+<p>A coordenação cancelou a parada do sul e encomendou um relatório na ordem leste, sul e norte. A ordem vem de uma lista que representa a rota. O mapa só responde quais entradas ainda existem e quantas caixas há em cada uma. Assim, mesmo que a equipe de cadastro tenha registrado os setores em outra sequência, o relatório atende à rota pedida.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var estoque = [&quot;norte&quot; =&gt; 4, &quot;sul&quot; =&gt; 2, &quot;leste&quot; =&gt; 1];
+    Sys.println(estoque.remove(&quot;sul&quot;));
+    Sys.println(estoque.remove(&quot;sul&quot;));
+    for (setor in [&quot;leste&quot;, &quot;sul&quot;, &quot;norte&quot;]) {
+      if (estoque.exists(setor)) {
+        Sys.println(setor + &quot;: &quot; + estoque.get(setor));
+      }
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+leste: 1
+norte: 4</pre>
+<p>A primeira remoção encontrou a associação e a segunda já não encontrou. A lista usada pelo laço ainda menciona o sul, mas a verificação de presença impede anunciar uma entrega inexistente. A ordem observada é leste antes de norte porque foi exatamente essa a ordem escolhida na lista de rota. Se você percorresse diretamente as chaves do mapa, não deveria escrever uma missão que dependesse de uma ordem particular. Para um relatório de rota, a ordem é um requisito separado das associações de estoque.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Um mapa e uma lista podem trabalhar juntos, mas cada um responde melhor a uma pergunta. Para procurar diretamente o setor pelo nome, use um cadastro por chave. Para reproduzir a ordem de visitas da escola, use uma sequência explícita. Se a escola quiser saber se falta confirmar um setor, não confunda ausência no mapa com a quantidade física que seria exibida no cartão.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a pergunta feita ao cadastro</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Cadastrar ou substituir a reserva de um setor.</td><td><code>estoque.set(setor, quantidade)</code></td><td>Quando o número informado já representa o novo valor para aquela chave. Repetir a chave não cria um histórico.</td></tr>
+<tr><td>Consultar a quantidade pelo setor.</td><td><code>estoque.get(setor)</code></td><td>Quando precisa do conteúdo. Trate a falta de associação se ela for possível naquele ponto.</td></tr>
+<tr><td>Perguntar se o setor está cadastrado.</td><td><code>estoque.exists(setor)</code></td><td>Quando ausência, zero e um valor temporariamente desconhecido têm consequências diferentes para o atendimento.</td></tr>
+<tr><td>Cancelar o cadastro de uma parada.</td><td><code>estoque.remove(setor)</code></td><td>Quando a associação deixa de existir; o retorno indica se ela foi encontrada e removida.</td></tr>
+<tr><td>Emitir um relatório em ordem prescrita.</td><td>Percorrer os setores numa lista de rota.</td><td>Quando a ordem faz parte do pedido e não pode depender da ordem não garantida das chaves do mapa.</td></tr>
+</tbody></table></div>
+<p>Anote qual mudança o balcão acabou de receber. Se a mensagem diz “agora são sete caixas”, o novo valor é sete. Se diz “chegaram mais sete”, será preciso consultar a informação antiga e somar a entrada. As duas mensagens poderiam chegar com a chave norte, mas representam operações de negócio diferentes. O mapa guarda a associação; interpretar corretamente o aviso continua sendo trabalho do programa.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Examine primeiro a ordem dos tipos escritos no mapa. Depois compare o número e a natureza dos argumentos do método. Quando a consulta retorna ausência sem diagnóstico, confira a grafia da chave e a regra de cadastro. A falta de uma entrada válida é diferente de uma chamada que o compilador não consegue aceitar.</p>
+<h3>Consultei com um número um mapa de chaves de texto</h3>
+<p>A etiqueta do setor contém o dígito dois, mas foi cadastrada como texto. Uma consulta com o inteiro dois de propósito não respeita o tipo de chave anunciado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var fichas:Map&lt;String, Int&gt; = [&quot;2&quot; =&gt; 5];
+    Sys.println(fichas.get(2));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 28-29 : Int should be String
+Main.hx:4: characters 28-29 : ... For function argument &#39;key&#39;</pre>
+<p>O compilador não troca o tipo da chave baseado na aparência do rótulo. Use a grafia de texto que identifica o setor nesse mapa. Se o cadastro usasse identificadores inteiros, a definição inteira precisaria refletir isso, e etiquetas com zeros iniciais deixariam de ser distinguíveis por sua grafia. Não escolha a correção sem confirmar a identidade que a escola quer preservar.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var fichas:Map&lt;String, Int&gt; = [&quot;2&quot; =&gt; 5];
+    Sys.println(fichas.get(&quot;2&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>Tentei registrar a chave sem o valor associado</h3>
+<p>O método de registro precisa de um par. Neste arquivo o setor foi fornecido, mas ninguém informou quantas caixas pertencem a ele.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var fichas:Map&lt;String, Int&gt; = new Map();
+    fichas.set(&quot;artes&quot;);
+    Sys.println(fichas.exists(&quot;artes&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-24 : Not enough arguments, expected value:Int</pre>
+<p>A assinatura pede o valor que deve ser associado à chave. A correção usa três porque a contagem conhecida neste exemplo é três. Se a escola ainda não fez a medição, não invente esse número. Decida se a chave deve continuar ausente ou se o modelo precisa aceitar um setor pendente como no quarto passo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var fichas:Map&lt;String, Int&gt; = new Map();
+    fichas.set(&quot;artes&quot;, 3);
+    Sys.println(fichas.get(&quot;artes&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Usei no mapa um método de fila</h3>
+<p>Um hábito da aula anterior é acrescentar com push. Uma associação exige identificar qual chave receberá o valor; ter o conteúdo sozinho não resolve o cadastro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var fichas:Map&lt;String, Int&gt; = new Map();
+    fichas.push(3);
+    Sys.println(fichas.get(&quot;arte&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 12-16 : Map&lt;String, Int&gt; has no field push</pre>
+<p>O diagnóstico informa que essa operação não pertence ao tipo do cadastro. A correção não é apenas trocar o nome do método: fornece também a chave arte, sem a qual não haveria modo de localizar a contagem depois. Essa falha deixa clara a diferença entre acrescentar o próximo item de uma sequência e associar um valor a uma identidade.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var fichas:Map&lt;String, Int&gt; = new Map();
+    fichas.set(&quot;arte&quot;, 3);
+    Sys.println(fichas.get(&quot;arte&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>O mapa recebe o par corretamente. Não há nenhuma linha escrita no terminal ao terminar. Um cadastro não escreve um relatório por reconhecer um setor.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var reservas:Map&lt;String, Int&gt; = new Map();
+    reservas.set(&quot;som&quot;, 6);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O primeiro programa terminou depois do registro, sem uma instrução de impressão. A versão corrigida consulta a mesma chave e mostra sua quantidade. Usar outra chave nessa conferência poderia produzir ausência mesmo quando o registro original está correto. Faça uma alteração por vez para distinguir falta de impressão, erro de grafia e ausência real.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var reservas:Map&lt;String, Int&gt; = new Map();
+    reservas.set(&quot;som&quot;, 6);
+    Sys.println(reservas.get(&quot;som&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Quando ler um cadastro, descreva primeiro o papel da chave e o do valor. Essa legenda explica por que o número de uma quantidade não pode ser usado no lugar de uma chave de texto.</p>
+<dl><dt>Chave</dt><dd>Identificação usada para encontrar uma associação. O tipo da chave e, para textos, sua grafia importam. Uma chave não é automaticamente uma posição na ordem de entrada.</dd>
+<dt>Valor</dt><dd>Informação ligada à chave no estado atual do mapa. Uma atualização substitui o conteúdo que a próxima consulta obterá para aquela chave.</dd>
+<dt>Presença</dt><dd>A associação existe ou não existe. Essa pergunta pode ser respondida mesmo quando os valores válidos incluem zero ou null.</dd>
+<dt>Rota</dt><dd>Sequência usada para apresentação quando a ordem é exigida por quem vai receber o relatório. Ela pode ser separada do mapa que conhece os valores.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o método que pergunta se a chave existe sem exigir que seu valor seja diferente de null.</p><div class="ex-code">estoque.<input aria-label="Método que consulta presença" data-answer="exists">(&quot;sul&quot;)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Registrar de novo a mesma chave com outro valor faz o quê neste mapa?</p>
+<label><input type="radio" name="revisao-map"> Cria uma fila de todas as versões anteriores.</label>
+<label><input type="radio" name="revisao-map"> Substitui a associação consultada para aquela chave.</label>
+<label><input type="radio" name="revisao-map"> Move todas as outras chaves uma posição para o fim.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A chave identifica a entrada a atualizar. O mapa não registra automaticamente um histórico nem usa deslocamentos de posição como uma fila.</p>
+<p>Se o balcão precisa comparar o antes e o depois, guarde o valor anterior em outra informação antes de substituir a associação. A consulta feita depois da mudança conhece o estado novo.</p>
+</details>
+<h3>Revise a rota enviada ao motorista</h3>
+<p>O setor azul aparece no cadastro com zero caixas. O setor amarelo ainda não aparece. O roteiro de entrega menciona os dois. Uma pessoa resolveu imprimir “nenhuma pendência” para ambos sem consultar a presença das chaves. O que esse relatório esconderia e que duas perguntas você faria para corrigi-lo?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O relatório estaria confundindo uma contagem conhecida igual a zero com uma informação que ninguém registrou. Primeiro pergunte se a chave do setor tem associação. Depois, quando houver associação, consulte o valor e aplique a regra combinada para zero ou medição pendente. A ordem do roteiro pode continuar sendo a indicada pela equipe, sem pedir que o mapa determine a sequência dos setores.</p>
+</details>
+<h3>Experimente: fazer a recontagem sem perder outro setor</h3>
+<p>Um teste que só olhasse o palco não provaria que a mesa permaneceu intacta. A segunda linha faz parte da proteção contra atualizar a chave errada.</p>
+<div class="tryhaxe" data-goal="9&#10;2"><p class="try-task"><strong>Missão:</strong> A recontagem mudou a reserva de palco para nove. A reserva de mesa continua em dois. Corrija a chave que recebe a atualização e mantenha as duas consultas na ordem dada. A meta é 9 e depois 2.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var envio = [&quot;palco&quot; =&gt; 4, &quot;mesa&quot; =&gt; 2];
+    envio.set(&quot;mesa&quot;, 9);
+    Sys.println(envio.get(&quot;palco&quot;));
+    Sys.println(envio.get(&quot;mesa&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var envio = [&quot;palco&quot; =&gt; 4, &quot;mesa&quot; =&gt; 2];
+    envio.set(&quot;palco&quot;, 9);
+    Sys.println(envio.get(&quot;palco&quot;));
+    Sys.println(envio.get(&quot;mesa&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A mensagem de recontagem descreve o setor palco. Não é uma mudança da reserva da mesa.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+9</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9
+2</pre>
+<p>Conferir as duas chaves deixa a história completa: uma reserva mudou e a outra manteve o compromisso original.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Map associa chaves a valores; Array preserva posições. Um cadastro pode usar um mapa para responder pelo setor e uma lista para informar a ordem da rota.</p>
+<p>Antes de atualizar, confirme a chave e o significado da quantidade recebida. Antes de imprimir, decida se precisa de presença, valor ou de ambos. Quando o relatório tiver ordem obrigatória, forneça-a explicitamente. Essas três precauções ajudam a responder pelo cadastro real sem inventar setores, números ou sequências.</p>
+<p>Na aula seguinte, métodos de String mostram como localizar trechos de uma etiqueta de texto e extrair a parte desejada.</p>
+<p>Para consultar: <a href="https://api.haxe.org/haxe/ds/Map.html">API do Haxe 4.3.7: haxe.ds.Map</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

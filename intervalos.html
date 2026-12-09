@@ -1,0 +1,234 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construir intervalos com ... | Guia Haxe</title><meta name="description" content="Uma sala precisa de etiquetas com os números dois, três e quatro. Quem imprime quer indicar onde começa e onde parar, sem escrever uma chamada para cada etiqueta. Qual número deve ficar do lado direito do intervalo?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Construir intervalos com ...</h1><p class="lead">Uma sala precisa de etiquetas com os números dois, três e quatro. Quem imprime quer indicar onde começa e onde parar, sem escrever uma chamada para cada etiqueta. Qual número deve ficar do lado direito do intervalo?</p></header>
+<p>O intervalo inteiro de Haxe começa no limite da esquerda e para antes do limite da direita. Durante os exemplos, <code>for</code> visitará cada inteiro do intervalo. A próxima aula explica o laço em detalhe; aqui vamos escolher os limites e conferir os valores que eles realmente oferecem.</p>
+<section><h2 id="ideia">A ideia</h2><p>A secretaria vai numerar inscrições por lotes. O primeiro lote começa em dez e o seguinte começa em vinte. Para não imprimir a etiqueta vinte duas vezes, ela não deve entrar no primeiro lote. Uma forma simples de descrever isso é indicar o começo incluído e o primeiro número que já pertence ao lote seguinte. Esse começo incluído e essa parada excluída são exatamente a convenção dos intervalos que vamos usar.</p>
+<p>Antes de escrever o programa, descubra quais dados vieram no documento. Ele pode informar primeira etiqueta e última etiqueta, ambas válidas. Pode informar primeira etiqueta e quantidade. Também pode informar a primeira etiqueta de um lote e a primeira do próximo. Esses documentos parecem semelhantes, mas não levam diretamente aos mesmos dois números na expressão. Uma das tarefas desta aula é transformar cada descrição na abertura e na parada certas.</p></section>
+<section><h2 id="passo-1">1. Separar o primeiro número do ponto de parada</h2><p>No arquivo, cada valor que o intervalo entrega é enviado ao terminal. Anote os números que você espera ver e decida se cinco faz parte da encomenda. Não some as duas pontas automaticamente.</p><p>O exemplo pequeno permite conferir cada etiqueta sem usar nenhuma fórmula. Escreva o dois na primeira linha. O próximo inteiro três ainda está antes da parada, e o quatro também. Ao chegar a cinco, a sequência termina antes de entregar esse valor ao corpo. Só então compare sua lista com o terminal. Essa conferência evita memorizar uma regra sem conseguir aplicá-la a números concretos.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    for (etiqueta in 2...5) {
+      Sys.println(etiqueta);
+    }
+  }
+}</pre><dl class="anatomy"><dt>2</dt><dd>Inclui este inteiro como primeiro valor, quando há algum valor para visitar.</dd><dt>...</dt><dd>Os três pontos sem espaço formam o operador que constrói o intervalo.</dd><dt>5</dt><dd>É o ponto de parada: este valor não é entregue por esse intervalo.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+3
+4</pre><p>O programa imprime dois, três e quatro. O último número entregue vem logo antes do limite cinco. Há três etiquetas, não quatro. O valor de parada pode representar o início de um lote seguinte sem já pertencer ao lote atual.</p><p>Se você precisar juntar dois lotes adjacentes, a parada do primeiro pode ser a abertura do segundo. Assim o primeiro não se apropria de uma etiqueta que o segundo também usaria. Isso não significa que o limite da direita seja sempre a quantidade de itens. Neste exemplo ele é cinco e a quantidade de etiquetas é três. Os dois números só coincidem em algumas situações, como um intervalo que parte de zero.</p></section>
+<section><h2 id="passo-2">2. Converter a última mesa inclusiva em uma parada</h2><p>O papel da oficina lista as mesas quatro a seis, incluindo a seis. A variável chamada última guarda um número válido, não o primeiro número de fora. Para usar a convenção do intervalo, o código calcula a parada a partir dela. Leia qual expressão fica toda do lado direito dos três pontos. Preveja quantas etiquetas entrarão no envelope.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var primeira = 4;
+    var ultima = 6;
+    for (mesa in primeira...(ultima + 1)) {
+      Sys.println(mesa);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+5
+6</pre><p>Entram quatro, cinco e seis. O cálculo de mais um não muda o nome da última mesa nem cria uma mesa sete no corredor. Ele fornece apenas um ponto onde o laço deve parar. Se alguém disser que sete foi atribuída à variável da última mesa, confira o arquivo: há uma expressão usada como limite, mas não há atribuição alterando aquela variável. Essa distinção ajuda a usar a informação original em outros relatórios.</p><div class="tryhaxe" data-goal="1&#10;2&#10;3"><p class="try-task"><strong>Experimente: Imprimir a última sala também.</strong> O corredor tem salas <code>1</code>, <code>2</code> e <code>3</code>. Sem escrever outra impressão, ajuste o limite para incluir a terceira.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    for (sala in 1...3) {
+      Sys.println(sala);
+    }
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    for (sala in 1...4) {
+      Sys.println(sala);
+    }
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O limite da direita é a primeira sala que você não quer imprimir.</p></details></section>
+<section><h2 id="passo-3">3. Reconhecer o vazio e preparar uma contagem regressiva</h2><p>A primeira experiência usa o mesmo inteiro para início e fim. A segunda precisa mostrar cinco, quatro e três. Para isso ela percorre deslocamentos crescentes e calcula a etiqueta a partir deles. São duas operações diferentes.</p><p>Quando as pontas coincidem, não existe inteiro que seja ao mesmo tempo pelo menos igual à abertura e ainda menor que a parada. Por isso o contador do primeiro trecho permanece zero. A seguir, para mostrar números em ordem inversa, escolha primeiro quantos rótulos são necessários. São três deslocamentos. Cada deslocamento crescente é subtraído da primeira etiqueta desejada. A ordem da exibição é calculada, não fornecida por uma escrita invertida do intervalo.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var contagem = 0;
+    for (i in 3...3) {
+      contagem++;
+    }
+    Sys.println(contagem);
+    for (deslocamento in 0...3) {
+      Sys.println(5 - deslocamento);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+5
+4
+3</pre><p>Quando as pontas coincidem, nenhuma passagem aumenta o contador e o relatório imprime zero. Na regressiva, o intervalo continua oferecendo zero, um e dois. É a subtração a partir de cinco que produz os rótulos em ordem decrescente.</p><p>No relatório, o primeiro zero é o contador do intervalo vazio. Os outros três números são rótulos. Não misture esse zero com o primeiro deslocamento usado no segundo trecho: o deslocamento zero é usado na conta, mas o que o terminal exibe é cinco menos zero. Um relatório pode mostrar uma transformação do item de cada passagem sem que essa transformação altere os próprios inteiros entregues pelo intervalo.</p></section>
+<section><h2 id="passo-4">4. Listar a posição e o nome de cada inscrição</h2><p>Uma lista guarda três nomes na ordem de entrada. Na linguagem, suas posições começam em zero. O relatório precisa escrever tanto a posição quanto o nome correspondente. O intervalo começa em zero e usa a quantidade de nomes como parada. Procure primeiro o nome consultado na posição zero. Depois confira qual seria a primeira posição que não pertence à lista.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;Ana&quot;, &quot;Bia&quot;, &quot;Caio&quot;];
+    for (i in 0...nomes.length) {
+      Sys.println(i + &quot;: &quot; + nomes[i]);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0: Ana
+1: Bia
+2: Caio</pre><p>A lista de três elementos tem posições zero, um e dois. A parada recebe três precisamente para que essa posição de fora não seja visitada. Se a lista passar a ter mais nomes, sua quantidade muda e o intervalo passa a refletir o novo tamanho sem alterar um número fixo no arquivo. Se o relatório para o público precisar de numeração a partir de um, diferencie posição de acesso e número impresso; não aumente o índice usado para buscar o nome.</p></section>
+<section><h2 id="passo-5">5. Conferir a quantidade sem copiar todas as etiquetas</h2><p>A equipe precisa verificar se o envelope contém o número correto de etiquetas. O programa incrementa uma contagem para cada inteiro entregue entre o começo e a parada. Em seguida compara esse total, por meio das duas impressões, com a distância entre os limites. O exemplo usa abertura menor que a parada. Descubra por que somar uma unidade à diferença aqui criaria uma etiqueta extra.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var inicio = 5;
+    var fim = 8;
+    var contadas = 0;
+    for (i in inicio...fim) contadas++;
+    Sys.println(contadas);
+    Sys.println(fim - inicio);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+3</pre><p>A abertura cinco e a parada oito deixam entrar cinco, seis e sete. A diferença entre oito e cinco é três, como a quantidade observada. Se o documento original trouxesse limite superior incluso, a conversão para parada já teria acrescentado uma unidade antes. Somar outra vez ao fazer a conferência contaria a última etiqueta duas vezes. Escreva no recibo se aquele limite é uma etiqueta válida ou se é o primeiro valor de fora.</p><div class="tryhaxe" data-goal="3"><p class="try-task"><strong>Experimente: Contar três caixas a partir da oito.</strong> O lote começa na caixa oito. Faça o contador chegar a <code>3</code> usando três valores consecutivos. Não mude o início nem o contador.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 0;
+    for (i in 8...8) {
+      caixas++;
+    }
+    Sys.println(caixas);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 0;
+    for (i in 8...11) {
+      caixas++;
+    }
+    Sys.println(caixas);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A parada deve ficar três unidades depois da abertura, não na última caixa que foi incluída.</p></details>
+<h3>Conferir seis pares de abertura e parada</h3><p>Este arquivo não imprime as etiquetas. Ele apenas conta quantas vezes há um inteiro a visitar. Nas outras execuções foram trocados os dois limites, sem mudar a contagem. Faça duas previsões para cada linha: indique o primeiro valor que entraria e, se houver valores, o último que ainda é menor que a parada. Depois confira a quantidade mostrada pelo laboratório.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var inicio = 0;
+    var fim = 0;
+    var contadas = 0;
+    for (n in inicio...fim) contadas++;
+    Sys.println(contadas);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Abertura, parada</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0, 0</code></td><td><code>0</code></td><td>As duas pontas são zero. Não há primeiro valor válido, pois já se alcançou a parada. O relatório mostra zero passagens. Ele não mostra uma etiqueta cujo número seria zero.</td></tr>
+<tr><td>2.</td><td><code>0, 1</code></td><td><code>1</code></td><td>Do zero até antes de um há exatamente um inteiro: o próprio zero. Compare com a linha anterior. Alterar apenas a parada criou um item sem exigir que a abertura passasse a ser positiva.</td></tr>
+<tr><td>3.</td><td><code>1, 3</code></td><td><code>2</code></td><td>A abertura um é incluída, assim como dois. A parada três fica de fora. Esse caso ajuda a perceber que a parada não é a quantidade: três é o limite, mas há somente duas etiquetas.</td></tr>
+<tr><td>4.</td><td><code>2, 5</code></td><td><code>3</code></td><td>O lote inicia em dois e termina antes de cinco. Enumerar três inteiros confirma a impressão. Se você chegou a quatro itens, provavelmente contou o cinco como etiqueta válida.</td></tr>
+<tr><td>5.</td><td><code>-2, 2</code></td><td><code>4</code></td><td>Valores negativos também podem ser visitados neste intervalo crescente. A sequência atravessa o zero e para antes de dois. Não descarte os inteiros negativos da contagem só porque a aplicação anterior numerava salas positivas.</td></tr>
+<tr><td>6.</td><td><code>9, 10</code></td><td><code>1</code></td><td>Nove é a única etiqueta antes da parada dez. Mudar de um algarismo para dois na escrita do limite não afeta o passo entre inteiros. Use esta linha para revisar um lote unitário.</td></tr></tbody></table></div><p>Lotes vazios e unitários parecem pouco interessantes, mas revelam os erros de uma unidade com muita clareza. Em um lote grande, contar cem ou cento e um itens pode passar despercebido. Numa encomenda de uma etiqueta, imprimir duas significa duplicar o pedido. Guarde pelo menos esses dois tamanhos no roteiro de quem testa a numeração.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha primeiro quais limites você recebeu. Quando o papel já traz o primeiro número de fora, use-o diretamente. Quando traz a última etiqueta válida, converta-a antes. Quando traz a quantidade, some a quantidade à abertura para obter a parada em lotes crescentes simples. A tabela mostra também dois usos diferentes do valor entregue: identificar diretamente a mesa ou usar o inteiro como posição de outro dado.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Incluir dois, três e quatro</td><td><code>2...5</code></td><td>O valor logo após a última etiqueta é a parada.</td></tr><tr><td>Percorrer posições de uma lista</td><td><code>0...nomes.length</code></td><td>A quantidade de itens funciona como primeira posição de fora.</td></tr><tr><td>Exibir números em ordem inversa</td><td>Calcule o rótulo a partir do deslocamento.</td><td>O intervalo crescente não precisa ser escrito ao contrário.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Escrever as pontas literais ao contrário</h3><p>O arquivo tenta usar quatro como começo e um como parada para obter uma contagem decrescente. Observe que são constantes conhecidas pelo compilador, sem depender de dados informados durante a execução.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    for (i in 4...1) {
+      Sys.println(i);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: lines 3-5 : Cannot iterate backwards</pre><p>“Cannot iterate backwards” recusa essa iteração literal invertida. Para a sequência quatro, três e dois, percorra os deslocamentos de zero a dois e subtraia cada um de quatro. O diagnóstico medido pertence a esse arquivo; não use limites trocados para pedir uma contagem regressiva.</p><p>A mensagem deste arquivo envolve as duas constantes literais exibidas. Não conte com limites invertidos para pedir um percurso inverso. Primeiro decida se o documento realmente está invertido ou se é a ordem de impressão que precisa ser decrescente. No último caso é possível manter deslocamentos crescentes e calcular cada rótulo.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    for (passo in 0...3) {
+      Sys.println(4 - passo);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+3
+2</pre></details>
+<h3>Fornecer uma parada fracionária</h3><p>O papel recebia um número de itens inteiros, mas o arquivo guarda três e meio como limite. Pergunte o que seria visitar meia posição de uma lista de mesas. O intervalo desta aula trabalha com inteiros, e o diagnóstico aponta para o valor que tem outro tipo.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var limite = 3.5;
+    for (i in 0...limite) Sys.println(i);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-25 : Float should be Int</pre><p>O compilador quer um inteiro no lugar do valor decimal. Escolha a quantidade correta conforme o pedido real. Na correção ela é três. Cortar a parte fracionária sempre, sem saber a unidade, pode perder informação: uma medida de três metros e meio não é automaticamente uma quantidade de três etiquetas. Resolva a conversão de unidade antes de formular os limites.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var limite = 3;
+    for (i in 0...limite) Sys.println(i);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+1
+2</pre></details>
+<h3>Tentar avançar manualmente o valor fornecido pelo intervalo</h3><p>O arquivo pede uma sequência crescente ao intervalo e dentro da visita tenta incrementar o próprio nome controlado pelo laço. Se o objetivo é mostrar o número posterior ao visitado, são duas informações: o inteiro que identifica a passagem e o rótulo que você quer exibir.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    for (i in 1...4) {
+      i++;
+      Sys.println(i);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-10 : Loop variable cannot be modified</pre><p>O compilador recusa a alteração da variável de iteração. Para produzir um rótulo diferente, calcule o valor em outro nome e imprima esse nome. Os limites continuam determinando quantas vezes o corpo roda. Mudar a conta do rótulo não muda a quantidade de posições visitadas. Se a intenção era ampliar a sequência, a correção deveria estar nos limites, não no corpo.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    for (i in 1...4) {
+      var rotulo = i + 1;
+      Sys.println(rotulo);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+3
+4</pre></details>
+<h3>E quando não aparece nada?</h3><p>No arquivo a abertura e a parada valem dois. Toda impressão está dentro do corpo. Como nenhum inteiro é entregue, não aparece texto. Não trate a ausência de linhas como falha na instalação se o comando terminou normalmente e sua sequência é vazia.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var fim = 2;
+    for (i in 2...fim) Sys.println(i);
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Para distinguir um intervalo vazio de um arquivo que não foi executado, conte as visitas e mostre o total depois do laço. Mantenha as pontas iguais. Alterar a parada para produzir alguma etiqueta verificaria outro pedido, não o caso que você está tentando esclarecer.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var fim = 2;
+    var visitas = 0;
+    for (i in 2...fim) visitas++;
+    Sys.println(visitas);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Abertura</dt><dd>Primeiro inteiro permitido quando ainda existe algum inteiro anterior à parada. A abertura não é necessariamente zero.</dd><dt>Parada exclusiva</dt><dd>Primeiro inteiro que não deve ser entregue. Se o papel traz a última etiqueta válida, converta essa informação antes de montar a expressão.</dd><dt>Tamanho</dt><dd>Quantidade de inteiros entregues. Em um intervalo crescente não invertido, pode ser conferida pela diferença entre parada e abertura.</dd><dt>Posição e rótulo</dt><dd>O inteiro recebido pode servir diretamente de etiqueta ou ser usado em outro cálculo, como imprimir um número decrescente ou buscar um nome em uma lista.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Quantos pontos formam o operador de intervalo?</p><div class="ex-code">0<input aria-label="Complete a instrução" data-answer="...">3</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual sequência é entregue pelo intervalo dois até cinco, sem incluir a parada?</p><label><input type="radio" name="q-intervalos"> 2, 3, 4</label><label><input type="radio" name="q-intervalos"> 2, 3, 4, 5</label><label><input type="radio" name="q-intervalos"> 3, 4, 5</label></div><details><summary>Conferir a explicação</summary><p>A ponta esquerda entra; a direita é a primeira que fica fora.</p></details>
+<h3>Percorrer um intervalo que começa abaixo de zero</h3><p>Um sensor guarda desvios inteiros em torno de uma referência. O relatório precisa mostrar os desvios a partir de menos dois, parando antes de dois. Antes de rodar, escreva o que vem imediatamente depois de menos um. Lembre que a abertura está incluída e que atravessar zero não cria uma passagem especial.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    for (i in -2...2) {
+      Sys.println(i);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+-2
+-1
+0
+1</pre><p>O terminal mostra os inteiros em ordem crescente, incluindo zero uma vez e sem incluir a parada. Esse caso separa a regra geral da ideia incorreta de que todo intervalo precisa começar em zero ou um. Em uma lista de nomes, o índice inicial zero era uma característica da lista; não era uma exigência dos três pontos.</p>
+<div class="tryhaxe" data-goal="5&#10;6&#10;7"><p class="try-task"><strong>Experimente: Imprimir o lote cuja última etiqueta é válida.</strong> O papel informa abertura cinco e última etiqueta sete, inclusive. Ajuste o limite usando a variável já fornecida. O resultado deve conter <code>5</code>, <code>6</code> e <code>7</code>, sem criar outra impressão fora do laço.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var inicio = 5;
+    var ultima = 7;
+    for (n in inicio...ultima) Sys.println(n);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var inicio = 5;
+    var ultima = 7;
+    for (n in inicio...(ultima + 1)) Sys.println(n);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Primeiro calcule o número que vem logo depois da última etiqueta. Esse é o dado de que o limite da direita precisa.</p></details><p>Explique como seu programa se comportaria se a primeira e a última etiqueta do documento fossem iguais. A encomenda inclusiva teria uma etiqueta, apesar de o intervalo com duas pontas iguais ser vazio. É justamente a conversão entre as duas descrições que faz uma encomenda unitária virar uma passagem, em vez de nenhuma.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Distinga a última etiqueta do primeiro valor que fica de fora. Escreva o intervalo, enumere os valores para um exemplo pequeno e confira a quantidade de impressões antes de aplicá-lo ao lote verdadeiro.</p><p>Para testar a borda de um intervalo, conserve três perguntas simples: qual número deve entrar primeiro, qual deve entrar por último e qual já pertence ao lote seguinte? Anote também se está exibindo o inteiro recebido ou um rótulo calculado. Assim uma sequência com números diferentes não será confundida com um intervalo de tamanho diferente.</p><p>A próxima aula amplia o uso de <code>for</code>: além de inteiros de um intervalo, ele pode visitar os itens de uma lista.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,396 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Membros de classe com static | Guia Haxe</title><meta name="description" content="Uma sessão da manhã e outra da tarde precisam guardar nomes diferentes. A bilheteria também quer saber quantas sessões foram criadas no total. Onde ficam esses dois tipos de informação?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Membros de classe com static</h1><p class="lead">Uma sessão da manhã e outra da tarde precisam guardar nomes diferentes. A bilheteria também quer saber quantas sessões foram criadas no total. Onde ficam esses dois tipos de informação?</p></header><p>Você vai escrever programas que respondem pela classe inteira ou por um objeto específico. No final, saberá consultar um total compartilhado, calcular uma quantidade sem criar objetos e explicar por que uma tentativa de acesso foi recusada.</p><section><h2 id="ideia">A ideia</h2><p>Imagine duas sessões de cinema registradas no mesmo programa. A primeira começa de manhã. A segunda, à tarde. Se a tela da bilheteria pedir o nome, você precisa perguntar de qual sessão ela está falando. Mas a pergunta “quantas sessões foram criadas?” aceita um só número para a bilheteria inteira. O primeiro dado precisa de um espaço por objeto. O segundo pode ter um espaço ligado à própria classe.</p>
+<p>Um membro é um dado ou uma função declarado dentro da classe. Escrevemos <code>static</code> para indicar um membro ligado à classe. No programa que você vai ler, a classe tem um contador. O construtor de cada sessão aumenta esse contador. Escrever a palavra não faz a contagem acontecer: é a instrução dentro do construtor que soma um. A palavra decide a qual espaço pertence o número.</p>
+<p>Faça duas colunas no papel, com os títulos “uma sessão” e “todas as sessões”. Ponha o horário na primeira coluna e o número de cadastros na segunda. Se depois pedirem a lotação de uma sala, não a coloque automaticamente no total. Antes descubra se é a lotação de uma sala específica ou a soma de várias salas. Essa pequena pergunta evita confundir quem deve receber a consulta no programa.</p><p>Para reproduzir um terminal, salve o exemplo completo em <strong>Main.hx</strong>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section><section><h2 id="passo-1">1. Separar os nomes do total de sessões</h2><p>O programa cria uma sessão, guarda a referência na variável pequena e repete a operação com outro nome. Em seguida pede os dois nomes e o contador. Antes de executar, conte as chamadas a <code>new</code> dentro da função de entrada e procure a linha que altera o total. A própria declaração do contador já informa de onde partir: o valor inicial é zero.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Sessao(&quot;manhã&quot;);
+    var b = new Sessao(&quot;tarde&quot;);
+    Sys.println(a.nome);
+    Sys.println(b.nome);
+    Sys.println(Sessao.total);
+  }
+}
+
+class Sessao {
+  public static var total:Int = 0;
+  public var nome:String;
+  public function new(nome:String) {
+    this.nome = nome;
+    total++;
+  }
+}</pre><dl class="anatomy"><dt><code>public var nome</code></dt><dd>Campo de cada sessão. O mesmo nome de campo pode guardar dois textos diferentes porque os objetos são diferentes.</dd><dt><code>public static var total</code></dt><dd>Um campo da classe, iniciado em zero. O código que registra sessões escreve nele e a última impressão consulta o mesmo campo.</dd><dt><code>this.nome = nome</code></dt><dd>Atribui ao campo desta sessão o argumento recebido pelo construtor. O ponto ajuda a distinguir o destino do valor recebido.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+manhã
+tarde
+2</pre><p>A primeira construção guarda a palavra da manhã no objeto recém-criado. A segunda guarda a palavra da tarde em outro objeto. A impressão usa uma referência de cada vez, por isso os dois nomes aparecem na ordem das consultas. Já a última linha usa o nome da classe antes do ponto. Ela lê um único campo depois das duas construções. Não precisa percorrer os horários, nem somar dois números escritos dentro dos objetos.</p><h3>Agora mude uma coisa</h3><p>Na variação, em vez de construir a segunda sessão, faça a segunda variável apontar para a primeira. Escreva suas três previsões em ordem. Se uma nova variável fosse suficiente para cadastrar uma sessão, o número final ainda seria dois. O construtor, porém, só aparece uma vez no trecho alterado.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Sessao(&quot;manhã&quot;);
+    var b = a;
+    Sys.println(a.nome);
+    Sys.println(b.nome);
+    Sys.println(Sessao.total);
+  }
+}
+
+class Sessao {
+  public static var total:Int = 0;
+  public var nome:String;
+  public function new(nome:String) {
+    this.nome = nome;
+    total++;
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+manhã
+manhã
+1</pre><p>As duas leituras de nome chegaram à mesma sessão da manhã. A leitura pelo nome da classe contou uma construção. Isso separa duas operações que pareciam iguais no primeiro arquivo: guardar uma referência em uma variável não cria outra sessão. Para saber se o total deveria mudar, procure a instrução que realmente aumenta o campo.</p></section><section><h2 id="passo-2">2. Distribuir números de selo sem perder o próximo</h2><p>Uma pequena gráfica numera seus selos a partir de um. O selo precisa guardar o número que recebeu, mesmo depois que outros forem impressos. A gráfica precisa conservar o próximo número livre. Veja primeiro o construtor. Ele copia o próximo número para o selo e só então acrescenta um ao contador da classe. A ordem dessas ações é parte da regra.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Selo();
+    var b = new Selo();
+    Sys.println(a.numero);
+    Sys.println(b.numero);
+    Sys.println(Selo.proximo);
+  }
+}
+
+class Selo {
+  public static var proximo:Int = 1;
+  public var numero:Int;
+  public function new() {
+    numero = proximo;
+    proximo++;
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+2
+3</pre><p>O primeiro selo recebeu um e o segundo recebeu dois. A terceira impressão não mostra nenhum desses objetos. Ela consulta o próximo número disponível: três. Não há um terceiro selo criado só porque esse número está pronto. Copiar um inteiro para o campo do selo não cria uma ligação automática entre o valor guardado e os aumentos futuros do contador.</p><h3>Agora mude uma coisa</h3><p>Acrescente um selo entre os dois que já eram observados. A nova variável não será consultada na impressão. Pergunte se isso muda apenas o que é mostrado ou também o que já foi registrado pela gráfica. Confira as três linhas, inclusive a do número que está livre no fim.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Selo();
+    var descartado = new Selo();
+    var b = new Selo();
+    Sys.println(a.numero);
+    Sys.println(b.numero);
+    Sys.println(Selo.proximo);
+  }
+}
+
+class Selo {
+  public static var proximo:Int = 1;
+  public var numero:Int;
+  public function new() {
+    numero = proximo;
+    proximo++;
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+3
+4</pre><p>A primeira linha continua igual. O selo intermediário recebeu dois, mesmo sem aparecer na lista impressa. O último selo passou a receber três e a gráfica deixou quatro disponível. O resultado não indica um salto misterioso na sequência. Uma construção ocorreu, mas ninguém solicitou a impressão daquele selo.</p><div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Experimente: Emitir um segundo selo.</strong> O inicial mostra o número do primeiro. Crie um segundo a partir da mesma classe e peça o número que ele recebeu. A meta é mostrar dois sem escrever o número pronto.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Selo();
+    Sys.println(a.numero);
+  }
+}
+
+class Selo {
+  public static var proximo:Int = 1;
+  public var numero:Int;
+  public function new() {
+    numero = proximo;
+    proximo++;
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Selo();
+    var b = new Selo();
+    Sys.println(b.numero);
+  }
+}
+
+class Selo {
+  public static var proximo:Int = 1;
+  public var numero:Int;
+  public function new() {
+    numero = proximo;
+    proximo++;
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Preserve a criação do primeiro selo. A segunda emissão deve consultar o contador já aumentado pela primeira.</p></details></section><section><h2 id="passo-3">3. Calcular unidades sem construir uma caixa</h2><p>Nem todo membro da classe precisa guardar mudanças. A embalagem deste exemplo tem seis unidades por pacote. A função recebe uma quantidade de pacotes e multiplica pelo tamanho fixo. Procure uma chamada ao construtor no programa principal. Você pode consultar tanto a constante quanto a função usando só o nome da classe.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Caixa.POR_PACOTE);
+    Sys.println(Caixa.unidades(3));
+  }
+}
+
+class Caixa {
+  public static inline var POR_PACOTE:Int = 6;
+  public static function unidades(pacotes:Int):Int {
+    return pacotes * POR_PACOTE;
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+18</pre><p>A primeira linha informa a quantidade por pacote. A segunda informa o conteúdo de três pacotes. Não atribua os dois números à mesma pergunta. O primeiro não depende da entrada; o segundo depende do argumento fornecido. A declaração com <code>inline var</code> identifica aqui um valor fixo. Já o contador de sessões era estático e podia mudar: estático não significa imutável.</p><h3>Agora mude uma coisa</h3><p>Divida o pedido em um pacote e dois pacotes. Some os resultados de duas chamadas em vez de pedir três pacotes de uma vez. Faça a conta no papel com a unidade “itens”; ela ajuda a não confundir uma quantidade de pacotes com uma quantidade já convertida.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Caixa.POR_PACOTE);
+    Sys.println(Caixa.unidades(1) + Caixa.unidades(2));
+  }
+}
+
+class Caixa {
+  public static inline var POR_PACOTE:Int = 6;
+  public static function unidades(pacotes:Int):Int {
+    return pacotes * POR_PACOTE;
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+18</pre><p>O total permaneceu dezoito porque as duas parcelas cobrem os mesmos três pacotes e a função faz apenas a multiplicação mostrada. Essa igualdade vale por causa desta regra concreta. Chamar duas vezes um método que registra entradas, por exemplo, teria dois efeitos; não trate qualquer chamada estática como uma conta sem efeitos.</p></section><section><h2 id="passo-4">4. Conferir entradas por sala e no prédio</h2><p>Duas salas mantêm suas próprias contagens de pessoas. A recepção quer também o total de entradas do prédio. Siga as três chamadas, sem olhar a saída. Para cada uma, marque qual sala recebeu a ação. Some uma marca também à coluna do prédio. O método que faz isso pertence ao objeto e consegue atualizar os dois campos usados aqui.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Sala();
+    var verde = new Sala();
+    azul.entrar();
+    azul.entrar();
+    verde.entrar();
+    Sys.println(azul.pessoas);
+    Sys.println(verde.pessoas);
+    Sys.println(Sala.entradas);
+  }
+}
+
+class Sala {
+  public static var entradas:Int = 0;
+  public var pessoas:Int = 0;
+  public function new() {}
+  public function entrar():Void { pessoas++; entradas++; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+1
+3</pre><p>A sala azul recebeu duas entradas, a verde uma, e o prédio três. As impressões seguem essa ordem. O total do prédio não foi recalculado quando a recepção pediu o relatório. Cada entrada já o tinha atualizado no momento da chamada. Se alguém escrevesse só no campo de uma sala por outro caminho, o relatório não se corrigiria sozinho.</p><h3>Agora mude uma coisa</h3><p>Na terceira entrada, troque a sala que recebe a chamada. Preserve as três linhas de impressão. Qual delas necessariamente deve ficar igual? A mudança altera um destino individual, mas não altera o número de vezes que a ação de entrar foi executada.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Sala();
+    var verde = new Sala();
+    azul.entrar();
+    azul.entrar();
+    azul.entrar();
+    Sys.println(azul.pessoas);
+    Sys.println(verde.pessoas);
+    Sys.println(Sala.entradas);
+  }
+}
+
+class Sala {
+  public static var entradas:Int = 0;
+  public var pessoas:Int = 0;
+  public function new() {}
+  public function entrar():Void { pessoas++; entradas++; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+0
+3</pre><p>A sala verde ficou em zero embora exista. Criar a sala não registra a entrada de uma pessoa neste construtor. A azul recebeu as três entradas e o prédio continuou em três. Use esse contraste quando uma distribuição mudar e alguém perguntar por que o total geral permaneceu igual.</p></section><section><h2 id="passo-5">5. Distinguir uma consulta antiga do valor atual</h2><p>Registre uma entrada, guarde o inteiro lido e registre outra. Compare a variável local com uma nova consulta à classe. Este pequeno relatório responde a duas perguntas diferentes: quantas entradas havia naquele momento e quantas há no momento da segunda impressão. Há só um contador compartilhado, mas há também um inteiro local guardado antes da segunda entrada.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    Contagem.registrar();
+    var antes = Contagem.entradas;
+    Contagem.registrar();
+    Sys.println(antes);
+    Sys.println(Contagem.entradas);
+  }
+}
+
+class Contagem {
+  public static var entradas:Int = 0;
+  public static function registrar():Void { entradas++; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+2</pre><p>O valor salvo ficou em um. A consulta atual mostra dois. O programa não aumentou a variável local quando registrou a segunda entrada. Você pode guardar um total antes de uma operação e compará-lo com o total depois dela. É importante identificar o instante das duas leituras antes de tirar uma conclusão.</p><h3>Agora mude uma coisa</h3><p>Agora calcule a variável local acrescentando quatro ao primeiro valor lido, sem atribuir o resultado ao campo da classe. Se o placar aumentar quatro, a mudança apareceu no lugar errado. Observe os dois destinos: a soma alimenta a variável local; apenas as chamadas de registro atualizam o campo.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    Contagem.registrar();
+    var antes = Contagem.entradas + 4;
+    Contagem.registrar();
+    Sys.println(antes);
+    Sys.println(Contagem.entradas);
+  }
+}
+
+class Contagem {
+  public static var entradas:Int = 0;
+  public static function registrar():Void { entradas++; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+2</pre><p>Cinco na primeira linha é um cálculo local. Dois na segunda continua sendo o número de registros feitos. Isso esclarece por que imprimir uma expressão não atualiza o contador que forneceu parte do cálculo. Procure uma atribuição ou uma chamada que escreva nele, não só uma referência ao seu nome.</p><div class="tryhaxe" data-goal="24"><p class="try-task"><strong>Experimente: Separar quatro pacotes.</strong> O programa calcula as unidades de um pacote. Use a função existente para mostrar o total de quatro, sem mudar o tamanho declarado nem escrever o resultado literal.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Caixa.unidades(1));
+  }
+}
+
+class Caixa {
+  public static inline var POR_PACOTE:Int = 6;
+  public static function unidades(pacotes:Int):Int {
+    return pacotes * POR_PACOTE;
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Caixa.unidades(4));
+  }
+}
+
+class Caixa {
+  public static inline var POR_PACOTE:Int = 6;
+  public static function unidades(pacotes:Int):Int {
+    return pacotes * POR_PACOTE;
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O argumento da função é contado em pacotes. A própria função faz a conversão para unidades.</p></details></section><section><h2 id="formas">Formas diferentes de fazer</h2><p>Antes de escolher onde declarar um membro, escreva uma frase completa com a pergunta do usuário. “Qual é o número deste selo?” pede um selo. “Qual será o próximo número do lote?” pede a sequência usada pela classe. “Quantas unidades há nestes pacotes?” precisa de um número de pacotes, mas não precisa de uma caixa já cadastrada. Há pelo menos três decisões diferentes, mesmo que as três respostas sejam inteiras.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Mostrar o nome da sessão selecionada</td><td>Consultar um campo da instância</td><td>A sessão da manhã e a da tarde precisam conservar valores independentes.</td></tr><tr><td>Numerar novos selos em sequência</td><td>Guardar na classe o próximo número</td><td>Todos os construtores consultam e atualizam o mesmo espaço antes da próxima emissão.</td></tr><tr><td>Converter pacotes em unidades</td><td>Usar uma função estática com um argumento</td><td>A resposta depende do argumento e do tamanho do pacote, não de um objeto específico.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Na versão com dois arquivos, deixe os comandos da bilheteria na entrada e os dados da sessão no arquivo que tem o nome desse tipo. A classe continua guardando o contador uma só vez. Criar um arquivo de fonte para a sessão não equivale a criar uma sessão em execução.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Sessao(&quot;manhã&quot;);
+    var b = new Sessao(&quot;tarde&quot;);
+    Sys.println(a.nome);
+    Sys.println(b.nome);
+    Sys.println(Sessao.total);
+  }
+}</pre></details><details><summary>Sessao.hx</summary><pre class="file" data-exemplo="mult" data-file="Sessao.hx">class Sessao {
+  public static var total:Int = 0;
+  public var nome:String;
+  public function new(nome:String) {
+    this.nome = nome;
+    total++;
+  }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+manhã
+tarde
+2</pre><p>Se os horários aparecerem mas o contador surpreender, confira primeiro quantas construções ficaram na entrada. Mudar a organização dos arquivos não é motivo para ajustar o total inicial. Não deixe no arquivo principal a antiga segunda definição da classe depois de separá-la.</p></section><section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Consultar na classe um dado de cada tubo</h3><p>O comprimento pertence a um tubo específico. A tentativa informa apenas o tipo de tubo ao compilador e não oferece objeto algum. A indicação sobre acesso estático aponta exatamente para essa combinação. Não altere o campo para estático apenas para fazer a mensagem desaparecer: isso mudaria o significado dos dados.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Tubo.comprimento);
+  }
+}
+
+class Tubo {
+  public var comprimento:Int = 2;
+  public function new() {}
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 22-33 : Static access to instance field comprimento is not allowed</pre><p>A correção cria um tubo e pede o comprimento daquele objeto. O inteiro vem do valor inicial do campo. Em um programa maior, se a tela já tem o tubo selecionado, use a referência que ela recebeu, em vez de construir outro tubo só para a consulta.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Tubo().comprimento);
+  }
+}
+
+class Tubo {
+  public var comprimento:Int = 2;
+  public function new() {}
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre></details><h3>Pedir o contador global a uma instância</h3><p>Aqui ocorre o sentido inverso do erro anterior. Existe um objeto e o construtor é público, mas o campo solicitado foi declarado na classe. O tipo da expressão antes do ponto é importante: oferecer um exemplar não é a forma de acessar esse membro estático em Haxe.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Contagem();
+    Sys.println(c.entradas);
+  }
+}
+
+class Contagem {
+  public function new() {}
+  public static var entradas:Int = 0;
+  public static function registrar():Void { entradas++; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-27 : Cannot access static field entradas from a class instance
+Main.hx:4: characters 19-27 : ... For function argument 'v'</pre><p>Na correção a classe registra uma entrada e a consulta é feita pela classe. A última linha do diagnóstico original também cita o argumento da impressão. A impressão recebeu uma expressão inválida; trocar a função de saída não conserta a escolha feita antes do ponto.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    Contagem.registrar();
+    Sys.println(Contagem.entradas);
+  }
+}
+
+class Contagem {
+  public function new() {}
+  public static var entradas:Int = 0;
+  public static function registrar():Void { entradas++; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre></details><h3>Passar um texto onde a conversão pede um inteiro</h3><p>O preço é calculado por uma função estática. O acesso pela classe está correto, mas o argumento tem aspas. Nomear a classe resolve quem fornece o método; não elimina a obrigação de passar o tipo de dado que a função declarou.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Preco.centavos(&quot;4&quot;));
+  }
+}
+
+class Preco {
+  public static function centavos(reais:Int):Int { return reais * 100; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 32-35 : String should be Int
+Main.hx:3: characters 32-35 : ... For function argument 'reais'</pre><p>O programa corrigido fornece o inteiro quatro e calcula os centavos. Remover as aspas resolve porque este exemplo está escrevendo uma quantidade conhecida no próprio código. Se a quantidade vier de um formulário, é preciso validar a conversão da entrada antes de pedir o cálculo.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Preco.centavos(4));
+  }
+}
+
+class Preco {
+  public static function centavos(reais:Int):Int { return reais * 100; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+400</pre></details><h3>Quando não aparece nada</h3><p>O último programa cria um selo e, portanto, executa o construtor. Não pede a impressão do número nem do próximo valor. Quando o terminal volta sem nenhuma linha, não conclua que a gráfica deixou de registrar. Verifique se algum caminho pediu uma saída.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var um = new Selo();
+  }
+}
+
+class Selo {
+  public static var proximo:Int = 1;
+  public var numero:Int;
+  public function new() {
+    numero = proximo;
+    proximo++;
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo programa consulta o primeiro selo e imprime o número que ele recebeu. É uma leitura do objeto já criado. Uma construção adicional feita só para tentar enxergar o valor mudaria a sequência que você queria inspecionar.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var um = new Selo();
+    Sys.println(um.numero);
+  }
+}
+
+class Selo {
+  public static var proximo:Int = 1;
+  public var numero:Int;
+  public function new() {
+    numero = proximo;
+    proximo++;
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre></section><section><h2 id="ref">Referência rápida</h2><dl><dt><code>Classe.campo</code></dt><dd>Consulte um dado compartilhado já declarado como estático. O ponto de leitura não cria uma instância.</dd><dt><code>objeto.campo</code></dt><dd>Escolha qual exemplar fornece um dado individual. Duas variáveis podem referir-se ao mesmo exemplar.</dd><dt><code>Classe.metodo(argumento)</code></dt><dd>Passe as entradas exigidas pelo método da classe. Verifique o tipo e a unidade de cada argumento.</dd><dt>Contagem de criações ou de eventos</dt><dd>Decida se o incremento pertence ao construtor ou a uma operação posterior. Uma sala existir não é uma pessoa entrar.</dd></dl></section><section><h2 id="ex">Exercícios</h2><h3>Monte uma tabela de separação de pacotes</h3><p>Uma pessoa vai conferir pedidos de zero a sete pacotes. Use somente a função da caixa vista no terceiro passo. A tabela contém seis execuções independentes. Em cada uma mudou apenas o argumento fornecido na entrada. O primeiro arquivo está completo para você reproduzir a primeira linha e depois trocar uma quantidade de cada vez.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Caixa.unidades(0));
+  }
+}
+
+class Caixa {
+  public static inline var POR_PACOTE:Int = 6;
+  public static function unidades(pacotes:Int):Int {
+    return pacotes * POR_PACOTE;
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>0</code></td><td>Nenhum pacote contém zero unidades no total do pedido. Não confunda a quantidade do pedido vazio com o tamanho de cada pacote.</td></tr><tr><td><code>1</code></td><td><code>6</code></td><td>Um pacote reproduz o tamanho fixo. É um bom controle para confirmar que a função não está dobrando a quantidade por engano.</td></tr><tr><td><code>2</code></td><td><code>12</code></td><td>Dois pacotes dobram a primeira quantidade não vazia. Confira que a unidade na coluna de saída agora é item, e não pacote.</td></tr><tr><td><code>4</code></td><td><code>24</code></td><td>Quatro pacotes equivalem a dois pedidos de dois. A diferença entre estas linhas permite verificar a multiplicação sem decorar o total.</td></tr><tr><td><code>5</code></td><td><code>30</code></td><td>Ao passar de quatro para cinco, acrescentou-se exatamente um pacote. A diferença nas saídas tem de ser o tamanho de um pacote.</td></tr><tr><td><code>7</code></td><td><code>42</code></td><td>Sete pacotes podem ser separados em cinco e dois. As duas linhas anteriores necessárias para conferir a soma já estão na tabela.</td></tr></tbody></table></div><p>Escolha duas linhas cuja soma de pacotes também apareça na tabela. Confira se a soma das respectivas saídas dá a saída dessa terceira linha. Esse é um teste da regra de multiplicação. Ele não mostra que a função aceitaria qualquer tipo de dado; o exemplo do preço já mostrou a verificação de tipos separadamente.</p><div class="exercise"><p>Complete a palavra que prende o campo à classe inteira.</p><div class="ex-code">public <input aria-label="Complete a instrução" data-answer="static"> var total:Int = 0;</div></div><div class="mc" data-answer="2"><p class="mc-q">Dois nomes de variável apontam para o mesmo selo já criado. Quantas novas construções acontecem por causa da segunda referência?</p><label><input type="radio" name="q-static">Uma, porque há um nome a mais.</label><label><input type="radio" name="q-static">Nenhuma, porque não houve outro pedido ao construtor.</label><label><input type="radio" name="q-static">Duas, porque ambas podem consultar o selo.</label></div><details><summary>Conferir o raciocínio</summary><p>Consulte a variação do primeiro passo. A segunda variável ali conseguiu ler o nome da primeira sessão sem aumentar o total de construções. O mesmo raciocínio vale para um selo.</p></details><h3>Uma pessoa entra por uma segunda referência</h3><p>Na bancada final a segunda variável recebe uma sala que já existe. A entrada é solicitada usando essa segunda variável. Qual sala mudou? Anote tanto a leitura individual quanto a leitura da classe antes de abrir o resultado.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var unica = new Sala();
+    var mesma = unica;
+    mesma.entrar();
+    Sys.println(unica.pessoas);
+    Sys.println(Sala.entradas);
+  }
+}
+
+class Sala {
+  public static var entradas:Int = 0;
+  public var pessoas:Int = 0;
+  public function new() {}
+  public function entrar():Void { pessoas++; entradas++; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+1</pre><p>A leitura pela primeira variável encontra a entrada porque ambas as variáveis se referem à mesma sala. O total do prédio também aumentou, mas por outra razão: o método registrou explicitamente o evento da classe. Não foi a simples existência da segunda referência que mudou o total.</p><div class="tryhaxe" data-goal="3"><p class="try-task"><strong>Experimente: Registrar três entradas.</strong> A função da classe já sabe aumentar o total. A meta é mostrar três depois de três registros; não preencha o contador manualmente.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    Contagem.registrar();
+    Sys.println(Contagem.entradas);
+  }
+}
+
+class Contagem {
+  public static var entradas:Int = 0;
+  public static function registrar():Void { entradas++; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    Contagem.registrar();
+    Contagem.registrar();
+    Contagem.registrar();
+    Sys.println(Contagem.entradas);
+  }
+}
+
+class Contagem {
+  public static var entradas:Int = 0;
+  public static function registrar():Void { entradas++; }
+}</pre></div><details><summary>Uma pista</summary><p>Conte os pedidos de registro antes da leitura final. Pedir outra impressão não acrescenta uma entrada.</p></details><p>Para revisar a aplicação da gráfica, decida o que acontece quando alguém cancela a exibição de um selo já emitido. Se a regra é contar emissões, esconder a linha da tela não desfaz o registro. A escolha depende da pergunta do relatório, não da posição da instrução de impressão.</p></section><section><h2 id="resumo">Resumo</h2><p>Pergunte sempre quem pode dar a resposta. Um selo fornece o número que recebeu; a classe fornece o próximo da sequência. Uma sala fornece suas entradas; o contador compartilhado reúne as entradas de todas. Um método estático também pode apenas calcular com argumentos, sem criar nem alterar objetos.</p><p>A próxima aula trata de uma pergunta independente: quem pode acessar um membro? Um campo pode pertencer a uma classe ou a um objeto, e ter regras de acesso próprias. Não use a palavra estático como sinônimo de público.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

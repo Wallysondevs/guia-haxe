@@ -1,0 +1,450 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manipular o DOM com js.html | Guia Haxe</title><meta name="description" content="Uma página começa mostrando “aguarde”. O programa precisa encontrar a área de saída, trocar a mensagem e responder a cliques. Como conferir que ele está mudando elementos reais da página, e não apenas calculando uma string no terminal?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Manipular o DOM com js.html</h1><p class="lead">Uma página começa mostrando “aguarde”. O programa precisa encontrar a área de saída, trocar a mensagem e responder a cliques. Como conferir que ele está mudando elementos reais da página, e não apenas calculando uma string no terminal?</p></header><p>Você vai compilar Haxe para JavaScript e abrir o resultado junto com um HTML pequeno. Os ensaios desta aula rodaram em um Chromium real. Onde aparece o rótulo Chromium, o texto veio do console dessa página, não de uma simulação do documento.</p>
+<section><h2 id="ideia">A ideia</h2><p>O navegador lê o HTML e mantém uma representação da página em memória. O DOM é essa estrutura de elementos e outros nós que o programa pode consultar e modificar. Uma lista no documento tem filhos; um botão pode receber um clique; uma área de saída pode ter seu texto trocado. Uma string que contém caracteres de HTML não é automaticamente um elemento dessa estrutura.</p><p>Nos exemplos, mantenha o HTML e o JavaScript gerado na mesma pasta. Salve a fonte Haxe mostrada, compile com o comando do terminal e abra o arquivo de ensaio no navegador. Abra também o console das ferramentas de desenvolvimento para ver as observações feitas pelo programa. A linha de script fica depois dos elementos do exemplo para que o documento já os tenha criado quando começar a execução.</p><p>Separe três verificações. O compilador pode conferir o nome e a assinatura da operação de DOM usada pelo Haxe. O navegador determina se existe naquela página um elemento com o identificador procurado. Por fim, o programa decide qual alteração fazer nesse elemento. Compilar sem erro não prova que a consulta encontrou algo nem que o que foi alterado aparece no lugar esperado.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Localizar a saída e trocar seu texto</h2><p>No arquivo de marcação, encontre a área de saída e seu identificador. Na fonte Haxe, acompanhe a consulta pelo mesmo identificador e a verificação de que o resultado não é nulo. Só dentro desse caminho o programa substitui o conteúdo e o lê de volta para o console.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var el = Browser.document.getElementById(&quot;saida&quot;);
+    if (el != null) {
+      el.textContent = &quot;pronto&quot;;
+      js.Browser.console.log(el.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="a" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><dl class="anatomy"><dt><code>Browser.document</code></dt><dd>Ponto de acesso ao documento desta página. O arquivo importa o recurso do navegador oferecido pelo Haxe para o alvo JavaScript.</dd><dt><code>getElementById(&quot;saida&quot;)</code></dt><dd>Procura um elemento pelo identificador exato, sem acrescentar o sinal usado por um seletor CSS.</dd><dt><code>textContent</code></dt><dd>Permite definir ou ler o texto do nó. No passo inicial a escrita é seguida de uma consulta para observar o resultado efetivo.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+pronto</pre><p>O console mostra pronto. A página começou com uma palavra diferente e terminou com a nova mensagem na área selecionada. O texto do console vem da leitura da propriedade do elemento depois da escrita. Não foi produzido por um comando do terminal que apenas repetisse uma frase escolhida na fonte.</p><h3>Agora mude uma coisa</h3><p>Altere a palavra que é atribuída ao elemento para aberto sem mudar o identificador. Recompile e abra a página com o JavaScript dessa versão. Antes de conferir o console, distinga o que continuará escrito no arquivo HTML original do estado que o navegador terá depois de executar o script.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var el = Browser.document.getElementById(&quot;saida&quot;);
+    if (el != null) {
+      el.textContent = &quot;aberto&quot;;
+      js.Browser.console.log(el.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="va" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+aberto</pre><p>A leitura mostra aberto. Trocar o DOM em uma página que está rodando não reescreve o arquivo de marcação salvo no disco. Ao reabrir a mesma fonte, o navegador parte novamente da marcação inicial e executa as instruções associadas ao script carregado.</p></section>
+<section><h2 id="passo-2">2. Criar e anexar um item a uma lista</h2><p>A lista já contém uma entrada para pão. A aplicação procura a lista, cria um novo elemento de item, define seu texto e o anexa à lista encontrada. Localize a diferença entre a linha de criação e a linha de anexação. Elas não representam a mesma ação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var painel = Browser.document.getElementById(&quot;lista&quot;);
+    if (painel != null) {
+      var li = Browser.document.createLIElement();
+      li.textContent = &quot;chá&quot;;
+      painel.appendChild(li);
+      js.Browser.console.log(painel.children.length);
+      js.Browser.console.log(li.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="c" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;ul id=&quot;lista&quot;&gt;&lt;li&gt;pão&lt;/li&gt;&lt;/ul&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+2
+chá</pre><p>O console conta dois filhos de elemento e depois mostra o texto do item novo. Criar o item em uma variável não o teria colocado automaticamente naquela lista. O pedido de anexação informa explicitamente onde ele deve entrar. O número de filhos reflete a estrutura real do documento depois dessa operação.</p><h3>Agora mude uma coisa</h3><p>Acrescente uma segunda entrada inicial no HTML, antes de executar novamente o script que cria o item de chá. Não duplique a chamada de anexação. Preveja quantos elementos já existirão quando o script começar e quantos ele acrescentará.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var painel = Browser.document.getElementById(&quot;lista&quot;);
+    if (painel != null) {
+      var li = Browser.document.createLIElement();
+      li.textContent = &quot;chá&quot;;
+      painel.appendChild(li);
+      js.Browser.console.log(painel.children.length);
+      js.Browser.console.log(li.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="vc" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;ul id=&quot;lista&quot;&gt;&lt;li&gt;pão&lt;/li&gt;&lt;li&gt;leite&lt;/li&gt;&lt;/ul&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+3
+chá</pre><p>A primeira leitura vai para três e a segunda continua sendo o texto do novo item. A mudança no total veio da composição inicial da página. Ao investigar uma lista com uma linha inesperada, confira tanto as entradas que já vieram no HTML quanto as que o script produziu depois.</p><div class="tryhaxe" data-stdin="" data-goal="pronto"><p class="try-task"><strong>Experimente: Preparar a mensagem a ser exibida.</strong> Nesta atividade portátil, ajuste apenas o texto destinado à área de saída para obter pronto. Ela pratica o conteúdo; a modificação do elemento real está no primeiro passo.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;aguarde&quot;);
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;pronto&quot;);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Identifique a diferença entre a mensagem inicial e o texto desejado depois da atualização.</p></details></section>
+<section><h2 id="passo-3">3. Registrar uma ação e disparar o clique de teste</h2><p>O programa cria um botão, escreve seu rótulo e o anexa ao corpo da página. Depois registra uma função para o evento de clique. A função acrescenta um a uma variável. A própria bancada chama o método de clique para que você possa comparar o resultado em execuções repetíveis sem depender de uma mão no mouse.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var botao = Browser.document.createButtonElement();
+    botao.textContent = &quot;somar&quot;;
+    Browser.document.body.appendChild(botao);
+    var total = 0;
+    botao.addEventListener(&quot;click&quot;, function(_) { total++; });
+    botao.click();
+    js.Browser.console.log(total);
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="b" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main id=&quot;painel&quot;&gt;Contagem&lt;/main&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+1</pre><p>Uma chamada de clique produz um. Registrar o ouvinte não havia aumentado o total automaticamente. A ação é executada quando o evento ocorre. O ensaio usou um elemento de botão e um evento disparado pelo navegador, não uma chamada manual à função de contagem fora do sistema de eventos.</p><h3>Agora mude uma coisa</h3><p>Acrescente uma segunda chamada de clique e deixe a leitura do total só no final. Pergunte quantas funções foram registradas e quantas vezes o evento foi disparado. São duas contagens diferentes que podem explicar uma resposta duplicada em um programa maior.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var botao = Browser.document.createButtonElement();
+    botao.textContent = &quot;somar&quot;;
+    Browser.document.body.appendChild(botao);
+    var total = 0;
+    botao.addEventListener(&quot;click&quot;, function(_) { total++; });
+    botao.click();
+    botao.click();
+    js.Browser.console.log(total);
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="vb" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main id=&quot;painel&quot;&gt;Contagem&lt;/main&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+2</pre><p>A saída passa a dois. Houve um ouvinte e dois disparos. O teste automatizado não comprova por si só que um visitante humano conseguirá alcançar ou usar o botão em toda interface; ele comprova o comportamento concreto deste elemento e do ouvinte registrado neste documento.</p></section>
+<section><h2 id="passo-4">4. Tratar a ausência de um elemento esperado</h2><p>A consulta agora usa um seletor CSS com o sinal de identificador. O HTML contém um pequeno parágrafo de ajuda, mas seu identificador inicial é diferente do que o programa procura. A entrada trata tanto o retorno nulo quanto a presença de um nó antes de tentar ler o texto.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var n = Browser.document.querySelector(&quot;#aviso&quot;);
+    if (n == null) js.Browser.console.log(&quot;ausente&quot;);
+    else js.Browser.console.log(n.textContent);
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="d" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;p id=&quot;ajuda&quot;&gt;ajuda&lt;/p&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+ausente</pre><p>A palavra ausente indica o caminho escolhido pela aplicação para um resultado nulo. Não é uma mensagem inevitável do navegador. Foi o autor quem decidiu o que mostrar quando não há elemento correspondente. Isso permite distinguir a ausência de uma falha de compilação na grafia do método de consulta.</p><h3>Agora mude uma coisa</h3><p>Altere somente o identificador do parágrafo para que corresponda ao seletor já escrito. O conteúdo do parágrafo continua sendo a palavra ajuda. Faça uma previsão perguntando primeiro se o elemento será encontrado e depois o que sua propriedade textual devolve.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var n = Browser.document.querySelector(&quot;#aviso&quot;);
+    if (n == null) js.Browser.console.log(&quot;ausente&quot;);
+    else js.Browser.console.log(n.textContent);
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="vd" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;p id=&quot;aviso&quot;&gt;ajuda&lt;/p&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+ajuda</pre><p>O console passa a mostrar ajuda. O texto e o identificador são dados diferentes. O seletor encontrou o nó pelo identificador que foi ajustado, mas a mensagem observada veio do conteúdo já existente entre as marcas do parágrafo.</p></section>
+<section><h2 id="passo-5">5. Inserir texto sem criar elementos a partir dele</h2><p>A aplicação define como texto uma cadeia que contém sinais de abertura e fechamento de uma marca. Em seguida lê a cadeia e conta os filhos de elemento. As duas observações são necessárias para saber se os sinais foram tratados como texto literal ou como parte de uma estrutura de elementos.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var a = Browser.document.getElementById(&quot;saida&quot;);
+    if (a != null) {
+      a.textContent = &quot;&lt;b&gt;azul&lt;/b&gt;&quot;;
+      js.Browser.console.log(a.textContent);
+      js.Browser.console.log(a.children.length);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="e" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+&lt;b&gt;azul&lt;/b&gt;
+0</pre><p>O console reproduz os sinais e a palavra azul, e a contagem é zero. Não apareceu um elemento de negrito dentro da saída. A propriedade escolhida tratou o dado como conteúdo textual. Essa é uma escolha adequada quando a tarefa é mostrar texto, inclusive se ele vier de uma entrada que não deveria produzir marcação.</p><h3>Agora mude uma coisa</h3><p>Use a cadeia alternativa com os sinais de itálico e a palavra verde. Não troque o modo de inserção. Antes de olhar, preveja se a contagem depende do nome que aparece entre os sinais ou da operação usada para alimentar o elemento.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var a = Browser.document.getElementById(&quot;saida&quot;);
+    if (a != null) {
+      a.textContent = &quot;&lt;i&gt;verde&lt;/i&gt;&quot;;
+      js.Browser.console.log(a.textContent);
+      js.Browser.console.log(a.children.length);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="ve" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+&lt;i&gt;verde&lt;/i&gt;
+0</pre><p>Novamente a cadeia é preservada e não surge nenhum filho de elemento. O ensaio não sugere interpretar dados recebidos como HTML para obter uma aparência. Se a interface precisa de ênfase, construa o elemento desejado explicitamente e coloque dentro dele o conteúdo que deve permanecer texto.</p><div class="tryhaxe" data-stdin="" data-goal="1"><p class="try-task"><strong>Experimente: Treinar a ação do contador.</strong> A atividade isola o cálculo que o ouvinte executa, sem fingir que há um botão. Faça a contagem passar de zero para um antes de exibi-la.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 0;
+    Sys.println(n);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 0;
+    n++;
+    Sys.println(n);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O evento real foi disparado no terceiro passo. Aqui basta conferir a mudança de estado esperada para uma ação.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a operação pela mudança que a página precisa sofrer. Para uma mensagem simples, troque o texto de um elemento conhecido. Para acrescentar uma linha estruturada, crie e anexe um elemento. Para responder a uma ação, registre um ouvinte. Fazer uma dessas operações não executa automaticamente as outras.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Atualizar uma mensagem que já tem lugar na página</td><td>Encontrar o elemento e definir seu texto</td><td>A identidade da área de saída fica estável e o conteúdo pode mudar sem criar uma estrutura desnecessária.</td></tr><tr><td>Colocar outro item em uma coleção visível</td><td>Criar um elemento e anexá-lo ao pai correto</td><td>A contagem e a ordem dos filhos passam a refletir o novo item.</td></tr><tr><td>Conferir vários elementos por critério</td><td>Usar um seletor e consultar o conjunto encontrado</td><td>O programa pode contar os nós que correspondem ao critério sem presumir quantos estavam no HTML de partida.</td></tr></tbody></table></div><h3>Observar o mesmo nó antes e depois da escrita</h3><p>O console lê a área de saída ainda com o conteúdo do HTML, faz a atualização e depois consulta a mesma referência novamente. Confirme que a página contém apenas uma área com o identificador procurado. Assim você distingue duas leituras em momentos diferentes de leituras em dois elementos parecidos.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var n = Browser.document.querySelector(&quot;#saida&quot;);
+    if (n != null) {
+      js.Browser.console.log(n.textContent);
+      n.textContent = &quot;fim&quot;;
+      js.Browser.console.log(n.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="outra" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+aguarde
+fim</pre><p>A palavra inicial aparece antes de fim. A referência continua apontando para um elemento cujo conteúdo foi modificado. Ao reproduzir no navegador, compare também a área visível da página depois da execução. O último conteúdo da área é o resultado da escrita, e o console conserva as observações na ordem em que foram pedidas.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Escrever o nome errado da operação de busca</h3><p>A tentativa chama um método que o tipo de documento não oferece. O compilador pode sugerir nomes parecidos no diagnóstico. A ausência de um método no tipo é diferente de uma busca válida que devolve nulo por não encontrar um elemento. Esta tentativa não chegou ao ponto de fazer a busca na página.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var el = Browser.document.getElementByNome(&quot;saida&quot;);
+    if (el != null) {
+      el.textContent = &quot;pronto&quot;;
+      js.Browser.console.log(el.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="err" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main -js programa.js
+Main.hx:5: characters 31-47 : js.html.HTMLDocument has no field getElementByNome (Suggestions: getElementsByName, getElementById, getElementsByTagName)</pre><p>A correção usa a operação de consulta por identificador oferecida pelo documento. Depois é preciso manter a verificação de presença para a página concreta. Uma correção da grafia resolve o erro de tipo, mas não cria elementos que estiverem faltando na marcação.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var el = Browser.document.getElementById(&quot;saida&quot;);
+    if (el != null) {
+      el.textContent = &quot;pronto&quot;;
+      js.Browser.console.log(el.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="fix" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+pronto</pre></details><h3>Escrever um inteiro diretamente numa propriedade textual</h3><p>O programa tenta dar o número cinco à propriedade que espera texto. O compilador indica os tipos incompatíveis. O fato de um número poder ser apresentado visualmente não significa que qualquer atribuição a essa propriedade aceite um inteiro sem conversão.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var el = Browser.document.getElementById(&quot;saida&quot;);
+    if (el != null) {
+      el.textContent = 5;
+      js.Browser.console.log(el.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="err2" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main -js programa.js
+Main.hx:7: characters 7-25 : Int should be String</pre><p>No exemplo corrigido a aplicação volta a fornecer uma mensagem textual. Se a intenção fosse exibir uma contagem calculada, prepare uma representação textual apropriada e então faça a escrita no elemento. Não transforme o tipo do documento inteiro em algo sem verificação para contornar um único valor.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var el = Browser.document.getElementById(&quot;saida&quot;);
+    if (el != null) {
+      el.textContent = &quot;pronto&quot;;
+      js.Browser.console.log(el.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="fix2" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+pronto</pre></details><h3>Anexar uma string onde é exigido um nó</h3><p>A operação de anexar filhos precisa receber um nó do DOM. O arquivo oferece apenas a palavra chá. A mensagem menciona texto e o tipo de nó exigido. O conteúdo da linha e o elemento que pode participar da árvore são coisas diferentes.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var painel = Browser.document.getElementById(&quot;lista&quot;);
+    if (painel != null) {
+      var li = Browser.document.createLIElement();
+      li.textContent = &quot;chá&quot;;
+      painel.appendChild(&quot;chá&quot;);
+      js.Browser.console.log(painel.children.length);
+      js.Browser.console.log(li.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="err3" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;ul id=&quot;lista&quot;&gt;&lt;li&gt;pão&lt;/li&gt;&lt;/ul&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main -js programa.js
+Main.hx:9: characters 26-31 : String should be js.html.Node
+Main.hx:9: characters 26-31 : ... For function argument &#x27;node&#x27;</pre><p>Crie o item, coloque a palavra em seu conteúdo textual e anexe o elemento, como faz a correção. Se o objetivo fosse apenas substituir a mensagem de um elemento existente, o primeiro passo seria suficiente e não haveria motivo para usar a operação de anexação.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var painel = Browser.document.getElementById(&quot;lista&quot;);
+    if (painel != null) {
+      var li = Browser.document.createLIElement();
+      li.textContent = &quot;chá&quot;;
+      painel.appendChild(li);
+      js.Browser.console.log(painel.children.length);
+      js.Browser.console.log(li.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="fix3" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;ul id=&quot;lista&quot;&gt;&lt;li&gt;pão&lt;/li&gt;&lt;/ul&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+2
+chá</pre></details><h3>Quando não aparece nada</h3><p>Este programa muda a área de saída para ok, mas não envia nada ao console. O relatório de Chromium volta sem mensagens apesar de o DOM ter sido modificado. Não use ausência de registro de console como prova de que nenhuma ação visual aconteceu.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var a = Browser.document.getElementById(&quot;saida&quot;);
+    if (a != null) a.textContent = &quot;ok&quot;;
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="silent" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]</pre><p>O arquivo seguinte lê a área depois da escrita e registra o estado. Ele torna a alteração observável no console sem mudar a regra que transforma o documento. No navegador você também pode verificar o texto visível e a estrutura apresentada pelo inspetor.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var a = Browser.document.getElementById(&quot;saida&quot;);
+    if (a != null) {
+      a.textContent = &quot;ok&quot;;
+      js.Browser.console.log(a.textContent);
+    }
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="show" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;output id=&quot;saida&quot;&gt;aguarde&lt;/output&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+ok</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Consulta por identificador</dt><dd>Compare o nome na marcação com o nome no programa. Uma busca válida pode não encontrar elemento algum.</dd><dt>Criar e anexar</dt><dd>O elemento criado só vira filho da lista quando a aplicação o anexa naquele pai.</dd><dt>Evento de clique</dt><dd>Registrar uma função define uma reação futura. O disparo do evento é uma ação separada.</dd><dt>Texto e estrutura</dt><dd>Sinais de marcação dentro de texto não criam filhos de elemento quando a propriedade usada trata o conteúdo literalmente.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Contar itens realmente prontos no documento</h3><p>A bancada procura todos os elementos com a classe de pronto e lê o tamanho do conjunto. O número de entrada da tabela indica quantos itens com essa classe foram colocados no HTML inicial daquela execução. Em todos os ensaios existe também um item pendente que não deve entrar na contagem.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var itens = Browser.document.querySelectorAll(&quot;.pronta&quot;);
+    js.Browser.console.log(itens.length);
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="caso1" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;ul&gt;&lt;li&gt;pendente&lt;/li&gt;&lt;/ul&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>0</code></td><td>Ainda existe um item pendente, mas nenhum corresponde à classe pronta. A contagem pedida é zero.</td></tr><tr><td>1</td><td><code>1</code></td><td>Com um pronto e um pendente, contar todos os itens daria dois. O seletor específico devolve apenas um.</td></tr><tr><td>2</td><td><code>2</code></td><td>Dois prontos são reconhecidos mesmo que o item pendente esteja na mesma lista. O tipo de elemento sozinho não decide a inclusão.</td></tr><tr><td>3</td><td><code>3</code></td><td>Acrescentar outro item com a classe escolhida eleva a contagem em uma unidade sem mudar o programa Haxe.</td></tr><tr><td>4</td><td><code>4</code></td><td>Quatro confirma a mesma relação para um conjunto maior. O teste não depende do texto que está dentro de cada item.</td></tr><tr><td>6</td><td><code>6</code></td><td>A última página tem seis correspondências e ainda mantém o pendente de controle, para evitar confundir o total geral com o total filtrado.</td></tr></tbody></table></div><p>Uma saída zero não prova que a página não tem itens; prova que o seletor não encontrou itens com aquela classe nesse documento. Compare essa distinção com o teste da lâmpada ou de listas vazias: a pergunta precisa ser definida pelo critério observado.</p><div class="exercise"><p>Complete a propriedade usada para inserir uma mensagem como texto.</p><div class="ex-code">elemento.<input aria-label="Complete a instrução" data-answer="textContent"> = &quot;pronto&quot;;</div></div><div class="mc" data-answer="2"><p class="mc-q">Ao colocar o texto de uma marca na propriedade textual, o navegador necessariamente cria um filho com aquela marca?</p><label><input type="radio" name="q-dom"> Sim, qualquer string é interpretada como HTML.</label><label><input type="radio" name="q-dom"> Não, o ensaio manteve o conteúdo como texto e a contagem de filhos de elemento em zero.</label><label><input type="radio" name="q-dom"> Sim, mas só depois de abrir o console.</label></div><details><summary>Conferir o raciocínio</summary><p>A quinta experiência verificou tanto a cadeia lida quanto a estrutura do nó. Ler apenas a primeira linha do console poderia deixar dúvida, mas a contagem de filhos distinguiu os dois comportamentos.</p></details><h3>Conferir um seletor com uma entrada de controle</h3><p>O arquivo completo inclui dois itens prontos e um pendente. Observe a classe pedida na entrada e conte no HTML só os elementos que realmente a possuem. O programa foi compilado e carregado junto da página correspondente no navegador de teste.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">import js.Browser;
+
+class Main {
+  static function main() {
+    var itens = Browser.document.querySelectorAll(&quot;.pronta&quot;);
+    js.Browser.console.log(itens.length);
+  }
+}</pre><p><strong>ensaio.html</strong></p><pre class="file" data-exemplo="extra" data-file="ensaio.html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Ensaio DOM&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;ul&gt;&lt;li class=&quot;pronta&quot;&gt;item 1&lt;/li&gt;&lt;li class=&quot;pronta&quot;&gt;item 2&lt;/li&gt;&lt;li&gt;pendente&lt;/li&gt;&lt;/ul&gt;
+&lt;script src=&quot;programa.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+[Chromium: abrir ensaio.html e ler o console]
+2</pre><p>A saída dois é uma observação do conjunto do DOM. Ela não foi obtida contando ocorrências da palavra em uma string da fonte. Essa diferença é importante se a aplicação criar ou modificar elementos durante o uso.</p><div class="tryhaxe" data-stdin="" data-goal="chá, pão"><p class="try-task"><strong>Experimente: Preparar os textos de duas linhas.</strong> Use a coleção de textos para obter chá e pão separados por vírgula e espaço. Esta atividade não cria elementos; o exemplo da lista mostra a correspondente ação real no DOM.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = [&quot;chá&quot;];
+    Sys.println(itens.join(&quot;, &quot;));
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = [&quot;chá&quot;, &quot;pão&quot;];
+    Sys.println(itens.join(&quot;, &quot;));
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Acrescente o segundo texto na ordem desejada antes de pedir a apresentação da coleção.</p></details><p>Ao escrever uma nova tela, anote qual observação deve mudar quando um item é anexado ou recebe uma classe. Depois teste com pelo menos um elemento que não atende à condição. Um seletor amplo demais pode parecer correto numa página em que todos os itens são iguais.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>O DOM é a estrutura que o navegador realmente mantém. Localize nós, trate a ausência, diferencie criação de anexação e não confunda texto com marcação. Quando for testar, observe tanto o estado da página quanto o que a aplicação decidiu escrever no console.</p><p>A seguir mudamos de ambiente: um programa de sistema poderá ler ou salvar arquivos. A distinção entre descrever uma operação e verificar o efeito no lugar certo continua valendo.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

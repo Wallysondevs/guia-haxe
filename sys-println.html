@@ -3,9 +3,15 @@
 <title>Escrever no terminal com Sys.println | Guia Haxe</title>
 <meta name="description" content="Produza linhas exatas no terminal com Sys.println, compare com Sys.print e separe texto literal, valor calculado e linha vazia."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Escrever no terminal com Sys.println</h1><p class="lead">Um recibo pede duas linhas limpas: o nome do produto e o total. Como escrevê-las sem acrescentar o arquivo e o número da linha?</p></header>
-<p>Para um programa de terminal, <code>Sys.println</code> escreve um valor seguido de uma quebra de linha. Aqui a forma da saída faz parte do resultado: uma linha a mais ou um espaço faltando muda o recibo. Todas as saídas desta aula foram medidas com <code>--interp</code>.</p>
-<h2>Escrever o rótulo e o valor</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Escrever no terminal com Sys.println</h1><p class="lead">Um recibo pede duas linhas limpas: o nome do produto e o total. Como escrevê-las sem acrescentar o arquivo e o número da linha?</p></header><p>Para um programa de terminal, <code>Sys.println</code> escreve um valor seguido de uma quebra de linha. Aqui a forma da saída faz parte do resultado: uma linha a mais ou um espaço faltando muda o recibo. Todas as saídas desta aula foram medidas com <code>--interp</code>.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma papelaria entrega a nota de compra enrolada dentro da sacola. Quem abre quer identificar o produto e o valor sem procurar no meio de marcas de programação. No terminal também dá para produzir um documento para alguém ler. Não basta o computador ter calculado o preço: é preciso decidir o que escrever, em que ordem e onde termina cada linha. A instrução desta aula recebe um valor, escreve esse valor e passa para a próxima linha.</p>
+<p>Desenhe uma tira de papel com duas linhas. Na de cima escreva o produto; na de baixo deixe espaço para uma conta. Agora imagine uma caneta que sempre fica na posição em que terminou de escrever. Uma instrução pode deixar a caneta logo depois da última letra, pronta para continuar na mesma linha. Outra pode terminar o texto e mover a próxima escrita para o começo da linha seguinte. Esse movimento ajuda a prever o resultado sem adivinhar pela aparência do código.</p>
+<p>Hoje vamos escrever para o terminal do alvo interpretado. Não estamos montando uma página que o navegador exibiria ao público e não estamos pedindo a posição do código, como no registro de diagnóstico. Mantenha separado o texto que a papelaria deseja entregar e o texto de ajuda que serve apenas a quem programa. Se conseguir dobrar a tira de papel e compará-la com a transcrição, terá uma medida concreta da formatação que fez.</p>
+</section>
+<section id="passo-1"><h2>1. Preparar as duas linhas do recibo</h2>
+<p>O pedido da papelaria tem dois cadernos de quatro unidades cada. Por enquanto não há símbolo de moeda nem abreviação. Anote o nome e calcule o total à mão. Ao olhar o primeiro arquivo, observe que cada chamada tem um par de parênteses. Dentro dele está o que será entregue à instrução de saída. Em uma linha o valor é um texto fixo; em outra o valor ainda precisa ser calculado.</p>
+<h3>Escrever o rótulo e o valor</h3>
 <p>Copie este recibo curto. A primeira chamada tem texto entre aspas. A segunda tem uma conta sem aspas. Antes de rodar, decida se a segunda linha mostrará os símbolos da conta ou o resultado.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -17,13 +23,17 @@
 Cadernos
 8</pre>
 <p>Cadernos foi escrito sem as aspas; a multiplicação foi calculada e resultou em 8. Cada chamada avançou para a linha seguinte. O programa terminou com código 0; não foi acrescentado prefixo de posição.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>Sys</dt><dd>É a classe que reúne recursos do sistema em alvos que os oferecem. Nesta aula usamos o terminal com --interp.</dd>
 <dt>.</dt><dd>O ponto liga o nome da classe ao recurso que você quer chamar. Não é um sinal para imprimir.</dd>
 <dt>println</dt><dd>Leia como “imprima uma linha”: escreve o valor e em seguida termina a linha.</dd>
 <dt>(2 * 4);</dt><dd>Os parênteses contêm o argumento. A expressão vale 8; o ponto e vírgula encerra a instrução no arquivo.</dd>
 </dl>
-<h2>Experimente: imprimir o total, não a conta escrita</h2>
+<p>Repare que a mudança para a próxima linha não está escrita dentro do nome do produto. Ela é parte do comportamento da instrução escolhida. Isso permite usar o mesmo texto num título que fecha uma linha ou numa etiqueta que ainda espera um complemento. Também significa que a posição visual das duas chamadas dentro do editor não é a causa das duas linhas no recibo. Quem decide os limites na saída são os pedidos feitos quando o programa roda.</p>
+</section>
+<section id="passo-2"><h2>2. Entregar o valor calculado e não o desenho da conta</h2>
+<p>A gerente recebe uma nota com um sinal de multiplicação no lugar do total. Isso pode ser aceitável numa folha que explica como foram calculados os preços, mas não num campo que exige um resultado. Compare o papel de uma frase entre aspas e o de uma expressão fora delas. Para investigar, prepare um único arquivo que mostre as duas alternativas em sequência. Assim a diferença fica visível sem depender da memória da execução anterior.</p>
+<h3>Experimente: imprimir o total, não a conta escrita</h3>
 <div class="tryhaxe" data-goal="Total&#10;12">
 <p class="try-task"><strong>Missão:</strong> O rótulo Total está correto. Altere somente o argumento da segunda chamada: imprima o resultado de três pacotes com quatro canetas, <code>12</code>, abaixo de <code>Total</code>.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -41,7 +51,33 @@ Cadernos
 </div>
 <details><summary>Uma pista</summary><p>Ao tirar as aspas de 3 * 4 você entrega à função o resultado da multiplicação.</p>
 </details>
-<h2>Escrever um rótulo e continuar na mesma linha</h2>
+<h3>O desenho e o total, sem prefixo</h3>
+<p>A primeira chamada recebe os caracteres de uma conta. A segunda recebe o valor que resulta de executar a conta. Preveja as linhas como se um cliente fosse lê-las.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;2 * 4&quot;);
+    Sys.println(2 * 4);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2 * 4
+8</pre>
+<p>As aspas foram retiradas na apresentação do texto, mas o espaço e o sinal da primeira linha foram conservados. O resultado da segunda linha é um número; não há asterisco para imprimir.</p>
+<h3>Juntar uma explicação à quantidade</h3>
+<p>Um número sozinho pode deixar a compradora em dúvida. Use um rótulo curto e entregue a quantidade calculada depois dele. O espaço dentro do rótulo separa as duas peças.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Total: &quot; + (2 * 4));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Total: 8</pre>
+<p>O cálculo aconteceu antes da apresentação do total. O rótulo não alterou o preço. Aqui uma única instrução é suficiente porque todos os pedaços da linha já estão prontos no momento da chamada.</p>
+<p>Não comece a testar a nota com o mesmo valor escrito à mão no lugar da conta. Esse atalho faz parecer que o formato está correto, mas esconde se o programa usou os dados da compra. Um teste mais informativo muda a quantidade de cadernos mantendo a etiqueta. O rótulo deve ficar igual; só a parte calculada deve mudar. Você aprende a conferir tanto o significado quanto a aparência do documento.</p>
+</section>
+<section id="passo-3"><h2>3. Escolher onde termina a linha</h2>
+<p>Agora a nota precisa identificar a sala de retirada do material numa linha só. No papel fica claro como se lê uma etiqueta seguida do número. Dentro do programa, porém, você pode escolher uma instrução para começar a etiqueta e outra para encerrá-la. A escolha precisa respeitar a posição em que a primeira deixou a caneta imaginária. Se a primeira já fechou a linha, a segunda não deveria aparecer ao lado dela.</p>
+<h3>Escrever um rótulo e continuar na mesma linha</h3>
 <p>Às vezes o formato exigido é <code>Sala: 7</code>, e não duas linhas. Compare as duas chamadas: só a segunda termina a linha. Repare no espaço que faz parte do texto Sala: .</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -54,8 +90,7 @@ Cadernos
 Sala: 7
 Entrada livre</pre>
 <p>Sys.print deixou o ponto de escrita depois do espaço; Sys.println(7) completou a linha e avançou. A terceira instrução começou na linha seguinte. Sem o espaço dentro das aspas, o resultado juntaria o número aos dois-pontos.</p>
-<div class="table-wrap"><table class="ref"><caption>Escolher pelo efeito desejado</caption><thead><tr><th scope="col">Quero…</th><th scope="col">Recurso</th><th scope="col">O que observar</th></tr></thead><tbody><tr><td>uma linha completa por item</td><td>Sys.println</td><td>não acrescente outra quebra à mão</td></tr><tr><td>montar uma linha por partes</td><td>Sys.print e, no fim, Sys.println</td><td>espaços pertencem ao texto</td></tr><tr><td>inspecionar a origem no código</td><td>trace</td><td>a informação de depuração não faz parte de um recibo</td></tr></tbody></table></div>
-<h2>Experimente: montar a etiqueta sem quebrá-la no meio</h2>
+<h3>Experimente: montar a etiqueta sem quebrá-la no meio</h3>
 <div class="tryhaxe" data-goal="Caixa 4">
 <p class="try-task"><strong>Missão:</strong> A etiqueta deve ocupar uma única linha: <code>Caixa 4</code>. Preserve os dois argumentos e o espaço depois de Caixa. Mude a função da primeira chamada para que só a segunda termine a linha.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -73,19 +108,23 @@ Entrada livre</pre>
 </div>
 <details><summary>Uma pista</summary><p>A diferença está no final dos nomes print e println.</p>
 </details>
-<h2>Erro comum: chamar println sem informar o que escrever</h2>
-<p>O objetivo era colocar uma linha em branco entre dois avisos. Veja o que acontece se você omitir o argumento da chamada do meio.</p>
+<h3>Fechar a etiqueta cedo demais</h3>
+<p>Esse arquivo é válido. O problema, se existir, não será de sintaxe: o que estamos conferindo é o contrato de apresentação do balcão.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
-    Sys.println(&quot;Antes&quot;);
-    Sys.println();
-    Sys.println(&quot;Depois&quot;);
+    Sys.println(&quot;Sala:&quot;);
+    Sys.println(7);
   }
 }</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
-Main.hx:4: characters 5-18 : Not enough arguments, expected v:Dynamic</pre>
-<p>Na API usada aqui, println requer um argumento. A execução falhou com código 1 antes de imprimir os avisos. Para indicar que a linha deve ter zero caracteres antes da quebra, passe uma string vazia: duas aspas seguidas.</p>
-<h2>Fazer a linha em branco de propósito</h2>
+Sala:
+7</pre>
+<p>As duas chamadas encerraram suas próprias linhas. O número foi entregue, mas não na posição combinada. Compare com o exemplo anterior, em que o primeiro pedaço da linha deixou a caneta no lugar.</p>
+<p>Uma decisão sobre quebra de linha faz diferença para quem copia o resultado, mesmo quando todos os caracteres importantes ainda estão lá. Numa lista com uma sala por linha, um rótulo separado pode se confundir com o início de outro item. Antes de montar uma etiqueta em pedaços, responda em voz alta qual pedaço fecha a linha. Deixe para ele, e não para o primeiro que ficou pronto, a instrução que a termina.</p>
+</section>
+<section id="passo-4"><h2>4. Controlar os espaços e as linhas em branco</h2>
+<p>Um recibo com seções pode ficar mais legível se houver um intervalo entre o produto e a instrução de retirada. Esse intervalo deve estar no lugar combinado, não surgir por um acidente na digitação. Separe três pedidos diferentes: deixar um espaço entre duas palavras, escrever uma linha sem caracteres e simplesmente não pedir nenhuma escrita. Os dois primeiros aparecem na estrutura da saída; o último não adiciona nada.</p>
+<h3>Fazer a linha em branco de propósito</h3>
 <p>Agora a chamada do meio recebe texto de comprimento zero. O conteúdo vazio e a quebra são coisas diferentes.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -99,17 +138,116 @@ Antes
 
 Depois</pre>
 <p>O laboratório registrou uma linha vazia entre Antes e Depois. Essa diferença pode passar despercebida a olho nu, mas não para quem compara a saída do programa linha por linha.</p>
+<h3>O que acontece sem o espaço da etiqueta</h3>
+<p>Observe a posição logo depois dos dois-pontos. O arquivo não contém um espaço ali. A segunda instrução recebe um número sem nenhuma indicação de formatação extra.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.print(&quot;Sala:&quot;);
+    Sys.println(7);
+    Sys.println(&quot;Retirada&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Sala:7
+Retirada</pre>
+<p>As duas partes se encostaram. Não houve diagnóstico porque a máquina atendeu ao pedido. Para restaurar a separação visual, acrescente o espaço ao rótulo, como no exemplo que produziu a etiqueta da sala.</p>
+<p>Na conferência pelo papel, desenhe um pequeno traço para cada espaço que precisa existir, sem colocar esse traço no fonte. Se houver uma linha que deve ficar totalmente vazia, desenhe apenas a margem dessa linha. Essa técnica ajuda a localizar defeitos discretos quando dois resultados parecem iguais à primeira vista. Não resolva um problema de espaço colocando um aviso que a cliente não pediu. Faça a menor alteração que ajuste o formato exigido.</p>
+</section>
+<section id="passo-5"><h2>5. Conferir o documento de quem recebe</h2>
+<p>Ler o resultado como cliente ajuda a descobrir erros que o compilador não pode identificar. Imagine que você não viu o fonte e só tem a nota no bolso. Consegue saber de qual produto se trata, qual foi o total e onde receber? O texto temporário de investigação parece fazer parte do recibo? Monte uma versão pequena com começo e fim definidos. Depois compare a saída com uma previsão escrita antes de executar.</p>
+<h3>Fazer uma conferência do começo ao fim</h3>
+<p>Faça uma previsão contando inclusive a linha sem texto. Há mais chamadas de escrita do que linhas com palavras; uma chamada completa o pedaço que outra começou.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Papelaria&quot;);
+    Sys.print(&quot;Total: &quot;);
+    Sys.println(2 * 4);
+    Sys.println(&quot;&quot;);
+    Sys.println(&quot;Retire no balcao&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Papelaria
+Total: 8
+
+Retire no balcao</pre>
+<p>O título tem sua própria linha, o total ficou junto do rótulo e a orientação veio depois do intervalo. Compare a ordem com o papel, sem incluir na nota o comando que iniciou o programa.</p>
 <aside class="note"><strong>Saída de terminal, não uma página web.</strong> Sys não é a API de escrita do navegador JavaScript comum. Esta aula roda em eval; para depurar um programa destinado ao navegador use um recurso compatível com esse alvo.</aside>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<p>Quando a comparação falhar, procure a primeira diferença em vez de reescrever o documento inteiro. Se a primeira divergência for o número, mantenha as quebras e volte à conta. Se o número estiver certo mas descer uma linha, procure a instrução anterior que encerrou a linha. Se as palavras se encostaram, procure o espaço dentro do texto. Essa leitura por sintomas faz a correção do formato se tornar tão objetiva quanto a correção de uma soma.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Escolher pelo efeito desejado</caption><thead><tr><th scope="col">Quero…</th><th scope="col">Recurso</th><th scope="col">O que observar</th></tr></thead><tbody><tr><td>uma linha completa por item</td><td>Sys.println</td><td>não acrescente outra quebra à mão</td></tr><tr><td>montar uma linha por partes</td><td>Sys.print e, no fim, Sys.println</td><td>espaços pertencem ao texto</td></tr><tr><td>inspecionar a origem no código</td><td>trace</td><td>a informação de depuração não faz parte de um recibo</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Terminar de uma vez um título que já está pronto.</td><td>Peça uma impressão que encerra a linha.</td><td>A próxima escrita começa abaixo, ainda que venha logo depois na mesma linha do fonte.</td></tr><tr><td>Construir uma etiqueta em partes.</td><td>Use uma escrita sem quebra para os primeiros pedaços e feche no último.</td><td>Inclua você mesmo o espaço se a etiqueta exigir separação entre os valores.</td></tr><tr><td>Reservar uma linha vazia entre duas seções.</td><td>Entregue um texto vazio a uma chamada que termina a linha.</td><td>O conteúdo escrito tem zero caracteres, mas ocorreu uma mudança de linha.</td></tr><tr><td>Ajudar quem programa a localizar um cálculo.</td><td>Use um rastro separado do recibo público.</td><td>O local da instrução ajuda a investigar, mas em geral não é informação solicitada na nota.</td></tr></tbody></table></div>
+<p>A decisão pode mudar de uma linha do recibo para outra. Um título simples fica mais fácil de ler no fonte quando se encontra numa chamada só. Já uma etiqueta cujo valor só fica disponível depois pode ser montada em partes. Em qualquer dos casos, o teste final se faz sobre o documento que foi produzido. Quem lê o recibo não precisa adivinhar quantas instruções foram usadas para montá-lo.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: chamar println sem informar o que escrever</h3>
+<p>O objetivo era colocar uma linha em branco entre dois avisos. Veja o que acontece se você omitir o argumento da chamada do meio.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Antes&quot;);
+    Sys.println();
+    Sys.println(&quot;Depois&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-18 : Not enough arguments, expected v:Dynamic</pre>
+<p>Na API usada aqui, println requer um argumento. A execução falhou com código 1 antes de imprimir os avisos. Para indicar que a linha deve ter zero caracteres antes da quebra, passe uma string vazia: duas aspas seguidas.</p>
+<h3>A ação foi escrita com a letra errada</h3>
+<p>Confira as letras à direita do ponto. O texto do recibo e os parênteses não têm problema; o nome solicitado não corresponde à ação que se quis usar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.PrintLn(&quot;Total&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 9-16 : Class&lt;Sys&gt; has no field PrintLn (Suggestion: println)</pre>
+<p>Copie a grafia da chamada que funcionou no primeiro passo. O diagnóstico é sobre uma ação que a classe não oferece com esse nome. Não troque o conteúdo da nota para tentar corrigir uma chamada desconhecida.</p>
+<h3>O rótulo e o valor foram passados como dois argumentos</h3>
+<p>A vírgula separa duas entregas para a mesma chamada. A intenção era uma única linha pronta, mas o programa não pediu a junção das duas partes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Sala:&quot;, 7);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 26-27 : Too many arguments</pre>
+<p>Use uma expressão só para a linha inteira, como no total com rótulo, ou use duas chamadas com o encerramento na última. O problema não é o número da sala: foi a maneira de fornecer os elementos à instrução.</p>
+<h3>Nenhuma saída não é uma linha em branco</h3>
+<p>Esta função não pede escrita nem movimento de linha. Compare com o arquivo que exibiu avisos antes e depois de uma linha vazia.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Não apareceu nenhum conteúdo do programa. O convite que o terminal volta a mostrar não é uma linha emitida pela papelaria. Para comprovar o intervalo, use os dois recados ao redor dele como na transcrição que passou.</p>
+<p>Se recebeu um diagnóstico, não use só a ausência do primeiro título para decidir que o problema está nele. Uma chamada inválida no meio pode impedir o começo da execução. Se não houve diagnóstico mas o recibo está mal diagramado, o problema provavelmente está na forma de montar as linhas, e não na existência da classe. A comparação com uma nota desenhada antes de programar ajuda justamente nos casos em que o compilador não tem como conhecer a vontade da papelaria.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que há entre os parênteses?</td><td>Um valor que a instrução deve escrever, que pode ser calculado por uma expressão.</td><td>Distingua uma frase que desenha uma operação do resultado numérico dessa operação.</td></tr><tr><td>Quem avança para a próxima linha?</td><td>A chamada que termina a linha; a escrita simples não faz esse fechamento.</td><td>Escolha o encerramento no último pedaço de uma etiqueta.</td></tr><tr><td>Quem põe o espaço entre palavra e número?</td><td>O programa precisa fornecer o separador que deseja ver.</td><td>Confira o último caractere dentro das aspas do rótulo.</td></tr><tr><td>Texto vazio e falta de argumento são a mesma coisa?</td><td>Um texto sem caracteres ainda é um valor fornecido.</td><td>Para uma linha livre, dê esse valor à chamada que acrescenta a quebra.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete o recurso que termina a linha.</p>
 <div class="ex-code">Sys.<input aria-label="Complete o recurso que termina a linha." data-answer="println">(&quot;Fim&quot;);</div></div>
 <div class="mc" data-answer="2"><p class="mc-q">O programa deve imprimir Sala: 7 na mesma linha. Qual sequência é adequada?</p><label><input type="radio" name="revisao-sys-println"> Sys.println(&quot;Sala: &quot;); depois Sys.println(7).</label>
 <label><input type="radio" name="revisao-sys-println"> Sys.print(&quot;Sala: &quot;); depois Sys.println(7).</label>
 <label><input type="radio" name="revisao-sys-println"> trace(&quot;Sala&quot;); depois Sys.println(7).</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>A primeira chamada precisa deixar o ponto de escrita na mesma linha; a segunda escreve o número e avança.</p>
+</div><details><summary>Por que essa resposta?</summary><p>A primeira chamada precisa deixar o ponto de escrita na mesma linha; a segunda escreve o número e avança.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Entregue o valor a Sys.println para fechar a linha. Use Sys.print quando ainda faltarem partes na linha atual. Explique qual das chamadas colocou o espaço de Sala: 7 e qual colocou a quebra.</p>
+<h3>A etiqueta dividida</h3>
+<p>O balcão pediu produto e quantidade lado a lado, mas a nota entregue traz uma palavra numa linha e o número na seguinte. O cálculo está correto. Que parte da sequência de escrita você investigaria primeiro?</p>
+<details><summary>Comparar o raciocínio</summary><p>Examine a instrução que produziu o primeiro pedaço da etiqueta. Se ela já fechou a linha, o número só poderia aparecer abaixo. Deixe o fechamento para o último pedaço ou monte a linha inteira em uma única expressão. Confira também se há espaço entre as partes.</p>
+</details>
+<h3>O intervalo que faltou</h3>
+<p>Uma colega tirou a instrução do meio do exemplo Antes e Depois porque essa instrução não continha nenhuma letra. Que diferença o leitor da nota percebe e como você a demonstraria sem depender da cor da tela?</p>
+<details><summary>Comparar o raciocínio</summary><p>Os dois avisos passam a ficar em linhas consecutivas. Antes havia uma linha vazia entre eles. Escreva os dois resultados numa folha com linhas numeradas e observe em qual posição aparece o segundo aviso. O texto vazio não escrevia letras, mas a chamada era responsável por uma quebra.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Entregue o valor a Sys.println para fechar a linha. Use Sys.print quando ainda faltarem partes na linha atual. Explique qual das chamadas colocou o espaço de Sala: 7 e qual colocou a quebra.</p>
+<p>Na próxima vez que uma saída parecer quase certa, não pare no quase. Confira o significado do número, a ordem dos avisos e o lugar de cada separador. Sabendo que parte foi escolhida para o público, você poderá acrescentar observações no fonte sem que elas se misturem ao recibo. A próxima aula apresenta comentários justamente para esse fim.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/v/4.3.7/Sys.html">Sys na API do Haxe 4.3.7</a>, <a href="https://haxe.org/manual/debugging-trace-log.html">Rastreamento e registro</a>.</p>
 <p>Na próxima aula você vai acrescentar observações ao arquivo sem colocá-las na saída do terminal.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

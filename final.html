@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixar uma referência com final | Guia Haxe</title>
+<meta name="description" content="Use final para manter a capacidade de uma mesa sem impedir a contagem das vagas. Descubra o que é fixo quando o valor é uma lista.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Fixar uma referência com final</h1>
+<p class="lead">Uma mesa de serigrafia tem doze lugares. Depois de quatro inscrições, ela continua tendo doze lugares, embora nem todos estejam disponíveis. Qual desses dois números pode receber outro valor?</p></header>
+<p>Na aula de var você pôde trocar o valor de um nome. <code>final</code> faz uma promessa diferente ao compilador: depois da primeira atribuição esse nome não recebe outro valor. Vamos separar uma característica da mesa do estado das inscrições.</p>
+<h2 id="exemplo-1">Separe capacidade e disponibilidade</h2>
+<p>Copie o programa inteiro. Antes de executá-lo, preveja a ordem dos dois números. Repare que só há uma linha que desconta inscrições.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final capacidade:Int = 12;
+    var livres = capacidade;
+    livres = livres - 4;
+    Sys.println(capacidade);
+    Sys.println(livres);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>final</code></dt><dd>Reserva um nome que não poderá receber um segundo valor por atribuição.</dd>
+<dt><code>capacidade:Int</code></dt><dd>O nome é capacidade. Os dois-pontos separam o nome do tipo de valor: aqui um inteiro.</dd>
+<dt><code>= 12</code></dt><dd>Doze é o valor fixado neste programa; não é a quantidade restante.</dd>
+<dt><code>var livres = capacidade</code></dt><dd>Cria outro nome, este reatribuível, que começa com uma cópia do número 12.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+12
+8</pre>
+<p>A primeira linha continua em 12 porque descontamos as quatro inscrições de livres, não de capacidade. A segunda mostra 8. O próprio nome capacidade nos ajuda a distinguir o total da contagem que muda.</p>
+<aside class="note"><strong>E se nada aparecer?</strong> Declarar um nome não imprime seu valor. Acrescente <code>Sys.println(capacidade);</code> dentro de main, depois da declaração, e rode de novo.</aside>
+<h2 id="pratica-1">Experimente: recupere o total original</h2>
+<div class="tryhaxe" data-goal="18&#10;13">
+<p class="try-task"><strong>Missão:</strong> O teatro libera 18 convites e entrega 5. A primeira impressão repete o restante. Altere só o nome dessa impressão para mostrar, em linhas separadas, 18 e 13. Não escreva os números diretamente nas impressões.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    final total = 18;
+    var resto = total - 5;
+    Sys.println(resto);
+    Sys.println(resto);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    final total = 18;
+    var resto = total - 5;
+    Sys.println(total);
+    Sys.println(resto);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>Qual nome recebeu o modificador final e ainda representa todos os convites?</p></details>
+<h2 id="exemplo-2">Fixar o nome de uma lista não congela os itens</h2>
+<p>Agora o nome etiquetas indica uma lista. Os colchetes criam a lista inicial; push acrescenta um item à mesma lista. Pergunte: há alguma nova atribuição a etiquetas depois da criação?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final etiquetas = [&quot;mesa&quot;];
+    etiquetas.push(&quot;janela&quot;);
+    Sys.println(etiquetas.length);
+    Sys.println(etiquetas[1]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2
+janela</pre>
+<p>O mesmo objeto que tinha um texto passou a ter dois. <code>length</code> conta os elementos e o índice <code>1</code> acessa o segundo, porque os índices começam em zero. Mudar o conteúdo não é fazer etiquetas apontar para outra lista.</p>
+<div class="table-wrap"><table class="ref"><caption>O que deve permanecer igual?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>Capacidade definida uma única vez.</td><td><code>final capacidade = 12;</code></td><td>Outra atribuição ao nome será rejeitada.</td></tr>
+<tr><td>Vagas restantes ao longo da inscrição.</td><td><code>var livres = 12;</code></td><td>O nome continua válido após receber outro número.</td></tr>
+<tr><td>Lista que ganha etiquetas, sem substituir a lista.</td><td><code>final etiquetas = [&quot;mesa&quot;];</code></td><td>É permitido acrescentar itens com <code>push</code>.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: amplie a mesma lista</h2>
+<div class="tryhaxe" data-goal="2">
+<p class="try-task"><strong>Missão:</strong> Acrescente o texto sul à lista rotas sem atribuir outra lista ao nome. Mantenha a impressão da quantidade; ela deve passar de 1 para 2.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    final rotas = [&quot;norte&quot;];
+    Sys.println(rotas.length);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    final rotas = [&quot;norte&quot;];
+    rotas.push(&quot;sul&quot;);
+    Sys.println(rotas.length);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>A chamada que adiciona um elemento é feita no nome da lista, antes da impressão.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>Tentei dar outro valor ao nome fixo</h3>
+<p>Aqui alguém tenta corrigir o limite na segunda linha, depois de fixá-lo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final limite = 3;
+    limite = 5;
+    Sys.println(limite);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-11 : Cannot assign to final</pre>
+<p>O diagnóstico identifica a escrita em uma variável final. Se o limite correto sempre foi cinco, corrija a primeira atribuição. Se ele realmente muda durante a execução, modele outra informação com var.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final limite = 5;
+    Sys.println(limite);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>Mantive o nome fixo, mas entreguei o tipo errado</h3>
+<p>O número três e a palavra três entre aspas não têm o mesmo tipo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final caixas:Int = &quot;3&quot;;
+    Sys.println(caixas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-28 : String should be Int</pre>
+<p>O nome promete receber um inteiro e o compilador encontrou texto. O problema não é final: remova as aspas para atribuir o inteiro desejado.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final caixas:Int = 3;
+    Sys.println(caixas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Complete a declaração que proíbe uma segunda atribuição a lote.</p><div class="ex-code"><input aria-label="Palavra para fixar um nome" data-answer="final"> lote = 9;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Se etiquetas é uma lista final, qual ação continua possível?</p>
+<label><input type="radio" name="revisao-final"> Atribuir uma lista diferente ao nome.</label>
+<label><input type="radio" name="revisao-final"> Acrescentar um item à lista com push.</label>
+<label><input type="radio" name="revisao-final"> Transformar a lista em um número por atribuição.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>A segunda ação atua no conteúdo. As outras exigem atribuir outro valor ao nome.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Use final para expressar o que deve ficar associado ao mesmo valor; use var quando a reatribuição faz parte do problema. Explique por que acrescentar uma etiqueta não violou a promessa de final.</p>
+<p>A seguir, Int: como representar contagens sem parte fracionária.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/expression-var.html">Manual Haxe: declaração de variáveis</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

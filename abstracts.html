@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construir um tipo abstract sobre um inteiro | Guia Haxe</title>
+<meta name="description" content="Modele pontos e minutos com representações iguais e contratos diferentes, controlando a construção, as operações e a leitura dos valores.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Construir um tipo abstract sobre um inteiro</h1><p class="lead">Sete pontos e sete minutos cabem no mesmo tipo de número, mas não respondem à mesma pergunta. Um abstract permite dar regras e nomes diferentes a valores que usam a mesma representação. O compilador passa a ajudar quando alguém troca as unidades por engano.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um jogo de tabuleiro registra a duração da rodada e a pontuação obtida. Em uma primeira versão, tudo é Int. A função que soma a recompensa aceita tanto o número de pontos quanto, por engano, o número de minutos. As contas podem até parecer corretas para quem só olha os algarismos. Queremos tornar a confusão visível antes de rodar.</p>
+<p>A palavra abstract declara um novo tipo em tempo de compilação sobre um tipo subjacente. Subjacente quer dizer aqui “aquilo que representa o valor por baixo”. Nosso tipo de pontos será representado por um Int. Isso não significa que permitir toda operação de Int seja uma boa ideia para quem usa Pontos. Podemos oferecer uma construção explícita, uma leitura da quantidade e uma soma que peça outro valor de Pontos. Assim o código público expressa as regras do placar em vez de expor um número sem contexto.</p>
+<p>Não confunda este recurso com uma classe abstrata usada em hierarquias de objetos. Aqui não vamos criar uma classe base nem declarar subclasses. O ponto é escolher uma representação que já existe e dizer que operações aceitamos sobre ela. Um apelido com typedef também atende a outro objetivo: dá outro nome a um tipo, mas não cria por si essa fronteira nova entre unidades. Nesta aula não declaramos conversões automáticas. Quando um valor atravessar a fronteira, você conseguirá apontar o local no código.</p>
+</section>
+<section id="passo-1"><h2>1. Dar um nome à unidade e construir uma quantidade</h2>
+<p>Declare Pontos antes de Main para que o exemplo completo caiba em um único arquivo. Entre parênteses vem Int, a representação interna. Na construção, a palavra this recebe o inteiro passado pelo cliente. A leitura pública é uma operação separada. Siga o caminho do quatro desde sua entrada no construtor até o instante em que ele aparece como número no terminal.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var rodada = new Pontos(4);
+    Sys.println(rodada.ler());
+  }
+}</pre>
+<dl class="anatomy"><dt><code>abstract Pontos(Int)</code></dt><dd>Declara um tipo próprio sobre a representação inteira. A parte entre parênteses não é um valor que o programa cliente passou ao construtor.</dd>
+<dt><code>function new(n:Int)</code></dt><dd>Recebe a quantidade que o cliente entrega ao criar a pontuação. Neste primeiro modelo a regra de entrada simplesmente conserva o inteiro.</dd>
+<dt><code>this = n</code></dt><dd>Inicializa a representação usada pelo abstract. Aqui this é o inteiro subjacente dentro da implementação, e não um objeto de classe que guarda uma propriedade adicional.</dd>
+<dt><code>ler():Int</code></dt><dd>É a saída explícita escolhida para a apresentação. O cliente não precisa adivinhar como extrair o valor nem ganha automaticamente todas as operações do tipo interno.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>A palavra new na expressão do cliente solicita a construção conforme as regras do tipo. Na implementação do abstract, a atribuição a this inicializa seu valor subjacente. A chamada ler torna explícita a passagem de uma pontuação para um número de apresentação. O resultado numérico não revela sozinho a utilidade da escolha de tipo. A diferença aparece quando alguém tenta usar uma operação sem observar a unidade. O método mais já está presente na definição do exemplo; ele será solicitado em outro passo, e não executa por estar escrito acima de Main.</p>
+</section>
+<section id="passo-2"><h2>2. Somar apenas valores que pertencem ao placar</h2>
+<p>Agora queremos juntar a pontuação já conquistada e um bônus. As duas entradas são construídas como Pontos. O método de soma recebe a segunda e usa o valor interno da primeira para construir outra pontuação. Compare as duas linhas impressas: a primeira vem do resultado do cálculo; a segunda consulta novamente o valor inicial. Pense se um desses pedidos deveria modificar o outro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var base = new Pontos(3);
+    var extra = new Pontos(5);
+    var fim = base.mais(extra);
+    Sys.println(fim.ler());
+    Sys.println(base.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+3</pre>
+<p>O método mais foi escrito para devolver um novo valor calculado. Ele não atribui o resultado a base. É a implementação que preserva a leitura anterior neste exemplo, não uma promessa de que todo abstract da linguagem seja imutável. O parâmetro de mais é Pontos, não um inteiro genérico. Isso permite ao compilador rejeitar uma mistura de unidades assim que ela aparece no código do cliente. Também permite compor operações: o resultado continua tendo a unidade de pontuação e pode participar de outra soma de pontos.</p>
+</section>
+<section id="passo-3"><h2>3. Distinguir duas medidas que usam a mesma representação</h2>
+<p>O placar agora exibe separadamente os pontos e o tempo decorrido. Os dois abstracts são construídos sobre Int e oferecem uma forma explícita de leitura. Ainda assim, Pontos e Minutos são tipos diferentes para o programa. A tela pode mostrar o mesmo algarismo para ambos. Repare em como as palavras da mensagem tornam visível o significado de cada leitura.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+abstract Minutos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+}
+class Main {
+  static function main() {
+    var pontos = new Pontos(7);
+    var tempo = new Minutos(7);
+    Sys.println(&quot;placar: &quot; + pontos.ler());
+    Sys.println(&quot;tempo: &quot; + tempo.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+placar: 7
+tempo: 7</pre>
+<p>Não há contradição entre exibir dois setes e distinguir as grandezas. O valor armazenado pode ser igual enquanto as operações válidas no modelo são diferentes. Para converter duração em recompensa seria necessária uma regra explícita de negócio, por exemplo uma tabela que traduzisse certas durações em quantidades. Fazer uma soma direta só porque ambos são inteiros apagaria essa decisão. Quando você desenha a assinatura do cálculo, pergunte qual unidade cada entrada traz e qual unidade o resultado deve carregar depois que o número deixa a função.</p>
+<h3>Experimente: Exibir a soma tipada e não só a pontuação inicial</h3>
+<p>Descreva o tipo que você possui depois da construção, depois da soma e depois da leitura. Se o inteiro aparecer antes da soma, você já perdeu a proteção que a atividade quer exercitar.</p>
+<div class="tryhaxe" data-goal="9"><p class="try-task"><strong>Missão:</strong> A rodada tem seis pontos e ganha três. Mantenha as duas construções e use a operação do domínio para exibir a pontuação final; não escreva uma constante pronta na impressão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var inicial = new Pontos(6);
+    var extra = new Pontos(3);
+    Sys.println(inicial.ler());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var inicial = new Pontos(6);
+    var extra = new Pontos(3);
+    Sys.println(inicial.mais(extra).ler());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A função de soma devolve Pontos. Primeiro consiga a nova pontuação e só depois leia sua quantidade para o terminal.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>A solução preserva a unidade durante o cálculo e só emite a quantidade no fim. O valor de seis continua sendo a base usada para construir a nova pontuação.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Centralizar uma regra de construção</h2>
+<p>Uma segunda peça do jogo é um marcador que não deve começar abaixo de zero. Para não misturar essa regra nova com o contrato já demonstrado de Pontos, vamos criar um abstract separado chamado Marcador. Seu construtor escolhe zero para uma entrada negativa e preserva as demais entradas. Não é uma regra automática de Haxe; é uma política visível que decidimos escrever.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">abstract Marcador(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public inline function ler():Int return this;
+}
+class Main {
+  static function main() {
+    var baixo = new Marcador(-3);
+    var alto = new Marcador(5);
+    Sys.println(baixo.ler());
+    Sys.println(alto.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+5</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A pequena expressão entre a atribuição e o ponto e vírgula escolhe entre dois resultados conforme a comparação com zero. O valor que ela escolhe é o que será usado como representação do marcador. Se você preferisse rejeitar entradas negativas ou devolver uma mensagem de erro, estaria escolhendo outro contrato e precisaria de testes correspondentes. Colocar a regra no local de construção evita espalhar verificações improvisadas por todos os locais que criam marcadores através desse construtor. Não atribua a todos os tipos de pontuação a regra de corte que só este exemplo declarou.</p>
+<h3>Experimente: Aplicar a regra do marcador a uma entrada abaixo do limite</h3>
+<p>Compare as entradas positiva, zero e negativa no papel. O exemplo editável precisa escolher uma entrada que mostre uma consequência real da política de construção.</p>
+<div class="tryhaxe" data-goal="0"><p class="try-task"><strong>Missão:</strong> A regra que limita valores negativos já existe. Troque a entrada de teste por menos quatro para demonstrar o resultado no limite inferior, sem alterar o construtor.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">abstract Marcador(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public inline function ler():Int return this;
+}
+class Main {
+  static function main() {
+    var dado = new Marcador(4);
+    Sys.println(dado.ler());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">abstract Marcador(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public inline function ler():Int return this;
+}
+class Main {
+  static function main() {
+    var dado = new Marcador(-4);
+    Sys.println(dado.ler());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A missão quer testar o ramo que corrige uma entrada negativa, não transformar a impressão final em zero para qualquer entrada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>A mesma regra decide os dois casos. Não surgiram duas espécies de marcador; o construtor aplica um único contrato a entradas diferentes.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Acumular várias rodadas sem perder a unidade</h2>
+<p>Temos três recompensas e queremos um único placar final. A coleção declara que cada posição guarda Pontos. O acumulador começa com zero pontos, não com um inteiro que só mais tarde será batizado. A cada visita, a soma devolve outra pontuação e a variável de total passa a representá-la. A leitura numérica fica reservada à última linha.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var etapas:Array&lt;Pontos&gt; = [new Pontos(2),new Pontos(3),new Pontos(4)];
+    var total = new Pontos(0);
+    for (etapa in etapas) total = total.mais(etapa);
+    Sys.println(total.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>O laço não precisa conhecer a representação interna do placar. Ele usa apenas o contrato de soma que Pontos expõe. Se você retirasse a atribuição a total, a nova pontuação seria calculada e abandonada a cada visita. Esse erro é diferente de misturar minutos com pontos: pode compilar e produzir um valor final incorreto. Use no papel três caixas para as visitas e escreva o total que sai de cada uma. Esse pequeno histórico ajuda a testar a regra sem desistir da proteção fornecida pela unidade.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>A pergunta principal não é se uma nova palavra deixará o programa mais bonito, mas que confusão ela impede. Quando simplesmente queremos abreviar o nome de uma estrutura, um apelido pode bastar. Quando dois inteiros que significam coisas diferentes entram e saem de várias funções, impedir a mistura tem valor prático. Quando precisamos de identidade própria, estado compartilhado ou comportamento de uma família de objetos, a modelagem merece outra conversa.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: nome alternativo, fronteira de unidade ou objeto</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>A quantidade é local e sua unidade está óbvia em um cálculo curto.</td><td>Usar um inteiro com um nome de variável descritivo.</td><td>O valor não cruza fronteiras em que poderia ser confundido com outro inteiro de significado diferente.</td></tr>
+<tr><td>O objetivo é dar um nome curto para um tipo que já possui o contrato desejado.</td><td>Considerar um typedef.</td><td>Aceitar exatamente os valores do tipo original não cria risco e não se deseja alterar a compatibilidade.</td></tr>
+<tr><td>Duas unidades semelhantes não devem ser misturadas por acidente.</td><td>Declarar abstracts separados com operações públicas adequadas.</td><td>As assinaturas precisam expressar a diferença ainda que a representação em tempo de execução seja parecida.</td></tr>
+<tr><td>O programa precisa gerir objetos com identidade e campos próprios.</td><td>Considerar uma classe em vez de apenas envolver uma representação.</td><td>Os requisitos pedem uma estrutura de objeto e não só outro conjunto de regras sobre um valor subjacente.</td></tr>
+</tbody></table></div>
+<p>A palavra inline aparece nos pequenos métodos do exemplo. Ela indica a forma de implementação usada aqui; não é o significado central do abstract e não deve ser lida como garantia de desempenho para todo alvo e todo programa. Primeiro projete quais entradas e saídas preservam a unidade. Avaliações de desempenho, quando necessárias, pedem medidas no alvo escolhido. A clareza dos contratos e os erros detectados durante a compilação já justificam o exemplo sem prometer um ganho de velocidade específico.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Os três erros a seguir separam entrar no tipo, sair dele e tratá-lo como se fosse uma classe visível em tempo de execução. Leia cada diagnóstico com o sentido da passagem em mente. Não declare conversões nos dois sentidos só para fazer a mensagem desaparecer: a barreira que o compilador está protegendo pode ser exatamente a razão de esse tipo existir.</p>
+<h3>Entregar um inteiro cru onde o contrato exige Pontos</h3>
+<p>A variável pede uma pontuação, mas recebe diretamente o literal cinco. Neste modelo não declaramos conversão implícita de Int para Pontos. O fato de a representação interna ser inteira não abre uma passagem pública automática entre os tipos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var p:Pontos = 5;
+    Sys.println(p.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 5-22 : Int should be Pontos</pre>
+<p>Use o construtor do tipo para expressar a entrada da unidade. Assim, se a regra de criação mudar no futuro, esse local continua passando pelo contrato escolhido. Uma atribuição sem o construtor só faria sentido se o tipo realmente declarasse e justificasse uma conversão adequada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var p:Pontos = new Pontos(5);
+    Sys.println(p.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>Entregar a pontuação diretamente a um nome de inteiro</h3>
+<p>A direção da passagem agora é a contrária. Já temos uma pontuação e a variável seguinte pede a representação numérica. O modelo não oferece uma saída implícita para esse tipo cru, mesmo que tenha uma função pública de leitura.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var p = new Pontos(5);
+    var n:Int = p;
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:9: characters 5-19 : Pontos should be Int</pre>
+<p>Chame a operação de leitura para tornar explícito que a unidade está sendo retirada para apresentação ou integração com uma API numérica. Se o próximo cálculo ainda for um cálculo de pontos, prefira manter a unidade em vez de descartá-la e reconstruí-la repetidamente.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var p = new Pontos(5);
+    var n:Int = p.ler();
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>Procurar a identidade do abstract com um teste de classe</h3>
+<p>O cliente tenta passar o próprio nome Pontos como valor a uma função de inspeção de tipo em execução. Este abstract definido sobre Int oferece sua distinção ao compilador; ele não criou uma nova classe concreta para ser identificada dessa maneira.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var p = new Pontos(3);
+    Sys.println(Std.isOfType(p,Pontos));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:9: characters 32-38 : Cannot use abstract as value</pre>
+<p>A necessidade real neste exemplo é produzir o valor de uma pontuação que o programa já conhece. Use a assinatura tipada e a leitura pública. Se o seu domínio precisar carregar uma marca inspecionável entre alternativas em execução, considere uma representação que efetivamente carregue essa marca, como um enum modelado para tal fim.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var p:Pontos = new Pontos(3);
+    Sys.println(p.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Criar a unidade e esperar que o placar se anuncie</h3>
+<p>A construção de uma pontuação é uma operação válida e pode terminar sem imprimir nada. O compilador ter aceitado as unidades não implica que alguma tela de placar já tenha sido acionada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var rodada = new Pontos(4);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O cliente precisa escolher o momento de apresentação. Acrescente a leitura e a impressão no fim da rodada. Isso conserva o construtor livre de efeitos de terminal: você pode criar valores para um teste ou uma soma sem produzir mensagens duplicadas a cada criação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var rodada = new Pontos(4);
+    Sys.println(rodada.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao revisar um tipo novo, escreva suas três fronteiras: qual é a representação, como se entra nela e em que pontos a informação pode sair do contrato.</p>
+<dl><dt>Representação subjacente</dt><dd>Tipo escrito entre parênteses na declaração do abstract. Ele explica a base do valor, mas não define sozinho a interface disponível aos clientes.</dd>
+<dt>Construção explícita</dt><dd>Operação que recebe dados e inicializa this conforme a regra do domínio. O exemplo de marcador mostra que ela pode fazer mais que uma simples cópia.</dd>
+<dt>Operação tipada</dt><dd>Assinatura que exige ou devolve a unidade do domínio. O método de soma requer outra pontuação, evitando aceitar sem querer uma duração.</dd>
+<dt>Leitura da quantidade</dt><dd>Escolha explícita de devolver um Int para determinado cliente. Não é uma conversão automática que se aplica livremente em qualquer expressão.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra que declara um tipo sobre uma representação inteira.</p><div class="ex-code"><input aria-label="Palavra de declaração do tipo" data-answer="abstract"> Pontos(Int) { ... }</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Por que Pontos e Minutos podem ser tratados como unidades diferentes mesmo sobre Int?</p>
+<label><input type="radio" name="revisao-abstracts"> Porque cada inteiro possui automaticamente uma etiqueta visível em execução.</label>
+<label><input type="radio" name="revisao-abstracts"> Porque declarar o mesmo tipo interno cria a mesma unidade pública.</label>
+<label><input type="radio" name="revisao-abstracts"> Porque os tipos e seus contratos são distintos durante a compilação.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A distinção é feita pelo modelo de tipos e por suas operações declaradas. A representação interna ter a mesma forma não autoriza misturar os contratos de maneira implícita.</p>
+<p>Uma resposta que dependa de um novo objeto de classe em tempo de execução não descreve o recurso desta aula. Procure a diferença nas assinaturas que o compilador examina.</p>
+</details>
+<h3>Escreva o contrato de uma recompensa por duração</h3>
+<p>Uma regra futura concederá pontos a partir de minutos, segundo uma tabela do jogo. Sem implementar a tabela, diga qual unidade entra, qual unidade sai e por que somar diretamente um valor de Minutos a Pontos não expressa a regra. Proponha dois testes: um que compare o valor da recompensa e outro que verifique se uma chamada incorreta é recusada.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A entrada da regra é Minutos e a saída deve ser Pontos. A tabela é a justificativa para atravessar de uma unidade a outra; uma soma numérica solta não conta essa história. Um teste de comportamento passa uma duração conhecida e compara a leitura da pontuação devolvida à recompensa prevista. Um teste de contrato tenta chamar uma soma de pontos com minutos e espera recusa na compilação. Os dois testes respondem a perguntas diferentes e nenhum substitui o outro.</p>
+</details>
+<h3>Experimente: Preservar o total devolvido em cada visita</h3>
+<p>O programa inicial compila e chama o método correto. A diferença que importa é onde o resultado da chamada vai ficar para que a próxima visita possa encontrá-lo.</p>
+<div class="tryhaxe" data-goal="7"><p class="try-task"><strong>Missão:</strong> O laço já cria duas etapas e calcula uma soma tipada por visita. Faça o acumulador guardar o retorno de cada chamada antes de seguir para a próxima.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var total = new Pontos(0);
+    for (p in [new Pontos(2),new Pontos(5)]) total.mais(p);
+    Sys.println(total.ler());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">abstract Pontos(Int) {
+  public inline function new(n:Int) { this = n; }
+  public inline function ler():Int return this;
+  public inline function mais(n:Pontos):Pontos return new Pontos(this + n.ler());
+}
+class Main {
+  static function main() {
+    var total = new Pontos(0);
+    for (p in [new Pontos(2),new Pontos(5)]) total = total.mais(p);
+    Sys.println(total.ler());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O método não altera a variável do cliente no lugar. A nova pontuação precisa ser atribuída ao acumulador.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>Somar sem atualizar o nome total permite perder um resultado válido. A atribuição torna cada rodada o ponto de partida da seguinte e mantém a unidade até o final.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Um abstract define um tipo próprio sobre uma representação. A unidade ganha significado nas construções e nas operações oferecidas explicitamente ao código cliente.</p>
+<p>Identifique o tipo subjacente, leia as assinaturas e decida onde permitir entrada e saída. Não perca a unidade cedo demais só para usar operadores de inteiros. Também não confunda um modelo em tempo de compilação com uma classe nova que precisa existir para inspeção em execução. As diferenças podem ser verificadas com dados pequenos, saídas determinísticas e diagnósticos reproduzíveis.</p>
+<p>A próxima aula discute como declarar conversões em abstracts e quais barreiras ficam mais fáceis de atravessar quando você faz essa escolha.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/types-abstract.html">Manual Haxe: Abstract</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

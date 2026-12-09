@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dar um nome a um tipo com typedef | Guia Haxe</title>
+<meta name="description" content="Nomeie o contrato de uma ficha, reutilize-o nas funções e diferencie alias de tipo, criação de valores e cópias com exemplos Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Dar um nome a um tipo com typedef</h1><p class="lead">A escola escreveu os campos nome e vagas em cada função que recebe uma oficina. Quando uma função se esquece de um campo, fica difícil saber qual regra vale. Como dar um nome ao formato sem fabricar uma oficina nova?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma declaração typedef dá um nome a um tipo. O nome pode representar uma estrutura, um tipo simples ou outro formato. Ele documenta o contrato usado nas declarações; não cria, inicializa nem copia valores por conta própria.</p>
+<p>Imagine um formulário em branco chamado Ficha. Seu desenho diz que cada inscrição deve fornecer nome e vagas. Os cartões já preenchidos com Coral e oito ou Som e três são coisas diferentes do formulário em branco. Dar um título ao desenho facilita conversar sobre ele: “a gráfica recebe uma Ficha” é mais fácil de revisar do que recitar todos os campos em toda assinatura. O nome não introduz uma terceira oficina além das duas existentes. Ele também não decide os valores que vão preencher os campos.</p>
+<p>Em Haxe, typedef cria um alias, isto é, um outro nome para uma descrição de tipo. A novidade da aula é o vocabulário que o programa ganha, não um novo mecanismo para armazenar dados. Vamos usar o alias em variáveis e funções, comparar a mesma ficha vista através de dois nomes e experimentar dar um nome temático a um tipo simples. A experiência final mostra por que dois aliases de inteiro tornam a leitura mais clara, mas não impedem sozinhos uma troca entre unidades de medida.</p>
+</section>
+<section id="passo-1"><h2>1. Separar a descrição do formulário da ficha preenchida</h2>
+<p>Na primeira linha do arquivo escreva a descrição chamada Ficha. Dentro de main, crie uma oficina concreta. Quando a gráfica pede o nome do curso, a resposta não vem da palavra Ficha: vem do campo nome do valor que você construiu. Antes de executar, aponte qual linha informa os tipos e qual linha realmente apresenta a escola ao cadastro.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var oficina:Ficha = {nome: &quot;Coral&quot;, vagas: 8};
+    Sys.println(oficina.nome);
+    Sys.println(oficina.vagas);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>typedef</code></dt><dd>Introduz uma descrição de tipo com nome. Essa linha não manda o programa criar nem imprimir uma oficina.</dd>
+<dt><code>Ficha</code></dt><dd>Nome escolhido para o tipo. Como outros nomes de tipos, é escrito aqui com inicial maiúscula e pode aparecer na anotação do parâmetro ou de uma variável.</dd>
+<dt><code>{nome:String, vagas:Int}</code></dt><dd>Forma exigida do cadastro. Nesta declaração os textos String e Int identificam os tipos dos campos, não seus dados concretos.</dd>
+<dt><code>var oficina:Ficha</code></dt><dd>Apresenta uma variável que deve receber um valor compatível com o formulário. É a expressão à direita que realmente constrói a ficha com seus valores.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Coral
+8</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>A definição aparece fora da classe para apresentar um tipo que pode ser referido neste módulo. Já a expressão com chaves dentro de main contém os dados desta oficina. Os dois trechos têm chaves e nomes de campos, mas suas direções são diferentes: o primeiro estabelece o que a ficha deve conter, o segundo entrega valores concretos para esse contrato. Se a escola abrir mais uma oficina amanhã, será preciso criar outro valor, não declarar novamente o tipo Ficha.</p>
+</section>
+<section id="passo-2"><h2>2. Usar o mesmo contrato em mais de uma função</h2>
+<p>Uma etapa da secretaria monta o rótulo para a gráfica. Outra decide se ainda há lugares. Ambas precisam concordar sobre o que é uma ficha. Repita o nome curto do tipo nos dois parâmetros e passe o mesmo valor para os dois trabalhos. Assim o leitor percebe que as funções podem usar campos diferentes sem exigir dois cadastros incompatíveis.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function nomeDa(f:Ficha):String {
+    return f.nome;
+  }
+  static function temLugar(f:Ficha):Bool {
+    return f.vagas &gt; 0;
+  }
+  static function main() {
+    var aula:Ficha = {nome: &quot;Luz&quot;, vagas: 0};
+    Sys.println(nomeDa(aula));
+    Sys.println(temLugar(aula));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz
+false</pre>
+<p>A primeira função consulta o campo de identificação. A segunda usa a contagem para responder a uma pergunta. Nenhuma tem obrigação de utilizar todos os campos do tipo em toda chamada. A vantagem do nome comum é registrar que os dados pertencem ao mesmo formulário, de modo que mudanças reais no contrato possam ser revisadas num só lugar. Isso não elimina a necessidade de testar as funções: um contrato pode estar correto enquanto a comparação de vagas ou a legenda do rótulo estiver errada.</p>
+</section>
+<section id="passo-3"><h2>3. Aceitar uma estrutura compatível sem uma cerimônia de conversão</h2>
+<p>Outra turma prepara suas fichas num arquivo que não escreveu Ficha ao declarar sua variável local. Ela enviou os campos com a grafia e os tipos corretos. Para este alias estrutural, será que a gráfica exige um construtor especial antes de poder ler o cartão? Vamos testar com uma ficha cuja ordem de escrita dos campos também difere da definição.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function imprimir(f:Ficha):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    var recebida = {vagas: 3, nome: &quot;Som&quot;};
+    Sys.println(imprimir(recebida));
+    var segundoNome:Ficha = recebida;
+    segundoNome.vagas = 2;
+    Sys.println(recebida.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som / 3
+2</pre>
+<p>A chamada foi aceita porque encontrou uma forma compatível. O nome do alias não precisou ser carimbado em cada valor como uma marca de fábrica. Na segunda parte, o novo nome recebeu a mesma estrutura e a mudança nas vagas foi vista por meio da variável original. Esse resultado não acontece porque typedef ordenou uma atualização em todos os formulários. Acontece porque a atribuição compartilhou a mesma ficha. Criar um alias de tipo e criar uma cópia independente de um valor são decisões diferentes.</p>
+<h3>Experimente: usar a informação de vagas na ficha nomeada</h3>
+<p>A descrição do tipo está correta desde o início. Não modifique campos de todas as fichas apenas para satisfazer a ordem de um relatório particular.</p>
+<div class="tryhaxe" data-goal="4&#10;Luz"><p class="try-task"><strong>Missão:</strong> A gráfica precisa da quantidade da oficina e depois de seu nome. Mantenha Ficha e a criação do valor. Corrija a primeira consulta para obter 4 e depois Luz.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var f:Ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    Sys.println(f.nome);
+    Sys.println(f.nome);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var f:Ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    Sys.println(f.vagas);
+    Sys.println(f.nome);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O alias já anuncia os dois campos. Escolha o campo que representa a contagem na primeira impressão.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz
+Luz</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+Luz</pre>
+<p>As duas linhas usam o mesmo valor com duas consultas diferentes, mostrando por que dar nome à forma não escolhe automaticamente o campo que se quer ler.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Compor uma ficha detalhada com uma parte comum</h2>
+<p>Para visitas presenciais a gráfica pede um campo sala além dos campos habituais. Em vez de repetir a lista de campos básicos, é possível estender a descrição estrutural. A ficha detalhada promete os campos de Ficha e também a sala. Quando um trabalho requer só a parte básica, uma variável detalhada já conhecida pode atender a esse contrato.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">typedef Ficha = {nome:String, vagas:Int};
+typedef Presencial = { &gt; Ficha, sala:String };
+class Main {
+  static function titulo(f:Ficha):String {
+    return f.nome;
+  }
+  static function main() {
+    var visita:Presencial = {nome: &quot;Papel&quot;, vagas: 4, sala: &quot;Azul&quot;};
+    Sys.println(titulo(visita));
+    Sys.println(visita.sala);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Papel
+Azul</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A definição que contém o sinal maior incorpora a forma básica à descrição da presencial. Não precisamos puxar nenhum valor de uma ficha antiga: cada visita nova ainda precisa receber nome, vagas e sala. A função titulo recebeu um valor com pelo menos as partes que ela conhece e pôde consultar a parte comum. Não conclua o contrário: uma ficha que só garante nome e vagas não pode fornecer sala por mágica. Se uma função precisa do endereço, declare o contrato detalhado apropriado para ela.</p>
+<h3>Experimente: compartilhar o contrato, não uma ordem de campos</h3>
+<p>A escola pode fornecer nome e vagas na ordem em que os anotou. A gráfica deve montar sua própria apresentação por nome de campo e não presumir que o recibo virá pronto do valor.</p>
+<div class="tryhaxe" data-goal="Coral / 3"><p class="try-task"><strong>Missão:</strong> A função já recebe Ficha. Corrija a ordem dos dados no texto que ela devolve para mostrar Coral / 3, sem trocar a grafia ou os tipos dos campos.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function imprimir(f:Ficha):String {
+    return f.vagas + &quot; / &quot; + f.nome;
+  }
+  static function main() {
+    Sys.println(imprimir({vagas: 3, nome: &quot;Coral&quot;}));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function imprimir(f:Ficha):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    Sys.println(imprimir({vagas: 3, nome: &quot;Coral&quot;}));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O texto do cartão depende das consultas feitas dentro da função, não da ordem em que os campos aparecem na ficha.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3 / Coral</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Coral / 3</pre>
+<p>A solução funciona com a ordem invertida na construção do valor porque o contrato pede campos por nome. A apresentação só muda na função que prepara a mensagem.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Reconhecer o limite de um alias sobre um tipo simples</h2>
+<p>A organização quer nomes mais legíveis para duas quantidades inteiras: páginas e cópias. Um typedef para cada nome pode ajudar o leitor da assinatura. Neste ensaio, porém, vamos entregar uma quantidade declarada com um alias a uma variável anotada com o outro. Se ambos representam o mesmo tipo básico, o que exatamente o compilador consegue impedir?</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">typedef Paginas = Int;
+typedef Copias = Int;
+class Main {
+  static function main() {
+    var paginas:Paginas = 12;
+    var entrouComoCopias:Copias = paginas;
+    Sys.println(paginas);
+    Sys.println(entrouComoCopias);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12
+12</pre>
+<p>A atribuição passou. O resultado serve de alerta: o alias tornou a intenção visível para uma pessoa, mas não criou dois tipos incompatíveis com proteção automática contra troca de unidades. Não escreva em documentação que um nome temático garante uma segurança que este laboratório acabou de refutar. Se essa distinção precisa ser imposta pelo sistema de tipos, haverá outras ferramentas no percurso. Para decidir hoje, pergunte se sua necessidade é organizar a leitura de um contrato existente ou criar uma separação que o compilador realmente deve fiscalizar.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Quando o mesmo contrato aparece em vários pontos, um nome curto pode ajudar a identificar por que aqueles campos viajam juntos. Quando a estrutura é passageira e aparece em uma única linha, escrever a forma diretamente também pode ser claro. Não crie dezenas de nomes novos se eles não ajudarem o leitor a reconhecer uma distinção real no trabalho da escola.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: organizar a descrição de uma ficha</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Um formato curto aparece em uma tarefa local.</td><td>Anotar a estrutura diretamente ou deixar a inferência reconhecer os campos.</td><td>Quando um novo nome exigiria mais explicação do que o pequeno formulário em si.</td></tr>
+<tr><td>Várias funções assumem os mesmos campos.</td><td><code>typedef Ficha = ...</code></td><td>Quando vale estabelecer uma forma comum e repetir só o nome nas assinaturas.</td></tr>
+<tr><td>Uma versão do formulário acrescenta endereço.</td><td><code>typedef Presencial = { &gt; Ficha, sala:String };</code></td><td>Quando a descrição detalhada precisa conservar os campos básicos e anunciar o novo campo.</td></tr>
+<tr><td>Um inteiro precisa de legenda clara no código.</td><td><code>typedef Paginas = Int;</code></td><td>Quando o objetivo é vocabulário. Não prometa que dois aliases do mesmo inteiro serão tratados como unidades incompatíveis.</td></tr>
+</tbody></table></div>
+<p>Um bom nome explica a decisão que ele economiza. Se você vir Ficha em três assinaturas, saiba onde buscar a lista de campos exigida. Se vir Paginas e Copias, saiba que há uma diferença importante para as pessoas, mas confira a ordem e os testes das chamadas. Em ambos os casos a documentação pode usar palavras da escola sem fingir que nomes, dados e objetos são a mesma coisa.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Há erros sobre o próprio nome do tipo e erros sobre valores que não cumprem os campos do tipo. Leia a primeira mensagem perguntando qual dos dois lados ela discute. Corrigir a grafia de Ficha não cria um campo vagas ausente; preencher o campo corretamente não resolve uma variável que menciona um tipo inexistente.</p>
+<h3>Escrevi um nome de tipo que não foi definido</h3>
+<p>A declaração do módulo apresenta Ficha no singular, mas a variável tenta usar outro nome no plural. O compilador não transforma automaticamente plural em singular.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var oficina:Fichas = {nome: &quot;Luz&quot;, vagas: 4};
+    Sys.println(oficina.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-23 : Type not found : Fichas</pre>
+<p>A posição indicada pertence à anotação de tipo. Corrija a referência para o nome realmente definido. Não crie um segundo alias só para esconder um erro de digitação, pois passariam a existir dois nomes sem uma distinção que a equipe soubesse explicar. O valor com os campos nome e vagas já estava adequado à intenção da ficha.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var oficina:Ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    Sys.println(oficina.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz</pre>
+</details>
+<h3>A ficha preenchida ficou sem a quantidade obrigatória</h3>
+<p>O nome do alias está correto. O valor oferecido à função, porém, não inclui um dos campos que o contrato exige para montar o cartão.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function imprimir(f:Ficha):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    var parcial = {nome: &quot;Coral&quot;};
+    Sys.println(imprimir(parcial));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 26-33 : { nome : String } should be Ficha
+Main.hx:8: characters 26-33 : ... { nome : String } has no field vagas
+Main.hx:8: characters 26-33 : ... For function argument &#39;f&#39;</pre>
+<p>A mensagem compara a estrutura disponível com a forma nomeada e identifica o campo que falta. O formulário não preenche automaticamente uma contagem ausente com zero. Se a oficina realmente possui três lugares, forneça esse número. Se a medição ainda vai acontecer e a gráfica precisar aceitar o estado pendente, isso pede uma mudança deliberada no contrato e na apresentação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function imprimir(f:Ficha):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    var completa = {nome: &quot;Coral&quot;, vagas: 3};
+    Sys.println(imprimir(completa));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Coral / 3</pre>
+</details>
+<h3>Preenchi as vagas com texto dentro de uma forma correta</h3>
+<p>Desta vez os nomes dos dois campos existem, mas o valor de um deles não cumpre o tipo anunciado. O fato de a palavra três descrever uma quantidade para uma pessoa não a torna um inteiro na fonte.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var f:Ficha = {nome: &quot;Luz&quot;, vagas: &quot;tres&quot;};
+    Sys.println(f.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 40-46 : String should be Int</pre>
+<p>O contrato verifica mais do que uma lista de grafias. Cada campo também tem tipo. Corrija o dado para que outras funções possam subtrair inscrições ou comparar lugares sem passar a interpretar palavras. Se a interface quiser mostrar quantidades por extenso, essa escolha pertence à apresentação e não obriga trocar o tipo da coluna numérica.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var f:Ficha = {nome: &quot;Luz&quot;, vagas: 3};
+    Sys.println(f.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A descrição foi aceita e o valor concreto foi preenchido, mas nenhum trabalho leu os dados para apresentá-los. Isso inclui um caso real em que a declaração correta só ocupa espaço na fonte.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var oficina:Ficha = {nome: &quot;Som&quot;, vagas: 2};
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Uma definição de tipo não é um relatório, e a criação de uma ficha não imprime seus campos. Para testar a intenção da gráfica, escolha um campo concreto e imprima-o. Acrescentar mais aliases ou trocar a ordem das definições não resolveria a falta de um pedido de apresentação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var oficina:Ficha = {nome: &quot;Som&quot;, vagas: 2};
+    Sys.println(oficina.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao ler a assinatura de uma função, pergunte se o nome em destaque é um valor recebido ou o tipo que descreve quais valores podem entrar.</p>
+<dl><dt>Alias</dt><dd>Nome adicional para representar um tipo que pode ser descrito de outra forma. Facilita comunicar um contrato mas não representa um cartão preenchido.</dd>
+<dt>Forma anônima</dt><dd>Descrição de campos sem um nome próprio de classe. Um typedef pode dar um nome prático a essa descrição para reutilizá-la.</dd>
+<dt>Extensão estrutural</dt><dd>Forma composta que inclui campos de uma descrição anterior e acrescenta outros. A extensão acontece no contrato, não na lista de valores de uma ficha já criada.</dd>
+<dt>Compatibilidade</dt><dd>Pergunta sobre o valor que pode ocupar o destino esperado. Dois aliases do mesmo inteiro podem ser compatíveis mesmo que seus nomes sugiram usos humanos distintos.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual palavra declara um nome adicional para uma descrição de tipo?</p><div class="ex-code"><input aria-label="Declaração de alias de tipo" data-answer="typedef"> Ficha = {nome:String, vagas:Int};</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Se Paginas e Copias forem dois aliases de Int, o que acontece por causa dos nomes sozinhos?</p>
+<label><input type="radio" name="revisao-typedef"> O compilador obrigatoriamente impede passar páginas como cópias.</label>
+<label><input type="radio" name="revisao-typedef"> Eles documentam intenções distintas, mas os tipos básicos continuam compatíveis.</label>
+<label><input type="radio" name="revisao-typedef"> Cada atribuição passa a criar uma ficha com os dois campos.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O teste dos dois inteiros mostrou que os aliases não introduzem uma separação nominal incompatível nem criam dados extras.</p>
+<p>Um programa aceitar a atribuição não torna a troca correta para o balcão. A pergunta de compatibilidade que o compilador consegue responder não substitui a revisão do significado das unidades.</p>
+</details>
+<h3>Planeje a versão presencial do bilhete</h3>
+<p>A escola mantém o tipo básico com nome e vagas. Um segundo departamento precisa também da sala. Uma colega quer acrescentar uma sala obrigatória a toda ficha, inclusive às aulas que acontecem apenas pela internet. Que alternativa manteria claro o contrato básico e a informação obrigatória da versão presencial?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Uma descrição detalhada pode incluir os campos do tipo básico e acrescentar uma sala obrigatória apenas para valores que representam encontros presenciais. As funções que precisam só do nome ou das vagas podem continuar trabalhando com o tipo básico. A função que imprime a localização deve exigir o tipo detalhado. Isso evita inserir uma sala imaginária em oficinas que não têm endereço de encontro.</p>
+</details>
+<h3>Experimente: conservar a quantidade da abertura</h3>
+<p>O professor quer ouvir uma quantidade registrada no passado. O nome do tipo diz quais campos existem, não guarda para você o que cada um valia antes de uma atualização.</p>
+<div class="tryhaxe" data-goal="5&#10;2"><p class="try-task"><strong>Missão:</strong> O relatório deve comparar o valor antigo com o valor que restou. Em vez de guardar outro nome para a mesma ficha, guarde a quantidade inteira antes da mudança e imprima-a seguida da quantidade atual. Meta: 5 e 2.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var atual:Ficha = {nome: &quot;Som&quot;, vagas: 5};
+    var antiga = atual;
+    atual.vagas = 2;
+    Sys.println(antiga.vagas);
+    Sys.println(atual.vagas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var atual:Ficha = {nome: &quot;Som&quot;, vagas: 5};
+    var antiga = atual.vagas;
+    atual.vagas = 2;
+    Sys.println(antiga);
+    Sys.println(atual.vagas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A cópia de um inteiro e a atribuição de uma referência à mesma ficha não têm o mesmo efeito.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+2</pre>
+<p>A primeira linha torna-se histórica porque o inteiro foi lido antes da alteração. Um novo nome para a mesma estrutura continuaria enxergando o campo já modificado.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Typedef põe um nome no formato; a construção do valor fornece os dados. Nomear não cria, congela nem copia a ficha.</p>
+<p>Leia cada alias perguntando por que o nome foi criado: evitar repetir campos, explicar um inteiro ou construir uma forma detalhada sobre outra. Verifique depois se a garantia desejada é apenas de leitura ou se precisa realmente de uma diferença de tipo que o alias não oferece. Essa distinção evita fazer ao cadastro uma promessa maior do que a linguagem cumpre.</p>
+<p>Na aula seguinte, parâmetros de tipo permitem reutilizar a mesma ideia de recipiente ou função para dados de tipos diferentes.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-typedef.html">Manual do Haxe: typedef</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

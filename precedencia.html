@@ -1,49 +1,51 @@
-<!doctype html>
-<html lang="pt-BR"><head>
+<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Precedência e parênteses | Guia Haxe</title><meta name="description" content="A encomenda traz duas peças soltas e três pacotes de quatro. Outra traz cinco pacotes de quatro. As duas descrições usam os números dois, três e quatro. Como impedir que uma conta seja lida como a outra?">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
-<h1>Precedência e parênteses</h1><p class="lead">A encomenda traz duas peças soltas e três pacotes de quatro. Outra traz cinco pacotes de quatro. As duas descrições usam os números dois, três e quatro. Como impedir que uma conta seja lida como a outra?</p></header><p>A precedência define quais operadores se agrupam primeiro em uma expressão. Parênteses deixam visível o agrupamento que você quer. Você vai prever dois totais e aplicar a mesma ideia a uma regra de acesso.</p>
-<section><h2 id="primeiro">Agrupar antes de calcular</h2><p>O programa traduz as duas encomendas. Em vez de começar pela operação que aparece primeiro na linha, procure qual parte forma um grupo. Você espera que os totais sejam iguais?</p>
-<pre class="file" data-file="Main.hx">class Main {
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Precedência e parênteses</h1><p class="lead">A encomenda traz duas peças soltas e três pacotes de quatro. Outra traz cinco pacotes de quatro. As duas descrições usam os números dois, três e quatro. Como impedir que uma conta seja lida como a outra?</p></header>
+<p>A precedência define quais operadores se agrupam primeiro em uma expressão. Parênteses deixam visível o agrupamento que você quer. Você vai prever dois totais e aplicar a mesma ideia a uma regra de acesso.</p>
+<section><h2 id="ideia">A ideia</h2><p>No pedido há duas unidades soltas, três pacotes e quatro peças em cada pacote. A pessoa que confere a nota precisa saber se o número quatro vale para todas as unidades ou só para os três pacotes. Os mesmos números podem representar compras diferentes. A expressão precisa registrar a regra da compra. Se o programa calcular uma resposta sem diagnóstico, isso ainda não garante que ele representou o pedido correto.</p>
+<p>Precedência é a regra que determina quais partes de uma expressão formam grupos. Ela não é uma instrução para rearranjar as linhas do arquivo. Primeiro identifique as quantidades de cada operação. Em seguida, diga qual resultado vira entrada para a próxima operação. Colocar parênteses não é uma maneira de pedir mais precisão ao compilador. É uma maneira de indicar os grupos que você quer. Às vezes os parênteses só deixam a intenção visível; em outros casos eles mudam o resultado.</p></section>
+<section><h2 id="passo-1">1. Agrupar antes de calcular</h2><p>O programa traduz as duas encomendas. Em vez de começar pela operação que aparece primeiro na linha, procure qual parte forma um grupo. Você espera que os totais sejam iguais?</p><p>Escreva os dois pedidos por extenso. No primeiro, só as unidades embaladas são multiplicadas por quatro. No segundo, as duas e as três unidades representam pacotes; portanto a soma é que precisa ser multiplicada. Antes de digitar qualquer sinal, anote se a primeira operação que resolve o problema é contar todos os pacotes ou abrir uma quantidade já conhecida de pacotes. Isso identifica o grupo necessário.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
   static function main() {
     var unidades = 2 + 3 * 4;
     var pacotes = (2 + 3) * 4;
     Sys.println(unidades);
     Sys.println(pacotes);
   }
-}</pre>
-<dl class="anatomy"><dt>(2 + 3)</dt><dd>Os parênteses agrupam a soma. Neste caso, o grupo vale cinco.</dd>
-<dt>*</dt><dd>Multiplica o valor à esquerda pelo valor à direita. Sem parênteses, a multiplicação se agrupa antes de uma soma.</dd>
-<dt>4</dt><dd>Cada pacote contém quatro peças. Esse fator vale para o grupo à esquerda inteiro.</dd></dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre><dl class="anatomy"><dt>(2 + 3)</dt><dd>Os parênteses agrupam a soma. Neste caso, o grupo vale cinco.</dd><dt>*</dt><dd>Multiplica o valor à esquerda pelo valor à direita. Sem parênteses, a multiplicação se agrupa antes de uma soma.</dd><dt>4</dt><dd>Cada pacote contém quatro peças. Esse fator vale para o grupo à esquerda inteiro.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
 14
-20</pre><p>A primeira expressão é lida como <code>2 + (3 * 4)</code>: são duas peças soltas, além de doze embaladas. A segunda diz <code>(2 + 3) * 4</code>: as cinco unidades são pacotes. Os parênteses mudaram a encomenda representada; não mudaram nenhum número.</p></section>
-<section><h2 id="missao-1">Experimente: Todas as caixas recebem três etiquetas</h2>
-<div class="tryhaxe" data-goal="24">
-<p class="try-task"><strong>Missão:</strong> Tanto as caixas leves quanto as pesadas recebem três etiquetas por caixa. Acrescente parênteses para a contagem resultar em <code>24</code>; mantenha os números e os operadores.</p>
-<pre class="script" data-file="Main.hx">class Main {
+20</pre><p>A primeira expressão é lida como <code>2 + (3 * 4)</code>: são duas peças soltas, além de doze embaladas. A segunda diz <code>(2 + 3) * 4</code>: as cinco unidades são pacotes. Os parênteses mudaram a encomenda representada; não mudaram nenhum número.</p><p>A primeira linha do resultado vale catorze; a segunda vale vinte. Para verificar o primeiro pedido, não comece por dois mais três apenas porque essa parte está mais à esquerda no texto. Localize a multiplicação que representa as unidades embaladas. Para o segundo pedido, os parênteses fazem com que as duas quantidades de pacotes sejam contadas antes. A diferença não vem do terminal: é consequência de representar duas encomendas diferentes.</p></section>
+<section><h2 id="passo-2">2. Distinguir duas retiradas de uma diferença entre retiradas</h2><p>O depósito tem vinte e quatro peças. O primeiro documento pede retirar oito peças e depois outras quatro. O segundo pede retirar apenas a diferença entre oito e quatro. Os números e o sinal da operação são os mesmos. Faça a previsão dos dois saldos antes de olhar o terminal. Uma retirada feita depois da outra não significa calcular a diferença das duas retiradas primeiro.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var custo = 24 - 8 - 4;
+    var desconto = 24 - (8 - 4);
+    Sys.println(custo);
+    Sys.println(desconto);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12
+20</pre><p>Sem o agrupamento da direita, essa cadeia de subtrações é lida da esquerda para a direita: retire oito e depois quatro. Ao agrupar oito menos quatro, você calcula antecipadamente quanto será retirado das vinte e quatro peças. Surgem saldos diferentes. Não tente decidir qual deles é o certo observando o tamanho do número. Pergunte o que o documento especifica. Em particular, “descontar duas parcelas” não equivale a “descontar a diferença entre as parcelas”.</p><div class="tryhaxe" data-goal="24"><p class="try-task"><strong>Experimente: Todas as caixas recebem três etiquetas.</strong> Tanto as caixas leves quanto as pesadas recebem três etiquetas por caixa. Acrescente parênteses para a contagem resultar em <code>24</code>; mantenha os números e os operadores.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
   static function main() {
     var leves = 2;
     var pesadas = 6;
     Sys.println(leves + pesadas * 3);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
   static function main() {
     var leves = 2;
     var pesadas = 6;
     Sys.println((leves + pesadas) * 3);
   }
-}</pre>
-</div><details><summary>Uma pista</summary><p>Primeiro descubra quantas caixas há no total. Só depois multiplique a quantidade por três.</p></details></section>
-<section><h2 id="segundo">Os parênteses também mudam uma autorização</h2><p>Agora a regra não é numérica. Uma visitante tem passe, não tem convite e o espaço está fechado. Antes de rodar, escolha o resultado que você considera certo se ninguém puder entrar com a porta fechada.</p>
-<pre class="file" data-file="Main.hx">class Main {
+}</pre></div><details><summary>Uma pista</summary><p>Primeiro descubra quantas caixas há no total. Só depois multiplique a quantidade por três.</p></details></section>
+<section><h2 id="passo-3">3. Os parênteses também mudam uma autorização</h2><p>Agora a regra não é numérica. Uma visitante tem passe, não tem convite e o espaço está fechado. Antes de rodar, escolha o resultado que você considera certo se ninguém puder entrar com a porta fechada.</p><p>Um supervisor quer conferir por que uma pessoa com passe entraria numa sala fechada. As variáveis já fornecem respostas verdadeiras ou falsas. O problema é descobrir se o requisito da sala aberta pertence apenas ao grupo dos convites ou às duas formas de autorização. Marque em cada linha os dois lados da última decisão. Essa anotação ajuda a ler a regra sem depender da ordem em que você pronunciou os nomes.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
   static function main() {
     var temPasse = true;
     var temConvite = false;
@@ -52,19 +54,33 @@
     Sys.println((temPasse || temConvite) &amp;&amp; aberto);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
 true
-false</pre><p>Sem os parênteses, <code>&amp;&amp;</code> agrupa <code>temConvite</code> com <code>aberto</code>; quem tem passe já satisfaz o <code>||</code>, mesmo com o espaço fechado. A segunda expressão primeiro reúne as duas formas de autorização e exige <code>aberto</code> para as duas. Compare as duas linhas do terminal com a regra definida em português.</p></section>
-<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
-<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
-<tbody><tr><td>Somar itens antes de aplicar o preço</td><td><code>(a + b) * preco</code></td><td>O preço vale para o total.</td></tr>
-<tr><td>Somar só o custo de um lote</td><td><code>a + b * preco</code></td><td>O produto é calculado como um grupo.</td></tr>
-<tr><td>Exigir abertura em qualquer modalidade</td><td><code>(passe || convite) &amp;&amp; aberto</code></td><td>O requisito final vale para ambas.</td></tr>
-<tr><td>Descontar duas perdas do estoque</td><td><code>(estoque - a) - b</code></td><td>Fica explícito que as duas perdas diminuem o total.</td></tr></tbody></table></div>
-<section><h2 id="missao-2">Experimente: Descontar as duas saídas</h2>
-<div class="tryhaxe" data-goal="11">
-<p class="try-task"><strong>Missão:</strong> Com dezoito itens, cinco ficam de reserva e dois foram perdidos. O programa deve informar <code>11</code>. Corrija o agrupamento, sem mudar números nem operadores.</p>
-<pre class="script" data-file="Main.hx">class Main {
+false</pre><p>Sem os parênteses, <code>&amp;&amp;</code> agrupa <code>temConvite</code> com <code>aberto</code>; quem tem passe já satisfaz o <code>||</code>, mesmo com o espaço fechado. A segunda expressão primeiro reúne as duas formas de autorização e exige <code>aberto</code> para as duas. Compare as duas linhas do terminal com a regra definida em português.</p><p>O resultado verdadeiro da primeira linha denuncia a falha apenas porque a pessoa tem passe e a porta está fechada. Com a porta aberta, os dois critérios poderiam concordar. Um conjunto de dados de teste precisa separar as interpretações possíveis. Quando encontrar duas escritas disputando a mesma regra, escolha entradas para as quais elas divergem. Depois verifique qual decisão era esperada pela pessoa que cuida da sala.</p></section>
+<section><h2 id="passo-4">4. Comparar o resultado de duas contas</h2><p>O laboratório confere se a soma entre o peso e o acréscimo atinge o dobro de um mínimo. As multiplicações e somas devem formar quantidades antes de a comparação dar sua resposta. O arquivo mostra duas escritas. Uma confia nos agrupamentos usuais; a outra exibe separadamente os dois valores que serão comparados. Tente nomear em português cada lado antes de prever a resposta.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var minimo = 4;
+    var peso = 5;
+    var acrescimo = 2;
+    Sys.println(peso + acrescimo &gt;= minimo * 2);
+    Sys.println((peso + acrescimo) &gt;= (minimo * 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+false</pre><p>A soma de cinco com dois não chega ao dobro de quatro. As duas linhas dão a mesma resposta porque os parênteses da segunda tornam explícita uma estrutura que a primeira já tinha. Isso é diferente de inserir parênteses para transformar um pedido em outro. Se você colocar os grupos para explicar uma regra a outra pessoa, mantenha um teste com as duas versões para verificar que continuam concordando.</p></section>
+<section><h2 id="passo-5">5. Decidir exatamente o que a negação alcança</h2><p>Um prédio tem água, mas está sem luz. O arquivo mantém duas variáveis cujos nomes começam pela falta de um serviço. Leia com cuidado: uma variável falsa significa que aquele serviço não falta. Em uma expressão a negação afeta só a falta de água. Na outra ela afeta a frase inteira sobre faltar água ou luz. Preveja a diferença em português antes de acompanhar os sinais.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var faltaAgua = false;
+    var faltaLuz = true;
+    Sys.println(!faltaAgua || faltaLuz);
+    Sys.println(!(faltaAgua || faltaLuz));
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>A primeira regra aceita que a água não falte ou que a luz falte. No dia descrito, ela dá verdadeiro. Na segunda, a pergunta é se não falta nenhum dos dois serviços. A luz de fato falta, então a resposta é falsa. Quando uma regra de abertura exige os dois serviços disponíveis, inverter uma pergunta inteira pode expressar isso. Mas deslocar a negação apenas para o primeiro nome muda o pedido, mesmo se todos os nomes continuarem na mesma ordem.</p><div class="tryhaxe" data-goal="11"><p class="try-task"><strong>Experimente: Descontar as duas saídas.</strong> Com dezoito itens, cinco ficam de reserva e dois foram perdidos. O programa deve informar <code>11</code>. Corrija o agrupamento, sem mudar números nem operadores.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
   static function main() {
     var estoque = 18;
     var reserva = 5;
@@ -72,17 +88,36 @@ false</pre><p>Sem os parênteses, <code>&amp;&amp;</code> agrupa <code>temConvit
     Sys.println(estoque - (reserva - perda));
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
   static function main() {
     var estoque = 18;
     var reserva = 5;
     var perda = 2;
     Sys.println((estoque - reserva) - perda);
   }
+}</pre></div><details><summary>Uma pista</summary><p>O cálculo deve tirar cinco e depois tirar dois. Hoje ele tira apenas a diferença entre cinco e dois.</p></details>
+<h3>Escolher testes que diferenciam duas contas de compra</h3><p>A bancada executa duas fórmulas. Na primeira, as peças soltas são somadas ao resultado da multiplicação entre pacotes e fator. Na segunda, o fator se aplica a tudo. Compare o primeiro par de saídas com sua conta no papel. Depois consulte as outras entradas da tabela. O terceiro número é sempre o fator; não confunda a ordem ao repetir as execuções.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var soltas = 0;
+    var pacotes = 3;
+    var custo = 4;
+    Sys.println(soltas + pacotes * custo);
+    Sys.println((soltas + pacotes) * custo);
+  }
 }</pre>
-</div><details><summary>Uma pista</summary><p>O cálculo deve tirar cinco e depois tirar dois. Hoje ele tira apenas a diferença entre cinco e dois.</p></details></section>
-<section><h2 id="diagnostico">Duas comparações não viram um intervalo sozinhas</h2><p>No caderno, uma desigualdade encadeada pode fazer sentido. O programa abaixo tenta escrever “a medida está entre quatro e nove” usando essa notação matemática.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12
+12</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Soltas, pacotes, fator</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0, 3, 4</code></td><td><code>12</code><br><code>12</code></td><td>Não há peças soltas. As duas fórmulas concordam porque só os três pacotes contribuem para o resultado. É um teste de cálculo válido, mas não ajuda a distinguir a regra descrita no pedido.</td></tr>
+<tr><td>2.</td><td><code>2, 3, 1</code></td><td><code>5</code><br><code>5</code></td><td>O fator é um. Multiplicar por um não altera o total, então a diferença de agrupamento também fica escondida. Um programa com o agrupamento errado passaria neste ensaio por coincidência.</td></tr>
+<tr><td>3.</td><td><code>2, 3, 4</code></td><td><code>14</code><br><code>20</code></td><td>Agora existem peças soltas e o fator é maior que um. Uma fórmula aplica o fator apenas às embaladas. A outra aplica também às soltas. Uma discrepância aqui é esperada, não indica falha do compilador.</td></tr>
+<tr><td>4.</td><td><code>2, 0, 4</code></td><td><code>2</code><br><code>8</code></td><td>Sem pacotes, a primeira fórmula deve preservar as soltas. A segunda ainda as multiplica pelo fator. Esse caso mostra com clareza qual parte da entrada realmente recebe a multiplicação.</td></tr>
+<tr><td>5.</td><td><code>1, 1, 0</code></td><td><code>1</code><br><code>0</code></td><td>O fator zero elimina aquilo que foi multiplicado. As peças soltas sobrevivem na primeira regra, mas desaparecem na segunda. Use o caso para enxergar o alcance da multiplicação, sem supor que seja um pedido comercial normal.</td></tr>
+<tr><td>6.</td><td><code>4, 2, 2</code></td><td><code>8</code><br><code>12</code></td><td>As duas parcelas são positivas e o fator vale dois. Faça a conta primeiro com as unidades dos pacotes e depois com todos os itens dobrados. Identifique qual resultado corresponderia ao texto que acompanha sua nota.</td></tr></tbody></table></div><p>Se você só tivesse guardado os dois primeiros ensaios, poderia concluir incorretamente que as duas fórmulas são equivalentes. Escolha ao menos um caso em que o agrupamento faça diferença. Em seguida mantenha um dos casos em que os resultados coincidem. Os dois tipos de teste juntos explicam quando a diferença importa e quando os números não permitem identificá-la.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Além de colocar parênteses, você pode dividir uma expressão em duas instruções e nomear o resultado intermediário. Isso é útil se você precisa conferir um subtotal num recibo. Nem toda expressão curta precisa ser dividida. Quando alguém possa ler a fórmula de dois jeitos razoáveis, escolha a escrita que expõe a unidade da primeira operação. Um nome como total de pacotes costuma esclarecer mais do que repetir os mesmos sinais em outra ordem.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Somar itens antes de aplicar o preço</td><td><code>(a + b) * preco</code></td><td>O preço vale para o total.</td></tr><tr><td>Somar só o custo de um lote</td><td><code>a + b * preco</code></td><td>O produto é calculado como um grupo.</td></tr><tr><td>Exigir abertura em qualquer modalidade</td><td><code>(passe || convite) &amp;&amp; aberto</code></td><td>O requisito final vale para ambas.</td></tr><tr><td>Descontar duas perdas do estoque</td><td><code>(estoque - a) - b</code></td><td>Fica explícito que as duas perdas diminuem o total.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos três arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Duas comparações não viram um intervalo sozinhas</h3><p>No caderno, uma desigualdade encadeada pode fazer sentido. O programa abaixo tenta escrever “a medida está entre quatro e nove” usando essa notação matemática.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
   static function main() {
     var minimo = 4;
     var maximo = 9;
@@ -90,26 +125,98 @@ false</pre><p>Sem os parênteses, <code>&amp;&amp;</code> agrupa <code>temConvit
     Sys.println(minimo &lt;= medida &lt;= maximo);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:6: characters 17-43 : Cannot compare Bool and Int
-Main.hx:6: characters 17-43 : ... For function argument 'v'</pre><p>“Cannot compare Bool and Int” revela o agrupamento indesejado: uma comparação já produziu <code>true</code> ou <code>false</code> e o código tentou comparar essa resposta com outro número. Escreva duas perguntas completas, <code>(minimo &lt;= medida)</code> e <code>(medida &lt;= maximo)</code>, e una as respostas com <code>&amp;&amp;</code>. Não basta colocar parênteses em volta da expressão antiga.</p>
-<details><summary>Ver o arquivo corrigido e o resultado</summary>
-<pre class="file" data-file="Main.hx">class Main {
+Main.hx:6: characters 17-43 : ... For function argument 'v'</pre><p>“Cannot compare Bool and Int” revela o agrupamento indesejado: uma comparação já produziu <code>true</code> ou <code>false</code> e o código tentou comparar essa resposta com outro número. Escreva duas perguntas completas, <code>(minimo &lt;= medida)</code> e <code>(medida &lt;= maximo)</code>, e una as respostas com <code>&amp;&amp;</code>. Não basta colocar parênteses em volta da expressão antiga.</p><p>O diagnóstico aponta para os tipos dos dois valores que a segunda comparação recebeu. Não há motivo para mudar o tipo de todos os números. O problema é tentar reutilizar, como quantidade, uma resposta que já virou verdadeiro ou falso. A correção separa as duas bordas e combina as respostas.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
   static function main() {
     var minimo = 4;
     var maximo = 9;
     var medida = 7;
     Sys.println((minimo &lt;= medida) &amp;&amp; (medida &lt;= maximo));
   }
-}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
 true</pre></details>
-<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
-<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Complete o total que corresponde ao agrupamento mostrado.</p>
-<div class="ex-code">(2 + 3) * 4 → <input data-answer="20" aria-label="Complete a instrução"></div></div>
-<div class="mc" data-answer="2"><p class="mc-q">Qual expressão exige estar aberto tanto para quem tem passe quanto para quem tem convite?</p>
-<label><input type="radio" name="q-precedencia"> <code>passe || convite &amp;&amp; aberto</code></label>
-<label><input type="radio" name="q-precedencia"> <code>(passe || convite) &amp;&amp; aberto</code></label>
-<label><input type="radio" name="q-precedencia"> <code>passe || (convite &amp;&amp; aberto)</code></label></div>
-<details><summary>Conferir o motivo da resposta</summary><p>O grupo das duas autorizações precisa ser uma das partes do “e”.</p></details></section>
-<section><h2 id="resumo">Resumo</h2><p>Leia a situação como uma frase e circule os grupos antes de escrever. Uma boa conferência é escolher dados para os quais os dois agrupamentos produzam respostas diferentes, como fizemos com o passe em um local fechado.</p><p>Agora que você já constrói expressões que respondem verdadeiro ou falso, pode usá-las para escolher o trecho do programa a executar.</p></section>
+<h3>Abrir um grupo sem fechá-lo</h3><p>A conta começa um agrupamento e termina a instrução antes de colocar o fechamento esperado. O compilador não descobre se a intenção era somar primeiro ou multiplicar primeiro. Compare os sinais de abertura e fechamento antes de olhar a linha de impressão.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var unidades = (2 + 3 * 4;
+    Sys.println(unidades);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 30-31 : Expected ) or , or :</pre><p>A mensagem lista sinais que poderiam completar a expressão naquela posição. Não copie todos esses sinais de volta para o arquivo. Recupere a regra: no nosso pedido, primeiro queremos reunir dois e três, depois multiplicar por quatro. Coloque a chave de agrupamento correta, que aqui é um parêntese, logo depois da soma. A saída do arquivo corrigido permite conferir essa intenção.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var unidades = (2 + 3) * 4;
+    Sys.println(unidades);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+20</pre></details>
+<h3>Negar um número em vez de negar uma comparação</h3><p>Este arquivo tenta perguntar se o número não é igual a dois. Sem os parênteses, o sinal de negação é aplicado ao próprio número antes que a igualdade forneça uma resposta. Indique no papel qual resultado esperaria negar: a quantidade dois ou a resposta à pergunta sobre igualdade?</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var numero = 2;
+    Sys.println(!numero == 2);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 18-24 : Int should be Bool
+Main.hx:4: characters 18-24 : ... For function argument 'v'</pre><p>O compilador pede um valor booleano na parte que seria negada. Isole a comparação inteira entre parênteses e só depois inverta sua resposta. Para o número testado, a igualdade é verdadeira e a negação dá falso. A posição dos parênteses fez a operação receber o tipo certo, sem modificar o número escolhido para o ensaio.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var numero = 2;
+    Sys.println(!(numero == 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre></details>
+<h3>E quando não aparece nada?</h3><p>Este arquivo calcula o custo e guarda o resultado. Ele não mostra os grupos que o compilador escolheu, nem imprime o total automaticamente. Por isso não haverá linha de saída para comparar com a nota.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var leves = 2;
+    var custo = (leves + 3) * 4;
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Mostre o nome que recebeu o custo calculado. Quando investigar uma expressão mais longa, também é útil separar e mostrar um subtotal. Imprimir o valor intermediário exige uma instrução adicional; mudar os parênteses somente para que surja outra saída altera a conta que você estava tentando investigar.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var leves = 2;
+    var custo = (leves + 3) * 4;
+    Sys.println(custo);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+20</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Precedência</dt><dd>Define que operadores se agrupam antes dos outros em uma expressão. É diferente da ordem em que duas instruções completas aparecem no arquivo.</dd><dt>Parênteses</dt><dd>Marcam o grupo explicitamente. Podem deixar uma conta já correta mais fácil de ler ou alterar a própria regra da conta.</dd><dt>Associação</dt><dd>Quando duas subtrações aparecem seguidas sem grupo novo à direita, a escrita desse exemplo desconta uma parcela e depois a outra.</dd><dt>Teste discriminante</dt><dd>É uma entrada que dá resultados diferentes para as duas interpretações em discussão. Sem ela, uma coincidência numérica pode esconder a regra errada.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Complete o total que corresponde ao agrupamento mostrado.</p><div class="ex-code">(2 + 3) * 4 → <input aria-label="Complete a instrução" data-answer="20"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual expressão exige estar aberto tanto para quem tem passe quanto para quem tem convite?</p><label><input type="radio" name="q-precedencia"> <code>passe || convite &amp;&amp; aberto</code></label><label><input type="radio" name="q-precedencia"> <code>(passe || convite) &amp;&amp; aberto</code></label><label><input type="radio" name="q-precedencia"> <code>passe || (convite &amp;&amp; aberto)</code></label></div><details><summary>Conferir a explicação</summary><p>O grupo das duas autorizações precisa ser uma das partes do “e”.</p></details>
+<h3>Dar um nome ao subtotal</h3><p>O último exemplo soma o número de caixas leves ao de caixas pesadas e guarda a soma no nome total. Depois multiplica pela quantidade indicada. Antes de executar, reconstrua mentalmente a expressão em uma só linha. Onde ficariam os parênteses nessa versão resumida?</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var leves = 2;
+    var pesadas = 3;
+    var total = leves + pesadas;
+    var preco = 4;
+    Sys.println(total * preco);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+20</pre><p>O nome intermediário torna possível conferir primeiro quantas caixas há, sem antecipar o fator. Essa forma é especialmente útil se o subtotal também precisa aparecer em outro relatório. Se o resultado estiver errado, compare o subtotal com a contagem física antes de alterar a multiplicação. O defeito pode estar no dado inicial e não na precedência.</p>
+<div class="tryhaxe" data-goal="false&#10;true"><p class="try-task"><strong>Experimente: Aplicar o horário a todas as credenciais.</strong> Um convite ou um ingresso identifica a pessoa. O prédio só pode receber visitantes quando está aberto. Insira os grupos necessários nas duas impressões: com o prédio fechado deve sair <code>false</code>; depois da abertura deve sair <code>true</code>. Não mude o convite nem o ingresso.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var convite = true;
+    var ingresso = false;
+    var aberto = false;
+    Sys.println(convite || ingresso &amp;&amp; aberto);
+    aberto = true;
+    Sys.println(convite || ingresso &amp;&amp; aberto);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var convite = true;
+    var ingresso = false;
+    var aberto = false;
+    Sys.println((convite || ingresso) &amp;&amp; aberto);
+    aberto = true;
+    Sys.println((convite || ingresso) &amp;&amp; aberto);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>As duas alternativas de identificação precisam ficar no mesmo lado da exigência de abertura. Conserve esse grupo nas duas consultas.</p></details><p>Explique qual entrada do teste seria inútil sozinha para mostrar o defeito da versão inicial. Com o prédio aberto e a visitante convidada, as duas expressões podem aceitar. É a visita ao prédio fechado que expõe o convite fora do grupo. Saber por que uma entrada revela uma falha torna o roteiro de teste mais fácil de atualizar depois.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Leia a situação como uma frase e circule os grupos antes de escrever. Uma boa conferência é escolher dados para os quais os dois agrupamentos produzam respostas diferentes, como fizemos com o passe em um local fechado.</p><p>Antes de entregar uma expressão, escolha uma entrada pequena, marque os grupos e explique o significado da primeira operação. Depois altere um dado que diferencie a sua interpretação da alternativa mais provável. Quando dois grupos parecerem difíceis de ler, use uma variável para guardar o subtotal ou a primeira decisão.</p><p>Agora que você já constrói expressões que respondem verdadeiro ou falso, pode usá-las para escolher o trecho do programa a executar.</p></section>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

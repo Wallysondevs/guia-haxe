@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Haxe 5: o que vem aí | Guia Haxe</title>
+<meta name="description" content="Leia a prévia 5.0.0-preview.1 sem trocar o compilador do curso. Separe notas oficiais de experiências realizadas no Haxe 4.3.7."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · BIBLIOTECA E FERRAMENTAS</p><h1>Haxe 5: o que vem aí</h1><p class="lead">Uma colega encontrou nas notas do Haxe 5 uma nova forma de limpar um acumulador. O exemplo não compila no curso. A colega errou o nome ou cada uma olhou uma edição diferente?</p></header><p>Esta é uma perspectiva versionada, não uma migração nem uma previsão de data. A referência é a prévia oficial 5.0.0-preview.1, de 4 de julho de 2025. Todos os terminais e as missões desta aula foram executados exclusivamente com Haxe 4.3.7. Não há instalação, execução nem saída simulada de Haxe 5.</p>
+<section id="ideia"><h2>A ideia</h2>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>4.3.7</dt><dd>Identificação do compilador com o qual esta edição foi gravada e testada.</dd>
+<dt>5.0.0-preview.1</dt><dd>Identificação completa de uma prévia oficial. Não é apresentado como nome de uma versão final.</dd>
+<dt>Nota oficial e terminal</dt><dd>Uma documenta a edição citada; o outro registra o que realmente aconteceu na edição disponível.</dd>
+</dl>
+<p>Pense em dois cadernos de receitas da mesma cozinha. Um é a edição usada todos os dias no curso; o outro traz experiências que a equipe decidiu apresentar antes de uma edição final. O fato de uma receita aparecer no segundo caderno não faz o primeiro ganhá-la por mágica. Tampouco significa que a receita publicada na prévia será mantida para sempre exatamente daquele jeito. O primeiro passo para discutir diferenças é dizer de qual caderno estamos falando.</p>
+<p>Nesta página usamos uma prévia específica, identificada pelo número inteiro nas fontes. Não dizemos que todas as compilações experimentais existentes em qualquer data têm as mesmas regras. Também não estabelecemos uma data de lançamento de uma versão final. Quem estiver lendo no futuro poderá encontrar notícias mais recentes no índice oficial. A comparação desta aula continua compreensível porque fixa as duas referências em vez de usar expressões soltas como versão nova e versão antiga.</p>
+<p>Uma experiência observada e uma informação documentada respondem a perguntas diferentes. A documentação permite saber que a equipe anunciou determinado recurso para aquela edição. A experiência mede o que o compilador disponível e o programa apresentado realmente fizeram. Podemos ensinar as duas coisas honestamente sem instalar uma nova ferramenta. Ao longo da página, procure em cada conclusão o verbo certo: a nota descreve, a base aceita ou rejeita, a prévia não foi executada neste curso.</p>
+</section>
+<section id="passo-1"><h2>1. Identifique a ferramenta antes da comparação</h2>
+<h3>Leia o número e depois execute sua amostra</h3>
+<p>A primeira linha consulta o compilador. A segunda compila e executa o programa definido no arquivo mostrado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;base confirmada&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ haxe -main Main --interp
+base confirmada</pre>
+<p>A mensagem base confirmada foi escrita por nós. O número da versão veio da ferramenta, não do texto escolhido para a amostra.</p>
+<h3>Separe verificar e executar</h3>
+<p>O arquivo contém um pedido de impressão. A chamada abaixo usa validação sem gerar a saída final nem executar o ponto de entrada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;programa executado&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --no-output</pre>
+<p>O silêncio é um resultado observado no Haxe 4.3.7. Não é uma execução silenciosa da prévia. Para executar, use o comando com interpretador do exemplo anterior.</p>
+<p>Uma versão escrita em um título de pasta, em um comentário ou na mensagem de boas-vindas não é uma medição da ferramenta. É apenas uma etiqueta que alguém escolheu. Duas instalações também podem existir no mesmo computador e o terminal resolver um executável diferente do que você imaginava. Por isso a pequena consulta de identificação acompanha o comando da amostra. O que importa é qual programa respondeu naquela sessão, e não qual você lembra ter instalado meses atrás.</p>
+<p>Há ainda diferenças entre o compilador, a biblioteca de testes e a máquina que executa um artefato gerado. Um programa Haxe pode ser transformado em JavaScript num passo e executado em um ambiente JavaScript em outro. Os dois números de versão seriam relevantes para reproduzir um problema naquele alvo. Aqui reduzimos as variáveis: as demonstrações usam a interpretação da edição fixada. Não extrapolamos uma observação do interpretador para um navegador ou um executável de outra plataforma.</p>
+<p>Guarde o programa mínimo junto do comando. A frase que o próprio programa imprime serve para verificar que o ponto de entrada foi alcançado. A consulta do compilador identifica a ferramenta. Uma checagem sem execução pode terminar com sucesso sem escrever a frase. Se você confundir essas situações, poderá anunciar que um programa rodou quando só verificou sua forma. Isso importa especialmente num estudo de compatibilidade, em que um pequeno verbo errado cria uma conclusão maior que a evidência.</p>
+</section>
+<section id="passo-2"><h2>2. Compare uma nova grafia com a regra conhecida</h2>
+<h3>Escreva o valor de um padrão de bits na edição do curso</h3>
+<p>As notas da prévia documentam literais binários. Na edição usada aqui podemos compor os pesos com operações que já aprendemos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mascara = (1 &lt;&lt; 2) | 1;
+    Sys.println(mascara);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>A saída prova o valor da expressão do Haxe quatro. Não pretende ser saída de código escrito na grafia da prévia.</p>
+<h3>Faça uma verificação independente da notação</h3>
+<p>Agora usamos hexadecimal como uma grafia já conhecida na base e comparamos o valor com a composição anterior.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var valor = 0x05;
+    Sys.println(valor == ((1 &lt;&lt; 2) | 1));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>Duas grafias executáveis agora concordam nesse pequeno exemplo. A comparação não atribui ao compilador antigo suporte à grafia anunciada.</p>
+<h3>Experimente: Guarde os pesos certos na base</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 5">
+<p class="try-task"><strong>Missão:</strong> A máscara desejada contém quatro e um. Corrija os pesos usando apenas a sintaxe da edição do curso.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var mascara = (1 &lt;&lt; 1) | 1;
+    trace(mascara);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var mascara = (1 &lt;&lt; 2) | 1;
+    trace(mascara);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Deslocar um duas posições para a esquerda cria o peso quatro.</p>
+</details>
+<p>Um literal é uma maneira de escrever um valor diretamente no arquivo. Cinco em decimal descreve um número; a composição das posições quatro e um produz o mesmo número por outro caminho. As notas oficiais da prévia anunciam suporte à escrita de literais binários. Essa novidade diz respeito a como o compilador lê o texto do programa. Ela não muda o fato de que o padrão com as posições quatro e um representa o valor cinco.</p>
+<p>Para ensinar o conceito de máscara no curso atual, não precisamos usar a grafia nova. As duas expressões do exemplo permitem observar o valor na ferramenta presente e conferir a intenção de forma independente. Escrever a alternativa não significa afirmar que todos os programas podem ser convertidos por uma substituição simples. Se a diferença fosse uma operação que altera objetos compartilhados, como veremos a seguir, igualar apenas o valor de uma impressão poderia esconder um efeito importante.</p>
+<p>Ao encontrar uma sintaxe desconhecida num tutorial, faça uma pequena investigação antes de atribuir a culpa a um erro seu. Procure a edição para a qual o tutorial foi escrito, a referência versionada e o menor trecho que reproduz o problema na sua ferramenta. Um diagnóstico de pontuação aparentemente banal pode ser consequência de o compilador não reconhecer aquela forma de escrever um valor. A mensagem aponta onde a leitura falhou, mas não conhece a história de qual manual você consultou.</p>
+</section>
+<section id="passo-3"><h2>3. Observe a diferença entre biblioteca e sintaxe</h2>
+<h3>Comece a segunda ficha sem misturar as peças</h3>
+<p>As notas da prévia anunciam o método clear no acumulador. Aqui mostramos um caminho testado no quatro: criar um novo acumulador para a segunda ficha.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;A&quot;);
+    var primeira = b.toString();
+    b = new StringBuf();
+    b.add(&quot;B&quot;);
+    Sys.println(primeira);
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A
+B</pre>
+<p>Duas fichas saíram separadas. Trocar a referência local por outro objeto não equivale a limpar um objeto que outras variáveis ainda compartilham.</p>
+<h3>Confira quem ainda tem a primeira ficha</h3>
+<p>Outros nomes podem continuar apontando para a instância antiga depois que a variável local ganha um novo objeto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;antiga&quot;);
+    var copia = b;
+    b = new StringBuf();
+    b.add(&quot;nova&quot;);
+    Sys.println(copia.toString());
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+antiga
+nova</pre>
+<p>A diferença é importante em uma migração. Dois programas podem imprimir a mesma via e não ter os mesmos efeitos em outras referências.</p>
+<p>Sintaxe e biblioteca não são sinônimos. No caso de um literal, falamos do modo como o compilador lê caracteres no arquivo. No caso de um método, a forma da chamada pode ser perfeitamente familiar e o nome ainda assim não existir na classe disponível. Quando um tipo é encontrado mas um método não, compare a documentação da biblioteca daquela versão. Esse caminho costuma ser melhor do que trocar aspas ou reorganizar o programa à procura de um erro de pontuação inexistente.</p>
+<p>A alternativa do acumulador dá um exemplo concreto de equivalência limitada. Nosso problema didático pede duas fichas independentes. Abrir outra instância atende a esse pedido e preserva a primeira via guardada em texto. Se outras partes do programa precisassem perceber o esvaziamento do mesmo objeto, simplesmente apontar uma variável local para uma instância nova não as avisaria. Antes de sugerir uma migração, identifique de quem são as referências e quais efeitos quem chama consegue observar.</p>
+<p>Imagine que outro setor ficou com o primeiro acumulador, não apenas com o texto pronto. Ao criarmos a segunda ficha, o outro setor ainda enxerga a antiga. Isso é exatamente o que a segunda experiência confirma na edição estável. Não escrevemos ao lado uma suposta saída de Haxe cinco, porque não medimos aquele ambiente. A comparação útil diz o que a nota anuncia, o que a alternativa estável faz e para que tipo de pedido essa alternativa já basta.</p>
+</section>
+<section id="passo-4"><h2>4. Separe uma escolha de compilação de um teste da prévia</h2>
+<h3>Veja qual ramo foi escolhido no laboratório</h3>
+<p>A condição é avaliada durante a compilação. Os dois textos são etiquetas do exemplo, não um substituto para consultar o número real da ferramenta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    #if (haxe_ver &gt;= 5.0)
+    Sys.println(&quot;faixa 5&quot;);
+    #else
+    Sys.println(&quot;faixa anterior&quot;);
+    #end
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+faixa anterior</pre>
+<p>Só o ramo selecionado foi executado. O outro não se torna testado por estar escrito no mesmo arquivo.</p>
+<h3>Faça duas execuções controladas na mesma versão</h3>
+<p>Desta vez guardamos uma opção inventada de demonstração. Ela não muda a versão do compilador.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    #if amostra
+    Sys.println(&quot;com amostra&quot;);
+    #else
+    Sys.println(&quot;sem amostra&quot;);
+    #end
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+sem amostra
+ana@notebook:~$ haxe -D amostra -main Main --interp
+com amostra</pre>
+<p>Rodamos os dois caminhos nessa condição artificial, ambos no quatro. Isso mostra como testar a seleção sem falsificar uma versão instalada.</p>
+<p>Condicionais de compilação são escolhas feitas enquanto o programa está sendo preparado. Neste exemplo uma expressão sobre a faixa da versão determina qual texto fará parte do caminho executado. Ver a mensagem da faixa anterior confirma que a configuração disponível tomou aquele caminho. Não comprova que o outro caminho compilou, que todas as dependências dele existem ou que a prévia rodará o aplicativo final. Um trecho de código pode estar no arquivo sem ter recebido o mesmo teste.</p>
+<p>No segundo experimento fazemos algo diferente: a opção é inventada pelo próprio projeto e podemos ligá-la ou desligá-la sem mudar de compilador. As duas saídas são reais e pertencem à base. Esse desenho é útil para aprender o mecanismo de seleção porque temos controle das duas configurações. Seria incorreto batizar a opção manual de versão cinco e apresentar o segundo resultado como migração concluída. O rótulo criado por nós não determina qual ferramenta o sistema executou.</p>
+<p>Se um aplicativo precisar manter dois caminhos por bastante tempo, documente a matriz de testes: qual versão, qual alvo e qual configuração foram usados para cada caso. Uma célula vazia significa que aquele cenário continua por verificar. Não marque a célula como aprovada por analogia com a vizinha. Em um projeto pequeno, uma lista simples de três linhas pode comunicar isso melhor do que uma tabela extensa com resultados que ninguém sabe reproduzir.</p>
+</section>
+<section id="passo-5"><h2>5. Prepare uma ficha de compatibilidade reproduzível</h2>
+<h3>Registre regra, ferramenta e observação separadamente</h3>
+<p>O programa devolve uma decisão pequena que pode servir como referência futura. O número do compilador é consultado em outra linha.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ok = ((1 &lt;&lt; 2) | 1) == 5;
+    Sys.println(ok ? &quot;peso correto&quot; : &quot;peso diferente&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ haxe -main Main --interp
+peso correto</pre>
+<p>Uma futura comparação terá uma entrada e uma expectativa registradas. Uma coluna para a prévia pode continuar marcada como não executada.</p>
+<p>Faça uma ficha reproduzível como quem descreve um defeito para outra pessoa da turma. Comece pelo comportamento que o programa deveria manter, como calcular o peso cinco de uma máscara. Junte o menor arquivo que expressa a regra, o comando que de fato executou e a identificação da ferramenta. Só então escreva a conclusão. Um leitor consegue repetir o caso na base e, se tiver autorização para preparar outro ambiente, comparar o mesmo caso ali.</p>
+<p>A origem da informação de perspectiva também deve ficar perto da afirmação relevante. Para um novo método, consulte a edição correspondente da API ou as notas oficiais que anunciam a adição. Para uma mudança de alvo ou um recurso experimental, leia as ressalvas daquele anúncio. Uma lista de novidades é um mapa das áreas a avaliar, não um resultado de testes do seu programa inteiro. Um alvo, uma opção de linha de comando e uma classe da biblioteca podem mudar por motivos e em etapas diferentes.</p>
+<p>Quem mantém um curso introdutório ganha previsibilidade ao fixar a base dos exercícios. Uma atualização silenciosa alteraria textos de diagnóstico, ferramentas disponíveis e exemplos que as pessoas estão tentando reproduzir. Isso não é motivo para ignorar a evolução da linguagem. É motivo para deixar os experimentos novos claramente marcados e preservar um caminho estável para quem quer terminar a lição de hoje sem trocar o ambiente no meio da explicação.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quanto sustenta cada evidência?</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Evidência</th><th scope="col">Limite</th></tr></thead><tbody><tr><td>O que a prévia divulgou?</td><td>Notas da edição identificada.</td><td>Não provam o resultado do seu aplicativo.</td></tr><tr><td>O que a ferramenta instalada fez?</td><td>Consulta e execução real.</td><td>Só valem para aquela edição e configuração.</td></tr><tr><td>Como trabalhar no curso agora?</td><td>Alternativa estável testada.</td><td>Compare também efeitos e referências.</td></tr><tr><td>Um ramo futuro foi coberto?</td><td>Execução na configuração correspondente.</td><td>Se não houve, marque a lacuna.</td></tr></tbody></table></div>
+<p>Uma comparação pode partir de três perguntas. Quero entender o que foi anunciado? Nesse caso leia as notas da edição identificada. Quero saber por que meu código não compila agora? Reproduza na ferramenta identificada e procure a menor mudança que explica o diagnóstico. Quero decidir se migro um aplicativo? Faça um ensaio separado com suas dependências, seus alvos e testes relevantes. Esta página responde às duas primeiras perguntas e mostra como preparar a terceira, não entrega um certificado de migração.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>O compilador de base encontra a grafia da prévia</h3>
+<p>Este arquivo serve para observar o diagnóstico real na edição quatro. As notas da prévia registram a nova notação binária; o terminal abaixo não está usando a prévia.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mascara = 0b101;
+    Sys.println(mascara);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 20-24 : Missing ;</pre>
+<p>Na edição deste curso, reescreva o valor pela composição de pesos ou pelo hexadecimal. Veja as duas execuções verificadas no segundo passo.</p>
+<h3>A classe é conhecida, o método novo não</h3>
+<p>O objeto existe na biblioteca da versão quatro. O método de limpar consta na documentação identificada da prévia, não nesta API estável.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.clear();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-12 : StringBuf has no field clear</pre>
+<p>Quando a intenção for começar outra ficha independente, abra outro acumulador. Se houver compartilhamento, avalie os efeitos separadamente.</p>
+<h3>O caminho de um tipo da prévia não existe na base</h3>
+<p>As notas da prévia anunciam o tipo haxe.Unit. A mera referência ao tipo é suficiente para investigar a edição quatro, sem inventar uma construção ou saída da edição cinco.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mostra:Null&lt;haxe.Unit&gt; = null;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 21-30 : Type not found : haxe.Unit</pre>
+<p>Para a base, defina o contrato que o código realmente exige. Uma função que só realiza uma ação pode ter retorno Void; isso não torna Void substituto universal do tipo anunciado.</p>
+<p>Ao publicar o resultado de uma comparação, não troque o nome do compilador pelo assunto do artigo. O título fala de Haxe cinco, mas os três diagnósticos acima vieram da base quatro. Essa distinção evita um erro circular: executar o programa em uma edição que não possui o recurso e usar a rejeição como prova contra a edição que o anunciou. De modo inverso, encontrar um recurso nas notas tampouco prova que o ambiente de um colega o tenha instalado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Quatro campos para uma nota de migração</caption><thead><tr><th scope="col">Campo</th><th scope="col">Exemplo de conteúdo</th><th scope="col">Evite</th></tr></thead><tbody><tr><td>Origem.</td><td>Notas oficiais com edição completa.</td><td>Uma lembrança sem data ou número.</td></tr><tr><td>Execução.</td><td>Compilador, alvo e comando verificados.</td><td>O nome da pasta como prova de versão.</td></tr><tr><td>Conclusão.</td><td>Observado na base; não executado na prévia.</td><td>Confundir anúncio com teste do projeto.</td></tr></tbody></table></div>
+<h3>Experimente: Evite que o texto antigo entre na nova via</h3>
+<div class="tryhaxe" data-goal="Main.hx:6: B">
+<p class="try-task"><strong>Missão:</strong> Crie uma segunda montagem antes de acrescentar o novo rótulo. O exercício roda na base estável.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;A&quot;);
+    b.add(&quot;B&quot;);
+    trace(b.toString());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var b = new StringBuf();
+    b.add(&quot;A&quot;);
+    b = new StringBuf(); b.add(&quot;B&quot;);
+    trace(b.toString());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Não copie o nome de um método da documentação de outra edição. Para duas instâncias distintas, use o construtor conhecido.</p>
+</details>
+<p>Para alguém que nunca migrou um projeto, uma boa primeira decisão pode ser simplesmente continuar na base do curso e anotar onde está a alternativa documentada. Não é preciso substituir uma ferramenta funcional para entender uma novidade. Se a pessoa um dia for responsável pela migração, começará com uma lista pequena e verificável de pontos sensíveis, em vez de um conjunto de lembranças vagas sobre algo que parecia funcionar.</p>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual opção consulta a edição do compilador sem executar o programa da aula?</p>
+<div class="ex-code">haxe --<input aria-label="Qual opção consulta a edição do compilador sem executar o programa da aula?" data-answer="version"></div></div>
+<div class="mc" data-answer="1"><p class="mc-q">O compilador 4 rejeitou uma operação documentada na prévia. O que se pode afirmar?</p><label><input type="radio" name="revisao-haxe5"> Ela foi rejeitada nessa execução da versão 4; a referência da prévia é outra evidência.</label>
+<label><input type="radio" name="revisao-haxe5"> A prévia também rejeitou a operação no laboratório.</label>
+<label><input type="radio" name="revisao-haxe5"> Está provado que toda versão futura aceitará o mesmo programa sem mudanças.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A única execução aconteceu na versão quatro. As notas oficiais descrevem a prévia identificada pelo número completo; não substituem um teste do projeto nessa versão.</p>
+</details>
+<h3>Uma frase enganosa</h3>
+<p>Alguém diz que provou o funcionamento da prévia ao definir um sinal chamado teste5. Qual pergunta revela a confusão?</p>
+<details><summary>Comparar o raciocínio</summary><p>Pergunte qual resposta veio da consulta de versão. Um sinal escolhido pelo projeto pode alterar um ramo mas não troca o executável usado para compilar.</p>
+</details>
+<h3>Duas saídas iguais</h3>
+<p>A versão reescrita e um exemplo de documentação produzem a mesma frase aparente. O que verificar antes de chamar os dois de equivalentes?</p>
+<details><summary>Comparar o raciocínio</summary><p>Confira os efeitos relevantes para o programa, incluindo referência compartilhada, erros e alvo. Se a prévia não foi executada, registre isso mesmo que a leitura da API seja convincente.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma nota de lançamento informa; um teste conduzido com a versão identificada mede. Não misture os dois tipos de evidência ao falar de compatibilidade.</p>
+<p>O curso segue sua base fixa. Voltar às aulas e aos projetos não requer experimentar a prévia. Se você consultar uma versão futura da documentação, mantenha o número completo junto da referência para que a comparação ainda faça sentido depois.</p>
+<p>Ao passar a ficha adiante, prefira escrever que a base aceitou a alternativa e que a prévia documenta outro recurso. Evite dizer que ambas produziram resultados idênticos se apenas uma foi executada. A diferença ocupa poucas palavras e determina se o próximo leitor consegue confiar no relato.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/download/version/5.0.0-preview.1/">Notas oficiais do Haxe 5.0.0-preview.1</a>, <a href="https://haxe.org/download/list/">Versões oficiais do Haxe</a>, <a href="https://api.haxe.org/v/5.0.0-preview.1/StringBuf.html">StringBuf na API específica da prévia</a>, <a href="https://haxe.org/download/version/4.3.7/">Haxe 4.3.7, edição deste curso</a>.</p>
+<p>Depois das aulas regulares, a primeira oficina reúne os conhecimentos num conversor de medidas construído por versões.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

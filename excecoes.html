@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lançar e tratar exceções | Guia Haxe</title>
+<meta name="description" content="Acompanhe o salto de throw até catch, reconheça as mensagens da aplicação e não esconda falhas na hora de tratar um pedido."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · FLUXO</p><h1>Lançar e tratar exceções</h1><p class="lead">Um almoxarifado precisa entregar cinco cadernos e só tem três. A rotina deve parar antes de emitir o comprovante. Quem vai perceber a interrupção e explicar à pessoa por que a entrega não ocorreu?</p></header><p>Vamos separar três situações: um programa que nem chega a compilar, uma chamada válida que termina normalmente e uma chamada que lança uma exceção durante a execução. O exemplo usa uma regra de estoque simples para que o motivo da interrupção possa ser conferido à mão.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>No almoxarifado, a atendente pode atravessar várias mesas para cumprir uma retirada: recebe o pedido, confere a quantidade, separa o material e entrega um comprovante. Se a mesa do estoque detecta que não há material, continuar diretamente até o comprovante produziria uma informação falsa. Uma exceção permite interromper o percurso normal e transferir o controle a um lugar que esteja preparado para lidar com aquela situação. Não é apenas uma mensagem escrita na tela.</p>
+<p>Imagine um cartão vermelho que acompanha a interrupção. A rotina que percebe a falta anota por que não consegue concluir. Outra rotina, mais próxima do atendimento, decide se mostra um aviso e encerra o pedido ou se repassa a situação a outra camada. A informação e a decisão têm donos diferentes. Quem separa cadernos conhece a falta de estoque; quem controla o balcão sabe como explicar a recusa à pessoa que espera.</p>
+<p>Uma exceção também não é sinônimo de qualquer resultado negativo. Uma consulta que pergunta se ainda há material pode responder simplesmente verdadeiro ou falso. Uma rotina com o acordo de separar e devolver o saldo pode usar exceção para uma chamada que não consegue cumprir esse acordo. A escolha depende da maneira como a aplicação precisa representar o caso. Nesta aula o estoque usa essa segunda forma para observar claramente o caminho de lançamento e tratamento.</p>
+</section>
+<section id="passo-1"><h2>1. Conhecer o caminho normal antes da interrupção</h2>
+<p>O primeiro pedido é possível: há cinco cadernos e a pessoa precisa de dois. Faça a conta antes da execução e escreva quais avisos devem surgir quando tudo corre bem. A rotina que separa o material devolve o saldo. Não precisa imprimir por conta própria nem escolher a linguagem do recibo. O atendimento fica responsável por transformar uma resposta bem-sucedida num aviso apropriado.</p>
+<h3>Atender um pedido que cabe no estoque</h3>
+<p>Observe os limites do trecho protegido e a posição do aviso final. Na previsão, decida se o corpo de tratamento precisará rodar quando a função entregar seu inteiro normalmente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    try {
+      var saldo = separar(5, 2);
+      Sys.println(&quot;Saldo: &quot; + saldo);
+    } catch (e:haxe.Exception) {
+      Sys.println(&quot;Recusado: &quot; + e.message);
+    }
+    Sys.println(&quot;Fim do pedido&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Saldo: 3
+Fim do pedido</pre>
+<p>A rotina devolveu três. A impressão dentro do tratamento não ocorreu e o fechamento depois do bloco aconteceu. Escrever um tratamento não significa que ele será executado por todo pedido.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>try</dt><dd>Delimita o trabalho cujo caminho pode ser interrompido. O alcance inclui chamadas feitas por esse trecho; a linha que lança pode estar em outra função.</dd>
+<dt>throw</dt><dd>Interrompe o caminho normal e lança o valor fornecido. Nos exemplos usamos objetos de haxe.Exception com mensagens escolhidas pela própria aplicação.</dd>
+<dt>catch (e:haxe.Exception)</dt><dd>Recebe uma exceção compatível para tratar. O nome e só está disponível dentro do bloco correspondente, onde a equipe pode consultar seus dados.</dd>
+<dt>e.message</dt><dd>É o texto associado à exceção recebida. Ele ajuda a explicar o caso, mas não substitui o tipo da exceção nem indica automaticamente como corrigir o estoque.</dd>
+</dl>
+<p>Em sua folha, marque a posição do fim do pedido separadamente do comprovante. O aviso de fechamento significa que o atendimento daquele pedido terminou, e não que o material foi entregue. Dar nomes diferentes às duas mensagens impede que uma execução tratada pareça uma entrega aprovada só porque o programa prosseguiu.</p>
+</section>
+<section id="passo-2"><h2>2. Localizar o salto quando o estoque não basta</h2>
+<p>Agora o estoque tem três cadernos e pediram cinco. Não mude o texto do comprovante. Queremos descobrir se o caminho de sucesso será sequer alcançado. Antes de rodar, escreva o anúncio antes da consulta, o anúncio que só deveria existir após a entrega e o aviso que informa a recusa. Circule apenas as linhas que espera ler de fato.</p>
+<h3>Distinguir o aviso anterior do comprovante que não saiu</h3>
+<p>A chamada a separar está dentro do trecho protegido. A rotina detecta a falta antes de devolver um saldo. Procure na transcrição qualquer linha que afirme que o material foi entregue.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    Sys.println(&quot;Conferindo&quot;);
+    try {
+      var saldo = separar(3, 5);
+      Sys.println(&quot;Entregue: &quot; + saldo);
+    } catch (e:haxe.Exception) {
+      Sys.println(&quot;Recusado: &quot; + e.message);
+    }
+    Sys.println(&quot;Fim do pedido&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Conferindo
+Recusado: Estoque insuficiente
+Fim do pedido</pre>
+<p>A exceção ocorreu durante uma execução real. A linha anterior permaneceu visível. O comprovante dentro do caminho interrompido foi pulado, o atendimento produziu a explicação e só então passou ao fechamento fora do tratamento.</p>
+<h3>Outro motivo na mesma operação</h3>
+<p>O material existe, mas a quantidade pedida não satisfaz a regra mínima deste almoxarifado. Qual das duas verificações encontra o problema primeiro?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    try {
+      separar(3, 0);
+      Sys.println(&quot;Entregue&quot;);
+    } catch (e:haxe.Exception) {
+      Sys.println(e.message);
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Pedido invalido</pre>
+<p>A mensagem veio da condição sobre o pedido, antes da condição sobre o estoque. Não foi o compilador que escolheu essa frase. Ela foi escrita pela aplicação para descrever o motivo de não cumprir o acordo da rotina.</p>
+<h3>Experimente: mostrar o motivo que o estoque realmente informou</h3>
+<div class="tryhaxe" data-goal="Recusado: Estoque insuficiente">
+<p class="try-task"><strong>Missão:</strong> O tratamento emite sempre a frase falha genérica. Preserve o procedimento e use a mensagem da exceção recebida na explicação. O pedido da missão continua maior que o estoque.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    try { separar(2, 4); } catch (e:haxe.Exception) {
+      Sys.println(&quot;Recusado: falha generica&quot;);
+    }
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    try { separar(2, 4); } catch (e:haxe.Exception) {
+      Sys.println(&quot;Recusado: &quot; + e.message);
+    }
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O motivo não precisa ser deduzido pela pessoa no balcão a partir dos números. A rotina já o trouxe no objeto capturado.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Escolher o lugar do tratamento</h2>
+<p>Quem descobre a falha nem sempre sabe como resolvê-la. A mesa que separa material não deveria afirmar que uma anotação foi enviada ao cliente se ela nem conhece o canal de atendimento. Podemos deixar a exceção passar por uma função intermediária até o trecho que possui contexto para decidir a resposta. Faça um desenho com três caixas: atendimento, conferência e separação. Marque o caminho de ida quando a chamada começa e o caminho da falha até o primeiro tratamento compatível.</p>
+<h3>Uma função intermediária sem tratamento local</h3>
+<p>A função intermediária não contém catch. Ela inicia o trabalho e pretende anunciar sua conclusão. A proteção foi feita no atendimento que chamou essa função.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function conferencia():Void {
+    Sys.println(&quot;Mesa do estoque&quot;);
+    separar(1, 3);
+    Sys.println(&quot;Separacao pronta&quot;);
+  }
+  static function main() {
+    try { conferencia(); }
+    catch (e:haxe.Exception) { Sys.println(&quot;Balcao: &quot; + e.message); }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Mesa do estoque
+Balcao: Estoque insuficiente</pre>
+<p>O anúncio da mesa aconteceu antes do problema. A conclusão intermediária não aconteceu, e o atendimento recebeu a exceção. A falha viajou pelas chamadas em andamento; não precisou ser impressa em todas as camadas.</p>
+<h3>O que já aconteceu não é desfeito por um catch</h3>
+<p>Aqui o que observamos não é apenas a tela: uma lista recebeu um registro antes da interrupção. Preveja se ele continuará presente no final.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var avisos = [&quot;Pedido aberto&quot;];
+    try {
+      avisos.push(&quot;Conferencia iniciada&quot;);
+      throw new haxe.Exception(&quot;Sem selo&quot;);
+    } catch (e:haxe.Exception) {
+      avisos.push(&quot;Interrompido&quot;);
+    }
+    Sys.println(avisos.join(&quot; / &quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Pedido aberto / Conferencia iniciada / Interrompido</pre>
+<p>A alteração feita antes do lançamento permaneceu. Tratar exceções não é uma operação de desfazer. Se o seu processo precisar concluir um grupo de mudanças inteiro ou não registrar nenhuma delas, organize essa regra separadamente.</p>
+<p>Se uma ação tiver consequência importante, valide o que puder antes de realizá-la. No exemplo do estoque, faça as perguntas sobre a quantidade antes de emitir a entrega. Uma exceção pode ajudá-lo a não passar para o próximo passo, mas não retira automaticamente um recibo já enviado nem restaura uma informação alterada. Essa diferença é valiosa mesmo em um exercício pequeno com uma lista em memória.</p>
+</section>
+<section id="passo-4"><h2>4. Tratar separadamente situações que pedem ações diferentes</h2>
+<p>A falta de material pode permitir avisar o depósito para reposição. Uma falha genérica pode precisar de outra orientação. Em vez de comparar a grafia de uma frase em várias partes do programa, uma aplicação pode representar uma categoria com um tipo específico de exceção. Então o tratamento especializado fica antes do mais geral. A mensagem continua útil para leitura, mas uma correção de português não deveria mudar sozinha a decisão do sistema.</p>
+<h3>Escolher o atendimento pelo tipo da exceção</h3>
+<p>A classe Falta estende a classe de exceções. Observe que o tratamento mais específico aparece primeiro. Ele indica uma ação da equipe que conhece essa categoria.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function verificar(disponivel:Bool):Void {
+    if (!disponivel) throw new Falta();
+  }
+  static function main() {
+    try { verificar(false); }
+    catch (e:Falta) { Sys.println(&quot;Reposicao: &quot; + e.message); }
+    catch (e:haxe.Exception) { Sys.println(&quot;Revisao necessaria&quot;); }
+  }
+}
+class Falta extends haxe.Exception {
+  public function new() { super(&quot;Sem material&quot;); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Reposicao: Sem material</pre>
+<p>A mensagem de reposição veio do tratamento específico. Não são dois avisos para a mesma interrupção. A categoria Falta preserva sua identidade mesmo que a equipe mude o texto Sem material por outro aviso mais claro.</p>
+<h3>Encaminhar uma falha que não foi resolvida</h3>
+<p>O primeiro atendimento faz uma ação local, mas não se declara capaz de concluir o pedido. Procure o trecho que mantém a falha em circulação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    try {
+      try { throw new haxe.Exception(&quot;Conferencia pendente&quot;); }
+      catch (e:haxe.Exception) {
+        Sys.println(&quot;Repassando&quot;);
+        throw e;
+      }
+    } catch (e:haxe.Exception) {
+      Sys.println(&quot;Supervisao: &quot; + e.message);
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Repassando
+Supervisao: Conferencia pendente</pre>
+<p>O tratamento externo também recebeu a situação, porque o interno a lançou outra vez. Se o primeiro só escrevesse um aviso e terminasse, não seria uma solicitação automática à supervisão.</p>
+<p>Nem todo programa pequeno precisa de uma classe nova para cada motivo imaginável. Crie categorias quando elas produzirem decisões realmente diferentes para o atendimento. Uma lista interminável de mensagens comparadas caractere por caractere pode ser frágil; um único tratamento genérico que engole qualquer defeito também pode esconder o que a equipe precisa investigar. Escolha a distinção pela ação que será tomada.</p>
+</section>
+<section id="passo-5"><h2>5. Testar os dois caminhos sem esconder o defeito</h2>
+<p>Uma entrega completa precisa testar a situação normal e a recusa. A ausência de uma queda do programa prova pouco se o tratamento imprime entregue mesmo quando não havia material. Faça uma experiência em que os dois pedidos são processados um depois do outro e cada um recebe seu resultado. Uma recusa tratada não deveria impedir o próximo pedido independente de ser tentado; ao mesmo tempo, não deveria autorizar o pedido recusado.</p>
+<h3>Um tratamento em volta de cada pedido</h3>
+<p>Cada consulta parte do estoque de teste indicado na própria chamada. São pedidos independentes para observar o alcance do tratamento, não um sistema que atualiza o estoque compartilhado de uma venda para a seguinte.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    for (q in [4, 2]) {
+      try {
+        var saldo = separar(3, q);
+        Sys.println(&quot;Separavel: &quot; + saldo);
+      } catch (e:haxe.Exception) {
+        Sys.println(&quot;Pendente: &quot; + e.message);
+      }
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Pendente: Estoque insuficiente
+Separavel: 1</pre>
+<p>O primeiro pedido encontrou falta; o segundo conseguiu ser avaliado. Colocar um único tratamento fora do laço expressaria outra política de interrupção. A posição dos limites do bloco faz parte das regras do trabalho.</p>
+<h3>Experimente: só imprimir comprovante depois de uma separação bem-sucedida</h3>
+<div class="tryhaxe" data-goal="Estoque insuficiente">
+<p class="try-task"><strong>Missão:</strong> O atendimento inicial anuncia a entrega antes de verificar o estoque, por isso o comprovante falso sobrevive à exceção. Coloque essa impressão depois da chamada protegida. O único recado final deve ser a recusa.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    try {
+      Sys.println(&quot;Entregue&quot;);
+      separar(1, 3);
+    } catch (e:haxe.Exception) { Sys.println(e.message); }
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function separar(estoque:Int, pedido:Int):Int {
+    if (pedido &lt; 1) throw new haxe.Exception(&quot;Pedido invalido&quot;);
+    if (pedido &gt; estoque) throw new haxe.Exception(&quot;Estoque insuficiente&quot;);
+    return estoque - pedido;
+  }
+  static function main() {
+    try {
+      separar(1, 3);
+      Sys.println(&quot;Entregue&quot;);
+    } catch (e:haxe.Exception) { Sys.println(e.message); }
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A exceção pula o que ainda não aconteceu. Ela não apaga uma mensagem que o programa já escreveu ao público.</p>
+</details>
+<p>Não dependa de mensagens escolhidas por você para afirmar que o compilador falhou. Um texto como pedido inválido, emitido pelo tratamento da aplicação, pode vir de uma execução que terminou normalmente após resolver a situação. Um diagnóstico de compilação impede que o programa comece; já uma exceção sem tratamento pode encerrar um programa que começou e produziu efeitos antes. Confira qual etapa foi alcançada antes de sugerir a correção.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Perguntar se uma condição normal é verdadeira.</td><td>Considere uma resposta lógica ou outro resultado explícito.</td><td>Não transforme cada escolha rotineira em uma interrupção se o consumidor pretende apenas comparar opções.</td></tr><tr><td>Informar que uma rotina não consegue cumprir seu acordo.</td><td>Lance uma exceção com informação suficiente para o próximo nível.</td><td>Os passos de sucesso depois do lançamento não devem ser anunciados.</td></tr><tr><td>Responder quando conhece um tratamento útil.</td><td>Coloque try e catch onde haja contexto para decidir a ação.</td><td>Um recado ao cliente pertence ao atendimento; o estoque pode apenas informar o motivo.</td></tr><tr><td>Registrar e ainda permitir que outra camada trate a falha.</td><td>Reencaminhe a exceção quando não a resolveu.</td><td>Um catch vazio ou um aviso isolado não continuam automaticamente a propagação.</td></tr></tbody></table></div>
+<p>A escolha decisiva não é qual palavra usar no código, e sim o acordo entre as partes. A função promete sempre fornecer um saldo ou a falta de estoque faz parte de uma resposta normal prevista? O atendimento consegue decidir o que fazer ou precisa avisar outra camada? Responder a essas perguntas evita tanto interromper um programa por um caso comum quanto fingir sucesso quando ele não aconteceu.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Ler a variável da exceção fora do tratamento</h3>
+<p>O nome e foi introduzido na cláusula de tratamento. A última linha está fora desse trecho; sua visibilidade não se estende automaticamente ao restante da função.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    try { throw new haxe.Exception(&quot;Falta&quot;); }
+    catch (e:haxe.Exception) { Sys.println(&quot;Revisar&quot;); }
+    Sys.println(e.message);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 17-18 : Unknown identifier : e
+Main.hx:5: characters 17-18 : ... For function argument &#x27;v&#x27;</pre>
+<p>Consulte o motivo dentro do catch ou guarde uma informação apropriada num nome declarado no alcance necessário. Não presuma que todo caminho passou por uma exceção que pudesse fornecer e.</p>
+<h3>Usar um campo traduzido que o objeto não oferece</h3>
+<p>O nome da variável está correto e está dentro do tratamento. O erro está no nome do campo usado para ler a descrição.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    try { throw new haxe.Exception(&quot;Falta&quot;); }
+    catch (e:haxe.Exception) { Sys.println(e.mensagem); }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 46-54 : haxe.Exception has no field mensagem (Suggestion: message)</pre>
+<p>Use o campo message da API, como no caso de falta de material. Você pode escrever o aviso em português para o público sem traduzir os nomes que fazem parte da interface do Haxe.</p>
+<h3>Construir a exceção sem a descrição exigida</h3>
+<p>O programa tenta lançar um objeto mas não completou a chamada de construção. Este é um diagnóstico do compilador, não o motivo de uma recusa ocorrida em execução.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    throw new haxe.Exception();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 11-31 : Not enough arguments, expected message:String, previous:Null&lt;haxe.Exception&gt;, native:Null&lt;Any&gt;</pre>
+<p>Forneça a mensagem ao criar a exceção. Depois teste separadamente se a aplicação a trata no nível adequado. Um catch não conserta erros de tipos ou de argumentos que já impediram a compilação.</p>
+<h3>Tratar silenciosamente faz uma falha desaparecer da tela</h3>
+<p>Este arquivo deliberadamente não dá orientação alguma no tratamento. Ele serve como contraexemplo, não como sugestão de atendimento.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    try { throw new haxe.Exception(&quot;Sem selo&quot;); }
+    catch (e:haxe.Exception) { }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O programa terminou sem texto mesmo tendo havido uma exceção. O silêncio esconde a situação. Se a equipe pode agir, informe o caso; se não pode resolver, considere deixar a falha seguir em vez de fingir que foi atendida.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O programa chegou a começar?</td><td>Separe diagnósticos de compilação de mensagens produzidas durante uma execução.</td><td>Corrija a chamada inválida antes de discutir como capturar uma exceção.</td></tr><tr><td>Onde o caminho pulou?</td><td>Localize o lançamento e o primeiro tratamento compatível no percurso das chamadas.</td><td>As instruções posteriores no trecho interrompido não foram executadas.</td></tr><tr><td>O que já aconteceu foi desfeito?</td><td>Observe a ordem das ações anteriores ao lançamento.</td><td>Um tratamento não reverte por si só uma impressão ou atualização já feita.</td></tr><tr><td>Quem deve tratar?</td><td>Escolha o nível que consegue tomar uma decisão honesta sobre a situação.</td><td>Diferencie recuperar, informar a recusa e repassar um problema não resolvido.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra que lança uma exceção.</p>
+<div class="ex-code"><input aria-label="Complete a palavra que lança uma exceção." data-answer="throw"> new haxe.Exception(&quot;Sem estoque&quot;);</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Um pedido lançou uma exceção antes de imprimir o comprovante. Depois o catch a tratou. A execução volta automaticamente ao meio da função, na linha que falhou?</p><label><input type="radio" name="revisao-excecoes"> Sim, e tenta outra vez até funcionar.</label>
+<label><input type="radio" name="revisao-excecoes"> Não. Depois do tratamento, o fluxo prossegue conforme o código; não há nova tentativa automática.</label>
+<label><input type="radio" name="revisao-excecoes"> Somente se a mensagem contiver o nome do pedido.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O tratamento não rebobina a chamada nem reexecuta a operação. Se houver uma política de nova tentativa, ela precisa ser escrita e limitada de propósito.</p>
+</details>
+<h3>O comprovante apareceu antes da recusa</h3>
+<p>Uma pessoa recebe ao mesmo tempo uma linha de entregue e um aviso de falta. É necessariamente verdade que a rotina retirou cadernos e depois devolveu tudo? Que detalhe mínimo do fluxo já explicaria a transcrição?</p>
+<details><summary>Comparar o raciocínio</summary><p>Basta que a impressão de sucesso tenha ocorrido antes da verificação que lançou a exceção. Um aviso anterior não é desfeito. Revise a posição da emissão e só confirme a entrega depois de a chamada concluir com sucesso.</p>
+</details>
+<h3>Tratar dentro ou fora do laço</h3>
+<p>A coordenação quer continuar avaliando outras consultas independentes depois que uma delas não couber no estoque. Que pergunta deve fazer sobre o alcance do tratamento para implementar essa política?</p>
+<details><summary>Comparar o raciocínio</summary><p>Pergunte se a proteção envolve uma consulta individual ou a passagem inteira pelo lote. No exemplo, cada consulta tem seu próprio tratamento, o que permite seguir para a próxima iteração. Outro alcance pode sair do percurso antes de avaliar os pedidos restantes.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma exceção interrompe o caminho normal até encontrar um tratamento compatível. Escolha onde lançar, onde é possível agir e que informação apresentar. Tratar não é ignorar uma falha nem desfazer automaticamente as ações que já aconteceram.</p>
+<p>Aprender a tratar exceções não é aprender a calar mensagens. É tornar o fluxo honesto: sucesso só quando o trabalho terminou, recusa reconhecível quando faltou uma condição e propagação clara quando ninguém naquele ponto sabe o que fazer. Esse cuidado continua importante quando a verificação de parte do programa acontece só em execução.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/expression-throw.html">throw no manual Haxe</a>, <a href="https://haxe.org/manual/expression-try-catch.html">try e catch</a>, <a href="https://api.haxe.org/v/4.3.7/haxe/Exception.html">haxe.Exception na API 4.3.7</a>.</p>
+<p>A próxima aula observa o que acontece quando uma parte da verificação de tipos é adiada com Dynamic. Um erro que só aparece na execução não se torna automaticamente um caso que deva ser escondido em um catch.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

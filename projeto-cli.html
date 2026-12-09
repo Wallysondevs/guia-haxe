@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ferramenta de terminal: do argumento a vários alvos | Guia Haxe</title>
+<meta name="description" content="Crie Ficha de Texto, um programa que conta linhas e palavras ou encontra um trecho. A regra fica em um só lugar. A mesma sessão será executada no interpretador e em quatro programas gerados para ambientes diferentes."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · PROJETOS · OFICINA 6</p><h1>Ferramenta de terminal: do argumento a vários alvos</h1><p class="lead">Crie Ficha de Texto, um programa que conta linhas e palavras ou encontra um trecho. A regra fica em um só lugar. A mesma sessão será executada no interpretador e em quatro programas gerados para ambientes diferentes.</p></header>
+<p>A ferramenta lê a entrada padrão. Assim você pode receber dados digitados ou fornecidos por outro comando, sem procurar arquivos fora da pasta. Os exemplos usam só pequenas fichas fictícias. Escolha uma pasta nova para colocar os três arquivos da versão final.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#plano">O plano</a></li><li><a href="#v1">Versão 1: ler um argumento sem confundi-lo com texto</a></li><li><a href="#v2">Versão 2: testar as regras sem depender do terminal</a></li><li><a href="#v3">Versão 3: juntar a regra com a entrada padrão</a></li><li><a href="#v4">Versão 4: gerar, executar e comparar quatro alvos</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#continuar">Ideias para continuar</a></li><li><a href="#missao">Missão final: conservar a numeração original</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="plano"><h2>O plano</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Operação</dt><dd>contar não recebe outro argumento; buscar recebe um trecho não vazio.</dd><dt>Conteúdo</dt><dd>Texto UTF-8 pequeno pela entrada padrão, inclusive linhas vazias reais.</dd><dt>Fronteira</dt><dd>Terminal adapta argumentos, entrada, saída normal, saída de erro e encerramento.</dd><dt>Aceite</dt><dd>Todos os ambientes devem devolver as mesmas linhas e recusar o mesmo uso inválido.</dd></dl>
+<h3>Defina o que é uma linha</h3>
+<p>Um texto vazio tem zero linhas. Uma linha terminada por uma quebra conta uma vez, não duas. Duas quebras seguidas contêm uma linha vazia real entre as duas partes. Nesta oficina, separamos palavras por espaços e tabulações; sinais de pontuação ficam junto da palavra. Não estamos implementando uma análise linguística.</p>
+<p>Para a busca, vale um trecho literal na mesma combinação de maiúsculas e minúsculas. A posição exibida é o número da linha original, contado de um, inclusive quando há linhas vazias antes do resultado. Decidir essas regras agora evita que cada alvo pareça correto por uma definição diferente.</p>
+</section>
+<section id="v1"><h2>Versão 1: ler um argumento sem confundi-lo com texto</h2>
+<h3>Uma operação ou uma mensagem de uso</h3>
+<p>Digite o comando com e sem o nome da operação. O que vem depois de Main pertence a este programa. A entrada do terminal ainda não é lida.</p>
+<div class="ensaio" data-caso="argumento">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="argumento-main-hx">class Main {
+  static function main() {
+    var a = Sys.args();
+    if (a.length == 1) Sys.println(&quot;operação: &quot; + a[0]);
+    else Sys.println(&quot;informe uma operação&quot;);
+  }
+}</pre>
+<pre class="term" data-comando="haxe --run Main contar" data-estado="0">ana@notebook:~$ haxe --run Main contar
+operação: contar</pre>
+<pre class="term" data-comando="haxe --run Main" data-estado="0">ana@notebook:~$ haxe --run Main
+informe uma operação</pre>
+</div>
+<p>O compilador encontra o tipo Main no arquivo Main.hx. Você não digita a extensão após --run. Para enviar uma única palavra, não precisa de aspas. Para um trecho com espaço, coloque aspas ao seu redor: elas instruem o shell a entregar um só argumento.</p>
+</section>
+<section id="v2"><h2>Versão 2: testar as regras sem depender do terminal</h2>
+<h3>Linhas físicas, palavras e posições</h3>
+<p>Salve Regras.hx. O pequeno Main abaixo injeta o conteúdo. Há uma linha vazia intencional no meio, uma tabulação e uma quebra no fim.</p>
+<div class="ensaio" data-caso="regra">
+<p><strong>Arquivo: <code>Regras.hx</code></strong></p>
+<pre class="file" data-file="Regras.hx" id="regra-regras-hx">class Regras {
+  public static function linhas(texto:String):Array&lt;String&gt; {
+    if (texto == &quot;&quot;) return [];
+    var normal = StringTools.replace(texto, &quot;\r\n&quot;, &quot;\n&quot;);
+    var lista = normal.split(&quot;\n&quot;);
+    if (StringTools.endsWith(normal, &quot;\n&quot;)) lista.pop();
+    return lista;
+  }
+  public static function contar(lista:Array&lt;String&gt;):String {
+    var quant = 0;
+    for (linha in lista) {
+      var limpa = StringTools.trim(linha);
+      if (limpa != &quot;&quot;) quant += ~/[ \t]+/g.split(limpa).length;
+    }
+    return &quot;linhas=&quot; + lista.length + &quot; palavras=&quot; + quant;
+  }
+  public static function buscar(lista:Array&lt;String&gt;, termo:String):String {
+    var saida:Array&lt;String&gt; = [];
+    for (i in 0...lista.length)
+      if (lista[i].indexOf(termo) &gt;= 0) saida.push((i + 1) + &quot;: &quot; + lista[i]);
+    return saida.length == 0 ? &quot;Sem ocorrências.&quot; : saida.join(&quot;\n&quot;);
+  }
+}</pre>
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="regra-main-hx">class Main {
+  static function main() {
+    var ls = Regras.linhas(&quot;sala azul\r\n\r\nsala verde\tclara\n&quot;);
+    Sys.println(Regras.contar(ls));
+    Sys.println(Regras.buscar(ls, &quot;sala&quot;));
+    Sys.println(Regras.contar(Regras.linhas(&quot;&quot;)));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+linhas=3 palavras=5
+1: sala azul
+3: sala verde	clara
+linhas=0 palavras=0</pre>
+</div>
+<p>Substituir o par retorno de carro e quebra por uma única quebra permite receber texto com final de linha comum em Windows ou Linux. O g da expressão regular faz split procurar todos os separadores da linha; sem ele, só o primeiro grupo de espaços ou tabulações separaria as palavras. O código não apaga todas as linhas vazias: só descarta a entrada extra criada por split quando a última linha está terminada.</p>
+<h3>Experimente: não conte a quebra como linha inventada</h3>
+<div class="tryhaxe" data-goal="2 linhas">
+<p class="try-task"><strong>Missão:</strong> O exemplo possui duas linhas e termina por uma quebra. Falta retirar a parte vazia criada pelo último separador. Modifique a condição, não o texto de entrada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = &quot;azul\nverde\n&quot;;
+    var linhas = texto.split(&quot;\n&quot;);
+    if (StringTools.endsWith(texto, &quot;;&quot;)) linhas.pop();
+    Sys.println(linhas.length + &quot; linhas&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = &quot;azul\nverde\n&quot;;
+    var linhas = texto.split(&quot;\n&quot;);
+    if (StringTools.endsWith(texto, &quot;\n&quot;)) linhas.pop();
+    Sys.println(linhas.length + &quot; linhas&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Verifique a presença de uma quebra, não de um sinal de pontuação.</p></details>
+</section>
+<section id="v3"><h2>Versão 3: juntar a regra com a entrada padrão</h2>
+<h3>Programa completo: três arquivos lado a lado</h3>
+<p>O módulo Terminal tem dois caminhos. Sob o alvo JS ele usa o processo de Node, não uma página de navegador. Nos demais alvos mostrados, usa Sys. A classe principal só abre a entrada depois de validar a operação solicitada.</p>
+<div class="ensaio" data-caso="entrega">
+<p data-reuso="regra-regras-hx"><a href="#regra-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p><strong>Arquivo: <code>Terminal.hx</code></strong></p>
+<pre class="file" data-file="Terminal.hx" id="entrega-terminal-hx">class Terminal {
+  public static function argumentos():Array&lt;String&gt; {
+    #if js
+    return js.Syntax.code(&quot;process.argv.slice(2)&quot;);
+    #else
+    return Sys.args();
+    #end
+  }
+  public static function ler():String {
+    #if js
+    return js.Syntax.code(&quot;require(&#x27;node:fs&#x27;).readFileSync(0, &#x27;utf8&#x27;)&quot;);
+    #else
+    return Sys.stdin().readAll().toString();
+    #end
+  }
+  public static function escrever(s:String, erro:Bool = false) {
+    #if js
+    if (erro) js.Syntax.code(&quot;process.stderr.write({0})&quot;, s + &quot;\n&quot;);
+    else js.Syntax.code(&quot;process.stdout.write({0})&quot;, s + &quot;\n&quot;);
+    #else
+    if (erro) Sys.stderr().writeString(s + &quot;\n&quot;); else Sys.println(s);
+    #end
+  }
+  public static function sair(n:Int) {
+    #if js
+    js.Syntax.code(&quot;process.exitCode = {0}&quot;, n);
+    #else
+    Sys.exit(n);
+    #end
+  }
+}</pre>
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="entrega-main-hx">class Main {
+  static function main() {
+    var a = Terminal.argumentos();
+    switch (a) {
+      case [&quot;contar&quot;]:
+        Terminal.escrever(Regras.contar(Regras.linhas(Terminal.ler())));
+      case [&quot;buscar&quot;, termo] if (StringTools.trim(termo) != &quot;&quot;):
+        Terminal.escrever(Regras.buscar(Regras.linhas(Terminal.ler()), termo));
+      default:
+        Terminal.escrever(&quot;Uso: contar | buscar &#x27;trecho&#x27;&quot;, true);
+        Terminal.sair(2);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | haxe --run Main contar" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | haxe --run Main contar
+linhas=3 palavras=5</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | haxe --run Main buscar &#x27;verde&#x27;" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | haxe --run Main buscar &#x27;verde&#x27;
+3: sala verde	clara</pre>
+<pre class="term" data-comando="printf &#x27;&#x27; | haxe --run Main contar" data-estado="0">ana@notebook:~$ printf &#x27;&#x27; | haxe --run Main contar
+linhas=0 palavras=0</pre>
+<pre class="term" data-comando="printf &#x27;sala azul&#x27; | haxe --run Main buscar SALA" data-estado="0">ana@notebook:~$ printf &#x27;sala azul&#x27; | haxe --run Main buscar SALA
+Sem ocorrências.</pre>
+<pre class="term" data-comando="printf &#x27;azul\tclaro\n&#x27; | haxe --run Main contar" data-estado="0">ana@notebook:~$ printf &#x27;azul\tclaro\n&#x27; | haxe --run Main contar
+linhas=1 palavras=2</pre>
+</div>
+<p>O printf inicial cria uma entrada fixa, inclusive tabulação e quebras. O símbolo vertical envia esses caracteres à leitura da ferramenta. Se executar haxe --run Main contar sozinho, o programa espera texto até o fim de entrada. Em um terminal Linux, digite suas linhas e pressione Ctrl+D numa linha vazia para terminar.</p>
+<h3>O que a adaptação faz</h3>
+<p>O acesso ao processo depende do ambiente. Em Node, os dois primeiros elementos do vetor completo são o executável e o arquivo JavaScript; a adaptação os retira antes de entregar as opções a Main. O fluxo zero é a entrada padrão. stdout recebe respostas aproveitáveis; stderr recebe instruções de uso em caso de erro.</p>
+<p>O texto inteiro fica na memória para simplificar o projeto e permitir que a mesma lista sirva a duas operações. Use esta versão para fichas curtas. Uma ferramenta para registros muito grandes deveria ler por blocos ou linhas e numerar conforme avança. Não basta trocar o nome do alvo para reduzir o uso de memória.</p>
+</section>
+<section id="v4"><h2>Versão 4: gerar, executar e comparar quatro alvos</h2>
+<h3>O mesmo roteiro, quatro arquivos gerados</h3>
+<p>Mantenha os três arquivos da entrega. Cada comando haxe a seguir gera um novo artefato e termina sem imprimir texto. O comando seguinte abre o artefato no ambiente apropriado. É o segundo comando que realmente executa sua ferramenta.</p>
+<div class="ensaio" data-caso="alvos">
+<p data-reuso="regra-regras-hx"><a href="#regra-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-terminal-hx"><a href="#entrega-terminal-hx">Reutilize Terminal.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="haxe -main Main -js ficha.js" data-estado="0">ana@notebook:~$ haxe -main Main -js ficha.js</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | node ficha.js contar" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | node ficha.js contar
+linhas=3 palavras=5</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | node ficha.js buscar sala" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | node ficha.js buscar sala
+1: sala azul
+3: sala verde	clara</pre>
+<pre class="term" data-comando="haxe -main Main -python ficha.py" data-estado="0">ana@notebook:~$ haxe -main Main -python ficha.py</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | python3 ficha.py contar" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | python3 ficha.py contar
+linhas=3 palavras=5</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | python3 ficha.py buscar sala" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | python3 ficha.py buscar sala
+1: sala azul
+3: sala verde	clara</pre>
+<pre class="term" data-comando="haxe -main Main -hl ficha.hl" data-estado="0">ana@notebook:~$ haxe -main Main -hl ficha.hl</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | hl ficha.hl contar" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | hl ficha.hl contar
+linhas=3 palavras=5</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | hl ficha.hl buscar sala" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | hl ficha.hl buscar sala
+1: sala azul
+3: sala verde	clara</pre>
+<pre class="term" data-comando="haxe -main Main -neko ficha.n" data-estado="0">ana@notebook:~$ haxe -main Main -neko ficha.n</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | neko ficha.n contar" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | neko ficha.n contar
+linhas=3 palavras=5</pre>
+<pre class="term" data-comando="printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | neko ficha.n buscar sala" data-estado="0">ana@notebook:~$ printf &#x27;sala azul\r\n\r\nsala verde\tclara\n&#x27; | neko ficha.n buscar sala
+1: sala azul
+3: sala verde	clara</pre>
+</div>
+<p>As quatro contagens conferem com a execução interpretada: a linha em branco é mantida e a tabulação separa duas palavras. A busca mostra as linhas um e três, sem renumerá-las. Para o alvo JavaScript, use Node; para Python, python3; para o bytecode HashLink ou Neko, a respectiva máquina virtual precisa estar disponível. Você pode estudar o projeto com apenas um desses ambientes.</p>
+<h3>Escolha pela forma de entrega</h3>
+<p>O mesmo código-fonte não significa o mesmo arquivo para distribuir. Compare onde a outra pessoa vai rodá-lo.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Entrega</th><th scope="col">Arquivo gerado</th><th scope="col">Ambiente que executa</th></tr></thead><tbody>
+<tr><td>JavaScript</td><td>ficha.js</td><td>Node com acesso à entrada padrão.</td></tr>
+<tr><td>Python</td><td>ficha.py</td><td>Interpretador Python.</td></tr>
+<tr><td>HashLink</td><td>ficha.hl</td><td>Máquina virtual HashLink.</td></tr>
+<tr><td>Neko</td><td>ficha.n</td><td>Máquina virtual Neko.</td></tr>
+<tr><td>Sem gerar arquivo</td><td>Nenhum destes</td><td>Haxe instalado para executar com --run.</td></tr>
+</tbody></table></div>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Uma opção inválida não deve parecer um resultado vazio</h3>
+<p>O projeto não trata ausência de ocorrências como falha: uma busca válida pode não achar nada. Mas um comando inexistente, um argumento extra ou um trecho vazio são erros de uso. Confira o código de saída duas vezes, inclusive fora do interpretador.</p>
+<div class="ensaio" data-caso="recusa">
+<p data-reuso="regra-regras-hx"><a href="#regra-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-terminal-hx"><a href="#entrega-terminal-hx">Reutilize Terminal.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="haxe --run Main buscar" data-estado="2">ana@notebook:~$ haxe --run Main buscar
+Uso: contar | buscar &#x27;trecho&#x27;</pre>
+<pre class="term" data-comando="haxe --run Main contar extra" data-estado="2">ana@notebook:~$ haxe --run Main contar extra
+Uso: contar | buscar &#x27;trecho&#x27;</pre>
+<pre class="term" data-comando="haxe -main Main -js ficha.js" data-estado="0">ana@notebook:~$ haxe -main Main -js ficha.js</pre>
+<pre class="term" data-comando="node ficha.js buscar &#x27;  &#x27;" data-estado="2">ana@notebook:~$ node ficha.js buscar &#x27;  &#x27;
+Uso: contar | buscar &#x27;trecho&#x27;</pre>
+<pre class="term" data-comando="printf &#x27;uma\n&#x27; | node ficha.js buscar outra" data-estado="0">ana@notebook:~$ printf &#x27;uma\n&#x27; | node ficha.js buscar outra
+Sem ocorrências.</pre>
+</div>
+<p>Os testes registraram saída de erro e estado dois para os usos inválidos. A última execução retornou estado zero: a consulta era válida. Isso permite que outro programa distinga uma busca vazia de uma chamada incorreta.</p>
+<h3>O programa JS não deve usar Sys.args diretamente</h3>
+<p>Observe o erro antes de copiar a adaptação. Este arquivo de uma linha de trabalho ignora a fronteira com Node.</p>
+<div class="ensaio" data-caso="sistema">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="sistema-main-hx">class Main {
+  static function main() {
+    Sys.println(Sys.args().length);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main -js ficha.js" data-estado="1">ana@notebook:~$ haxe -main Main -js ficha.js
+Main.hx:3: characters 9-16 : Accessing this field requires a system platform (php,neko,cpp,etc.)</pre>
+</div>
+<p>Não é uma ordem para instalar outro pacote. Use no alvo JS as alternativas de Terminal que falam com Node. Verifique primeiro o alvo pedido no comando, depois a linha do arquivo indicada pelo erro.</p>
+</section>
+<section id="continuar"><h2>Ideias para continuar</h2>
+<h3>Acrescente uma nova operação na regra</h3>
+<p>Uma operação numerar poderia devolver todas as linhas com o respectivo número. Escreva o caso com uma ficha vazia, outro com uma única linha sem quebra final e um com uma linha vazia no meio. Depois de acertar a transformação pura, ligue o novo nome no switch.</p>
+<p>Se quiser busca sem distinguir maiúsculas, configure isso como uma opção explícita em vez de mudar a comparação sem avisar. Preserve o texto original na resposta. Acrescente à prova uma linha contendo caracteres acentuados para detectar diferenças de normalização entre entradas reais.</p>
+</section>
+<section id="missao"><h2>Missão final: conservar a numeração original</h2>
+<h3>A terceira linha deve continuar sendo a terceira</h3>
+<div class="tryhaxe" data-goal="3: sala verde">
+<p class="try-task"><strong>Missão:</strong> Apenas a última linha corresponde. Corrija o número exibido sem alterar a posição da linha nem o termo.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var linhas = [&quot;caderno&quot;, &quot;&quot;, &quot;sala verde&quot;];
+    for (i in 0...linhas.length) if (linhas[i].indexOf(&quot;sala&quot;) &gt;= 0)
+      Sys.println(i + &quot;: &quot; + linhas[i]);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var linhas = [&quot;caderno&quot;, &quot;&quot;, &quot;sala verde&quot;];
+    for (i in 0...linhas.length) if (linhas[i].indexOf(&quot;sala&quot;) &gt;= 0)
+      Sys.println((i + 1) + &quot;: &quot; + linhas[i]);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O índice é contado de zero, a numeração mostrada à pessoa começa em um.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Qual é a diferença entre buscar sem termo e buscar um termo ausente?</h3>
+<details><summary>Conferir a resposta</summary><p>Sem termo, a invocação é inválida e retorna dois. Um termo real que não aparece devolve uma resposta vazia explicada e estado zero.</p></details>
+<h3>2. Por que há um módulo diferente para os canais do processo?</h3>
+<details><summary>Conferir a resposta</summary><p>A regra de contagem não depende de Node, mas os nomes e as formas de obter argumentos e ler a entrada dependem do ambiente.</p></details>
+<h3>3. Que entrada revela a perda de linhas em branco?</h3>
+<details><summary>Conferir a resposta</summary><p>Duas linhas com texto separadas por uma linha vazia. Uma busca pela última deve mostrar o número três, não dois.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>A ferramenta aceita conteúdo pela entrada padrão, devolve um resultado estável e comunica erros de uso por um canal separado. Você provou a mesma regra com o Haxe interpretado e com artefatos efetivamente executados em Node, Python, HashLink e Neko.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="args.html">Argumentos do terminal</a>, <a href="entrada.html">Como observar fim de entrada</a>, <a href="condicional.html">Escolha de código por alvo</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

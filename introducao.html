@@ -3,9 +3,15 @@
 <title>O que é Haxe? | Guia Haxe</title>
 <meta name="description" content="Entenda o que são código-fonte, compilador e alvo executando um mesmo programa em Haxe e em JavaScript."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>O que é Haxe?</h1><p class="lead">Uma bilheteria quer mostrar quantos lugares ainda restam. Se o cálculo estiver escrito em Haxe, é preciso escrevê-lo de novo para cada lugar onde o programa vai rodar?</p></header>
-<p>Haxe é uma linguagem de programação. Com ela você escreve instruções em texto; o compilador lê esse texto, verifica o programa e o prepara para um destino, chamado alvo. Vamos separar essas três coisas sem precisar decorar a linguagem antes de começar.</p>
-<h2>De uma conta escrita à resposta do programa</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>O que é Haxe?</h1><p class="lead">Uma bilheteria quer mostrar quantos lugares ainda restam. Se o cálculo estiver escrito em Haxe, é preciso escrevê-lo de novo para cada lugar onde o programa vai rodar?</p></header><p>Haxe é uma linguagem de programação. Com ela você escreve instruções em texto; o compilador lê esse texto, verifica o programa e o prepara para um destino, chamado alvo. Vamos separar essas três coisas sem precisar decorar a linguagem antes de começar.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Na entrada de um cinema há um quadro com a quantidade de lugares livres. A sala tem seis cadeiras. Duas já têm reserva. Quem atende sabe responder à pergunta no papel. O computador, porém, não sabe nem que existe uma sala. Para obter a mesma resposta dele, alguém precisa escolher quais informações representar e qual operação fazer com elas. Uma linguagem de programação oferece uma maneira precisa de escrever essa escolha. Nesta aula, o problema cabe numa linha: descontar as reservas da capacidade.</p>
+<p>Separe três papéis sobre a mesa. No primeiro escreva a pergunta feita por uma pessoa. No segundo ficará a instrução que você consegue ensinar à máquina. No terceiro ficará o que a pessoa de fato leu. Se você trocar o texto do primeiro papel, a máquina não adivinha que o segundo precisa mudar. Se mudar apenas o terceiro, a bilheteria continua calculando do jeito antigo. Essa diferença explica por que corrigir um programa não é pintar por cima de uma resposta na tela.</p>
+<p>Você não precisa decidir agora se quer criar jogos, sites ou ferramentas de terminal. Estamos fazendo algo menor que todos eles: tirar uma ideia da cabeça, testá-la e saber de onde veio a resposta. Se ainda não instalou a ferramenta, acompanhe as previsões com lápis e papel ou use a caixa de prática. A próxima aula cuida da instalação. O caminho pelo terminal está aqui para mostrar como o mesmo texto funciona fora da página.</p>
+</section>
+<section id="passo-1"><h2>1. Separar o pedido da instrução</h2>
+<p>Antes de copiar o primeiro exemplo, faça o papel do computador. Dobre seis pedacinhos de papel, coloque dois de lado e conte os que ficaram na mesa. Você precisou interpretar a palavra “restam” para escolher a subtração. Essa interpretação é trabalho de quem escreve o programa. O computador não recebe o cartaz com a palavra “restam”; recebe dois números e um sinal. O teste com objetos dá uma resposta independente para comparar com a que o computador vai produzir.</p>
+<h3>De uma conta escrita à resposta do programa</h3>
 <p>Imagine seis lugares vazios e duas novas reservas. Antes de olhar para o terminal, faça a conta. Salve o texto abaixo em um arquivo chamado <code>Main.hx</code>. Neste primeiro contato, observe a linha entre as chaves menores.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -15,13 +21,38 @@
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: 4</pre>
 <p>O resultado da conta é 4. Neste alvo, <code>trace</code> acrescenta o nome do arquivo e a linha que produziu a mensagem. Esses caracteres não fazem parte do número. O comando terminou com código 0: não foi necessário criar e abrir outro arquivo para ver a resposta.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>Main.hx</dt><dd>É o código-fonte: texto que você pode ler e modificar. O sufixo .hx identifica um arquivo de Haxe.</dd>
 <dt>haxe</dt><dd>Chama o compilador. Ele não adivinha sua intenção: verifica regras da linguagem e executa a configuração solicitada.</dd>
 <dt>-main Main</dt><dd>Escolhe a classe de entrada. Pense nela como a porta pela qual o programa começa.</dd>
 <dt>--interp</dt><dd>Manda executar no próprio compilador. Em vez de entregar um arquivo JavaScript, essa execução mostra a resposta agora.</dd>
 </dl>
-<h2>Experimente: mudar o recado da bilheteria</h2>
+<p>Olhe para o quatro no fim da resposta, depois volte ao arquivo. Você não encontra um quatro dentro da conta. Isso é uma pista importante: o resultado foi produzido, não copiado. Se o exemplo apenas mostrasse um quatro pronto, serviria para testar a tela, mas não a decisão sobre as reservas. Para revisar seu próprio programa, guarde as duas perguntas separadas: ele consegue mostrar alguma coisa? Ele mostra algo calculado com os dados corretos?</p>
+</section>
+<section id="passo-2"><h2>2. Mudar o que entra na conta</h2>
+<p>A outra sessão tem seis cadeiras e três reservas. O letreiro antigo ainda pode parecer plausível, pois quatro também seria um número de lugares possível. Escolha a resposta antes de experimentar. Para que o teste tenha força, mude somente a quantidade reservada. Com os outros detalhes iguais, uma diferença no fim da linha pode ser explicada pela única mudança que você fez.</p>
+<h3>Outra sessão da mesma sala</h3>
+<p>O primeiro número ficou no mesmo lugar. A reserva é o que foi alterado em relação ao exemplo anterior.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(6 - 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 3</pre>
+<p>O novo saldo é menor. No desenho, retire mais uma cadeira da pilha livre para conferir o motivo. Uma pessoa que não conhece Haxe consegue conferir a lógica contando as cadeiras.</p>
+<h3>Escrever o desenho da conta não é calculá-la</h3>
+<p>Agora ponha a conta entre aspas. Na sua previsão, escolha entre ver o saldo e ver os próprios sinais.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;6 - 3&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 6 - 3</pre>
+<p>As aspas delimitam texto. Ver os sinais por extenso pode ser útil para explicar a conta num cartaz, mas não fornece o saldo. O compilador aceitou as duas versões porque ambas pedem algo válido.</p>
+<p>Compare as previsões na mesma folha. No primeiro programa, trocar a reserva muda um resultado numérico. No segundo, muda a escrita de um recado. A diferença entre dado e instrução costuma ficar escondida nos exemplos que só mostram uma saudação. Aqui você já tem um teste para descobri-la: pergunte o que deve acontecer quando o número de reservas muda, sem deixar ninguém acertar a tela à mão.</p>
+<h3>Experimente: mudar o recado da bilheteria</h3>
 <div class="tryhaxe" data-goal="Aberto">
 <p class="try-task"><strong>Missão:</strong> O letreiro dizia Fechado. A bilheteria abriu: troque o texto para que a única linha seja <code>Aberto</code>, sem aspas na saída. As aspas continuam necessárias no arquivo.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -37,7 +68,26 @@ Main.hx:3: 4</pre>
 </div>
 <details><summary>Uma pista</summary><p>Mude apenas o que está entre as aspas. Sys.println mostra uma linha de texto no terminal.</p>
 </details>
-<h2>O mesmo arquivo, outro destino</h2>
+</section>
+<section id="passo-3"><h2>3. Ler o terminal de cima para baixo</h2>
+<p>O terminal é um lugar onde você pode pedir ações escrevendo comandos. Ele não é o arquivo que guarda a conta. Na transcrição há uma linha começando com o nome da pessoa fictícia e um cifrão. Tudo antes do comando representa o convite do terminal para digitar. Quando esse convite volta, terminamos uma tentativa. Não copie o convite para o editor nem cole o programa Haxe no lugar do comando.</p>
+<h3>Duas perguntas em uma execução</h3>
+<p>Leia em voz alta o que você quer perguntar em cada ponto: quantas cadeiras havia antes? Quantas continuam livres? Só então execute o arquivo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(6);
+    trace(6 - 2);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 6
+Main.hx:4: 4</pre>
+<p>Há dois registros porque há duas instruções que mandam observar um valor. O primeiro seis não quer dizer que foram feitas mais seis reservas; foi a capacidade que decidimos observar.</p>
+<p>Os números da direita falam da sala. Os números junto ao nome do arquivo falam do texto do programa. Se você troca a capacidade sem mudar a quantidade de linhas, pode mudar os números à direita sem deslocar os da esquerda. Se insere uma linha vazia antes das instruções, pode deslocar as origens sem alterar a capacidade. Leia um registro cobrindo primeiro o lado esquerdo e depois o direito. Em qual metade você procuraria um erro no cálculo? Em qual procuraria o lugar em que deve corrigi-lo?</p>
+</section>
+<section id="passo-4"><h2>4. Escolher onde executar</h2>
+<p>Um menu escrito em português pode ter uma edição impressa e outra para a tela do caixa. O modo de entregar muda, sem que o preço do café precise ser reinventado. Com Haxe, a palavra alvo designa a forma de preparar e executar o programa. No nosso exemplo o cálculo independe dessa escolha. Isso não significa que entregar um arquivo e fazê-lo rodar sejam a mesma tarefa. Vamos observar a separação num caso em que aparece um segundo arquivo.</p>
+<h3>O mesmo arquivo, outro destino</h3>
 <p>Mantenha o cálculo que acabou de testar. Desta vez, mande o compilador escrever um arquivo de JavaScript chamado <code>lotacao.js</code>. Depois, use Node para executar esse arquivo. São duas etapas separadas; a segunda precisa de Node instalado.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -49,8 +99,21 @@ ana@notebook:~$ node lotacao.js
 Main.hx:3: 4</pre>
 <p>O primeiro comando terminou com código 0 e não imprimiu a conta: gerou <code>lotacao.js</code>. O segundo executou esse arquivo e imprimiu a resposta. O cálculo de seis menos dois não mudou; o destino e a forma de iniciar mudaram.</p>
 <p>Não conclua que toda biblioteca funciona em todos os alvos. A conta e o rastreamento deste exemplo funcionaram nos dois; para usar um recurso específico de outra plataforma, consulte a API desse recurso.</p>
-<div class="table-wrap"><table class="ref"><caption>O que eu altero para mudar o resultado?</caption><thead><tr><th scope="col">Se a intenção é…</th><th scope="col">Escolha</th><th scope="col">Porque…</th></tr></thead><tbody><tr><td>mudar o número de reservas</td><td>editar Main.hx</td><td>o cálculo está no fonte</td></tr><tr><td>ver uma resposta rapidamente</td><td>executar com --interp</td><td>não há arquivo de saída para iniciar</td></tr><tr><td>entregar JavaScript</td><td>gerar um .js e executá-lo no ambiente previsto</td><td>o destino precisa do arquivo gerado</td></tr></tbody></table></div>
-<h2>Experimente: mudar a regra, não maquiar a resposta</h2>
+<p>Não comece abrindo o texto gerado para procurar o quatro. Neste exercício ele é o produto de uma preparação, não o documento onde você mantém a regra das reservas. Para mudar a regra, volte ao fonte Haxe, salve e mande preparar o destino novamente. Se executar um produto antigo sem refazê-lo, ele continua representando o pedido antigo. Imagine entregar a impressão de ontem de um cartaz que você corrigiu no computador hoje: as duas versões coexistem, e cada uma diz algo verdadeiro sobre o momento em que foi feita.</p>
+</section>
+<section id="passo-5"><h2>5. Conferir uma regra e não um palpite</h2>
+<p>Uma boa conferência inclui casos em que dois palpites deixam de coincidir. Mostrar quatro pronto e subtrair duas reservas de seis lugares dão a mesma resposta na primeira venda. Para distinguir os dois programas, procure outra sessão em que a capacidade fique igual, mas todas as cadeiras estejam reservadas. Nessa situação, quem atende não deve prometer mais um lugar.</p>
+<h3>Testar a fronteira da lotação</h3>
+<p>Use zero como previsão, não como instrução. Faça o cálculo no fonte exatamente como no restante do exercício.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(6 - 6);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 0</pre>
+<p>O registro termina em zero. Esse é um valor observado, diferente de não ter registro algum. Uma sala sem lugares livres ainda merece uma resposta para quem está comprando.</p>
+<h3>Experimente: mudar a regra, não maquiar a resposta</h3>
 <div class="tryhaxe" data-goal="5">
 <p class="try-task"><strong>Missão:</strong> O programa mostra o resultado de oito mais três, mas três ingressos foram usados. Corrija apenas o sinal da conta para obter <code>5</code>.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -66,7 +129,15 @@ Main.hx:3: 4</pre>
 </div>
 <details><summary>Uma pista</summary><p>O que aconteceu com a quantidade disponível quando alguém usou os ingressos?</p>
 </details>
-<h2>Erro comum: mandar iniciar pela porta errada</h2>
+<p>Que promessa fizemos para a bilheteria? Apenas a de calcular lugares livres a partir de duas quantidades que já conhecemos. O programa não recebe vendas reais e não impede que duas pessoas escolham a mesma cadeira. Não se trata de uma falha do exemplo: definimos um trabalho pequeno o bastante para conferir à mão. Quando conversar com outra pessoa sobre o que programou, diga qual pergunta já tem resposta e quais informações ainda teriam de chegar ao programa para atender um balcão de verdade.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>O que eu altero para mudar o resultado?</caption><thead><tr><th scope="col">Se a intenção é…</th><th scope="col">Escolha</th><th scope="col">Porque…</th></tr></thead><tbody><tr><td>mudar o número de reservas</td><td>editar Main.hx</td><td>o cálculo está no fonte</td></tr><tr><td>ver uma resposta rapidamente</td><td>executar com --interp</td><td>não há arquivo de saída para iniciar</td></tr><tr><td>entregar JavaScript</td><td>gerar um .js e executá-lo no ambiente previsto</td><td>o destino precisa do arquivo gerado</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Experimentar se a regra da bilheteria está certa.</td><td>Execute o arquivo no interpretador.</td><td>A resposta chega na mesma chamada; não há um programa separado para entregar a alguém.</td></tr><tr><td>Preparar um arquivo para ser executado com Node.</td><td>Peça o alvo JavaScript e depois execute o arquivo produzido.</td><td>A preparação pode ficar silenciosa. A etapa que abre o produto é a que mostra a conta.</td></tr><tr><td>Explicar um aviso fixo sem fazer uma conta.</td><td>Use texto quando a escrita for o próprio dado.</td><td>Se a reserva mudar, o aviso só muda se você o editar. Não confunda esse efeito com recalcular.</td></tr></tbody></table></div>
+<p>Escolha a forma pela tarefa daquele momento. No balcão, testar uma regra nova sem preparar uma distribuição já resolve uma dúvida. Para dividir um programa gerado com alguém, entram outras perguntas: o que essa pessoa vai receber e com que ferramenta vai abrir? Para ensinar a conta num curso, às vezes basta mostrar os caracteres. Os três objetivos são legítimos. O problema começa quando o pedido é um e o teste só comprova outro.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: mandar iniciar pela porta errada</h3>
 <p>Conserve este Main.hx e peça uma classe que ele não contém. O compilador terá o arquivo do exemplo, mas não a entrada solicitada.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -76,16 +147,63 @@ Main.hx:3: 4</pre>
 <pre class="term">ana@notebook:~$ haxe -main Bilheteria --interp
 Type not found : Bilheteria</pre>
 <p>O código 1 indica falha: o compilador não encontrou o tipo Bilheteria. Verifique a pasta atual e o nome depois de -main. Aqui a correção é usar <code>-main Main</code>, como na primeira transcrição.</p>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<h3>Um valor foi escrito como se fosse um nome</h3>
+<p>As duas reservas existem na nossa história, mas ninguém ensinou ao programa o que o nome reservas representa. Procure dentro do arquivo uma apresentação desse nome antes de rodar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(reservas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 11-19 : Unknown identifier : reservas
+Main.hx:3: characters 11-19 : ... For function argument &#x27;v&#x27;</pre>
+<p>O nome procurado não foi encontrado. Para este pequeno cálculo, volte aos dois números conhecidos no primeiro passo. Mais adiante, a aula de variáveis vai mostrar como dar nomes a quantidades. Não envolva a palavra em aspas se o objetivo ainda for calcular.</p>
+<h3>A classe existe mas não tem a porta de entrada</h3>
+<p>O nome depois da opção do terminal agora corresponde à classe. Resta conferir como o compilador encontrará a instrução que deve iniciar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function abrir() {
+    trace(6 - 2);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 7-11 : Invalid -main : Main does not have static function main</pre>
+<p>Troque o nome da função para main, como no primeiro passo, sem mexer na conta. Esse diagnóstico pede uma correção diferente de procurar uma classe ausente: o arquivo já foi localizado.</p>
+<h3>Tudo certo e nenhum registro</h3>
+<p>Aqui o cálculo tem onde guardar seu valor, mas não há pedido para mostrá-lo. Espere o terminal voltar sem acrescentar linhas da bilheteria.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 6 - 2;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O programa é válido. Para ver o saldo, restaure a chamada que observa o cálculo. Não instale outra ferramenta só porque uma execução sem pedido de saída foi silenciosa.</p>
+<p>Leia a primeira diferença entre o que esperava e o que viu. Uma classe que não foi encontrada exige conferir nomes e pasta. Um nome que apareceu dentro de uma expressão pede uma leitura do fonte. Uma execução que terminou sem nada dizer pode ter feito seu trabalho inteiro. Trocar as três coisas de uma vez impede descobrir qual estava errada. Volte ao menor arquivo que deu uma resposta e recoloque uma mudança por vez.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Quem decide a conta?</td><td>A pessoa traduz o pedido da bilheteria para uma operação no código-fonte.</td><td>Confira a operação com cadeiras desenhadas, não apenas com a mesma conta copiada como previsão.</td></tr><tr><td>Quem verifica o texto?</td><td>O compilador Haxe lê os arquivos e as opções do comando.</td><td>Um diagnóstico antes da execução pode impedir que até o primeiro aviso apareça.</td></tr><tr><td>De onde saiu essa linha?</td><td>Leia o nome do arquivo e a posição quando o registro os mostrar.</td><td>Separe os dados da bilheteria das informações que ajudam a localizar a chamada.</td></tr><tr><td>Quem executa o produto?</td><td>Depende do destino escolhido. Nos exemplos há o interpretador e o Node.</td><td>Verifique se preparou um arquivo ou se já pediu diretamente sua execução.</td></tr></tbody></table></div>
+<p>Antes de entregar uma resposta, conte a experiência em três frases suas: qual era o pedido, que regra ficou escrita e que teste serviria para desmenti-la. Se você disser apenas que rodou, alguém ainda poderá perguntar qual foi o resultado e se ele deveria mesmo ser esse. Se falar apenas o número, faltará explicar por que a próxima sessão também funcionaria. A combinação das três frases dá ao leitor um caminho para repetir a verificação.</p>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete a extensão do código-fonte Haxe.</p>
 <div class="ex-code">Main.<input aria-label="Complete a extensão do código-fonte Haxe." data-answer="hx"></div></div>
 <div class="mc" data-answer="2"><p class="mc-q">O comando que gera lotacao.js termina sem mostrar 4. O que fazer para ver a conta?</p><label><input type="radio" name="revisao-introducao"> Reescrever o programa em JavaScript.</label>
 <label><input type="radio" name="revisao-introducao"> Executar o .js gerado com Node.</label>
 <label><input type="radio" name="revisao-introducao"> Trocar o nome do fonte para 4.</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>Gerar um programa não é o mesmo que executá-lo. A ausência de texto na primeira etapa foi normal.</p>
+</div><details><summary>Por que essa resposta?</summary><p>Gerar um programa não é o mesmo que executá-lo. A ausência de texto na primeira etapa foi normal.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Código-fonte é o que você escreve; compilador é quem o verifica e prepara; alvo é onde ele vai executar ou o que será gerado. Explique por que os dois testes deram quatro, embora só um tenha criado um .js.</p>
+<h3>A sessão trocou de sala</h3>
+<p>Uma sessão passa para uma sala maior, mas continua com as mesmas reservas. Em qual posição da conta do primeiro passo você faria a mudança? Descreva no papel o efeito sobre a resposta antes de encostar no teclado. Use um desenho para justificar a sua previsão.</p>
+<details><summary>Comparar o raciocínio</summary><p>A capacidade ocupa a primeira posição. Manter o segundo número significa contar as mesmas reservas. Cada cadeira que entra aumenta em uma unidade o total de lugares disponíveis. Alterar os dois valores ao mesmo tempo tornaria a previsão incapaz de testar a mudança isolada.</p>
+</details>
+<h3>Quem entregou o cartaz antigo?</h3>
+<p>O fonte foi corrigido e salvo. A execução pelo interpretador já dá a resposta nova; a pessoa que abriu o arquivo gerado continua vendo a antiga. Em que ordem você verificaria as duas partes do caminho, sem reescrever a conta em outra linguagem?</p>
+<details><summary>Comparar o raciocínio</summary><p>Confirme que ambos partem do mesmo fonte. Depois confira se a preparação do arquivo gerado foi repetida e se a outra pessoa abriu esse produto novo. Um cálculo correto no interpretador prova a regra daquele fonte; não atualiza sozinho outro arquivo já gerado.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Código-fonte é o que você escreve; compilador é quem o verifica e prepara; alvo é onde ele vai executar ou o que será gerado. Explique por que os dois testes deram quatro, embora só um tenha criado um .js.</p>
+<p>A parte que vale levar desta bilheteria é o hábito de fazer perguntas que uma observação consegue responder. Para saber se a ferramenta existe, haverá um teste da instalação. Para saber se a regra funciona, use casos que dariam resultados diferentes se a regra estivesse errada. Para saber se a pessoa recebeu a versão nova, localize o caminho entre o fonte e a cópia que ela abriu. A próxima atividade cuida somente da primeira dessas perguntas.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/introduction-what-is-haxe.html">O que é Haxe?</a>, <a href="https://haxe.org/manual/compiler-usage.html">Opções do compilador</a>.</p>
 <p>Na próxima aula você vai instalar a versão usada no guia e verificar que o terminal realmente a encontrou.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

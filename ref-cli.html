@@ -1,0 +1,137 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: linha de comando do Haxe | Guia Haxe</title><meta name="description" content="Encontre a opção por finalidade e separe criação de artefato, execução, argumentos do programa e entrada padrão."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: linha de comando do Haxe</h1><p class="lead">Quando um comando comprido falha, separe quem recebe cada parte. Há opções do compilador, argumentos do seu programa e, às vezes, um segundo comando para o runtime. Use este mapa para responder à pergunta certa antes de alterar o código.</p></header>
+<p>Os terminais foram executados no ambiente isolado da aula, com Haxe 4.3.7. O cifrão faz parte do prompt e não deve ser copiado. Os conectores de shell mostrados nos ensaios pertencem a um terminal do tipo usado no laboratório; confira a grafia equivalente se usar outro shell. Nenhum exemplo pede privilégios administrativos ou acesso à rede.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#mapa">Mapa rápido por finalidade</a></li><li><a href="#entradas">Argumentos da aplicação e entrada padrão</a></li><li><a href="#produto">Gerar, verificar sem saída e executar</a></li><li><a href="#ajuda">Ajuda, erro de opção e próxima investigação</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="mapa"><h2>Mapa rápido por finalidade</h2>
+<p>Para ler uma chamada inédita, sublinhe a entrada, circule o alvo e faça uma seta para o programa que executará o resultado. Se não houver programa posterior e a opção for interp, a execução acontece na própria chamada.</p>
+<div class="table-wrap"><table class="ref"><caption>Opções que aparecem no guia</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Opção ou forma</th><th scope="col">Distinção importante</th></tr></thead><tbody>
+<tr><td>Qual versão do compilador respondeu?</td><td><code>haxe --version</code></td><td>Não informa a versão de Node, Python, HashLink nem do Haxelib. Cada ferramenta tem seu próprio comando.</td></tr>
+<tr><td>Onde procurar os tipos?</td><td><code>-cp src</code></td><td>Indica uma raiz de fontes; um nome de pacote continua sendo escrito no Haxe com pontos.</td></tr>
+<tr><td>Que classe inicia?</td><td><code>-main Main</code></td><td>O argumento é um caminho de tipo, não o nome do arquivo com a extensão.</td></tr>
+<tr><td>Executar agora?</td><td><code>--interp</code></td><td>Executa pelo compilador. Não procure um arquivo do aplicativo criado por essa opção.</td></tr>
+<tr><td>Gerar para executar depois?</td><td><code>--js saida.js</code>, <code>--python saida.py</code>, <code>--hl saida.hl</code></td><td>A extensão sozinha não executa o artefato. Use o runtime adequado ao alvo.</td></tr>
+<tr><td>Ativar um ramo opcional?</td><td><code>-D feira</code></td><td>Seleciona uma definição de compilação. Não é um argumento recebido de Sys.args.</td></tr>
+<tr><td>Incluir uma dependência disponível?</td><td><code>-lib nome</code></td><td>A ferramenta precisa conhecer uma instalação ou associação local. Essa opção não pede uma publicação.</td></tr>
+<tr><td>Repetir a mesma configuração?</td><td><code>haxe projeto.hxml</code></td><td>O arquivo HXML registra os argumentos e facilita reproduzir o conjunto.</td></tr>
+</tbody></table></div>
+<h3>Consultar a versão sem compilar uma fonte</h3>
+<pre class="term" data-exemplo="versao" data-comando="haxe --version" data-status="0" data-entrada="">ana@notebook:~$ haxe --version
+4.3.7</pre>
+<p>A linha identifica o compilador deste laboratório. Nenhum Main.hx foi necessário e nenhum aplicativo foi executado.</p>
+<h3>Executar o ponto de entrada com uma raiz de fontes</h3>
+<p>Arquivo: <code>src/Main.hx</code></p><pre class="file" data-file="src/Main.hx" data-exemplo="interp">class Main {
+  static function main() {
+    Sys.println(&quot;estoque:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="interp" data-comando="haxe -cp src -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -cp src -main Main --interp
+estoque:4</pre>
+<p>A primeira parte adiciona a raiz de busca e a segunda escolhe a classe. O resultado estoque:4 pertence ao programa, não é uma descrição automática que o compilador faz do projeto.</p>
+</section>
+<section id="entradas"><h2>Argumentos da aplicação e entrada padrão</h2>
+<p>Uma lista de argumentos de chamada e uma linha recebida pela entrada padrão são canais diferentes. Fornecer um valor em um deles não promete um valor no outro. Separe esses canais também no relato de um erro, para que outra pessoa consiga executar o mesmo teste.</p>
+<div class="table-wrap"><table class="ref"><caption>Quem recebe o texto?</caption><thead><tr><th scope="col">Forma</th><th scope="col">Destino</th><th scope="col">Caso típico</th></tr></thead><tbody>
+<tr><td><code>haxe --run Main norte 3</code></td><td>Main e os argumentos posteriores são tratados pela forma de execução.</td><td>O aplicativo consulta Sys.args para receber valores passados no lançamento.</td></tr>
+<tr><td><code>Sys.stdin().readLine()</code></td><td>Lê uma linha da entrada padrão em um alvo de sistema compatível.</td><td>O operador digita uma resposta ou outro processo envia o conteúdo por um canal de entrada.</td></tr>
+<tr><td><code>-D norte</code></td><td>É uma definição interpretada pelo compilador.</td><td>Útil em condicionais de compilação; não é uma maneira de enviar o primeiro nome de setor ao aplicativo.</td></tr>
+</tbody></table></div>
+<h3>Entregar dois argumentos ao programa</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="args">class Main {
+  static function main() {
+    Sys.println(Sys.args().join(&quot;|&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="args" data-comando="haxe --run Main norte 3" data-status="0" data-entrada="">ana@notebook:~$ haxe --run Main norte 3
+norte|3</pre>
+<p>A saída separa os dois itens com uma barra vertical porque a própria fonte decidiu usar join. O algarismo vem como texto da linha de comando; se o domínio pedir uma quantidade, cabe ao programa analisá-lo.</p>
+<h3>Entregar uma linha pela entrada padrão</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="stdin">class Main {
+  static function main() {
+    var linha = Sys.stdin().readLine();
+    Sys.println(&quot;recebido: &quot; + linha);
+  }
+}</pre>
+<pre class="term" data-exemplo="stdin" data-comando="printf &#x27;sul\n&#x27; | haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ printf &#x27;sul\n&#x27; | haxe -main Main --interp
+recebido: sul</pre>
+<p>O primeiro comando do shell alimenta a entrada do segundo. O nome sul não foi colocado em Sys.args. A fonte lê uma linha, e o texto recebido aparece depois do prefixo que ela escreveu.</p>
+</section>
+<section id="produto"><h2>Gerar, verificar sem saída e executar</h2>
+<p>Uma compilação bem-sucedida não garante que alguém abriu seu produto. Se o requisito diz que o programa roda, execute o runtime ou ambiente correto. Para código JavaScript de navegador que exige DOM, Node sozinho não é um substituto do navegador.</p>
+<div class="table-wrap"><table class="ref"><caption>Etapas do ensaio</caption><thead><tr><th scope="col">Etapa</th><th scope="col">Exemplo</th><th scope="col">Evidência procurada</th></tr></thead><tbody>
+<tr><td>Gerar JavaScript</td><td><code>haxe -main Main --js saida.js</code></td><td>A ferramenta aceita a fonte e produz o arquivo solicitado, se nenhuma opção suprimiu a saída.</td></tr>
+<tr><td>Rodar o resultado neste exemplo de console</td><td><code>node saida.js</code></td><td>O runtime inicia o código gerado e o programa escreve a marca esperada.</td></tr>
+<tr><td>Verificar sem gerar</td><td><code>--no-output</code> com o alvo explícito</td><td>A compilação é conferida, mas a ausência deliberada de produto não prova execução de um aplicativo.</td></tr>
+</tbody></table></div>
+<h3>Uma compilação seguida de execução real</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="gerar">class Main {
+  static function main() {
+    trace(&quot;lote pronto&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="gerar" data-comando="haxe -main Main --js saida.js &amp;&amp; node saida.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js saida.js &amp;&amp; node saida.js
+Main.hx:3: lote pronto</pre>
+<p>O conector faz a segunda etapa depender do sucesso da primeira. A marca de arquivo e linha provém de trace neste exemplo, não de uma regra de saída para todos os alvos.</p>
+<h3>Confirmar que a opção não gerou o artefato</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="semsaida">class Main {
+  static function main() {
+    trace(&quot;lote pronto&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="semsaida" data-comando="haxe -main Main --js saida.js --no-output &amp;&amp; test ! -e saida.js &amp;&amp; printf &quot;sem arquivo\n&quot;" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js saida.js --no-output &amp;&amp; test ! -e saida.js &amp;&amp; printf &quot;sem arquivo\n&quot;
+sem arquivo</pre>
+<p>O texto sem arquivo foi escrito pelo comando de conferência quando a compilação teve sucesso e o caminho permaneceu ausente em uma pasta nova. Não é uma mensagem padrão do compilador nem a execução do programa.</p>
+</section>
+<section id="ajuda"><h2>Ajuda, erro de opção e próxima investigação</h2>
+<p>Decida se a mensagem fala de uma opção que não existe ou de um tipo que não foi encontrado. No primeiro caso procure o vocabulário do compilador instalado. No segundo, confirme raiz, pacote, nome da classe e capitalização.</p>
+<div class="table-wrap"><table class="ref"><caption>Pedir a ajuda certa</caption><thead><tr><th scope="col">Comando</th><th scope="col">Uso</th></tr></thead><tbody>
+<tr><td><code>haxe --help</code></td><td>Lista a ajuda básica da versão instalada; uma busca na internet sobre outra versão pode mostrar opções diferentes.</td></tr>
+<tr><td><code>haxe --help-defines</code></td><td>Mostra definições reconhecidas pelo compilador; as definições específicas de um projeto podem depender de seu próprio código.</td></tr>
+<tr><td><code>haxe --help-metas</code></td><td>Lista metadados conhecidos. É outra família de recursos, distinta das opções da linha de comando.</td></tr>
+<tr><td><code>haxelib version</code></td><td>Pergunta pela ferramenta de bibliotecas, não pelo compilador. Use quando o problema envolver o gerenciador.</td></tr>
+</tbody></table></div>
+<h3>Recusa de uma opção inexistente</h3>
+<pre class="term" data-exemplo="opcao" data-comando="haxe --opcao-inventada" data-status="1" data-entrada="">ana@notebook:~$ haxe --opcao-inventada
+Error: : unknown option &#x27;--opcao-inventada&#x27;.</pre>
+<p>O erro pertence à leitura dos argumentos: não houve execução de Main. Confira a grafia e a versão da ferramenta, em vez de alterar a lógica do programa para tentar fazer a opção existir.</p>
+<h3>Recusa de uma classe de entrada ausente</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="tipo">class Main {
+  static function main() {
+    trace(&quot;lote pronto&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="tipo" data-comando="haxe -main Ausente --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Ausente --interp
+Type not found : Ausente</pre>
+<p>Aqui a opção -main foi compreendida. O caminho do tipo que ela recebeu não corresponde a uma classe disponível neste conjunto. A correção para estas fontes é escolher Main, como visto nos exemplos anteriores.</p>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>Os comandos de shell acima foram testados no terminal. As caixas exercitam a parte Haxe: recebem uma linha ou formatam os dados depois que a aplicação já iniciou. Não alteram argumentos reais do compilador do navegador.</p>
+<h3>Apresentar a linha da entrada de teste</h3><div class="tryhaxe" data-goal="sul" data-stdin="sul&#10;"><p class="try-task"><strong>Missão:</strong> O editor fornece a linha sul. A tentativa lê a entrada, mas imprime o rótulo provisório. Mostre a linha realmente lida.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var entrada = Sys.stdin().readLine();
+    Sys.println(&quot;pendente&quot;);
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var entrada = Sys.stdin().readLine();
+    Sys.println(entrada);
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>A entrada já foi enviada ao programa. O problema está na escolha do valor passado à impressão.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="sul&#10;">ana@notebook:~$ haxe -main Main --interp
+pendente</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="sul&#10;">ana@notebook:~$ haxe -main Main --interp
+sul</pre></details>
+<h3>Formatar dois itens sem perder sua separação</h3><div class="tryhaxe" data-goal="norte|3" data-stdin=""><p class="try-task"><strong>Missão:</strong> Com a lista de teste já fornecida pela fonte, separe os dois valores por uma barra vertical. O exercício começa depois de receber os itens, sem simular a linha de comando.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var itens = [&quot;norte&quot;,&quot;3&quot;];
+    Sys.println(itens.join(&quot;&quot;));
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var itens = [&quot;norte&quot;,&quot;3&quot;];
+    Sys.println(itens.join(&quot;|&quot;));
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>A lista já distingue os itens. Escolha um separador que deixe essa distinção visível no relatório.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+norte3</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+norte|3</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete a opção que consulta a versão do compilador.</p><div class="ex-code">haxe <input aria-label="Opção de versão" data-answer="--version"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O programa JS depende do DOM. Qual ensaio responde à pergunta sobre seu funcionamento na página?</p><label><input type="radio" name="q-ref-cli"> Somente verificar que um arquivo .js foi gerado.</label><label><input type="radio" name="q-ref-cli"> Executar o produto no navegador adequado e observar o comportamento.</label><label><input type="radio" name="q-ref-cli"> Alterar a extensão para .py.</label></div><details><summary>Por quê?</summary><p>A geração prova uma etapa, e um runtime sem DOM não reproduz a interface da página. Escolha o ambiente que a aplicação efetivamente exige.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Para relatar falha, informe o comando, a pasta relativa, os arquivos mínimos, o canal de entrada e a saída observada. Evite colar ambiente completo, caminhos pessoais ou credenciais. Diferencie sempre o que foi compilado do que foi executado.</p><ul><li><a href="ref-hxml.html">Como guardar opções com HXML</a></li><li><a href="args.html">Argumentos de um programa</a></li><li><a href="entrada.html">Entrada padrão</a></li><li><a href="https://haxe.org/manual/compiler-usage.html">Manual Haxe: uso do compilador</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

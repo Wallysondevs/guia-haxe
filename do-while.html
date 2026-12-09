@@ -1,0 +1,280 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Executar antes de testar com do-while | Guia Haxe</title><meta name="description" content="Uma vistoria exige que a equipe confira a porta ao menos uma vez. Só depois dessa primeira visita ela decide se precisa voltar. Como registrar a verificação inicial sem duplicar as instruções?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Executar antes de testar com do-while</h1><p class="lead">Uma vistoria exige que a equipe confira a porta ao menos uma vez. Só depois dessa primeira visita ela decide se precisa voltar. Como registrar a verificação inicial sem duplicar as instruções?</p></header>
+<p>No formato <code>do-while</code>, o programa executa primeiro o bloco e consulta a condição no fim. Você vai verificar a primeira passagem, contar repetições extras e estabelecer um limite quando uma medição puder continuar fora da faixa desejada.</p>
+<section><h2 id="ideia">A ideia</h2><p>A equipe de manutenção precisa abrir uma sala, verificar um sensor e só então decidir se fará nova verificação. Antes da visita, ela ainda não tem uma leitura atual. Começar perguntando se a leitura atual está boa obrigaria alguém a inventar um valor inicial para uma informação que ainda não foi medida. A regra do atendimento é mais simples: faça uma leitura; se ela exigir outra tentativa, repita.</p>
+<p>Isso não torna o teste no fim a melhor escolha para qualquer trabalho. Se a tarefa fosse retirar peças de uma caixa que pode estar vazia, uma primeira retirada obrigatória seria um erro. Escreva a pergunta de negócio antes de escolher o formato. A pessoa tem de testar um sensor ao menos uma vez ou pode encerrar sem realizar nenhuma medição? O que acontece quando a primeira leitura já atende à regra? O que deve encerrar uma sequência que não alcança o resultado desejado?</p></section>
+<section><h2 id="passo-1">1. Fazer a primeira visita antes de decidir</h2><p>O relatório começa com zero visitas. A informação de que a porta está aberta já está falsa. Veja em que posição a primeira mensagem é escrita em relação ao teste. Quantas inspeções precisam constar no relatório final?</p><p>Leia o programa em ordem e marque a primeira linha que consulta o valor de aberto. Ela vem depois da mensagem da porta. A declaração inicial registra que não queremos outra visita. Ela não apaga a necessidade da vistoria desta vez. Não faça a contagem apenas olhando a palavra falso: encontre em que ponto essa resposta passa a ser utilizada pelo comando.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var visitas = 0;
+    var aberto = false;
+    do {
+      visitas++;
+      Sys.println(&quot;conferi a porta&quot;);
+    } while (aberto);
+    Sys.println(visitas);
+  }
+}</pre><dl class="anatomy"><dt>do</dt><dd>Inicia o bloco que deve executar uma vez antes de qualquer teste de continuação.</dd><dt>{ … }</dt><dd>Agrupa o registro da visita e a mensagem da conferência. As instruções são executadas na ordem escrita.</dd><dt>while (aberto);</dt><dd>Pede outra passagem se a condição do fim for verdadeira. A falsa impede a próxima visita, mas não desfaz a que já ocorreu.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+conferi a porta
+1</pre><p>A conferência aparece uma vez e o contador termina em um. A condição falsa não impede a primeira ação porque ela só é lida depois do corpo. A impressão do contador fica fora da repetição.</p><p>O contador serve para garantir que houve exatamente uma passagem. A frase de conferência, sozinha, mostraria que o bloco foi alcançado, mas não deixaria tão fácil verificar se o funcionário voltou duas vezes por engano. O relatório final fala a mesma língua da regra, que exige pelo menos uma visita. É importante distinguir essa exigência de uma condição que obrigaria a porta a estar aberta.</p></section>
+<section><h2 id="passo-2">2. Comparar a mesma situação com o teste antes e depois</h2><p>A meta já foi alcançada: o valor inicial é oito e a regra pergunta se ainda está abaixo de oito. O primeiro trecho usa um teste antes do corpo. O segundo usa um teste depois, sem trocar a meta. Cada trecho tem seu próprio contador de passagens. Primeiro preveja esses dois contadores. Só depois calcule a quantidade que ficou guardada ao fim.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 8;
+    var antes = 0;
+    while (total &lt; 8) {
+      antes++;
+      total++;
+    }
+    var depois = 0;
+    do {
+      depois++;
+      total++;
+    } while (total &lt; 8);
+    Sys.println(antes);
+    Sys.println(depois);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+1
+9</pre><p>O teste inicial não autoriza trabalho algum. O teste final, por definição, só é consultado após a primeira passagem e por isso registra uma. O total acaba em nove. Se o pedido comercial fosse parar assim que já houvesse oito, a primeira forma seria a adequada. Se a instrução exigir uma nova coleta de hoje independentemente do total anterior, a segunda forma deixa essa exigência visível e dispensa duplicar o bloco para fazer a primeira tentativa.</p><div class="tryhaxe" data-goal="primeira leitura"><p class="try-task"><strong>Experimente: Não pular a primeira leitura.</strong> A instrução atual testa antes e não imprime nada. Reescreva o laço para registrar <code>primeira leitura</code> exatamente uma vez, conservando o contador e o teste.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var numero = 1;
+    while (numero &lt; 1) {
+      Sys.println(&quot;primeira leitura&quot;);
+      numero++;
+    }
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var numero = 1;
+    do {
+      Sys.println(&quot;primeira leitura&quot;);
+      numero++;
+    } while (numero &lt; 1);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Mova o teste para depois do corpo; a atualização continuará ocorrendo dentro das chaves.</p></details></section>
+<section><h2 id="passo-3">3. Medir o que foi alcançado em cada tentativa</h2><p>A equipe avança quatro unidades a cada salto e quer alcançar dez. Ela precisa distinguir a distância obtida do número de tentativas. Preveja se o ponto final será exatamente dez ou o primeiro valor alcançável que não fica abaixo de dez.</p><p>O salto adiciona quatro unidades e o contador acrescenta somente uma tentativa. Esses incrementos pertencem a grandezas diferentes. Anote as duplas distância e tentativas no final de cada passagem. Esse é o momento em que a condição será lida. Uma previsão que use a distância do começo da passagem estará deslocada em uma tentativa e pode sugerir que o programa deveria parar em oito.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var alcance = 0;
+    var saltos = 0;
+    do {
+      alcance += 4;
+      saltos++;
+    } while (alcance &lt; 10);
+    Sys.println(saltos);
+    Sys.println(alcance);
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+12</pre><p>Os saltos levam a quatro, oito e doze. A terceira tentativa termina acima do alvo, então o programa não inicia a quarta. A condição não reduz a distância de volta para dez; ela só decide se haverá outra passagem.</p><p>A situação é útil para entender que o teste do fim só controla uma nova entrada. Ele não estabelece um teto rígido para a ação já realizada. Se a distância máxima não pudesse ultrapassar dez, a equipe deveria conferir o tamanho do próximo salto ou ajustar o último passo. Uma tentativa obrigatória precisa ser segura por si só. A palavra que inicia o laço não decide se uma operação grande demais é apropriada.</p></section>
+<section><h2 id="passo-4">4. Registrar a amostra e conferir se ainda há outra disponível</h2><p>O sensor gravou três leituras conhecidas: três, cinco e nove. A equipe precisa consultar até a primeira leitura que alcance cinco, sem tentar acessar uma posição inexistente. O exemplo usa uma lista e um número que indica a posição da próxima leitura. A primeira posição vale zero. A lista deste arquivo contém dados antes do início; não aplique a mesma primeira consulta a uma lista vazia.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var leituras = [3, 5, 9];
+    var i = 0;
+    var ultima = 0;
+    do {
+      ultima = leituras[i];
+      i++;
+    } while (ultima &lt; 5 &amp;&amp; i &lt; leituras.length);
+    Sys.println(ultima);
+    Sys.println(i);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+2</pre><p>Na primeira passagem a leitura três é registrada e a posição avança. Ainda não se atingiu o mínimo, e existe outra amostra. A leitura seguinte vale cinco; agora uma das exigências de continuação falha. O relatório mostra a última medição e a quantidade de posições lidas. O nove permaneceu disponível, mas não foi necessário consultá-lo. Perceba a diferença entre existir outra amostra e ter motivo para lê-la.</p></section>
+<section><h2 id="passo-5">5. Impor um limite à quantidade de tentativas</h2><p>O controle de qualidade quer chegar a dez pontos. Cada tentativa melhora o resultado em duas unidades. O procedimento permite no máximo três tentativas nesta rodada. Como o primeiro trabalho é obrigatório, o contador precisa ser atualizado dentro do corpo antes da comparação final. Identifique qual dos limites vai encerrar o atendimento com a configuração mostrada.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var pontos = 0;
+    var vezes = 0;
+    do {
+      pontos += 2;
+      vezes++;
+    } while (pontos &lt; 10 &amp;&amp; vezes &lt; 3);
+    Sys.println(pontos);
+    Sys.println(vezes);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+3</pre><p>O total chega a seis após três passagens. O programa encerra sem alcançar dez porque já esgotou a outra condição. Não chame isso de meta cumprida: o fim do laço também pode representar uma interrupção prevista pelo procedimento. Mostrar tanto o resultado quanto a quantidade de tentativas permite dizer ao operador que houve três coletas e que a medição ainda está abaixo do objetivo. Sem esse contador, não seria possível explicar o encerramento com tanta precisão.</p><div class="tryhaxe" data-goal="1&#10;2&#10;3"><p class="try-task"><strong>Experimente: Registrar três rodadas.</strong> O programa deve imprimir <code>1</code>, <code>2</code> e <code>3</code>, cada um em sua linha. Ajuste só o limite que autoriza uma nova rodada.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var rodada = 0;
+    do {
+      rodada++;
+      Sys.println(rodada);
+    } while (rodada &lt; 2);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var rodada = 0;
+    do {
+      rodada++;
+      Sys.println(rodada);
+    } while (rodada &lt; 3);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Quando a terceira rodada terminar, o contador já deve fazer a condição final falhar.</p></details>
+<h3>Verificar a primeira tentativa mesmo perto ou acima do alvo</h3><p>O programa de bancada acrescenta duas unidades, registra uma tentativa e só então pergunta se o nível ainda está abaixo de seis. Cada linha da tabela inicia uma execução nova. A primeira resposta é a quantidade de tentativas; a segunda é o nível final. Antes de olhar o resultado de uma linha, faça no papel a primeira ação obrigatória, mesmo quando o nível inicial parecer suficiente.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var nivel = 0;
+    var saltos = 0;
+    do {
+      nivel += 2;
+      saltos++;
+    } while (nivel &lt; 6);
+    Sys.println(saltos);
+    Sys.println(nivel);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+6</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Nível antes da primeira tentativa</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0</code></td><td><code>3</code><br><code>6</code></td><td>Com o nível inicial zero, são necessários três avanços de duas unidades até chegar a seis. Como a última verificação já encontra a meta, não é iniciada uma quarta passagem.</td></tr>
+<tr><td>2.</td><td><code>1</code></td><td><code>3</code><br><code>7</code></td><td>Uma abertura ímpar produz resultados ímpares com passos de dois. O programa não precisa encontrar exatamente seis para encerrar. Ele para na primeira leitura que já não está abaixo desse valor.</td></tr>
+<tr><td>3.</td><td><code>4</code></td><td><code>1</code><br><code>6</code></td><td>Faltam exatamente duas unidades. Uma tentativa completa basta, e a verificação final impede outra. Esta entrada ajuda a conferir se o programa está contando as passagens, não as unidades adicionadas.</td></tr>
+<tr><td>4.</td><td><code>5</code></td><td><code>1</code><br><code>7</code></td><td>Falta apenas uma unidade, mas a ação continua tendo tamanho dois. O resultado termina acima da meta. É um bom teste para descobrir se alguém confundiu “pelo menos seis” com “exatamente seis”.</td></tr>
+<tr><td>5.</td><td><code>6</code></td><td><code>1</code><br><code>8</code></td><td>O nível já começa no alvo. O teste no fim ainda impõe a primeira passagem. Se a resposta esperada fosse zero tentativas, o problema exigiria um teste inicial, e não uma mudança no tamanho do passo.</td></tr>
+<tr><td>6.</td><td><code>8</code></td><td><code>1</code><br><code>10</code></td><td>Começar acima do alvo não anula a primeira ação obrigatória. Depois dela a condição é falsa. Compare com o início em seis: o número de tentativas é igual, mas a leitura final documenta aberturas diferentes.</td></tr></tbody></table></div><p>Escolha duas entradas que façam os formatos antes e depois se comportarem de modo diferente. Começar abaixo da meta pode esconder a distinção porque ambos precisariam de algum trabalho. Começar exatamente no alvo ou acima dele a torna evidente. Não corrija um resultado alterando o ponto de partida para um número mais conveniente; preserve a entrada que representa o caso de uso exigido.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Há duas formas comuns de implementar a primeira conferência. Você pode fazer uma cópia da leitura antes de um laço normal ou colocar a leitura única no corpo de um laço com teste final. Duplicar a ação pode parecer fácil quando ela só imprime uma palavra. Porém, se amanhã ela também precisar registrar a data de uma inspeção, seria necessário lembrar de corrigir duas cópias. Prefira o formato que corresponde ao contrato da primeira tentativa.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>É obrigatório fazer uma conferência inicial</td><td><code>do { … } while (…)</code></td><td>O corpo deve rodar mesmo que a próxima repetição não seja necessária.</td></tr><tr><td>Pode não haver trabalho algum</td><td><code>while (…) { … }</code></td><td>Rotinas que não podem começar sem saldo precisam do teste antes.</td></tr><tr><td>Há um máximo de tentativas</td><td>Inclua o contador na condição final.</td><td>Além de medir, o corpo deve registrar quantas tentativas já foram realizadas.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Criar a medição só dentro do bloco</h3><p>A leitura é feita dentro da vistoria, mas o relatório tenta consultar o nome da amostra depois das chaves. Encontre a linha da declaração e a linha da consulta antes de ler o erro.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var repetir = false;
+    do {
+      var amostra = 7;
+    } while (repetir);
+    Sys.println(amostra);
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 17-24 : Unknown identifier : amostra
+Main.hx:7: characters 17-24 : ... For function argument 'v'</pre><p>O nome é desconhecido no ponto da impressão. Para usar a última amostra no relatório, declare-a num bloco que inclua também o relatório e atribua a leitura dentro da vistoria. A repetição não torna todos os nomes internos visíveis para o código que vem depois.</p><p>O fato de o corpo rodar ao menos uma vez não estende a área onde um nome é conhecido. A questão aqui é o lugar da declaração, não a contagem de passagens. Decida se a amostra serve apenas para a leitura interna ou se faz parte do relatório final; essa decisão orienta onde declarar o nome.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var repetir = false;
+    var amostra = 0;
+    do {
+      amostra = 7;
+    } while (repetir);
+    Sys.println(amostra);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre></details>
+<h3>Usar uma contagem como condição final</h3><p>O corpo reduz um inteiro até zero. O arquivo tenta consultar o próprio número para decidir se repete. O compilador espera uma resposta verdadeira ou falsa, mesmo quando o teste está no fim e a primeira passagem já seria obrigatória. A mensagem se refere à expressão da condição.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 1;
+    do {
+      n--;
+    } while (n);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 14-15 : Int should be Bool</pre><p>Indique a comparação que representa uma nova tentativa. Neste exemplo só faz sentido voltar quando o saldo restante é positivo. O arquivo corrigido subtrai uma unidade, encontra zero e mostra o saldo após encerrar. Não trate todas as contagens do sistema da mesma maneira: outro processo poderia exigir que ainda restassem pelo menos duas unidades.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 1;
+    do {
+      n--;
+    } while (n &gt; 0);
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre></details>
+<h3>Atualizar um contador marcado como fixo</h3><p>A declaração da quantidade de tentativas está marcada para não permitir outro valor. O corpo da vistoria tenta aumentá-la. Não é preciso executar a primeira tentativa para descobrir o conflito; a verificação do tipo impede a execução antes de qualquer registro.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    final feitas = 0;
+    do {
+      feitas++;
+    } while (feitas &lt; 1);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 7-13 : Cannot assign to final</pre><p>Se a quantidade deve acompanhar as novas tentativas, ela precisa aceitar atualização. Mude a declaração do contador em andamento, não a regra da primeira visita. Uma abertura imutável pode existir em outro nome, caso seja necessária para o relatório. O programa corrigido começa em zero e informa uma tentativa depois de concluí-la.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var feitas = 0;
+    do {
+      feitas++;
+    } while (feitas &lt; 1);
+    Sys.println(feitas);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre></details>
+<h3>E quando não aparece nada?</h3><p>É possível o corpo rodar obrigatoriamente e ainda assim não aparecer absolutamente nada. O arquivo conta uma tentativa sem chamar uma função de impressão. O teste final encerra a repetição normalmente. Silêncio de terminal não é um método confiável para descobrir quantas passagens foram feitas.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var tentativas = 0;
+    do {
+      tentativas++;
+    } while (tentativas &lt; 1);
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>A versão seguinte acrescenta a impressão depois do laço. O valor observado confirma a primeira tentativa sem criar uma segunda. Se você repetisse a operação apenas para conferir o valor, já estaria medindo um processo diferente do original.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var tentativas = 0;
+    do {
+      tentativas++;
+    } while (tentativas &lt; 1);
+    Sys.println(tentativas);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Primeira passagem</dt><dd>Trabalho realizado antes de qualquer verificação de continuação. Ele precisa ser desejado até quando não haverá nova tentativa.</dd><dt>Teste do fim</dt><dd>Consulta o estado que o corpo acabou de produzir, não aquele que existia antes da primeira visita.</dd><dt>Limite de tentativas</dt><dd>Outra condição de parada quando a meta principal pode não ser alcançada. O relatório deve distinguir limite esgotado de meta atingida.</dd><dt>Última medição</dt><dd>O valor obtido no corpo pode ser necessário fora dele. Declare o nome de forma que a instrução do relatório possa consultá-lo.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Que palavra abre o corpo que executa antes do primeiro teste?</p><div class="ex-code"><input aria-label="Complete a instrução" data-answer="do"> { visitas++; } while (aberto);</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Com a condição falsa na primeira conferência ao fim, quantas vezes o corpo já rodou?</p><label><input type="radio" name="q-do-while"> Zero.</label><label><input type="radio" name="q-do-while"> Uma.</label><label><input type="radio" name="q-do-while"> Uma quantidade impossível de determinar.</label></div><details><summary>Conferir a explicação</summary><p>O programa só chega à primeira conferência depois de executar o corpo uma vez.</p></details>
+<h3>Ler o estado de entrada e o estado antes do teste</h3><p>A bancada imprime o número de pedidos antes da retirada e logo depois dela. O contador começa em dois. Separe as mensagens de cada passagem em pares; em seguida encontre a última mensagem que aparece antes da condição ficar falsa. Assim você sabe exatamente em que momento o programa considera a retirada concluída.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var pedido = 2;
+    do {
+      Sys.println(&quot;antes &quot; + pedido);
+      pedido--;
+      Sys.println(&quot;depois &quot; + pedido);
+    } while (pedido &gt; 0);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+antes 2
+depois 1
+antes 1
+depois 0</pre><p>A última mensagem pode mostrar zero sem que uma passagem tenha começado com zero. Ela foi escrita depois de descontar o último pedido e antes da verificação. Em vez de perguntar se zero está ou não no laço, diga em qual ponto ele é observado: entrada, depois da ação ou saída final. Essa precisão evita uma visita adicional feita só para produzir um recibo.</p>
+<div class="tryhaxe" data-goal="1&#10;false"><p class="try-task"><strong>Experimente: Comprovar uma vistoria mesmo com a sala fechada.</strong> O registro precisa mostrar <code>1</code> visita e depois <code>false</code> para a abertura da sala. Reescreva o teste antes para que a visita inicial aconteça. Não mude o dado da porta nem o valor impresso por uma constante.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var visitas = 0;
+    var aberta = false;
+    while (aberta) {
+      visitas++;
+      aberta = false;
+    }
+    Sys.println(visitas);
+    Sys.println(aberta);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var visitas = 0;
+    var aberta = false;
+    do {
+      visitas++;
+      aberta = false;
+    } while (aberta);
+    Sys.println(visitas);
+    Sys.println(aberta);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Mantenha o registro da tentativa dentro do corpo. Só pergunte se deve repetir depois que esse registro existir.</p></details><p>Explique por que iniciar a porta como verdadeira produziria uma demonstração ruim para esta missão. O programa antigo já faria pelo menos uma passagem nesse caso. O que distingue a regra exigida é a visita obrigatória mesmo com a informação inicial falsa. O melhor teste é aquele que apresenta justamente essa situação.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha o teste no fim quando a primeira ação for necessária por regra. Depois de cada passagem, confira se há motivo e recursos para outra. Registre o número de tentativas separadamente do valor medido.</p><p>Leia o procedimento em duas frases: faça a primeira ação; repita somente se estas condições continuarem atendidas. Se a primeira frase não for verdadeira para todos os dados que o serviço aceita, considere testar antes. Se houver uma meta e um máximo de tentativas, preserve no recibo qual deles decidiu o fim.</p><p>A próxima aula usa intervalos de inteiros quando os valores a visitar já podem ser descritos pelo começo e pelo fim.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

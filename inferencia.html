@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Como o compilador infere tipos | Guia Haxe</title>
+<meta name="description" content="Veja como o Haxe deduz o tipo de variáveis locais sem anotações, inclusive a partir de expressões, e por que isso não permite guardar qualquer valor.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Como o compilador infere tipos</h1>
+<p class="lead">Dois bilhetes mostram o algarismo 2. O programa soma três ao primeiro e cola outro algarismo no segundo. Como ele sabe qual operação fazer se nenhum dos nomes traz um tipo escrito?</p></header>
+<p>Inferir um tipo significa descobri-lo a partir das informações do programa. O compilador lê literais, expressões e o contexto em que aparecem. Nos exemplos abaixo, os valores iniciais fornecem informação suficiente: omitir a anotação não faz a verificação de tipos desaparecer.</p>
+<h2 id="exemplo-1">O mesmo sinal, duas operações</h2>
+<p>Note que os dois nomes foram declarados com var e sem dois-pontos. Antes de rodar, observe qual dos dois valores iniciais tem aspas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidade = 2;
+    var etiqueta = &quot;2&quot;;
+    Sys.println(quantidade + 3);
+    Sys.println(etiqueta + 3);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>var quantidade = 2</code></dt><dd>A variável local recebe o tipo deduzido a partir desse inteiro.</dd>
+<dt><code>var etiqueta = &quot;2&quot;</code></dt><dd>As aspas oferecem outra informação: neste caso o valor inicial é texto.</dd>
+<dt><code>:</code></dt><dd>É o sinal que introduziria uma anotação explícita; omiti-lo aqui não impede o compilador de conhecer o tipo.</dd>
+<dt><code>+ 3</code></dt><dd>A operação depende dos tipos dos operandos, não da aparência do que sai no terminal.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5
+23</pre>
+<p>O literal 2 indica Int, e a primeira expressão soma dois inteiros. Já &quot;2&quot; indica String: o outro 3 entra como texto na concatenação. Por isso a segunda linha mostra 23 e não 5.</p>
+<aside class="note"><strong>Quando escrever o tipo mesmo assim?</strong> Se o nome representa uma medida que pode ter frações, anotar <code>:Float</code> pode comunicar essa intenção logo no início. Em um valor local óbvio, omitir a anotação pode deixar a linha mais curta sem perder checagem.</aside>
+<h2 id="pratica-1">Experimente: some em vez de colar</h2>
+<div class="tryhaxe" data-goal="9">
+<p class="try-task"><strong>Missão:</strong> Mantenha a declaração sem anotação e corrija apenas o valor inicial de bilhetes para obter uma soma numérica. A linha de saída deve ser 9, não 45.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var bilhetes = &quot;4&quot;;
+    Sys.println(bilhetes + 5);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var bilhetes = 4;
+    Sys.println(bilhetes + 5);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>O valor está digitado no próprio programa. É uma quantidade ou um rótulo?</p></details>
+<h2 id="exemplo-2">O tipo também vem de um cálculo</h2>
+<p>O resultado da divisão sabe mais do que o texto do nome metade sugere. Guarde-o sem anotação e depois atribua-o a um nome explicitamente declarado como Float.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var metade = 5 / 2;
+    var medida:Float = metade;
+    Sys.println(medida);
+    medida = medida + 1;
+    Sys.println(medida);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2.5
+3.5</pre>
+<p>A divisão produz Float, então metade também é Float neste exemplo. O compilador aceitou a atribuição a medida; depois o programa acrescentou uma unidade sem perder a fração. O nome metade não precisou explicar nada ao compilador.</p>
+<div class="table-wrap"><table class="ref"><caption>Três pistas que o código dá ao compilador</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>Literal numérico sem fração.</td><td><code>var lote = 8;</code></td><td>Neste contexto, lote é Int.</td></tr>
+<tr><td>Literal entre aspas.</td><td><code>var rotulo = &quot;8&quot;;</code></td><td>Neste contexto, rotulo é String.</td></tr>
+<tr><td>Uma comparação.</td><td><code>var igual = 2 == 3;</code></td><td>A expressão produz Bool, embora os valores comparados sejam inteiros.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: deixe a comparação produzir a resposta</h2>
+<div class="tryhaxe" data-goal="false">
+<p class="try-task"><strong>Missão:</strong> Troque só a expressão inicial de cheio por uma comparação: ela deve perguntar se o total é igual ao limite. Não escreva o resultado como literal. A impressão deve mostrar false.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 2;
+    var limite = 3;
+    var cheio = total;
+    Sys.println(cheio);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 2;
+    var limite = 3;
+    var cheio = total == limite;
+    Sys.println(cheio);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>Uma comparação de igualdade usa dois sinais iguais. O valor que sai dela tem um tipo diferente dos números de entrada.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>Pensei que omitir o tipo aceitaria qualquer coisa depois</h3>
+<p>Este nome começa com um número inteiro, mas depois recebe texto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 4;
+    lugares = &quot;cheio&quot;;
+    Sys.println(lugares);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-22 : String should be Int</pre>
+<p>O diagnóstico mostra que o compilador já esperava Int no lado esquerdo. Se o objetivo é guardar uma quantidade atualizada, atribua outro inteiro. Se precisa de uma mensagem, crie um nome separado para ela.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 4;
+    lugares = 0;
+    Sys.println(lugares);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+</details>
+<h3>Forcei um resultado fracionário em uma variável inteira</h3>
+<p>A variável parte não traz anotação; verifique qual tipo a expressão à direita produz antes de escolher o destino.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var parte = 5 / 2;
+    var inteiro:Int = parte;
+    Sys.println(inteiro);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-29 : Float should be Int</pre>
+<p>A divisão forneceu Float; a promessa Int do segundo nome é incompatível. Guarde a medida em Float se a parte fracionária interessa. Apagar o texto do erro não muda o tipo da expressão.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var parte = 5 / 2;
+    var medida:Float = parte;
+    Sys.println(medida);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2.5</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Escreva o nome do tipo inferido para pronto em var pronto = true.</p><div class="ex-code">Tipo: <input aria-label="Tipo inferido para true" data-answer="Bool"></div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Qual afirmação descreve var nome = &quot;Lia&quot;; nesse contexto?</p>
+<label><input type="radio" name="revisao-inferencia"> O compilador não tem informação de tipo.</label>
+<label><input type="radio" name="revisao-inferencia"> A palavra nome faz o compilador escolher String.</label>
+<label><input type="radio" name="revisao-inferencia"> O literal entre aspas permite inferir String.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>A informação vem da expressão inicial; renomear a variável, mantendo o mesmo literal, não a transforma em um número.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Omissão de anotação e ausência de verificação são coisas diferentes. Aqui as expressões explicam os tipos, e o compilador ainda rejeita combinações incompatíveis. Justifique, com exemplos, por que 2 e &quot;2&quot; não guiam o mesmo cálculo.</p>
+<p>Na próxima aula, você vai inserir nomes e resultados de expressões dentro de um texto.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-type-inference.html">Manual Haxe: inferência de tipos</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

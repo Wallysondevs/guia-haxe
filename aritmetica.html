@@ -3,18 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Operadores aritméticos | Guia Haxe</title>
 <meta name="description" content="Resolva contas de soma, subtração, multiplicação, divisão e resto em Haxe. Entenda quando usar / ou % com exemplos e diagnósticos reais.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
-<h1>Operadores aritméticos</h1>
-<p class="lead">Uma oficina prepara quatro conjuntos com três pincéis cada, recebe dois extras e empresta um. Que contas descrevem essas três mudanças sem perder o sentido das quantidades?</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p><h1>Operadores aritméticos</h1><p class="lead">Uma oficina prepara quatro conjuntos com três pincéis cada, recebe dois extras e empresta um. Que contas descrevem essas três mudanças sem perder o sentido das quantidades?</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Um operador aritmético é um sinal que pede um cálculo. Os valores dos dois lados são os operandos. Nesta aula usaremos números para acompanhar soma, diferença, produto, divisão e resto; a pergunta do problema ajuda a escolher o sinal.</p>
-<h2 id="exemplo-1">Conte os pincéis por etapas</h2>
+<p>Na mesa da oficina há pacotes fechados e pincéis soltos. A pessoa que organiza o material faz quatro perguntas: quantos chegaram dentro dos pacotes? Quanto há ao juntar os soltos? Quanto resta depois de um empréstimo? Quantos não fecham um novo pacote? Todas essas perguntas tratam de pincéis, mas exigem operações diferentes. A escolha do sinal deve vir da ação descrita e da unidade que se quer obter, não de procurar no enunciado o primeiro número conhecido.</p>
+<p>Vamos trabalhar com um relatório que outra pessoa possa conferir. Guarde os resultados intermediários sempre que eles representarem uma etapa com significado próprio. A linha da chegada não é a linha da devolução. A quantidade usada para formar grupos não é a quantidade de grupos. Antes de rodar cada programa, faça um desenho curto ou uma estimativa. No final, você usará uma conta inversa para verificar se peças surgiram ou desapareceram do registro.</p>
+</section>
+<section id="passo-1"><h2>1. Traduzir grupos, entradas e saídas em operações</h2>
+<p>Desenhe quatro círculos no papel e coloque três marcas dentro de cada um. Depois ponha duas marcas fora dos círculos e risque uma das marcas disponíveis para representar o empréstimo. Agora conte em três instantes. O primeiro é antes da chegada dos extras; o segundo, depois dos extras; o terceiro, após a saída. O arquivo usa uma impressão para cada instante.</p>
 <p>Uma linha representa cada acontecimento: montar os conjuntos, juntar os extras e retirar o empréstimo. Preveja o que acontecerá com o total em cada impressão.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     var conjuntos = 4;
     var porConjunto = 3;
@@ -26,40 +26,83 @@
     Sys.println(total);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>conjuntos * porConjunto</code></dt><dd>A multiplicação dá o total formado por grupos de mesmo tamanho. Use o asterisco, não a letra x.</dd>
+<dl class="anatomy"><dt><code>conjuntos * porConjunto</code></dt><dd>A multiplicação dá o total formado por grupos de mesmo tamanho. Use o asterisco, não a letra x.</dd>
 <dt><code>total + 2</code></dt><dd>Soma duas unidades ao número consultado. Por si só a expressão não atualiza a variável.</dd>
 <dt><code>total - 1</code></dt><dd>Subtrai o operando da direita do operando da esquerda. Trocar a ordem muda o resultado.</dd>
-<dt><code>total =</code></dt><dd>Atribui de volta o resultado. A próxima linha lê o valor atualizado.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>total =</code></dt><dd>Atribui de volta o resultado. A próxima linha lê o valor atualizado.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 12
 14
 13</pre>
 <p>O asterisco calcula quatro vezes três: doze pincéis. A soma leva o total a catorze e a subtração o reduz a treze. Os operadores calculam valores; são as atribuições que guardam os novos totais.</p>
-<aside class="note"><strong>As unidades continuam sendo sua responsabilidade.</strong> O compilador pode somar dois inteiros, mas não sabe se um deles conta pincéis e o outro mede metros. Dê nomes que ajudem a distinguir o que cada valor representa.</aside>
-<h2 id="pratica-1">Experimente: monte a caixa de materiais</h2>
-<div class="tryhaxe" data-goal="20">
-<p class="try-task"><strong>Missão:</strong> Cinco fileiras trazem quatro potes cada. Troque apenas o operador da impressão para contar todos os potes. A saída deve ser 20.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>A multiplicação conta os grupos iguais sem precisar escrever três quatro vezes. Depois o sinal de mais incorpora os dois pincéis que não estavam nos conjuntos. Por fim, o sinal de menos registra o empréstimo. A segunda atribuição lê o saldo daquele momento, não os números de abertura por trás dele. Se o relatório mostrar o valor correto na primeira linha e incorreto já na segunda, o desenho permite concentrar a investigação na chegada dos extras. Uma única impressão final tornaria essa localização mais difícil.</p>
+</section>
+<section id="passo-2"><h2>2. Mostrar se o extra pertence a cada conjunto ou à remessa inteira</h2>
+<p>A escola diz que chegaram quatro estojos com três lápis. Também fala de um lápis extra. Esse extra estava em cada estojo ou veio solto uma só vez? As frases são parecidas, mas a resposta muda. Em vez de decorar a ordem dos operadores agora, use parênteses e os nomes das quantidades para indicar claramente qual grupo de números corresponde a um estojo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var estojos = 4;
+    var porEstojo = 3;
+    var umExtra = 1;
+    Sys.println(estojos * porEstojo + umExtra);
+    Sys.println(estojos * (porEstojo + umExtra));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+13
+16</pre>
+<p>Na primeira impressão a multiplicação terminou antes da adição. Os quatro estojos fornecem doze lápis e a remessa inteira ganha apenas um extra. Na segunda, os parênteses colocam o extra dentro da quantidade que será repetida quatro vezes. Agora cada estojo tem quatro lápis e o total passa a dezesseis. As duas operações são válidas. Não escolha entre treze e dezesseis pela resposta que parece mais bonita: pergunte ao fornecedor onde o lápis extra estava. Isso resolve uma ambiguidade de significado, não uma dúvida de sintaxe.</p>
+</section>
+<section id="passo-3"><h2>3. Revisar a direção de uma subtração</h2>
+<p>A oficina separou oito cadernos para um pedido de onze. A coordenação precisa saber se há sobra ou falta e quer manter uma convenção única no relatório. Vamos chamar de saldo o que existe menos o que foi prometido. Também podemos perguntar de outro modo: quantos cadernos ainda faltam para completar o pedido? Observe o papel do sinal em cada pergunta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var disponiveis = 8;
+    var pedidos = 11;
+    Sys.println(disponiveis - pedidos);
+    Sys.println(pedidos - disponiveis);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+-3
+3</pre>
+<p>A primeira linha mostra que o estoque está três unidades abaixo do compromisso. A segunda mostra o tamanho da falta como um número positivo. O sinal negativo não quer dizer que havia cadernos negativos dentro de uma caixa. Ele é consequência da ordem escolhida para comparar duas contagens. Se duas equipes enviam relatórios usando convenções opostas, somar os saldos sem ler o título de cada coluna pode esconder uma falta real. Escolha a pergunta, indique a ordem no nome ou no título e mantenha a mesma regra nas próximas medições.</p>
+<h3>Experimente: monte a caixa de materiais</h3>
+<p>Para esta caixa, cada fileira tem a mesma quantidade. Desenhe apenas uma e indique quantas vezes ela se repete. Isso impede confundir “cinco mais quatro” com “cinco grupos de quatro”.</p>
+<div class="tryhaxe" data-goal="20"><p class="try-task"><strong>Missão:</strong> Cinco fileiras trazem quatro potes cada. Troque apenas o operador da impressão para contar todos os potes. A saída deve ser 20.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var fileiras = 5;
     var porFileira = 4;
     Sys.println(fileiras + porFileira);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var fileiras = 5;
     var porFileira = 4;
     Sys.println(fileiras * porFileira);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>Não estamos juntando duas pilhas de cinco e quatro. Cada uma das cinco fileiras contém quatro potes.</p></details>
-<h2 id="exemplo-2">Uma divisão responde a duas perguntas diferentes</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Não estamos juntando duas pilhas de cinco e quatro. Cada uma das cinco fileiras contém quatro potes.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+20</pre>
+<p>O teste não passa por escrever o número pronto na impressão: a intenção é que a mesma expressão continue contando corretamente quando mudar o número de fileiras ou o tamanho de cada uma.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Distinguir a divisão da pergunta sobre o resto</h2>
+<p>Um rolo de dez metros pode ser medido em trechos de quatro. Se alguém perguntar “quantos comprimentos de quatro cabem no total, admitindo fração?”, há uma resposta. Se perguntar “quantos metros sobram depois de cortar todos os trechos inteiros de quatro possíveis?”, há outra. O programa não sabe qual pergunta motivou seu trabalho; é o operador escrito no arquivo que decide.</p>
 <p>Há dez metros de fita e cada rolo comporta quatro metros. Que valor expressa a razão entre as medidas? E quantos metros sobram se você formar apenas rolos completos?</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     var metros = 10;
     var porRolo = 4;
@@ -67,88 +110,253 @@
     Sys.println(metros % porRolo);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2.5
 2</pre>
 <p>A barra produz a razão 2.5, isto é, dois rolos e meio de medida. O sinal de porcentagem aplicado a esses inteiros produz o resto 2: cabem dois rolos inteiros e sobram dois metros. Aqui % não calcula porcentagem.</p>
-<div class="table-wrap"><table class="ref"><caption>Escolha o sinal pela operação desejada</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>Agrupar ou retirar unidades.</td><td><code>+</code> e <code>-</code></td><td>Com números, indicam adição e subtração.</td></tr>
-<tr><td>Repetir a mesma quantidade.</td><td><code>*</code></td><td>Três pacotes de quatro itens dão um produto.</td></tr>
-<tr><td>Medir uma razão ou uma sobra inteira.</td><td><code>/</code> e <code>%</code></td><td>A divisão numérica produz Float; com inteiros positivos, o resto conta o que não completa o próximo grupo.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: encontre as peças que ficam soltas</h2>
-<div class="tryhaxe" data-goal="2">
-<p class="try-task"><strong>Missão:</strong> Há 17 peças para separar em trios. Mantenha os valores e troque a divisão pela operação que mostra apenas a sobra; a única linha deve ser 2.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>O primeiro resultado significa duas vezes e meia a medida de quatro metros. O segundo significa dois metros físicos que ficaram fora dos trechos completos. Dizer apenas dois e meio e dois sem as unidades não ajuda quem vai cortar. Imagine usar dois e meio metros de sobra: você estaria retirando a unidade do quociente e substituindo-a sem justificativa. Neste exemplo usamos números positivos e um tamanho de grupo maior que zero. Essa escolha deixa a interpretação de agrupamento concreta antes de discutir outras situações em aulas futuras.</p>
+<h3>Experimente: encontre as peças que ficam soltas</h3>
+<p>Se você desenhar grupos completos de três, verá que a meta não pergunta quantos grupos existem. Ela só pede as peças que não formaram outro grupo completo.</p>
+<div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Missão:</strong> Há 17 peças para separar em trios. Mantenha os valores e troque a divisão pela operação que mostra apenas a sobra; a única linha deve ser 2.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var pecas = 17;
     var porGrupo = 3;
     Sys.println(pecas / porGrupo);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var pecas = 17;
     var porGrupo = 3;
     Sys.println(pecas % porGrupo);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>Cinco trios usam 15 peças. O operador que retorna o restante é diferente da barra.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Cinco trios usam 15 peças. O operador que retorna o restante é diferente da barra.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5.66666666666666696</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Se sobrassem três ou mais peças, daria para montar outro grupo. Essa observação simples ajuda a conferir se a resposta que você imprimiu realmente é um resto.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Conferir a distribuição recompondo o total</h2>
+<p>Foram montados três pacotes com quatro pincéis cada. Dois ficaram soltos. Em vez de confiar numa resposta isolada, reconstrua o total a partir dos grupos e compare o que deveria sobrar com o que realmente ficou sobre a mesa. Uma conta em sentido contrário pode revelar um erro de digitação que não produz nenhuma mensagem do compilador.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var pacotes = 3;
+    var porPacote = 4;
+    var soltos = 2;
+    var recebidos = pacotes * porPacote + soltos;
+    Sys.println(recebidos);
+    Sys.println(recebidos % porPacote);
+    Sys.println(recebidos - soltos);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14
+2
+12</pre>
+<p>O total refeito é quatorze. Ao pedir o resto da divisão desse total pelo tamanho dos pacotes, recuperamos os dois pincéis soltos. A última linha confirma que doze pincéis ficaram dentro das embalagens. Ela não diz que existem doze pacotes; continua sendo uma quantidade de pincéis. Se o resto refeito não coincidir com o que está sobre a mesa, revise as contagens. Vale lembrar uma condição do desenho: o punhado solto precisa ser menor que um pacote completo. Caso contrário, ainda seria possível montar mais um pacote.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Faça a pergunta da tabela antes de escolher o sinal. Multiplicar pode contar o interior de uma pilha de caixas mesmo que o enunciado não contenha a palavra vezes. Dividir pode comparar medidas mesmo quando não se está cortando nada. Contar o que sobrou, por outro lado, exige que você saiba o tamanho positivo de cada grupo completo.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: Escolha o sinal pela operação desejada</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Agrupar ou retirar unidades.</td><td><code>+</code> e <code>-</code></td><td>Com números, indicam adição e subtração.</td></tr>
+<tr><td>Repetir a mesma quantidade.</td><td><code>*</code></td><td>Três pacotes de quatro itens dão um produto.</td></tr>
+<tr><td>Medir uma razão ou uma sobra inteira.</td><td><code>/</code> e <code>%</code></td><td>A divisão numérica produz Float; com inteiros positivos, o resto conta o que não completa o próximo grupo.</td></tr>
+<tr><td>O extra é um item de cada pacote.</td><td><code>pacotes * (porPacote + extra)</code></td><td>Quando a mudança acontece dentro do grupo e precisa ser repetida em todos os pacotes.</td></tr>
+<tr><td>O extra veio solto na remessa.</td><td><code>pacotes * porPacote + extra</code></td><td>Quando a mudança ocorre depois de contar todos os grupos, uma única vez.</td></tr>
+</tbody></table></div>
+<p>Se a expressão ficar difícil de conferir, escreva primeiro a quantidade por grupo e depois o total em duas linhas. Isso não modifica a intenção matemática. Só cria um lugar onde você pode imprimir uma etapa intermediária e pôr um título legível. Em relatórios escolares essa pequena clareza costuma valer mais do que economizar uma linha.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Procure separar três pistas: uma mensagem de tipo, um resultado numérico aceito mas sem o significado desejado e a ausência de saída. O compilador pode detectar que uma divisão foi entregue ao destino errado; ele não pode descobrir, olhando apenas dois inteiros, se o professor queria uma sobra de peças ou uma média por grupo.</p>
 <h3>A divisão não coube no tipo prometido</h3>
 <p>Mesmo com dois inteiros à direita, a divisão não é automaticamente uma contagem inteira.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     var porPessoa:Int = 7 / 2;
     Sys.println(porPessoa);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-31 : Float should be Int</pre>
 <p>O compilador encontrou Float onde o nome foi anotado como Int. Se você quer a porção fracionária, não corte o valor: guarde o resultado em Float.</p>
+<p>Antes de converter ou arredondar, confira o pedido da pessoa que receberá a resposta. Se meia unidade é permitida, mantenha a fração. Se são objetos indivisíveis, precisa haver uma decisão sobre os avulsos. Em nenhum caso a escolha do tipo deve substituir a regra do problema.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     var porPessoa:Float = 7 / 2;
     Sys.println(porPessoa);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 3.5</pre>
 </details>
 <h3>A conta funcionou, mas respondeu a outra pergunta</h3>
 <p>A intenção é descobrir quanto sobra ao empacotar treze peças em grupos de cinco. Este arquivo compila, porém usa a razão em vez do resto.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     var pecas = 13;
     Sys.println(pecas / 5);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2.6</pre>
 <p>Receber um número com parte fracionária é coerente com a barra: não é um erro do compilador. Como a pergunta pede peças soltas após montar grupos inteiros, use o operador de resto.</p>
+<p>O teste de leitura é colocar a unidade depois da resposta. A pergunta fala de peças soltas, portanto a saída tem de poder ser lida como uma quantidade de peças fora dos pacotes. Um quociente fracionário informa outra coisa, mesmo que o programa o calcule sem erro.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     var pecas = 13;
     Sys.println(pecas % 5);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 3</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>Somei um número a um rótulo achando que ambos eram quantidades</h3>
+<p>Um dos lotes chegou como texto na fonte e o outro como número. A expressão de soma abaixo termina entregando texto a um destino que exige inteiro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var lote = &quot;4&quot;;
+    var total:Int = lote + 2;
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-30 : String should be Int</pre>
+<p>Quando a intenção é contar, o primeiro dado precisa representar uma quantidade, não a grafia de um rótulo. Retirar as aspas na origem preserva a operação numérica e a anotação inteira ajuda a comprovar a intenção. Se a grafia for de fato uma identificação de lote, não faça uma soma com ela: guarde a identificação e a quantidade em nomes diferentes.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var lote = 4;
+    var total:Int = lote + 2;
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+</details>
+<h3>Descontei a devolução na direção errada</h3>
+<p>Depois de um empréstimo de dois itens, um deles voltou. O programa é aceito, mas informa que a oficina ficou com ainda menos itens quando o item retornou.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var estoque = 6;
+    estoque = estoque - 2;
+    estoque = estoque - 1;
+    Sys.println(estoque);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>O primeiro sinal de menos corresponde a uma saída; o segundo está ligado à devolução, que é uma entrada no estoque. Em vez de trocar os números até chegar ao valor desejado, desenhe uma seta para fora e uma para dentro. A regra corrigida continuará funcionando quando o empréstimo e a devolução tiverem tamanhos diferentes.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var estoque = 6;
+    estoque = estoque - 2;
+    estoque = estoque + 1;
+    Sys.println(estoque);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>Uma multiplicação pode ser feita e guardada sem que a pessoa que arruma os materiais receba o resultado. O próximo terminal não representa uma caixa vazia: representa uma execução que não pediu impressão.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var pecas = 3 * 4;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Acrescente uma impressão depois da conta que deseja observar. Não basta escrever outra multiplicação igual numa linha separada: isso poderia repetir o cálculo sem entregar nenhum relatório. Se você quer investigar uma sequência, imprima primeiro a etapa cuja unidade conhece e depois avance uma alteração de cada vez.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var pecas = 3 * 4;
+    Sys.println(pecas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao rever uma conta, procure primeiro o verbo da ação e depois a unidade do resultado. O mesmo algarismo pode informar quantos pacotes, quantos itens por pacote ou quantos itens avulsos há.</p>
+<dl><dt>Adição</dt><dd>Reúne quantidades compatíveis ou registra uma entrada em um saldo. Não some números com unidades diferentes apenas porque cabem no mesmo tipo.</dd>
+<dt>Subtração</dt><dd>Pode registrar uma saída ou comparar duas quantidades. Diga qual delas vem primeiro para que quem lê saiba interpretar o sinal do resultado.</dd>
+<dt>Multiplicação</dt><dd>Conta repetições de um mesmo tamanho de grupo. Quando o tamanho muda dentro de cada grupo, resolva essa mudança antes de repetir o grupo.</dd>
+<dt>Divisão e resto</dt><dd>O quociente responde sobre uma razão ou repartição. Para grupos inteiros positivos, o resto responde sobre os itens que ficam de fora. Escreva a unidade junto de cada resposta.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Qual sinal retorna a sobra de 14 itens ao formar pacotes de quatro?</p><div class="ex-code">var sobra = 14 <input aria-label="Operador para obter o resto" data-answer="%"> 4;</div></div>
 <div class="mc" data-answer="1"><p class="mc-q">Qual conta calcula o total de três bandejas com seis copos em cada uma?</p>
 <label><input type="radio" name="revisao-aritmetica"> <code>3 * 6</code></label>
 <label><input type="radio" name="revisao-aritmetica"> <code>3 + 6</code></label>
 <label><input type="radio" name="revisao-aritmetica"> <code>6 % 3</code></label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>Seis copos se repetem três vezes. A soma juntaria dois valores isolados e o resto teria outra unidade de interpretação.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>Seis copos se repetem três vezes. A soma juntaria dois valores isolados e o resto teria outra unidade de interpretação.</p>
+<p>Leia a situação sem sinais matemáticos. Se houver grupos, verifique se a pergunta é sobre todos os elementos que entraram nos grupos ou apenas os que não puderam entrar. Trocar esses dois objetivos produz respostas plausíveis, mas para relatórios diferentes.</p>
+</details>
+<h3>Confira a conta enviada por outra turma</h3>
+<p>Outra turma informa que recebeu três conjuntos de quatro pincéis e mais dois pincéis avulsos. No fim do encontro havia um empréstimo não devolvido. A pessoa da lista escreve treze como total na chegada e quinze como saldo final. Sem usar o computador, identifique qual número deveria aparecer em cada coluna e escolha em que ponto colocaria uma impressão para localizar o erro.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Na chegada os conjuntos continham doze e os avulsos acrescentaram dois, portanto entraram quatorze. O empréstimo retirou um desses quatorze, deixando treze. Uma impressão logo depois da contagem dos conjuntos testa a multiplicação. Outra depois da chegada dos avulsos separa essa etapa do empréstimo. Se a conta já estiver errada na primeira etapa, não comece a consertar pelo sinal usado na última.</p>
+</details>
+<h3>Experimente: recompor a remessa e conferir os avulsos</h3>
+<p>A conferência final terá uma linha de entrada e uma linha de peças avulsas. Mantenha os nomes de quantidade, de tamanho do grupo e de itens soltos separados para que as duas linhas possam ser interpretadas.</p>
+<div class="tryhaxe" data-goal="17&#10;2"><p class="try-task"><strong>Missão:</strong> Uma remessa tem três pacotes de cinco peças e duas soltas. Corrija o cálculo do total e a operação da segunda impressão para mostrar 17 e 2. Não substitua os nomes por resultados prontos.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var pacotes = 3;
+    var tamanho = 5;
+    var soltas = 2;
+    var total = pacotes + tamanho + soltas;
+    Sys.println(total);
+    Sys.println(total / tamanho);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var pacotes = 3;
+    var tamanho = 5;
+    var soltas = 2;
+    var total = pacotes * tamanho + soltas;
+    Sys.println(total);
+    Sys.println(total % tamanho);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Conte o interior dos grupos antes de adicionar os itens soltos. A última consulta pede o resto após formar grupos do tamanho indicado.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+17
+2</pre>
+<p>Os pacotes fechados explicam um múltiplo do tamanho do grupo; os itens a mais explicam o resto. Dizer isso em voz alta ajuda a revisar as duas expressões sem decorar uma linha específica do arquivo.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Use + para somar, - para subtrair e * para multiplicar. Divisão com / e resto com % respondem a perguntas diferentes. Para conferir uma conta, explique com suas palavras o que significa o resultado e em qual unidade ele deveria estar.</p>
+<p>Para explicar sua solução, substitua cada operador por uma ação concreta: reunir, retirar, repetir um grupo, repartir ou descobrir a sobra. Se o relato deixar de fazer sentido ao mencionar a unidade, volte ao ponto em que mudou de grupos para peças ou de estoque para compromisso. Um bom resultado não é apenas um número aceito pelo compilador: é uma resposta que a pessoa da oficina pode usar.</p>
 <p>A próxima aula usa operadores de comparação para transformar perguntas sobre valores em respostas do tipo Bool.</p>
 <p>Para consultar: <a href="https://haxe.org/manual/expression-operators.html">Manual Haxe: operadores</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

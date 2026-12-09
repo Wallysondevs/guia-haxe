@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tipos e compatibilidade | Guia Haxe</title>
+<meta name="description" content="Descubra quando um valor já pode ser entregue ao destino, quando precisa de transformação e quando é melhor recusar a entrada. As tabelas distinguem números, coleções, registros, funções e dados de tipo ainda desconhecido."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · REFERÊNCIA · CONSULTA 3</p><h1>Tipos e compatibilidade</h1><p class="lead">Descubra quando um valor já pode ser entregue ao destino, quando precisa de transformação e quando é melhor recusar a entrada. As tabelas distinguem números, coleções, registros, funções e dados de tipo ainda desconhecido.</p></header>
+<p>Leia cada linha no sentido da seta: o que você possui à esquerda e o que a próxima etapa exige à direita. O caminho contrário pode ter regras diferentes. Os exemplos positivos e negativos usam Haxe 4.3.7; os casos que dependem do ambiente são identificados em vez de serem apresentados como garantias universais.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#basicos">Tipos básicos: qual pergunta cada um responde?</a></li><li><a href="#ausentes">Ausência, inferência e validação</a></li><li><a href="#colecoes">Arrays, mapas, tipos nomeados e estruturas</a></li><li><a href="#funcoes">Funções são valores com assinatura</a></li><li><a href="#abertos">Dynamic, Any, testes e coerções</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#pratica">Experimente e confira</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="basicos"><h2>Tipos básicos: qual pergunta cada um responde?</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Origem</dt><dd>O tipo que o compilador atribuiu ao valor naquela expressão.</dd><dt>Destino</dt><dd>O tipo exigido pela variável, pelo parâmetro, pelo campo ou pelo retorno.</dd><dt>Compatibilidade</dt><dd>Uma atribuição aceita não é o mesmo que interpretar texto, escolher um arredondamento ou validar dados externos.</dd></dl>
+<h3>Valores simples</h3>
+<p>Pense numa ficha de presença. Quantidade de pessoas, temperatura, texto da sala e marca de confirmação não devem ser somados como se fossem a mesma coisa.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Tipo</th><th scope="col">Que valor representa</th><th scope="col">Atenção</th></tr></thead><tbody>
+<tr><td>Int</td><td>Inteiro, por exemplo uma contagem de lugares.</td><td>Não guarda a fração produzida pela divisão comum.</td></tr>
+<tr><td>Float</td><td>Número com possibilidade de fração.</td><td>Nem todo decimal tem representação binária exata; não faça dinheiro depender de igualdade exata entre frações.</td></tr>
+<tr><td>Bool</td><td>Uma de duas respostas: true ou false.</td><td>Um texto como &quot;false&quot; continua sendo texto.</td></tr>
+<tr><td>String</td><td>Texto, inclusive a sequência de comprimento zero.</td><td>&quot;07&quot; preserva o zero inicial; converter para inteiro muda o significado daquela apresentação.</td></tr>
+<tr><td>Void</td><td>Ausência de valor útil como retorno, por exemplo um procedimento que só imprime.</td><td>Não é um nome alternativo para null, nem para uma string vazia.</td></tr>
+</tbody></table></div>
+<h3>Compatibilidade de números e de texto</h3>
+<p>A primeira coluna é uma decisão prática; a próxima descreve se há conversão implícita ou se você precisa escrever uma regra.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Da origem ao destino</th><th scope="col">O que fazer</th><th scope="col">O que não prometer</th></tr></thead><tbody>
+<tr><td>Int → Float</td><td>Atribuição numérica aceita.</td><td>Não implica que qualquer Float cabe de volta num Int.</td></tr>
+<tr><td>Float → Int</td><td>Escolha uma política: truncar, arredondar, limitar ou recusar.</td><td>Std.int não arredonda para o vizinho mais próximo.</td></tr>
+<tr><td>String → Int</td><td>Valide a forma e use um leitor como Std.parseInt; trate ausência ou texto malformado.</td><td>parseInt sozinho não exige que o texto inteiro seja um inteiro decimal.</td></tr>
+<tr><td>Int → String</td><td>Use Std.string ou uma construção de mensagem.</td><td>Uma representação de tela não substitui um valor numérico para contas.</td></tr>
+<tr><td>Bool ↔ Int</td><td>Use uma regra explícita, como escolher entre 1 e 0 ao exportar.</td><td>Não existe motivo para aceitar automaticamente qualquer número como condição.</td></tr>
+</tbody></table></div>
+<h3>Veja duas direções da mesma seta</h3>
+<p>Uma contagem inteira alimenta um cálculo fracionário. A decisão de truncar os décimos só ocorre onde o programa a escreveu. No último caso, a política é manter um código com zero inicial como texto.</p>
+<div class="ensaio" data-caso="numero">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="numero-main-hx">class Main {
+  static function main() {
+    var pessoas:Int = 7;
+    var media:Float = pessoas / 2;
+    var passagem:Float = pessoas;
+    Sys.println(media);
+    Sys.println(Std.int(media));
+    Sys.println(passagem == 7.0);
+    var codigo:String = &quot;07&quot;;
+    Sys.println(codigo);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+3.5
+3
+true
+07</pre>
+</div>
+<p>Quando o número de participantes e a média têm nomes diferentes, fica mais difícil armazenar por engano uma média truncada no lugar da média real. A comparação de sete exato não ensina que toda conta com ponto flutuante admite igualdade exata.</p>
+</section>
+<section id="ausentes"><h2>Ausência, inferência e validação</h2>
+<h3>Escolha pela informação que falta</h3>
+<p>Um número ainda não recebido tem um significado diferente de um número recebido igual a zero. Faça essa decisão aparecer no tipo ou no ramo de validação.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Forma</th><th scope="col">Escolha quando</th><th scope="col">Exemplo de política</th></tr></thead><tbody>
+<tr><td>Null&lt;Int&gt;</td><td>Uma contagem numérica pode estar ausente.</td><td>Verifique null antes de calcular; preserve zero como contagem válida.</td></tr>
+<tr><td>Null&lt;String&gt;</td><td>A aplicação precisa distinguir texto ausente de texto presente.</td><td>Uma string vazia pode ser um texto permitido ou um erro separado.</td></tr>
+<tr><td>Tipo inferido</td><td>O valor inicial deixa a intenção clara.</td><td>A inferência ainda impõe restrições às atribuições seguintes.</td></tr>
+<tr><td>Anotação explícita</td><td>A interface de uma função ou um dado ambíguo merece contrato visível.</td><td>Anote o parâmetro e o retorno onde outra pessoa os usará.</td></tr>
+<tr><td>Null safety</td><td>Você quer verificação adicional de possíveis usos nulos.</td><td>A política da compilação, a classe e o alvo afetam o diagnóstico; consulte a aula dedicada.</td></tr>
+</tbody></table></div>
+<h3>Um mesmo contrato em três ambientes</h3>
+<p>Todos os caminhos mostram a diferença entre ausência, zero e oito. A pequena função escrever só adapta o canal de impressão para Node. O trecho decisivo é a função r. No laboratório estes mesmos dados foram executados de verdade nos três ambientes citados.</p>
+<div class="ensaio" data-caso="ausente">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="ausente-main-hx">class Main {
+  static function escrever(s:String):Void {
+    #if js
+    js.Syntax.code(&quot;console.log({0})&quot;, s);
+    #else
+    Sys.println(s);
+    #end
+  }
+  static function r(n:Null&lt;Int&gt;):String return n == null ? &quot;sem nota&quot; : &quot;nota &quot; + n;
+  static function main() {
+    escrever(r(null));
+    escrever(r(0));
+    escrever(r(8));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+sem nota
+nota 0
+nota 8</pre>
+<pre class="term" data-comando="haxe -main Main -js tipos.js" data-estado="0">ana@notebook:~$ haxe -main Main -js tipos.js</pre>
+<pre class="term" data-comando="node tipos.js" data-estado="0">ana@notebook:~$ node tipos.js
+sem nota
+nota 0
+nota 8</pre>
+<pre class="term" data-comando="haxe -main Main -hl tipos.hl" data-estado="0">ana@notebook:~$ haxe -main Main -hl tipos.hl</pre>
+<pre class="term" data-comando="hl tipos.hl" data-estado="0">ana@notebook:~$ hl tipos.hl
+sem nota
+nota 0
+nota 8</pre>
+</div>
+<p>A prova não diz que todos os tipos são anuláveis da mesma forma em todos os alvos. Mostra o comportamento de um parâmetro declarado explicitamente Null&lt;Int&gt;. Não conclua a política de uma aplicação inteira só vendo se uma atribuição isolada com null compilou.</p>
+<h3>Valide o texto antes de prometer um número</h3>
+<p>Esta regra aceita um a três dígitos sem sinais nem espaços. O limite torna a conversão pequena e previsível. Outros formatos devem receber outra regra.</p>
+<div class="ensaio" data-caso="leitura">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="leitura-main-hx">class Main {
+  static function main() {
+    for (s in [&quot;07&quot;, &quot;7x&quot;, &quot;&quot;, &quot;0&quot;]) {
+      var n:Null&lt;Int&gt; = ~/^[0-9]{1,3}$/.match(s) ? Std.parseInt(s) : null;
+      Sys.println(n == null ? &quot;recusar&quot; : &quot;aceitar &quot; + n);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+aceitar 7
+recusar
+recusar
+aceitar 0</pre>
+</div>
+<p>Se a entrada for um identificador em que os zeros iniciais importam, não aplique essa transformação. O teste reconhece um inteiro com a forma escolhida; ele não devolve a apresentação original.</p>
+</section>
+<section id="colecoes"><h2>Arrays, mapas, tipos nomeados e estruturas</h2>
+<h3>Coleção e forma</h3>
+<p>Uma coleção acrescenta perguntas: tipo do conteúdo, tipo da chave, ordem necessária e comportamento quando um valor não existe. Para objetos, a pergunta central é se o destino pede uma classe conhecida, um contrato ou apenas alguns campos.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Tipo ou caminho</th><th scope="col">Contrato</th><th scope="col">Cuidado prático</th></tr></thead><tbody>
+<tr><td>Array&lt;T&gt;</td><td>Sequência com elementos compatíveis com T e índices inteiros.</td><td>Para Array&lt;Int&gt;, não insira o texto &quot;2&quot; só porque parece um número.</td></tr>
+<tr><td>Map&lt;K,V&gt;</td><td>Associa chaves de tipo K a valores V.</td><td>Uma consulta pode não encontrar a chave. Não use a ordem natural como ordem de apresentação.</td></tr>
+<tr><td>Estrutura anônima / typedef</td><td>Pode pedir campos e seus tipos sem exigir uma classe específica de origem.</td><td>Um typedef nomeia a forma; não transforma dinamicamente um objeto incompleto.</td></tr>
+<tr><td>Classe → classe-base</td><td>Uma instância de uma subclasse pode atender ao parâmetro da base.</td><td>O sentido contrário exige certeza sobre o objeto real.</td></tr>
+<tr><td>Classe → interface</td><td>Uma implementação compatível assume o contrato declarado.</td><td>Dar o mesmo nome a um método não equivale a declarar implements para um contrato nominal comum.</td></tr>
+<tr><td>Enum</td><td>O valor é uma das alternativas declaradas; uma alternativa pode carregar dados.</td><td>Um texto com o mesmo nome da alternativa continua texto.</td></tr>
+<tr><td>Abstract</td><td>Um tipo sobre uma representação já conhecida, com regras próprias e conversões declaradas.</td><td>Representação igual não autoriza qualquer troca automática entre unidades.</td></tr>
+</tbody></table></div>
+<h3>Uma função precisa só do campo nome</h3>
+<p>As duas variáveis têm outros campos, mas as duas entregam o nome exigido. A função não depende da quantidade de portas nem do peso.</p>
+<div class="ensaio" data-caso="estrutura">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="estrutura-main-hx">typedef ComNome = {nome:String};
+class Main {
+  static function rotulo(item:ComNome):String return item.nome;
+  static function main() {
+    var sala = {nome:&quot;biblioteca&quot;, portas:2};
+    var caixa = {nome:&quot;material&quot;, peso:3.5};
+    Sys.println(rotulo(sala));
+    Sys.println(rotulo(caixa));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+biblioteca
+material</pre>
+</div>
+<p>O exemplo passa variáveis já formadas. Não extrapole para dizer que qualquer literal com qualquer campo extra cabe em qualquer anotação: a posição da construção e a forma esperada também participam da verificação.</p>
+<h3>Duas alternativas, uma carrega um inteiro</h3>
+<p>O switch enumera as duas situações do tipo. A segunda tem uma contagem que só faz sentido quando o estado é Fechada.</p>
+<div class="ensaio" data-caso="enum">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="enum-main-hx">enum Estado {
+  Aberta;
+  Fechada(contagem:Int);
+}
+class Main {
+  static function descrever(e:Estado):String return switch (e) {
+    case Aberta: &quot;em aberto&quot;;
+    case Fechada(n): &quot;encerrada: &quot; + n;
+  }
+  static function main() {
+    Sys.println(descrever(Aberta));
+    Sys.println(descrever(Fechada(3)));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+em aberto
+encerrada: 3</pre>
+</div>
+<p>Esse desenho evita ter sempre um campo numérico e depois perguntar se ele vale ou não para uma ficha aberta. O nome do construtor não é o texto final; descrever decide como apresentar o valor.</p>
+</section>
+<section id="funcoes"><h2>Funções são valores com assinatura</h2>
+<h3>Leia parâmetros e retorno separadamente</h3>
+<p>Uma função pode ser passada como valor sem ser chamada naquele momento. A assinatura descreve que valores ela aceita e qual resposta devolve.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Forma de consulta</th><th scope="col">Leia como</th><th scope="col">Pergunta antes de passar</th></tr></thead><tbody>
+<tr><td>Int -&gt; String</td><td>Recebe inteiro e devolve texto.</td><td>O consumidor vai pedir texto para uma quantidade inteira?</td></tr>
+<tr><td>() -&gt; Void</td><td>Não recebe argumentos e não entrega valor útil.</td><td>É uma ação, como um aviso, não uma função de cálculo?</td></tr>
+<tr><td>(Int, Int) -&gt; Int</td><td>Recebe dois inteiros e devolve um inteiro.</td><td>A ordem, a aridade e o retorno coincidem com a tarefa?</td></tr>
+<tr><td>Função com parâmetro opcional</td><td>Há uma forma prevista de omitir esse argumento.</td><td>Ausência de um argumento não equivale automaticamente a zero.</td></tr>
+</tbody></table></div>
+<h3>Passe a função sem chamar na atribuição</h3>
+<p>O rótulo é uma função. O resultado da chamada já é texto. Compare a linha que recebe a função com a linha que recebe o texto.</p>
+<div class="ensaio" data-caso="funcao">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="funcao-main-hx">class Main {
+  static function main() {
+    var rotular:Int-&gt;String = n -&gt; &quot;sala &quot; + n;
+    var usar = rotular;
+    var saida:String = usar(4);
+    Sys.println(saida);
+    Sys.println(rotular(0));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+sala 4
+sala 0</pre>
+</div>
+<p>Escrever os parênteses na hora errada troca a categoria do valor. Guardar rotular preserva a operação para outra entrada; guardar rotular(4) preserva apenas o resultado de uma chamada.</p>
+</section>
+<section id="abertos"><h2>Dynamic, Any, testes e coerções</h2>
+<h3>Não confunda aceitar com conferir</h3>
+<p>Dados de JSON, de uma fronteira externa ou de um parâmetro aberto podem precisar de verificação adicional. Uma anotação nova não muda os caracteres nem acrescenta um campo que veio faltando.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Recurso</th><th scope="col">Para que usar</th><th scope="col">O que não faz sozinho</th></tr></thead><tbody>
+<tr><td>Dynamic</td><td>Representar uma fronteira dinâmica com menos verificações estáticas.</td><td>Não garante que o próximo acesso a campo terá sucesso.</td></tr>
+<tr><td>Any</td><td>Transportar um valor sem oferecer automaticamente operações de um tipo específico.</td><td>Não certifica que o conteúdo é a categoria que você espera.</td></tr>
+<tr><td>Std.isOfType ou is</td><td>Perguntar por uma categoria verificável em execução.</td><td>Não valida todos os campos internos de um objeto nem todos os argumentos genéricos de uma coleção.</td></tr>
+<tr><td>cast</td><td>Operação explícita de coerção, com formas e garantias distintas.</td><td>Não converte o texto &quot;12&quot; em número por análise de dígitos.</td></tr>
+</tbody></table></div>
+<h3>Verifique a categoria antes de decidir</h3>
+<p>Os dois primeiros dados têm apresentações parecidas. A regra distingue o inteiro do texto e mantém a ausência separada. Nenhuma operação aritmética é feita fingindo conhecer o tipo.</p>
+<div class="ensaio" data-caso="fronteira">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="fronteira-main-hx">class Main {
+  static function main() {
+    var dados:Array&lt;Any&gt; = [3, &quot;3&quot;, null];
+    for (v in dados) {
+      if (v == null) Sys.println(&quot;ausente&quot;);
+      else if (Std.isOfType(v, String)) Sys.println(&quot;texto&quot;);
+      else if (Std.isOfType(v, Int)) Sys.println(&quot;inteiro&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+inteiro
+texto
+ausente</pre>
+</div>
+<p>Um dado que não cai nessas três categorias não seria descrito por este pequeno laço. Numa entrada real de fora, acrescente um ramo explícito de recusa para categorias que não são aceitas.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Elemento incompatível com o contrato do array</h3>
+<p>A fila foi declarada para inteiros. O compilador não interpreta o conteúdo de uma String só porque a operação pedida é push.</p>
+<div class="ensaio" data-caso="array-erro">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="array-erro-main-hx">class Main {
+  static function main() {
+    var fila:Array&lt;Int&gt; = [1];
+    fila.push(&quot;2&quot;);
+    Sys.println(fila.length);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 15-18 : String should be Int
+Main.hx:4: characters 15-18 : ... For function argument &#x27;x&#x27;</pre>
+</div>
+<p>Corrija na origem se o valor sempre deveria ter sido um inteiro. Se veio de formulário, valide e converta antes de colocá-lo na fila.</p>
+<h3>Retorno diferente do prometido</h3>
+<p>A assinatura pede uma resposta lógica. A operação da direita devolve o dobro numérico. Uma função com um parâmetro não é automaticamente compatível com qualquer outra de um parâmetro.</p>
+<div class="ensaio" data-caso="funcao-erro">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="funcao-erro-main-hx">class Main {
+  static function main() {
+    var teste:Int-&gt;Bool = n -&gt; n * 2;
+    Sys.println(teste(3));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 32-37 : Int should be Bool</pre>
+</div>
+<p>Se o consumidor pergunta se o número é positivo, devolva a comparação com zero. Se o consumidor quer uma conta, mude contrato e nome para explicar que a resposta é um número.</p>
+<h3>Campo exigido não aparece na estrutura</h3>
+<p>A função exige nome. A variável fornecida informa apenas a quantidade. O erro nasce no ponto em que as duas partes tentam se encontrar.</p>
+<div class="ensaio" data-caso="campo-erro">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="campo-erro-main-hx">class Main {
+  static function main() {
+    function ler(o:{nome:String}) return o.nome;
+    var item = {quantidade:2};
+    Sys.println(ler(item));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 21-25 : { quantidade : Int } should be { nome : String }
+Main.hx:5: characters 21-25 : ... { quantidade : Int } has no field nome
+Main.hx:5: characters 21-25 : ... For function argument &#x27;o&#x27;</pre>
+</div>
+<p>Acrescente o nome quando construir a ficha, se ele for obrigatório. Se realmente existem fichas sem nome, reveja o contrato e defina o comportamento esperado antes de mudar o tipo.</p>
+</section>
+<section id="pratica"><h2>Experimente e confira</h2>
+<h3>Mantenha o zero presente</h3>
+<div class="tryhaxe" data-goal="nota 0">
+<p class="try-task"><strong>Missão:</strong> O leitor tem uma nota opcional já recebida com o valor zero. Corrija a condição que hoje o confunde com ausência.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var nota:Null&lt;Int&gt; = 0;
+    var texto = nota == 0 ? &quot;sem nota&quot; : &quot;nota &quot; + nota;
+    Sys.println(texto);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var nota:Null&lt;Int&gt; = 0;
+    var texto = nota == null ? &quot;sem nota&quot; : &quot;nota &quot; + nota;
+    Sys.println(texto);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O marcador de ausência é null, não um valor de nota.</p></details>
+<h3>Missão: entregar o tipo prometido</h3>
+<div class="tryhaxe" data-goal="itens 6">
+<p class="try-task"><strong>Missão:</strong> A função retorna um rótulo, mas o cálculo escolhe a unidade errada. Para três caixas de dois itens, devolva o total de itens como texto, preservando a assinatura.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var rotular:Int-&gt;String = n -&gt; &quot;itens &quot; + n;
+    Sys.println(rotular(3));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var rotular:Int-&gt;String = n -&gt; &quot;itens &quot; + (n * 2);
+    Sys.println(rotular(3));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Faça o cálculo enquanto o valor ainda é número. Só depois forme a mensagem.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Por que Int → Float e Float → Int recebem orientações diferentes?</h3>
+<details><summary>Conferir a resposta</summary><p>A segunda direção pode descartar uma fração e precisa de uma política explícita. A primeira aceita a atribuição numérica nos exemplos.</p></details>
+<h3>2. Um texto vazio e null devem sempre receber a mesma resposta?</h3>
+<details><summary>Conferir a resposta</summary><p>Não. A regra do domínio decide se ambos são recusados. Tecnicamente um é uma String presente e o outro indica ausência.</p></details>
+<h3>3. Uma função pediu um parâmetro com o campo nome. Precisa conhecer todos os outros campos?</h3>
+<details><summary>Conferir a resposta</summary><p>Não para um contrato estrutural que pede só esse campo. O nome precisa existir com o tipo esperado; os exemplos passam valores já formados.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>Compatibilidade depende do caminho concreto da origem até o destino. Confira o tipo no local de uso, preserve a diferença entre converter e validar e faça um ensaio pequeno quando o alvo, a nulidade ou a forma de um objeto puder mudar o comportamento.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="int.html">Inteiros</a>, <a href="null-t.html">Valores opcionais</a>, <a href="unificacao.html">Unificação de tipos</a>, <a href="any.html">Uso de Any</a>, <a href="null-safety.html">Verificação adicional de nulos</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -3,9 +3,15 @@
 <title>O primeiro programa: Main.hx | Guia Haxe</title>
 <meta name="description" content="Monte seu primeiro Main.hx, descubra onde a execução começa e corrija erros de entrada e nomes no Haxe 4.3.7."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>O primeiro programa: Main.hx</h1><p class="lead">Você salvou um arquivo com um recado. O que diz ao computador que ele deve começar justamente por aquele recado?</p></header>
-<p>O arquivo é uma folha com instruções; escrevê-las não basta para executá-las. Vamos montar um ponto de entrada, gravar o arquivo e chamar Haxe no terminal. No fim você saberá distinguir o nome do arquivo, o nome da classe e o nome da função.</p>
-<h2>Da folha em branco ao primeiro recado</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>O primeiro programa: Main.hx</h1><p class="lead">Você salvou um arquivo com um recado. O que diz ao computador que ele deve começar justamente por aquele recado?</p></header><p>O arquivo é uma folha com instruções; escrevê-las não basta para executá-las. Vamos montar um ponto de entrada, gravar o arquivo e chamar Haxe no terminal. No fim você saberá distinguir o nome do arquivo, o nome da classe e o nome da função.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Pense no café antes de a porta abrir. Há uma folha com duas tarefas: anunciar a abertura e chamar a próxima pessoa. A folha pode estar certinha dentro da gaveta sem que ninguém faça nada. Alguém precisa localizar a folha, escolher por onde começar e realizar as ações. A primeira experiência com um programa segue esse percurso. O arquivo guardado ainda não é o aviso que os clientes vão ouvir; é a descrição do trabalho que será feito quando o programa começar.</p>
+<p>Hoje você vai dar nome à folha, construir um lugar para o primeiro passo e escrever o que deve acontecer. A palavra classe pode parecer estranha; por enquanto, pense nela como uma unidade de código com um nome. Nela ficará uma função, isto é, um conjunto nomeado de instruções. Entre as várias funções que uma classe poderia conter, uma será a porta de entrada deste programa. O compilador precisa encontrar tanto a classe certa quanto essa porta.</p>
+<p>Antes de abrir o editor, faça um teste que não exige computador. Leia o recado “Portas abertas!” como se estivesse no balcão. Ao falar você não lê o nome do arquivo nem diz que abriu ou fechou aspas. É exatamente essa separação que procuraremos na tela: o que a pessoa recebe é o conteúdo do aviso; o restante do arquivo explica ao computador como e quando entregá-lo.</p>
+</section>
+<section id="passo-1"><h2>1. Criar o arquivo que o comando vai procurar</h2>
+<p>Use uma pasta nova de exercícios para não misturar o programa com outra aula. No editor, peça um arquivo em branco e salve-o como texto simples. Formatação de parágrafo, tamanho de fonte e aparência de um documento impresso não fazem parte de um programa Haxe. Se o seu gerenciador esconde extensões de arquivo, confira o nome completo pelas propriedades ou pela lista da pasta. O nome que aparece na aba do editor é uma pista, mas o que interessa ao compilador é o que foi gravado.</p>
+<h3>Da folha em branco ao primeiro recado</h3>
 <p>Abra um editor de texto simples. Crie uma pasta para este exemplo e, dentro dela, salve o arquivo abaixo com o nome exato <code>Main.hx</code>. Não o salve como Main.hx.txt. Em um terminal aberto nessa mesma pasta, rode o comando mostrado.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -15,14 +21,50 @@
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Portas abertas!</pre>
 <p>A linha com ponto de exclamação é a saída do programa; as aspas e o ponto e vírgula ficam no fonte. O código de saída 0 informa que o processo chegou ao fim sem erro.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>class Main {</dt><dd>Começa um grupo de código chamado Main. Aqui Main começa com maiúscula e o arquivo se chama Main.hx.</dd>
 <dt>static function main() {</dt><dd>Define o ponto de entrada. function introduz a função; main, com m minúsculo, é o nome que o compilador procura nesta classe. static permite chamá-la sem criar um objeto. Os parênteses vazios indicam que não declaramos parâmetros.</dd>
 <dt>Sys.println(&quot;Portas abertas!&quot;);</dt><dd>Entregue esse texto à função que escreve no terminal; o ponto e vírgula termina a instrução.</dd>
 <dt>}</dt><dd>A chave que vem primeiro fecha main. A última fecha a classe. Cada fechamento corresponde a uma abertura.</dd>
 <dt>-main Main</dt><dd>No comando, escolha a classe Main; não escreva Main.hx aqui. --interp pede execução imediata.</dd>
 </dl>
-<h2>Experimente: programar a sessão da tarde</h2>
+<p>Separe a linha da transcrição que você digitou da linha que recebeu. O convite do terminal com nome e cifrão não vai no arquivo. A saudação impressa também não é um segundo comando a digitar. Você pede que o programa rode e deixa que ele produza a sua própria resposta. Para verificar se entendeu a separação, pergunte a si mesmo onde acrescentaria um ponto de exclamação ao aviso. O lugar certo é no texto do programa, não na linha de comando.</p>
+</section>
+<section id="passo-2"><h2>2. Encontrar a porta de entrada</h2>
+<p>Dentro da classe pode haver mais de uma função. Dar a uma delas um nome bonito não faz com que seja escolhida para abrir o café. No formato desta aula, a função de início se chama main, com m minúsculo. A palavra static permite que essa entrada seja chamada na própria classe, sem que você tenha de construir um objeto antes. Não é preciso criar nenhum objeto hoje; o importante é distinguir o nome da classe do nome da ação inicial.</p>
+<h3>Um segundo recado que ainda não foi chamado</h3>
+<p>As duas funções contêm um pedido de impressão. Qual deles acontece ao iniciar? Não escolha pelo fato de uma função aparecer primeiro no arquivo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function avisoExtra() {
+    Sys.println(&quot;Cafe pronto&quot;);
+  }
+  static function main() {
+    Sys.println(&quot;Entrada livre&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Entrada livre</pre>
+<p>Somente o aviso da entrada foi entregue. A função que aparecia antes tem um corpo válido, mas não houve uma chamada para fazê-la trabalhar.</p>
+<h3>Pedir o trabalho que estava guardado</h3>
+<p>Mantenha os mesmos dois lugares no arquivo. Agora a entrada, depois de seu próprio recado, pede que a outra função seja executada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function avisoExtra() {
+    Sys.println(&quot;Cafe pronto&quot;);
+  }
+  static function main() {
+    Sys.println(&quot;Entrada livre&quot;);
+    avisoExtra();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Entrada livre
+Cafe pronto</pre>
+<p>O segundo recado aparece depois do primeiro, embora seu texto esteja escrito antes no arquivo. O que determina a execução é a chamada feita no caminho que começa na entrada.</p>
+<p>Não é necessário usar duas funções no seu primeiro aviso. Essa comparação serve para desfazer uma impressão enganosa: o computador não varre o arquivo como um locutor lendo toda frase entre aspas que encontrar. Ele localiza a entrada e segue suas instruções. Quando vir uma mensagem escrita no arquivo que não apareceu na tela, confira se o caminho executado chega àquela chamada antes de substituir o texto do aviso.</p>
+</section>
+<section id="passo-3"><h2>3. Editar só a parte do recado</h2>
+<p>Marque o começo e o fim das aspas no exemplo que abriu o café. O que ficou entre elas é o texto que se quer apresentar; as aspas servem de limites e não fazem parte do que o cliente lê. A pontuação natural do recado fica por dentro, o ponto e vírgula da instrução fica por fora. Se quiser mudar de mensagem, altere o trecho de dentro antes de tentar aprender outras construções. Desse modo há uma única diferença para comparar na próxima execução.</p>
+<h3>Experimente: programar a sessão da tarde</h3>
 <div class="tryhaxe" data-goal="Sessao da tarde">
 <p class="try-task"><strong>Missão:</strong> Conserve o arquivo e o nome da função. Faça o letreiro mostrar <code>Sessao da tarde</code>, em vez de Sessao da manha. A frase não deve incluir os caracteres de aspas na saída.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -38,7 +80,23 @@ Portas abertas!</pre>
 </div>
 <details><summary>Uma pista</summary><p>O texto do letreiro fica entre aspas. Main e main não são partes desse letreiro.</p>
 </details>
-<h2>Quem decide a ordem das mensagens?</h2>
+<h3>Quando um espaço também faz parte do aviso</h3>
+<p>Os dois textos parecem quase iguais. Conte os espaços entre a palavra e o número em cada linha do fonte. Depois compare com a saída.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Mesa  2&quot;);
+    Sys.println(&quot;Mesa 2&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Mesa  2
+Mesa 2</pre>
+<p>O computador conservou a diferença que estava dentro das aspas. O leitor pode nem notá-la de primeira, mas um teste que verifica o aviso por inteiro distingue as duas mensagens.</p>
+<p>Imagine enviar o aviso a uma impressora de comandas. O cliente não quer saber quantas linhas em branco você deixou entre a classe e a função. Quer, porém, o espaço correto entre a palavra e o número da mesa. Ao revisar o primeiro arquivo, observe quais marcas ajudam o compilador a entender o texto e quais marcas pertencem ao texto do balcão. Nem tudo o que se vê no editor vai para o público.</p>
+</section>
+<section id="passo-4"><h2>4. Fazer duas coisas em ordem</h2>
+<p>Abra a porta antes de chamar a fila. Em nosso pequeno programa cada instrução executada tem seu momento. Duas chamadas dentro da entrada podem ser comparadas a duas falas de uma pessoa: a de cima sai primeiro. O nome de quem recebe o recado ou a ordem alfabética das palavras não reorganiza as falas. Antes de executar, cubra a transcrição e escreva as duas linhas como acha que vão aparecer.</p>
+<h3>Quem decide a ordem das mensagens?</h3>
 <p>Agora o café precisa anunciar a abertura e depois chamar a primeira pessoa. Substitua o conteúdo do arquivo, salve e execute novamente. Leia de cima para baixo dentro de main, não pela ordem alfabética das palavras.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -50,7 +108,7 @@ Portas abertas!</pre>
 Abrimos
 Proxima pessoa</pre>
 <p>O comando do terminal continua igual. O que mudou foi a sequência de instruções no arquivo salvo. Se o terminal continuar mostrando o primeiro recado, confirme o arquivo e a pasta antes de culpar o compilador.</p>
-<h2>Experimente: colocar as etapas na ordem</h2>
+<h3>Experimente: colocar as etapas na ordem</h3>
 <div class="tryhaxe" data-goal="Preparar mesa&#10;Receber material">
 <p class="try-task"><strong>Missão:</strong> Uma oficina prepara a mesa e só depois recebe o material. O programa inverteu os dois avisos. Reordene as instruções para obter <code>Preparar mesa</code> e <code>Receber material</code>, uma em cada linha.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -68,7 +126,42 @@ Proxima pessoa</pre>
 </div>
 <details><summary>Uma pista</summary><p>Mova uma chamada inteira, com o ponto e vírgula, para antes da outra.</p>
 </details>
-<h2>Erro comum: escrevi Main também no nome da função</h2>
+<h3>Repetir uma fala é diferente de confirmá-la</h3>
+<p>O café quer saber se duas instruções iguais se transformam automaticamente num único aviso. Deixe as duas no arquivo e preveja quantas linhas saem.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Aberto&quot;);
+    Sys.println(&quot;Aberto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Aberto
+Aberto</pre>
+<p>Cada instrução foi realizada. A repetição igual não serve como uma confirmação interna; para quem lê o resultado, são dois avisos. Se a pessoa só precisa de um, retire a chamada duplicada.</p>
+<p>Anote o número de instruções que chegam a uma impressão e compare com as linhas de resultado destes exemplos. Aqui as duas contagens coincidem porque cada chamada escreve um aviso curto e termina a linha. Isso ajuda a descobrir uma duplicação no seu primeiro arquivo. Use essa regra local com cuidado: uma função que não foi chamada não contribui para o total, mesmo que contenha uma linha que parece idêntica às demais.</p>
+</section>
+<section id="passo-5"><h2>5. Confirmar que a versão salva foi a executada</h2>
+<p>Desenhe duas colunas, uma para o conteúdo visível no editor e outra para o conteúdo salvo na pasta. Enquanto digita, a coluna do editor pode estar adiante. Ao salvar, você faz as duas coincidirem. Ao executar no terminal, Haxe consulta a pasta; ele não precisa saber quais abas estão abertas. Essa distinção é especialmente importante quando as duas versões são válidas e mostram avisos plausíveis. Nesse caso não aparece erro para chamar atenção.</p>
+<h3>Reconhecer uma alteração pequena e única</h3>
+<p>Use um turno e uma mesa como marca de conferência. Não mude os dois depois de cada tentativa. Escolha apenas uma marca que permita reconhecer a versão da folha.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Balcao: tarde&quot;);
+    Sys.println(&quot;Mesa 3&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Balcao: tarde
+Mesa 3</pre>
+<p>Os dois avisos são os desta cópia. Se na sua execução aparece um turno antigo, compare a pasta do arquivo, seu nome e o sinal de alteração ainda não salva no editor.</p>
+<p>Depois que o aviso novo aparecer, você pode retirar a marca de conferência. Não transforme uma frase temporária de diagnóstico em parte permanente do anúncio ao público. Uma boa forma de testar a retirada é descrever a saída final antes de salvar de novo. Agora a comparação responde a uma pergunta clara: a versão que executou contém apenas os avisos que a fila deve receber? Essa é uma pergunta melhor do que simplesmente perguntar se apareceu algum texto.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Trocar o que a fila lê.</td><td>Altere o texto dentro das aspas.</td><td>O nome da classe, a porta de entrada e o comando não precisam mudar.</td></tr><tr><td>Enviar mais um aviso durante a abertura.</td><td>Acrescente uma segunda chamada dentro do caminho executado.</td><td>O resultado ganha uma linha na posição que corresponde à chamada.</td></tr><tr><td>Guardar uma ação para usar mais tarde.</td><td>Separe uma função e chame-a apenas quando precisar.</td><td>Defini-la não produz o aviso. Observe quem pediu a execução para prever a ordem.</td></tr><tr><td>Guardar uma correção para a próxima tentativa.</td><td>Salve e execute de novo na mesma pasta.</td><td>O novo resultado corresponde ao arquivo gravado, não a um parágrafo ainda aberto sem salvar.</td></tr></tbody></table></div>
+<p>A forma mais curta é a mais útil enquanto o café tem um único recado. Uma função separada tem valor quando existir um trabalho com nome próprio que precise ser chamado em algum ponto. Não acrescente peças apenas para a primeira experiência parecer profissional. Uma pessoa que está aprendendo precisa conseguir apontar no arquivo a causa de cada linha impressa. Se a estrutura ajuda a contar essa história, ela merece ficar; se a esconde, volte ao exemplo menor.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: escrevi Main também no nome da função</h3>
 <p>A classe da amostra existe e a instrução dentro das chaves tem uma mensagem válida. Mesmo assim falta algo na assinatura da função. Compare letra por letra.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function Main() {
@@ -78,7 +171,38 @@ Proxima pessoa</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Main.hx:1: characters 7-11 : Invalid -main : Main does not have static function main</pre>
 <p>Haxe distingue maiúsculas e minúsculas. Essa função chamada Main não é o ponto de entrada main. Volte ao programa da primeira seção e deixe apenas o nome da classe com M maiúsculo. A execução que falhou terminou com código 1; o letreiro não apareceu.</p>
-<h2>Nada apareceu: erro ou arquivo silencioso?</h2>
+<h3>A função existe mas depende de uma instância</h3>
+<p>Desta vez a grafia de main usa a letra esperada. Compare a parte que vem imediatamente antes de function com a assinatura do primeiro exemplo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  function main() {
+    Sys.println(&quot;Abrimos&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 7-11 : Invalid -main : Main does not have static function main</pre>
+<p>Restaure a palavra static na declaração da entrada. Haxe precisa poder começar pela classe indicada sem receber um objeto previamente construído. Não troque a capitalização do nome da classe para corrigir essa ausência.</p>
+<h3>A instrução não foi encerrada</h3>
+<p>As duas mensagens estão dentro da função. Antes de procurar problema nas aspas ou nas maiúsculas, observe a fronteira entre a primeira instrução e a segunda.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Abrimos&quot;)
+    Sys.println(&quot;Fila livre&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-8 : Missing ;</pre>
+<p>Acrescente o ponto e vírgula no fim da primeira chamada e compare com o exemplo de duas linhas. Um diagnóstico pode apontar o ponto em que a leitura ficou impossível, não o gesto exato que você deixou de fazer na linha anterior.</p>
+<h3>Chamar a ação com uma letra ausente</h3>
+<p>Leia o nome à direita do ponto. A classe de entrada e suas chaves estão completas. A dúvida agora é se existe na ferramenta uma ação escrita exatamente assim.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.prinln(&quot;Abrimos&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 9-15 : Class&lt;Sys&gt; has no field prinln (Suggestion: println)</pre>
+<p>Reponha o t de println. O diagnóstico cita uma ação que não foi encontrada dentro de Sys. Isso é diferente de não encontrar a função que inicia o programa inteiro. O primeiro exemplo traz a chamada corrigida e seu recado real.</p>
+<h3>Nada apareceu: erro ou arquivo silencioso?</h3>
 <p>Uma função de entrada pode existir e estar vazia. Este é um teste útil para separar a estrutura do programa da instrução que imprime.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -86,16 +210,32 @@ Main.hx:1: characters 7-11 : Invalid -main : Main does not have static function 
 }</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
 <p>O processo terminou com código 0 e não escreveu nenhuma linha. Falta uma instrução de saída, não um instalador. Acrescente a chamada do primeiro exemplo entre as chaves de main para ver o recado.</p>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<p>Se não houver mensagem alguma, verifique se o terminal voltou a aceitar um comando. Não confunda a linha do convite com saída criada pelo programa. Se houver diagnóstico, procure o arquivo e a posição citados. Se não houver diagnóstico e a função estiver vazia, comece por uma única impressão conhecida. Se uma frase antiga sair corretamente, revise o caminho entre editar, salvar e executar. Esses três sintomas pedem investigações diferentes.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Onde salvo?</td><td>Em um arquivo de texto simples com o nome da classe de entrada deste exemplo.</td><td>Abra o terminal na pasta que guarda essa cópia.</td></tr><tr><td>Onde começa?</td><td>No corpo da função estática de entrada, não na primeira frase entre aspas do arquivo.</td><td>Leia as instruções da entrada na ordem e siga as chamadas quando existirem.</td></tr><tr><td>O que o cliente recebe?</td><td>O valor que a instrução manda escrever.</td><td>Não inclua no aviso o comando do terminal, o nome do arquivo nem os limites do texto.</td></tr><tr><td>O que conferir depois de editar?</td><td>Veja se salvou, execute outra vez e compare as linhas com sua previsão.</td><td>Se só um detalhe do recado mudou, não renomeie a classe nem refaça a instalação.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete o nome da função especial de entrada.</p>
 <div class="ex-code">static function <input aria-label="Complete o nome da função especial de entrada." data-answer="main">() {</div></div>
 <div class="mc" data-answer="1"><p class="mc-q">Qual das três duplas corresponde ao exemplo que rodou?</p><label><input type="radio" name="revisao-primeiro-programa"> Arquivo Main.hx e função main.</label>
 <label><input type="radio" name="revisao-primeiro-programa"> Arquivo main.txt e função Main.</label>
 <label><input type="radio" name="revisao-primeiro-programa"> Arquivo Main.hx e função Main.</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>Main.hx contém a classe Main; a função que inicia a execução é main, com inicial minúscula.</p>
+</div><details><summary>Por que essa resposta?</summary><p>Main.hx contém a classe Main; a função que inicia a execução é main, com inicial minúscula.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Dê à classe o nome Main, salve-a em Main.hx, escreva os passos dentro de static function main() e rode Haxe na pasta certa. Antes de testar uma mudança, pergunte: alterei o texto do recado, o nome da classe ou a porta de entrada?</p>
+<h3>O primeiro aviso sumiu</h3>
+<p>Uma colega colocou a tradução de um aviso numa função separada e a deixou antes da entrada. Quando abre o programa, só o recado antigo aparece. Como explicar isso usando as palavras guardar e chamar?</p>
+<details><summary>Comparar o raciocínio</summary><p>A tradução está guardada como uma ação possível. A entrada não passou a chamá-la só porque ela vem antes na folha. Se as duas falas são necessárias, inclua a chamada no ponto em que a tradução deve sair. Confira a ordem ouvindo a fila como cliente.</p>
+</details>
+<h3>Duas janelas e a mesma classe</h3>
+<p>Você estudou de manhã e à tarde em pastas diferentes. Ambas contêm a classe Main. Ao executar, aparece um aviso correto mas antigo. Que observação distinguiria uma troca de pasta de um erro na função de entrada?</p>
+<details><summary>Comparar o raciocínio</summary><p>Se uma mensagem do programa antigo aparece, uma entrada válida chegou a rodar. Verifique primeiro qual pasta o terminal usa e qual arquivo o editor salvou. Um erro na assinatura da entrada impediria essa execução daquela classe; não produziria por si mesmo o aviso da manhã.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Dê à classe o nome Main, salve-a em Main.hx, escreva os passos dentro de static function main() e rode Haxe na pasta certa. Antes de testar uma mudança, pergunte: alterei o texto do recado, o nome da classe ou a porta de entrada?</p>
+<p>Um primeiro programa útil é pequeno o bastante para localizar cada peça. Você deve conseguir mostrar o arquivo, apontar a entrada, identificar o texto destinado à pessoa e reproduzir a execução depois de salvar. O próximo passo detalha o pedido ao interpretador sem trocar essas peças ao mesmo tempo.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>, <a href="https://haxe.org/manual/compiler-usage.html">Opções do compilador</a>.</p>
 <p>A próxima aula separa o papel de cada peça do comando haxe -main Main --interp.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

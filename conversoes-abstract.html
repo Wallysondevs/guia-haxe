@@ -1,0 +1,317 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conversões em abstracts: entrada e saída | Guia Haxe</title><meta name="description" content="Uma etiqueta guarda um número, mas a tela espera um texto como E7. Em outra parte, o cadastro de distâncias só deve aceitar valores construídos explicitamente. Como decidir quando o Haxe pode atravessar essas fronteiras sozinho?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Conversões em abstracts: entrada e saída</h1><p class="lead">Uma etiqueta guarda um número, mas a tela espera um texto como E7. Em outra parte, o cadastro de distâncias só deve aceitar valores construídos explicitamente. Como decidir quando o Haxe pode atravessar essas fronteiras sozinho?</p></header><p>Você vai declarar conversões nas duas direções, observar quando uma função participa da transformação e testar os casos em que o compilador recusa uma passagem não autorizada. A direção é sempre relativa ao tipo abstrato que está sendo declarado.</p>
+<section><h2 id="ideia">A ideia</h2><p>Pense em uma coluna de relatório que exige texto. O código da etiqueta está guardado como inteiro. Antes de imprimir, alguém precisa decidir que formato representa uma etiqueta naquele relatório. Outro caso é um registro de distância que também usa um inteiro por baixo. Ter a mesma representação não torna as duas coisas a mesma informação para o programa.</p><p>Em Haxe, um abstract tem um tipo de representação. A declaração pode autorizar a passagem de certos tipos para o abstrato e a passagem do abstrato para outros tipos. A palavra de entrada é <code>from</code>; a de saída é <code>to</code>. Leia as duas a partir do abstrato, não a partir de quem está fazendo uma impressão. Um sentido declarado não concede automaticamente o sentido contrário.</p><p>Às vezes a passagem é compatível com a representação existente. Em outros exemplos a passagem deve calcular um novo valor: montar um rótulo, aplicar uma unidade ou validar um limite. Para essa parte é possível declarar uma função de conversão. Ao investigar um resultado surpreendente, procure tanto a declaração das direções quanto o corpo da função que pode ser chamado. Não faça uma conversão implícita só para economizar algumas letras se ela mudar um significado importante para quem lê.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Autorizar um inteiro na entrada e na saída</h2><p>O primeiro tipo de demonstração representa uma quantia inteira em reais. Sua declaração autoriza receber um inteiro e ser usado como inteiro. Na entrada do programa, procure duas atribuições diferentes: a primeira recebe o número diretamente no tipo abstrato; a segunda pede um inteiro a partir daquele valor. O método de dobrar é outra operação, pedida explicitamente.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var r:Reais = 4;
+    var inteiro:Int = r;
+    Sys.println(inteiro);
+    Sys.println(r.dobro());
+  }
+}
+
+abstract Reais(Int) from Int to Int {
+  public function dobro():Int { return this * 2; }
+}</pre><dl class="anatomy"><dt><code>abstract Reais(Int)</code></dt><dd>O nome novo tem representação inteira. Isso não obriga outros abstracts inteiros a aceitar as mesmas conversões.</dd><dt><code>from Int to Int</code></dt><dd>Neste caso estão autorizadas as duas direções com inteiro: entrar no tipo da quantia e sair dele.</dd><dt><code>this</code> dentro do método</dt><dd>Neste abstract o método usa o valor de representação para calcular o dobro. A conta não precisa construir outro objeto de classe para consultar o inteiro.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+8</pre><p>A primeira impressão mostra quatro, número que tinha entrado sem transformação de escala. A segunda mostra oito pela chamada do método. O fato de a conversão para inteiro ser permitida não significa que ela aplique a conta do dobro. O método só executou porque o programa o pediu pelo nome.</p><h3>Agora mude uma coisa</h3><p>Mude o número escolhido para seis e mantenha as duas consultas. Uma deve reproduzir a entrada. A outra usa duas vezes a quantia. Faça as duas previsões separadas para verificar se não atribuiu à conversão simples a responsabilidade da conta.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var r:Reais = 6;
+    var inteiro:Int = r;
+    Sys.println(inteiro);
+    Sys.println(r.dobro());
+  }
+}
+
+abstract Reais(Int) from Int to Int {
+  public function dobro():Int { return this * 2; }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+12</pre><p>Seis e doze esclarecem a separação. Se o sistema real trabalhasse com centavos, seria preciso decidir onde fazer a conversão de unidade. A mera escolha de um tipo inteiro compatível não transforma reais em centavos e não acrescenta casas decimais.</p></section>
+<section><h2 id="passo-2">2. Calcular na entrada com uma função de conversão</h2><p>Uma gráfica simplificada cobra dez centavos por unidade de comprimento do texto do rótulo. A entrada oferece um texto onde se espera o tipo de preço. A função marcada para converter na entrada recebe o texto, consulta seu comprimento, multiplica por dez e constrói os centavos. Não se trata de interpretar o texto como um número de preço.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Centavos = &quot;chá&quot;;
+    Sys.println(c.ler());
+  }
+}
+
+abstract Centavos(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:from public static function deTexto(s:String):Centavos {
+    return new Centavos(s.length * 10);
+  }
+  public function ler():Int { return this; }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+30</pre><p>O texto curto deste exemplo gera trinta centavos. Procure onde o resultado foi guardado: a função de conversão devolve um valor do tipo abstrato; a consulta posterior apenas lê o inteiro representado. Se a entrada fosse tratada como um número escrito por extenso, o programa não estaria implementando a cobrança mostrada.</p><h3>Agora mude uma coisa</h3><p>Use a expressão de três palavras indicada na variação. Conte também os espaços entre elas. A amostra tem dez unidades de comprimento e cada uma custa dez. Esse ensaio usa exemplos específicos de texto; não precisa presumir que comprimento de toda sequência Unicode equivale a contar caracteres visuais à mão.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Centavos = &quot;pão de sal&quot;;
+    Sys.println(c.ler());
+  }
+}
+
+abstract Centavos(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:from public static function deTexto(s:String):Centavos {
+    return new Centavos(s.length * 10);
+  }
+  public function ler():Int { return this; }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+100</pre><p>O preço mostrado passa a cem. As letras e espaços foram medidos pela operação de comprimento do texto informado. Para um aplicativo real, documente a unidade de cobrança e o que conta como espaço. A conversão implícita executa a regra que você escreveu, não uma regra comercial universal.</p><div class="tryhaxe" data-goal="12"><p class="try-task"><strong>Experimente: Dobrar seis reais.</strong> Faça seis entrar como quantia e use o método existente para apresentar doze. Não escreva o total pronto na impressão.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var r:Reais = 2;
+    Sys.println(r.dobro());
+  }
+}
+
+abstract Reais(Int) from Int to Int {
+  public function dobro():Int { return this * 2; }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var r:Reais = 6;
+    Sys.println(r.dobro());
+  }
+}
+
+abstract Reais(Int) from Int to Int {
+  public function dobro():Int { return this * 2; }
+}</pre></div><details><summary>Uma pista</summary><p>O método já faz a conta. Altere o valor entregue à variável do tipo abstrato.</p></details></section>
+<section><h2 id="passo-3">3. Montar texto quando a saída pede uma etiqueta</h2><p>Agora o tipo interno ainda é inteiro, mas o contexto da atribuição pede um texto. O método de conversão de saída monta a letra da etiqueta e o número. Siga a primeira construção, depois a atribuição a uma variável de texto e só então a impressão.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta(7);
+    var texto:String = e;
+    Sys.println(texto);
+  }
+}
+
+abstract Etiqueta(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:to public function texto():String { return &quot;E&quot; + this; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+E7</pre><p>A saída tem uma letra antes de sete. Ela não surgiu por imprimir automaticamente a forma interna do abstract. A variável de texto exigiu uma maneira válida de sair da etiqueta para texto e a classe abstrata ofereceu essa função. O formato é parte da regra que o programa declarou.</p><h3>Agora mude uma coisa</h3><p>Troque o número usado na construção para doze, sem alterar o prefixo da etiqueta. Essa entrada permite conferir um formato com dois algarismos. Pergunte se algum passo limita a apresentação a um único algarismo ou acrescenta zeros à esquerda.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta(12);
+    var texto:String = e;
+    Sys.println(texto);
+  }
+}
+
+abstract Etiqueta(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:to public function texto():String { return &quot;E&quot; + this; }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+E12</pre><p>A etiqueta é exibida com o prefixo seguido pelos dois algarismos. O método não declarou preenchimento nem recorte. Se outro relatório quiser um número sem prefixo, talvez uma consulta específica seja mais clara do que alterar a conversão para texto para todos os usos.</p></section>
+<section><h2 id="passo-4">4. Exigir uma construção explícita quando isso for mais claro</h2><p>A distância usa inteiro por baixo e expõe um construtor e uma consulta em metros. Leia com cuidado o cabeçalho: ele não autoriza que qualquer inteiro seja atribuído diretamente como distância. Na entrada a construção torna a unidade visível para quem revisa o programa.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Distancia(8);
+    Sys.println(d.metros());
+  }
+}
+
+abstract Distancia(Int) {
+  public inline function new(n:Int) { this = n; }
+  public function metros():Int { return this; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>O programa mostra oito. Entregar o inteiro ao construtor não é o mesmo que atribuí-lo implicitamente à variável. O construtor é uma operação declarada e o caminho usado no código está escrito. Um dos erros mais adiante vai comparar esse caso com a atribuição direta recusada.</p><h3>Agora mude uma coisa</h3><p>Construa uma distância de zero metros e deixe a consulta intacta. Pense se o construtor contém uma condição que rejeita zero ou o transforma em um mínimo positivo. A palavra distância sozinha não acrescenta uma regra numérica à implementação.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Distancia(0);
+    Sys.println(d.metros());
+  }
+}
+
+abstract Distancia(Int) {
+  public inline function new(n:Int) { this = n; }
+  public function metros():Int { return this; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><p>A resposta é zero. A construção explícita tornou a unidade compreensível, mas não prometeu validação que o corpo não faz. Se o modelo precisa descartar distâncias negativas, a regra deve aparecer no construtor ou numa operação que decida o que fazer com a entrada.</p></section>
+<section><h2 id="passo-5">5. Separar duas transformações em pontos visíveis</h2><p>A caixa desta experiência recebe um texto e usa seu comprimento como quantidade. Depois, em outra atribuição, o programa pede um peso de tipo decimal. A função de saída multiplica a quantidade por um e meio. Há duas etapas escritas com um valor intermediário do tipo da caixa.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Caixa = &quot;abc&quot;;
+    var peso:Float = c;
+    Sys.println(peso);
+  }
+}
+
+abstract Caixa(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:from public static function deLote(s:String):Caixa { return new Caixa(s.length); }
+  @:to public function total():Float { return this * 1.5; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4.5</pre><p>Com três unidades a consulta decimal devolve quatro e meio. Não confunda o texto de entrada com a representação numérica que a caixa mantém. Tampouco suponha que o compilador precisou adivinhar uma longa cadeia de conversões numa expressão sem tipos indicados: cada atribuição desse programa diz qual é o tipo de destino.</p><h3>Agora mude uma coisa</h3><p>Acrescente uma letra ao texto. Antes de executar, anote a quantidade interna prevista e só depois o peso. A mudança de uma unidade na entrada altera o peso em um e meio na regra escolhida.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Caixa = &quot;abcd&quot;;
+    var peso:Float = c;
+    Sys.println(peso);
+  }
+}
+
+abstract Caixa(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:from public static function deLote(s:String):Caixa { return new Caixa(s.length); }
+  @:to public function total():Float { return this * 1.5; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>Quatro unidades geram seis. O terminal não precisa mostrar uma casa decimal só porque o destino foi declarado como decimal. Para conferir a conta, observe o valor, não a presença obrigatória de um ponto. Essa experiência não ensina a depender de conversões implícitas em cadeia; os dois destinos estão separados explicitamente.</p><div class="tryhaxe" data-goal="E9"><p class="try-task"><strong>Experimente: Mostrar a etiqueta nove.</strong> Crie a etiqueta com o número nove e deixe a atribuição a texto produzir o prefixo esperado. A meta é a linha E9.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta(2);
+    var t:String = e;
+    Sys.println(t);
+  }
+}
+
+abstract Etiqueta(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:to public function texto():String { return &quot;E&quot; + this; }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta(9);
+    var t:String = e;
+    Sys.println(t);
+  }
+}
+
+abstract Etiqueta(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:to public function texto():String { return &quot;E&quot; + this; }
+}</pre></div><details><summary>Uma pista</summary><p>A função de saída pertence à etiqueta. Não acrescente o prefixo manualmente na impressão.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a conversão a partir do uso, não da coincidência de armazenamento. Uma quantia que aceita inteiros nos dois sentidos pode ser conveniente em um trecho aritmético. Uma etiqueta precisa de uma regra identificável para se tornar texto. Uma distância pode ganhar clareza justamente por exigir que o chamador escreva a construção e reconheça a unidade.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>A representação já é compatível e a regra é direta</td><td>Declarar o sentido aceito no cabeçalho</td><td>A atribuição expressa a passagem sem esconder uma conta de escala que deveria estar documentada.</td></tr><tr><td>É necessário calcular ou formatar na passagem</td><td>Fornecer uma função marcada para entrar ou sair</td><td>O corpo torna explícita a transformação e permite ensaiar o formato com entradas diferentes.</td></tr><tr><td>Uma passagem automática tornaria o significado ambíguo</td><td>Manter construção ou consulta explícitas</td><td>Quem lê reconhece no ponto de uso que um número passou a representar uma distância ou outra unidade.</td></tr></tbody></table></div><h3>Conferir as duas direções em módulos separados</h3><p>Separe o tipo da quantia em seu próprio arquivo e deixe na entrada as atribuições que usam as duas direções. No arquivo da quantia está a decisão sobre quais passagens são permitidas; na entrada é possível identificar onde cada uma foi solicitada.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var r:Reais = 4;
+    var inteiro:Int = r;
+    Sys.println(inteiro);
+    Sys.println(r.dobro());
+  }
+}</pre><p><strong>Reais.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Reais.hx">abstract Reais(Int) from Int to Int {
+  public function dobro():Int { return this * 2; }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+8</pre><p>A versão separada produz os mesmos dois inteiros do primeiro passo. Para comparar as permissões, liam-se antes as mesmas declarações em outro ponto do arquivo. Colocar o tipo em um módulo próprio não ativa um sentido que não tenha sido declarado.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Atribuir inteiro a uma distância sem conversão de entrada</h3><p>O compilador encontra um inteiro onde o programa espera distância. Ele conhece a representação do abstract, mas não recebeu uma declaração que autorize essa atribuição direta. A mensagem aponta os dois tipos para ajudar a localizar os lados da passagem.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var d:Distancia = 8;
+    Sys.println(d.metros());
+  }
+}
+
+abstract Distancia(Int) {
+  public inline function new(n:Int) { this = n; }
+  public function metros():Int { return this; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-25 : Int should be Distancia</pre><p>No código corrigido, o programa pede ao construtor que forme a distância antes de consultar seus metros. Não amplie as conversões de todo o tipo para corrigir uma chamada isolada se o objetivo do projeto era justamente tornar a unidade explícita.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Distancia(8);
+    Sys.println(d.metros());
+  }
+}
+
+abstract Distancia(Int) {
+  public inline function new(n:Int) { this = n; }
+  public function metros():Int { return this; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre></details><h3>Sair para inteiro quando só a entrada foi autorizada</h3><p>O crédito aceita receber um inteiro, e a primeira atribuição por isso funciona. A tentativa seguinte faz o caminho inverso. Não há saída implícita declarada para inteiro. O diagnóstico agora mostra o crédito como valor encontrado, invertendo a direção vista no primeiro erro.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Credito = 7;
+    var n:Int = c;
+    Sys.println(n);
+  }
+}
+
+abstract Credito(Int) from Int {
+  public function ler():Int { return this; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-19 : Credito should be Int</pre><p>Peça a leitura pelo método público que o tipo já oferece. Assim o chamador obtém o número sem criar uma permissão de saída que passaria a valer em outros contextos. Se a conversão inversa for desejada como parte do projeto, trate-a como uma decisão separada.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Credito = 7;
+    Sys.println(c.ler());
+  }
+}
+
+abstract Credito(Int) from Int {
+  public function ler():Int { return this; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre></details><h3>Passar um número escrito como texto ao construtor</h3><p>A construção explícita de idade pede um inteiro. O programa passa um valor entre aspas. Mesmo quando o texto contém um algarismo, ele continua tendo outro tipo; o compilador também indica o argumento para o qual esperava um inteiro.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var i = new Idade(&quot;7&quot;);
+    Sys.println(i.anos());
+  }
+}
+
+abstract Idade(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public function anos():Int { return this; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 23-26 : String should be Int
+Main.hx:3: characters 23-26 : ... For function argument &#x27;n&#x27;</pre><p>A correção entrega sete como inteiro e depois pede os anos. Remover as aspas faz sentido quando a entrada já é uma quantidade escrita no código. Uma entrada de formulário exige uma interpretação e uma verificação próprias antes de ser confiada ao construtor.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var i = new Idade(7);
+    Sys.println(i.anos());
+  }
+}
+
+abstract Idade(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public function anos():Int { return this; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre></details><h3>Quando não aparece nada</h3><p>A conversão para texto da etiqueta acontece na atribuição, mas a variável de resultado não é enviada ao terminal. O silêncio não significa que o compilador rejeitou a passagem. Compare com os três diagnósticos anteriores, que realmente interromperam a construção do programa.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var texto:String = new Etiqueta(3);
+  }
+}
+
+abstract Etiqueta(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:to public function texto():String { return &quot;E&quot; + this; }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>No exemplo seguinte a entrada imprime a variável que já recebeu o resultado formatado. A etiqueta foi construída com três neste caso. Observar o texto final é mais informativo do que imprimir diretamente outro número e perder justamente a parte que a conversão acrescenta.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var texto:String = new Etiqueta(3);
+    Sys.println(texto);
+  }
+}
+
+abstract Etiqueta(Int) {
+  public inline function new(n:Int) { this = n; }
+  @:to public function texto():String { return &quot;E&quot; + this; }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+E3</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt><code>from</code></dt><dd>Leia como autorização para entrar neste abstract a partir de outro tipo; verifique qual foi o tipo declarado como origem.</dd><dt><code>to</code></dt><dd>Leia como autorização para sair deste abstract quando se espera o destino especificado; não inverta o sentido por conveniência.</dd><dt>Função de conversão</dt><dd>Pode usar os dados recebidos para montar outro valor. Leia o cálculo antes de prever a saída.</dd><dt>Construção explícita</dt><dd>Continua sendo uma opção quando a regra de unidade ou validação merece aparecer claramente na linha de uso.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Conferir a validação de idade no construtor</h3><p>A idade usa um construtor que troca números negativos por zero. A bancada muda apenas o argumento inicial e imprime a consulta de anos. Isso verifica uma regra de construção explícita e não uma conversão automática de texto. Agrupe os pedidos abaixo de zero e os pedidos já aceitos antes de conferir os resultados.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var i = new Idade(-2);
+    Sys.println(i.anos());
+  }
+}
+
+abstract Idade(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public function anos():Int { return this; }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>-2</td><td><code>0</code></td><td>Menos dois é substituído pelo limite inferior. O resultado não é o valor absoluto da entrada; a regra escolhe zero.</td></tr><tr><td>0</td><td><code>0</code></td><td>Zero já era uma entrada aceita. A saída coincide com a anterior, mas não foi preciso corrigir o pedido desta vez.</td></tr><tr><td>1</td><td><code>1</code></td><td>Um é o primeiro inteiro positivo da tabela e continua um. O construtor não aumenta automaticamente todos os pedidos pequenos.</td></tr><tr><td>3</td><td><code>3</code></td><td>Três passa sem transformação e pode ser comparado com o primeiro valor positivo para confirmar que não existe uma taxa fixa.</td></tr><tr><td>9</td><td><code>9</code></td><td>A entrada nove permanece nove. Não confunda a regra de idade com o cálculo do preço de rótulos visto antes.</td></tr><tr><td>12</td><td><code>12</code></td><td>Doze confirma a passagem de um inteiro com dois algarismos. A quantidade de algarismos não é critério da validação.</td></tr></tbody></table></div><p>Duas entradas diferentes podem produzir o mesmo número porque houve ajuste. Não tente adivinhar o pedido original só pela consulta final. Se o programa precisar explicar que uma entrada foi corrigida, deverá conservar essa informação separadamente ou informar o ajuste quando ocorrer.</p><div class="exercise"><p>Complete a palavra que permite entrar a partir de um inteiro.</p><div class="ex-code">abstract Credito(Int) <input aria-label="Complete a instrução" data-answer="from"> Int</div></div><div class="mc" data-answer="2"><p class="mc-q">Declarar que o crédito recebe inteiro autoriza automaticamente guardá-lo de volta numa variável inteira?</p><label><input type="radio" name="q-conversoes-abstract"> Sim, porque a representação é inteira.</label><label><input type="radio" name="q-conversoes-abstract"> Não, o sentido de saída precisa de uma via apropriada.</label><label><input type="radio" name="q-conversoes-abstract"> Sim, mas apenas com números positivos.</label></div><details><summary>Conferir o raciocínio</summary><p>O segundo diagnóstico foi obtido depois de uma entrada válida com sete. A saída direta continuou inválida, revelando que o sinal do número não era o problema.</p></details><h3>Diferenciar validação de simples compatibilidade</h3><p>O programa fornece menos três ao construtor da idade e pede os anos. Procure qual parte faz a comparação com zero. Se você removesse a condição, o nome do tipo sozinho não explicaria a correção do número negativo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var i = new Idade(-3);
+    Sys.println(i.anos());
+  }
+}
+
+abstract Idade(Int) {
+  public inline function new(n:Int) { this = n &lt; 0 ? 0 : n; }
+  public function anos():Int { return this; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><p>O resultado confirma que foi guardado zero. A validade foi decidida pelo corpo do construtor. Nas conversões com função dos passos anteriores, aplique a mesma disciplina: procure a expressão que transforma a entrada em vez de atribuir qualquer resultado especial à anotação.</p><div class="tryhaxe" data-goal="5"><p class="try-task"><strong>Experimente: Registrar cinco metros.</strong> Use a construção explícita para formar a distância de cinco e mantenha a consulta em metros. A meta é a quantidade lida pelo método.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Distancia(2);
+    Sys.println(d.metros());
+  }
+}
+
+abstract Distancia(Int) {
+  public inline function new(n:Int) { this = n; }
+  public function metros():Int { return this; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Distancia(5);
+    Sys.println(d.metros());
+  }
+}
+
+abstract Distancia(Int) {
+  public inline function new(n:Int) { this = n; }
+  public function metros():Int { return this; }
+}</pre></div><details><summary>Uma pista</summary><p>Este tipo não aceita que se troque diretamente uma variável de distância por qualquer inteiro.</p></details><p>Antes de expor uma passagem automática nova, descreva um par de valores que a teste no limite. Pergunte também se o sentido contrário preservaria a informação original. O caso da idade já mostra que entradas diferentes podem acabar representadas do mesmo jeito.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Localize a origem e o destino antes de escolher uma declaração. Se houver uma função na passagem, confira o que ela calcula, e reconheça quando um construtor explícito comunica melhor o significado do dado. Teste os dois sentidos separadamente em vez de presumir que são equivalentes.</p><p>Na próxima aula, um tipo abstrato vai reunir alternativas nomeadas sobre uma representação simples. Leve consigo a diferença entre a representação guardada e os valores que o código está autorizado a fornecer.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

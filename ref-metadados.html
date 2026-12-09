@@ -1,0 +1,187 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: metadados frequentes | Guia Haxe</title><meta name="description" content="Consulta prática a metadados de compilação e de execução, com avisos, construção por campos, encaminhamento e uma prova de DCE em JavaScript."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: metadados frequentes</h1><p class="lead">Um metadado anota uma declaração. Para saber se ele terá algum efeito, descubra quem lê essa anotação, onde ela foi colocada e qual fase observa a consequência. Uma palavra depois de @ não cria sozinha um recurso novo.</p></header>
+<p>A versão de referência é Haxe 4.3.7. Nos exemplos, um aviso é identificado separadamente de uma falha. Uma mudança na saída JavaScript é medida no produto gerado, sem afirmar que todos os outros alvos usarão a mesma grafia interna. As fontes completas permitem repetir as comparações alterando apenas a anotação observada.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#indice">Índice por intenção</a></li><li><a href="#aviso">Avisar sem impedir a compilação</a></li><li><a href="#construcao">Construção por campos e encaminhamento</a></li><li><a href="#eliminacao">Comparar presença no produto JS</a></li><li><a href="#rotulo">Recuperar um metadado da aplicação</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="indice"><h2>Índice por intenção</h2>
+<p>A grafia parecida não significa que todas as anotações estejam disponíveis por reflexão durante a execução. Comece pela tabela e acompanhe a prova ligada à finalidade que você precisa entender.</p>
+<div class="table-wrap"><table class="ref"><caption>Pergunta, anotação e leitor</caption><thead><tr><th scope="col">Intenção</th><th scope="col">Grafia no exemplo</th><th scope="col">Quem observa</th></tr></thead><tbody>
+<tr><td>Orientar quem usa uma API antiga.</td><td><code>@:deprecated(&quot;Prefira atual&quot;)</code></td><td>O compilador pode emitir aviso ao encontrar um uso da declaração marcada.</td></tr>
+<tr><td>Criar uma instância a partir de campos nomeados.</td><td><code>@:structInit</code> em uma classe adequada.</td><td>A tipagem da expressão de inicialização verifica os campos necessários.</td></tr>
+<tr><td>Expor operações selecionadas da representação de um abstract.</td><td><code>@:forward(length,toUpperCase)</code></td><td>O compilador permite resolver esses membros através do abstract, respeitando a representação.</td></tr>
+<tr><td>Manter uma declaração específica diante da eliminação de código morto.</td><td><code>@:keep</code></td><td>A prova compara uma marca no JS gerado, com a mesma opção de eliminação nas duas compilações.</td></tr>
+<tr><td>Guardar um rótulo que o programa consulta em execução.</td><td><code>@rotulo(&quot;banca&quot;)</code></td><td>O exemplo o lê com haxe.rtti.Meta. Não confunda com a forma com dois pontos usada para metadados de compilação.</td></tr>
+</tbody></table></div>
+<dl class="anatomy"><dt><code>@:</code></dt><dd>Prefixo das anotações de compilação demonstradas. A posição da anotação indica qual declaração recebe o efeito.</dd><dt><code>@rotulo(...)</code></dt><dd>Anotação personalizada sem os dois pontos, recuperada em execução no ensaio específico abaixo. Não é uma ordem para executar uma função chamada rotulo.</dd></dl>
+<h3>Localizar o nome na ajuda do compilador</h3>
+<pre class="term" data-exemplo="ajuda" data-comando="haxe --help-metas | grep -F &quot;@:deprecated&quot; | head -1" data-status="0" data-entrada="">ana@notebook:~$ haxe --help-metas | grep -F &quot;@:deprecated&quot; | head -1
+ @:deprecated           : Mark a type or field as deprecated.</pre>
+<p>O filtro do shell exibe somente a linha procurada na ajuda local. Ela documenta o nome, mas não demonstra o aviso em uso; a próxima prova realiza essa segunda etapa.</p>
+</section>
+<section id="aviso"><h2>Avisar sem impedir a compilação</h2>
+<p>Uma função antiga pode continuar disponível enquanto a equipe migra clientes. O aviso deve explicar o que fazer no lugar. A anotação não renomeia chamadas automaticamente nem executa a alternativa sugerida.</p>
+<div class="table-wrap"><table class="ref"><caption>Como ler a evidência</caption><thead><tr><th scope="col">Observação</th><th scope="col">O que não concluir</th></tr></thead><tbody>
+<tr><td>Mensagem contém Warning e WDeprecated; estado de saída zero.</td><td>Não foi uma recusa de compilação. A regra deixou o uso passar e informou o leitor.</td></tr>
+<tr><td>A fonte usa um nome antigo e a anotação sugere outro.</td><td>O texto da sugestão é da API que colocou o metadado. O compilador não inventou sua estratégia de migração.</td></tr>
+</tbody></table></div>
+<h3>Produzir o aviso sem executar o aplicativo</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="aviso-real">class Main {
+  @:deprecated(&quot;Prefira atual&quot;)
+  static function antiga():Int return 3;
+  static function main() { trace(antiga()); }
+}</pre>
+<pre class="term" data-exemplo="aviso-real" data-comando="haxe -main Main --js app.js --no-output" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js app.js --no-output
+Main.hx:4: characters 34-40 : Warning : (WDeprecated) Prefira atual</pre>
+<p>O alvo JS permitiu verificar e a opção sem saída evitou gerar o aplicativo. O aviso apareceu durante a análise da chamada a antiga. Não há resultado de execução desta fonte neste ensaio.</p>
+</section>
+<section id="construcao"><h2>Construção por campos e encaminhamento</h2>
+<p>Um metadado que age durante a tipagem é melhor demonstrado pela comparação entre uma fonte aceita e outra recusada, ou pela presença de operações que a declaração promete oferecer.</p>
+<div class="table-wrap"><table class="ref"><caption>Escolha pela unidade anotada</caption><thead><tr><th scope="col">Anotação</th><th scope="col">Onde aparece aqui</th><th scope="col">Limite da promessa</th></tr></thead><tbody>
+<tr><td><code>@:structInit</code></td><td>Na classe de ficha, antes da declaração.</td><td>Não autoriza omitir qualquer campo necessário; a versão sem nome é recusada.</td></tr>
+<tr><td><code>@:forward</code></td><td>Antes da declaração do abstract sobre String.</td><td>Expõe os membros selecionados; não declara que todo abstract é idêntico à sua representação no programa cliente.</td></tr>
+</tbody></table></div>
+<h3>Construir a ficha pelo nome do campo</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="struct">@:structInit class Ficha {
+  public var nome:String;
+  public function new(nome:String) this.nome=nome;
+}
+class Main {
+  static function main() {
+    var f:Ficha = {nome:&quot;lima&quot;};
+    Sys.println(f.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="struct" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima</pre>
+<p>O objeto foi aceito no contexto que exige Ficha. O nome e a forma do campo correspondem à construção demonstrada.</p>
+<h3>Recusa real de um campo obrigatório</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="falta">@:structInit class Ficha {
+  public var nome:String;
+  public function new(nome:String) this.nome=nome;
+}
+class Main {
+  static function main() {
+    var f:Ficha = {};
+    Sys.println(f.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="falta" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 19-21 : Object requires field nome</pre>
+<p>A anotação está presente nas duas fontes. A diferença é o campo ausente; para este contrato, a correção é fornecê-lo, não retirar a verificação.</p>
+<h3>Usar dois membros encaminhados</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="encaminhar">@:forward(length,toUpperCase) abstract Rotulo(String) from String {}
+class Main {
+  static function main() {
+    var r:Rotulo = &quot;rio&quot;;
+    Sys.println(r.length);
+    Sys.println(r.toUpperCase());
+  }
+}</pre>
+<pre class="term" data-exemplo="encaminhar" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3
+RIO</pre>
+<p>A leitura de comprimento e a conversão de letras foram resolvidas no abstract conforme a lista. O exemplo escolheu uma string simples para manter o resultado claro.</p>
+</section>
+<section id="eliminacao"><h2>Comparar presença no produto JS</h2>
+<p>A eliminação de código morto procura declarações sem uso. Nesta experiência a classe tem uma função chamada e outra reserva, com uma marca textual exclusiva em seu corpo. O mesmo comando compila ambas com eliminação completa. A busca textual só serve como medição desta fonte e deste alvo; não tenta prever o nome interno de toda função gerada.</p>
+<div class="table-wrap"><table class="ref"><caption>Condições que tornaram a comparação útil</caption><thead><tr><th scope="col">Mantido igual</th><th scope="col">Alterado</th><th scope="col">Observado</th></tr></thead><tbody>
+<tr><td>Fonte da regra, cadeia de ferramentas, marca procurada e modo de eliminação.</td><td>A presença de @:keep no método de reserva.</td><td>Uma busca pela marca no arquivo gerado, com mensagem presente ou ausente do próprio roteiro.</td></tr>
+</tbody></table></div>
+<h3>Sem a anotação de preservação</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="semkeep">class Ficha {
+  public static function viva():String return &quot;em uso&quot;;
+  public static function reserva():String return &quot;TESTE_RESERVA_X&quot;;
+}
+class Main {
+  static function main() {
+    trace(Ficha.viva());
+  }
+}</pre>
+<pre class="term" data-exemplo="semkeep" data-comando="haxe -main Main --js app.js -dce full &amp;&amp; if grep -q TESTE_RESERVA_X app.js; then printf &#x27;presente\n&#x27;; else printf &#x27;ausente\n&#x27;; fi" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js app.js -dce full &amp;&amp; if grep -q TESTE_RESERVA_X app.js; then printf &#x27;presente\n&#x27;; else printf &#x27;ausente\n&#x27;; fi
+ausente</pre>
+<p>A palavra ausente foi escrita pelo teste do shell e não pelo programa. O corpo sem uso não deixou a marca examinada no JavaScript desta compilação.</p>
+<h3>Com a anotação no mesmo método</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="comkeep">class Ficha {
+  public static function viva():String return &quot;em uso&quot;;
+  @:keep public static function reserva():String return &quot;TESTE_RESERVA_X&quot;;
+}
+class Main {
+  static function main() {
+    trace(Ficha.viva());
+  }
+}</pre>
+<pre class="term" data-exemplo="comkeep" data-comando="haxe -main Main --js app.js -dce full &amp;&amp; if grep -q TESTE_RESERVA_X app.js; then printf &#x27;presente\n&#x27;; else printf &#x27;ausente\n&#x27;; fi" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js app.js -dce full &amp;&amp; if grep -q TESTE_RESERVA_X app.js; then printf &#x27;presente\n&#x27;; else printf &#x27;ausente\n&#x27;; fi
+presente</pre>
+<p>A marca agora foi localizada. Isso mede preservação do trecho, não execução do método e não o tamanho total do produto.</p>
+</section>
+<section id="rotulo"><h2>Recuperar um metadado da aplicação</h2>
+<p>Se a etiqueta deve ser lida pelo próprio programa, confira a forma e a ferramenta de consulta. Mantenha dados de apresentação separados das decisões de segurança: uma anotação lida por reflexão não é uma permissão para revelar informações ou aceitar uma origem.</p>
+<div class="table-wrap"><table class="ref"><caption>Grafias colocadas em Ficha</caption><thead><tr><th scope="col">Forma</th><th scope="col">Resultado testado</th></tr></thead><tbody>
+<tr><td><code>@rotulo(&quot;banca&quot;)</code></td><td>O mapa de metadados de execução contém o rótulo e seus argumentos.</td></tr>
+<tr><td><code>@:rotulo(&quot;banca&quot;)</code></td><td>No mesmo teste de execução, a consulta de presença do rótulo devolveu falso. Uma anotação de compilação não vira automaticamente metadado público de execução.</td></tr>
+</tbody></table></div>
+<h3>Ler o argumento de um rótulo conhecido</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="runtime">@rotulo(&quot;banca&quot;) class Ficha {}
+class Main {
+  static function main() {
+    var dados:Dynamic = haxe.rtti.Meta.getType(Ficha);
+    var argumentos:Array&lt;Dynamic&gt; = Reflect.field(dados,&quot;rotulo&quot;);
+    Sys.println(argumentos[0]);
+  }
+}</pre>
+<pre class="term" data-exemplo="runtime" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+banca</pre>
+<p>Este exemplo controla a declaração, por isso conhece a presença do nome e a posição do único argumento. Para dados opcionais, verifique ambos antes da leitura.</p>
+<h3>Conferir a outra grafia na execução</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="somentecompilacao">@:rotulo(&quot;banca&quot;) class Ficha {}
+class Main {
+  static function main() {
+    var dados = haxe.rtti.Meta.getType(Ficha);
+    Sys.println(Reflect.hasField(dados,&quot;rotulo&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="somentecompilacao" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>A consulta é a do mapa disponível em execução. O resultado não afirma que toda regra de compilação será ignorada por todas as ferramentas.</p>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>As caixas exercitam dois efeitos reais de declarações anotadas. Elas não simulam o painel de avisos nem a inspeção do produto JavaScript, que foram verificadas separadamente no terminal.</p>
+<h3>Consultar o rótulo do campo correto</h3><div class="tryhaxe" data-goal="lima" data-stdin=""><p class="try-task"><strong>Missão:</strong> A ficha construída pela forma nomeada deve identificar lima. Troque o dado de construção para o solicitado e conserve a impressão da propriedade.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">@:structInit class Ficha {
+  public var nome:String;
+  public function new(nome:String) this.nome=nome;
+}
+class Main {
+  static function main() {
+    var f:Ficha = {nome:&quot;uva&quot;};
+    Sys.println(f.nome);
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">@:structInit class Ficha {
+  public var nome:String;
+  public function new(nome:String) this.nome=nome;
+}
+class Main {
+  static function main() {
+    var f:Ficha = {nome:&quot;lima&quot;};
+    Sys.println(f.nome);
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>A classe exige a propriedade. A missão altera seu valor, sem contornar a construção que a aula quer exercitar.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+uva</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima</pre></details>
+<h3>Usar a operação encaminhada de letras</h3><div class="tryhaxe" data-goal="RIO" data-stdin=""><p class="try-task"><strong>Missão:</strong> O abstract já disponibiliza a transformação. Mostre as letras maiúsculas do rótulo em vez de sua quantidade de caracteres.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">@:forward(length,toUpperCase) abstract Rotulo(String) from String {}
+class Main {
+  static function main() {
+    var r:Rotulo = &quot;rio&quot;;
+    Sys.println(r.length);
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">@:forward(length,toUpperCase) abstract Rotulo(String) from String {}
+class Main {
+  static function main() {
+    var r:Rotulo = &quot;rio&quot;;
+    Sys.println(r.toUpperCase());
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>As duas operações legítimas estão na mesma lista de encaminhamento, mas respondem a perguntas diferentes.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+RIO</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete o nome do metadado que comunica depreciação.</p><div class="ex-code">@:<input aria-label="Metadado de aviso" data-answer="deprecated">(&quot;Prefira atual&quot;)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O teste de @:keep encontrou a marca no JS. O que isso comprova neste ensaio?</p><label><input type="radio" name="q-ref-metadados"> Que toda função anotada foi executada.</label><label><input type="radio" name="q-ref-metadados"> Que aquele produto conservou a marca sob a configuração testada.</label><label><input type="radio" name="q-ref-metadados"> Que todos os alvos geram texto idêntico.</label></div><details><summary>Por quê?</summary><p>O ensaio pesquisou conteúdo gerado, não chamou o método de reserva. A conclusão precisa acompanhar a evidência observada.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Ao consultar um metadado, escreva sua grafia exata, o elemento anotado e a fase em que o efeito pode ser medido. Separe avisos, restrições de tipagem, preservação no produto e leitura por reflexão. A ajuda do compilador instalado e um programa mínimo costumam eliminar dúvidas geradas por exemplos de outra versão.</p><ul><li><a href="metadados.html">Aula: metadados</a></li><li><a href="abstracts.html">Abstracts</a></li><li><a href="https://haxe.org/manual/cr-metadata.html">Manual Haxe: metadados integrados</a></li><li><a href="https://haxe.org/manual/lf-metadata.html">Manual Haxe: metadados na linguagem</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

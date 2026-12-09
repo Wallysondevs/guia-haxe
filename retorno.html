@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devolver um resultado com return | Guia Haxe</title>
+<meta name="description" content="Siga o caminho de um valor de volta à chamada, diferencie impressão e retorno e confira saídas antecipadas e erros reais em Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · FUNÇÕES</p><h1>Devolver um resultado com return</h1><p class="lead">A tesouraria precisa do número de fichas que sobraram. Anunciar esse número no corredor não o entrega à próxima conta. Como fazer uma função devolver o saldo para quem vai continuar o trabalho?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Quando uma função devolve um valor, a chamada passa a representar aquele valor no ponto em que foi escrita. A palavra return faz essa entrega e encerra a chamada atual. Imprimir, guardar e usar o resultado em outra conta são decisões de quem o recebe.</p>
+<p>Imagine duas pessoas numa bancada. Uma sabe contar o material restante; a outra prepara a lista de distribuição. Se a primeira disser um número em voz alta, alguém pode ouvi-lo, mas a ficha da segunda continua em branco. Se entregar um cartão com o número, a segunda pode copiá-lo, compará-lo ou mostrá-lo em um relatório. Neste exemplo, return entrega o cartão. Uma impressão, ao contrário, equivale a anunciar uma linha. Em um programa podem ocorrer as duas ações, uma só ou nenhuma. Distingui-las evita o erro de achar que toda função precisa exibir alguma coisa para ser útil.</p>
+<p>Leia uma chamada como uma pequena ida e volta. As informações dentro dos parênteses vão para os parâmetros. A execução entra no corpo da função. Quando chega a um retorno, volta ao ponto que fez a chamada. O valor entregue entra no lugar daquela chamada dentro da expressão maior. Em cada arquivo desta aula, acompanhe a volta com o dedo: procure quem ficou com o cartão e o que aconteceu logo depois. Isso também permite entender por que terminar uma função pequena não desliga o programa inteiro.</p>
+</section>
+<section id="passo-1"><h2>1. Acompanhar a ida e a volta de uma conta</h2>
+<p>A mesa começou com nove fichas e usou quatro. Desenhe nove marcas e risque quatro para ter uma contagem independente antes de ler a função. Agora procure três papéis diferentes no arquivo: os nomes que recebem os argumentos, a linha que calcula o restante e o lugar que recebe a resposta. Só depois procure a operação que realmente escreve no terminal.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    var saldo = restantes(9, 4);
+    Sys.println(saldo);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>restantes(total:Int, usados:Int)</code></dt><dd>Os parâmetros recebem a quantidade inicial e a que já saiu. A ordem da chamada informa qual número entra em cada posição.</dd>
+<dt><code>:Int depois dos parênteses</code></dt><dd>Descreve o tipo que a função promete devolver. Não é o nome de uma variável nova e não escreve nada no terminal.</dd>
+<dt><code>return total - usados</code></dt><dd>Calcula a diferença, entrega o valor e encerra esta chamada específica da função.</dd>
+<dt><code>var saldo = restantes(9, 4)</code></dt><dd>Quem chamou guarda o valor devolvido. O nome saldo só existe nesta parte do programa; a função de contagem não precisa conhecer esse nome.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>A chamada interna não precisou saber como a tesouraria apresenta números. Entregou cinco e parou. A variável saldo guardou o inteiro, e só a instrução seguinte mostrou o número na tela. Se o relatório amanhã precisar escrever uma frase em vez de um número isolado, a função de contagem pode continuar igual. Essa separação também torna a revisão mais simples: um defeito na subtração e um defeito no rótulo da impressão não precisam ser consertados no mesmo lugar.</p>
+</section>
+<section id="passo-2"><h2>2. Usar a resposta antes de imprimir</h2>
+<p>A turma quer dividir a sobra em dois envelopes iguais. A resposta que veio da contagem é a quantidade disponível, ainda não a quantidade para cada envelope. Neste caso, imprimir imediatamente o primeiro resultado não basta. Use o cartão entregue pela primeira função na nova conta e identifique qual das duas linhas do relatório responde a cada pergunta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    var livres = restantes(14, 4);
+    var paraCada = livres / 2;
+    Sys.println(livres);
+    Sys.println(paraCada);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+5</pre>
+<p>De quatorze foram usadas quatro, portanto dez entram na segunda etapa. A divisão em dois envelopes usa esses dez. Se a função só anunciasse um número e não o devolvesse, a variável livres não teria um inteiro para entregar à divisão. Escrever duas vezes a subtração no programa maior também poderia dar a resposta de hoje, mas deixaria duas contas para revisar quando a regra mudasse. Ter um valor de retorno permite usar a mesma operação de contagem onde ela for necessária, sem duplicar a receita.</p>
+</section>
+<section id="passo-3"><h2>3. Fazer um retorno antecipado para um caso especial</h2>
+<p>O aviso do balcão não deve dizer “fichas: zero”; a escola prefere “sem fichas”. Para resolver o caso especial, a função pode devolver essa frase logo no começo. O restante do corpo fica dedicado aos demais casos. Marque em qual retorno cada uma das duas chamadas chegará e qual linha da função não será executada no primeiro pedido.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function etiqueta(n:Int):String {
+    if (n == 0) return &quot;sem fichas&quot;;
+    return &quot;fichas: &quot; + n;
+  }
+  static function main() {
+    Sys.println(etiqueta(0));
+    Sys.println(etiqueta(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem fichas
+fichas: 3</pre>
+<p>A chamada com zero já entregou uma resposta no primeiro retorno. Ela não continua até a frase comum para substituir a resposta anterior. A chamada com três não entra no caso especial e segue até o segundo retorno. As duas devolvem textos, por isso quem chama pode imprimi-las da mesma maneira. Uma boa pergunta de revisão é “existe algum caminho possível que não entregue texto nenhum?”. Você usará essa pergunta novamente na seção de erros. Ela é mais importante do que contar quantas vezes a palavra return aparece.</p>
+<h3>Experimente: entregar o saldo em vez do total inicial</h3>
+<p>Teste duas retiradas diferentes para verificar se a função responde aos seus argumentos. Uma constante escrita só para satisfazer o primeiro caso não justificaria o segundo resultado.</p>
+<div class="tryhaxe" data-goal="5&#10;2"><p class="try-task"><strong>Missão:</strong> A função deve devolver a sobra para qualquer par recebido. Corrija só a expressão de retorno; mantenha as duas chamadas. As respostas devem ser 5 e 2.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total;
+  }
+  static function main() {
+    Sys.println(restantes(8, 3));
+    Sys.println(restantes(6, 4));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    Sys.println(restantes(8, 3));
+    Sys.println(restantes(6, 4));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Um saldo depende das duas entradas, e a segunda informa o que deve ser retirado da primeira.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+6</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+2</pre>
+<p>As duas linhas verificam a regra com valores diferentes. O lugar da impressão não mudou; o que mudou foi a informação que a função entregou.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Encerrar uma tarefa que não tem valor para entregar</h2>
+<p>Agora a regra é só anunciar retiradas positivas. Uma função que executa uma ação e não promete devolver um dado pode usar um retorno sem valor para encerrar o trabalho cedo. Neste exemplo a função atende a duas solicitações, mas o relatório contém apenas uma linha de retirada. Há ainda uma impressão final em main. Preveja se ela será alcançada.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function avisar(n:Int):Void {
+    if (n &lt;= 0) return;
+    Sys.println(&quot;Retirar: &quot; + n);
+  }
+  static function main() {
+    avisar(0);
+    avisar(2);
+    Sys.println(&quot;Fim da lista&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Retirar: 2
+Fim da lista</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A primeira visita à função terminou ao verificar o zero. Nenhum número saiu daquele retorno. No entanto, main continuou na instrução seguinte e chamou a mesma função para dois. A última linha foi escrita normalmente. O tipo Void, mostrado na definição, informa que o objetivo deste trabalho não é produzir um valor para usar em uma soma ou guardar como texto. Isso não impede que o trabalho cause um efeito, como escrever uma mensagem. O efeito e a ausência de um valor devolvido convivem no mesmo exemplo.</p>
+<h3>Experimente: tratar o balcão vazio</h3>
+<p>A função deverá continuar devolvendo texto para as duas situações. O objetivo não é impedir a impressão quando o saldo for zero, e sim produzir uma mensagem diferente.</p>
+<div class="tryhaxe" data-goal="sem fichas&#10;fichas: 2"><p class="try-task"><strong>Missão:</strong> Mantenha o formato do aviso para quantidades positivas e faça o zero devolver sem fichas. A saída deve ser sem fichas e depois fichas: 2.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function etiqueta(n:Int):String {
+    return &quot;fichas: &quot; + n;
+  }
+  static function main() {
+    Sys.println(etiqueta(0));
+    Sys.println(etiqueta(2));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function etiqueta(n:Int):String {
+    if (n == 0) return &quot;sem fichas&quot;;
+    return &quot;fichas: &quot; + n;
+  }
+  static function main() {
+    Sys.println(etiqueta(0));
+    Sys.println(etiqueta(2));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Resolva a quantidade zero antes da montagem da frase genérica para que aquele caminho já devolva seu texto.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fichas: 0
+fichas: 2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem fichas
+fichas: 2</pre>
+<p>O retorno antecipado cobre somente o caso vazio e deixa os demais seguirem o caminho anterior. Isso permite prever o que acontecerá com qualquer outro saldo positivo.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Encadear funções sem transferir a responsabilidade pelo relatório</h2>
+<p>Duas pessoas repartem o trabalho de fechamento. A primeira calcula o saldo. A segunda transforma um número em uma linha de recibo. Nenhuma precisa acessar a impressora: main decide mostrar o resultado. Leia o arquivo primeiro como três funções separadas e depois como uma chamada aninhada, da mais interna até a mais externa.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function saldo(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function recibo(n:Int):String {
+    return &quot;Livres: &quot; + n;
+  }
+  static function main() {
+    Sys.println(recibo(saldo(12, 5)));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Livres: 7</pre>
+<p>A função de saldo entrega sete à função de recibo. A função de recibo não precisa conhecer doze e cinco; recebe a informação que lhe interessa, monta a frase e devolve o texto. Por fim, a impressão recebe essa frase. Se a linha parecer difícil de ler, escreva uma variável intermediária para cada entrega. A ideia não é esconder tudo em um único par de parênteses. É reconhecer que a saída de uma etapa pode servir de entrada à outra sem misturar o cálculo, a formatação e a apresentação.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Pergunte se o próximo trabalho precisa receber um dado ou se basta realizar uma ação. Um saldo que será usado em uma divisão deve voltar como número. Um texto que será inserido num relatório pode voltar como texto. Uma rotina que apenas anuncia as retiradas pode não ter valor a oferecer. Misturar essas finalidades produz funções que imprimem cedo demais ou tentam usar uma impressão como se fosse uma conta.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher o caminho de volta</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>A resposta será usada em outra conta.</td><td><code>return total - usados;</code></td><td>Devolva um número para que a próxima etapa possa comparar ou calcular sem ter de ler o texto do terminal.</td></tr>
+<tr><td>Há uma resposta especial antes do caso comum.</td><td><code>if (n == 0) return &quot;sem fichas&quot;;</code></td><td>Verifique cedo a condição e devolva o mesmo tipo que a função promete nos outros caminhos.</td></tr>
+<tr><td>A operação só anuncia uma retirada quando faz sentido.</td><td><code>return;</code> em uma função Void</td><td>Encerre a ação sem entregar dado novo. A pessoa que chamou continua na instrução seguinte.</td></tr>
+<tr><td>A linha de relatório precisa ser lida agora.</td><td><code>Sys.println(recibo(n));</code></td><td>Faça a impressão onde a apresentação é necessária e preserve a possibilidade de reutilizar a função de montar recibos.</td></tr>
+</tbody></table></div>
+<p>Uma função pode devolver um valor e também imprimir, mas isso junta dois compromissos. Se cada chamada a saldo já escrevesse uma linha, usar o saldo apenas para conferir uma condição poluiria o relatório. Antes de adicionar a impressão, decida se toda pessoa que usar a conta deveria mesmo receber aquele anúncio. Muitas vezes o melhor lugar para decidir é justamente o ponto que solicitou a conta.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Quando um diagnóstico menciona o retorno, confira a promessa depois dos parênteses e todos os caminhos possíveis no corpo da função. Quando o arquivo compila, mas uma linha parece ter desaparecido, veja se o valor apenas voltou para o chamador sem que alguém o imprimisse. São defeitos diferentes e pedem investigações diferentes.</p>
+<h3>Um caminho termina sem a resposta prometida</h3>
+<p>O enunciado exige um inteiro para qualquer quantidade. A função abaixo só explica o que devolver quando a quantidade é positiva. O que uma chamada com zero poderia receber?</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function quantidade(n:Int):Int {
+    if (n &gt; 0) return n;
+  }
+  static function main() {
+    Sys.println(quantidade(0));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-24 : Missing return: Int</pre>
+<p>O diagnóstico não está pedindo uma impressão. Está dizendo que há um caminho sem o retorno necessário. Escreva a regra do caso restante e devolva o valor combinado para ele. Neste exemplo a escola decidiu que qualquer quantidade não positiva será tratada como zero. Não escolha zero automaticamente para todas as funções: o caso restante de outra regra pode precisar de uma resposta diferente.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function quantidade(n:Int):Int {
+    if (n &gt; 0) return n;
+    return 0;
+  }
+  static function main() {
+    Sys.println(quantidade(0));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+</details>
+<h3>Prometi número e devolvi uma legenda</h3>
+<p>A pessoa montou uma frase útil para o relatório e a devolveu de uma função que promete um inteiro. Leia o que o chamador teria direito de fazer com esse retorno.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function saldo():Int {
+    return &quot;cinco&quot;;
+  }
+  static function main() {
+    Sys.println(saldo());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-19 : String should be Int</pre>
+<p>Uma palavra entre aspas é texto. Ela não pode cumprir o compromisso de entregar um inteiro para novas contas. Se a função deve fornecer o saldo, devolva o número e deixe o texto para o recibo. Se o objetivo fosse construir uma legenda, a assinatura precisaria prometer texto, e os chamadores não deveriam esperar um número.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function saldo():Int {
+    return 5;
+  }
+  static function main() {
+    Sys.println(saldo());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>Tentei guardar o resultado de uma ação sem retorno</h3>
+<p>A rotina avisar realmente escreve uma mensagem para retiradas positivas. Isso não significa que devolva a quantidade ao chamador. O arquivo tenta usar a chamada como fonte de um inteiro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function avisar(n:Int):Void {
+    if (n &lt;= 0) return;
+    Sys.println(&quot;Retirar: &quot; + n);
+  }
+  static function main() {
+    var guardado:Int = avisar(2);
+    Sys.println(guardado);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 5-34 : Void should be Int</pre>
+<p>O chamador pediu um valor e a definição promete Void. O compilador recusa esse uso antes de executar o anúncio. Na correção, a quantidade já fica guardada em um nome e é fornecida à ação. Se a quantidade fosse calculada dentro de outra função, essa função de cálculo poderia devolvê-la, preservando a separação entre obter o dado e anunciá-lo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function avisar(n:Int):Void {
+    if (n &lt;= 0) return;
+    Sys.println(&quot;Retirar: &quot; + n);
+  }
+  static function main() {
+    var guardado:Int = 2;
+    avisar(guardado);
+    Sys.println(guardado);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Retirar: 2
+2</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A função de contas tem um retorno correto, o programa a chama com dados válidos e o terminal não recebe linha alguma. A ausência de saída aqui é um resultado real, não um diagnóstico.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    restantes(9, 4);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Na primeira versão havia entrega, mas ninguém usou o valor. Para conferir a operação, imprima a chamada ou guarde a resposta e imprima esse nome depois. Não adicione uma impressão em todos os caminhos internos só para satisfazer este teste, pois isso mudaria o comportamento de quem deseja reutilizar o saldo sem emitir recibo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    Sys.println(restantes(9, 4));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Para revisar uma função, desenhe uma seta que entra com os argumentos e outra que volta para o chamador. A legenda da segunda seta pode ser número, texto ou ausência de valor.</p>
+<dl><dt>Chamador</dt><dd>Ponto do programa que pediu o trabalho. Pode guardar, usar, imprimir ou ignorar o valor devolvido, conforme a necessidade.</dd>
+<dt>Tipo de retorno</dt><dd>Compromisso sobre a espécie de dado que a função entrega. Se a promessa é um inteiro, todos os caminhos que precisam produzir resposta devem respeitá-la.</dd>
+<dt>Retorno antecipado</dt><dd>Saída que ocorre antes das demais instruções daquele corpo. Serve para tratar um caso especial sem obrigar o caso comum a ficar dentro de outro bloco.</dd>
+<dt>Efeito de impressão</dt><dd>Linha escrita no terminal durante a execução. Uma saída visível pode acompanhar um retorno, mas não toma automaticamente seu lugar.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual palavra entrega o valor calculado e encerra a chamada atual?</p><div class="ex-code"><input aria-label="Palavra que devolve um valor" data-answer="return"> total - usados;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma função devolveu um inteiro, mas main chamou essa função sem guardar nem imprimir o resultado. O que deve aparecer só por causa do retorno?</p>
+<label><input type="radio" name="revisao-retorno"> O inteiro sempre será escrito em uma linha.</label>
+<label><input type="radio" name="revisao-retorno"> Nada precisa aparecer no terminal.</label>
+<label><input type="radio" name="revisao-retorno"> O programa inteiro deve ser encerrado imediatamente.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O valor voltou à chamada, mas um retorno não é uma operação de impressão e não encerra as outras funções que seguem trabalhando.</p>
+<p>A falta de saída não diz se o cálculo foi feito ou não. No exemplo silencioso, uma única alteração no chamador tornou observável o resultado sem mexer na regra interna.</p>
+</details>
+<h3>Desenhe dois cartões e um recibo</h3>
+<p>A função de saldo recebe quinze fichas e seis usadas. Outra função recebe o resultado e monta um aviso. O programa principal decide imprimir o aviso. Que informação viaja no primeiro cartão e que informação viaja no segundo? Se a escola mandar trocar apenas a palavra inicial do aviso, qual função deveria continuar exatamente igual?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O primeiro cartão traz o inteiro nove. O segundo traz um texto que contém esse número na apresentação combinada. A função de saldo não precisa sofrer alteração quando a gráfica muda o rótulo do aviso. Se ela começasse a devolver a frase inteira, uma próxima pessoa que quisesse simplesmente dividir nove em partes perderia um dado numérico útil.</p>
+</details>
+<h3>Experimente: usar a resposta no próximo relatório</h3>
+<p>Nesta missão a primeira entrega está correta; o defeito está onde o chamador consulta o dado para a segunda conta. Diferenciar essas etapas evita editar a função que já funciona.</p>
+<div class="tryhaxe" data-goal="9"><p class="try-task"><strong>Missão:</strong> Os dez bilhetes perderam três lugares e depois dois foram devolvidos ao saldo. Use o resultado da função como ponto de partida da segunda conta. A única linha deve mostrar 9.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    var total = 10;
+    var saldo = restantes(total, 3);
+    Sys.println(total + 2);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function restantes(total:Int, usados:Int):Int {
+    return total - usados;
+  }
+  static function main() {
+    var total = 10;
+    var saldo = restantes(total, 3);
+    Sys.println(saldo + 2);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A função já fez o desconto dos três. Não volte a usar o total inicial quando for somar as duas devoluções.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>A conferência volta à história do balcão: sete ficaram depois da retirada e então duas foram devolvidas. Uma resposta acima das dez iniciais precisaria de uma explicação diferente.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Return devolve ao chamador e encerra aquela chamada; println escreve no terminal. As duas ações têm destinos diferentes.</p>
+<p>Procure quem pede o trabalho, o que o corpo promete devolver e qual é a próxima instrução do chamador. Se conseguir seguir o cartão de uma conta até a montagem do recibo, você consegue consertar uma saída desaparecida sem transformar todas as funções em impressoras.</p>
+<p>Na próxima aula, escopo explica por que um nome criado dentro de uma função ou de um bloco não fica disponível em toda parte.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/expression-return.html">Manual do Haxe: expressão return</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,224 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: mensagens frequentes do compilador | Guia Haxe</title><meta name="description" content="Localize um diagnóstico real por sintoma, veja a fonte mínima que o produziu e compare com uma correção verificada no Haxe 4.3.7."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: mensagens frequentes do compilador</h1><p class="lead">Leia primeiro a primeira mensagem que se refere à sua fonte. Descubra em que fase ela apareceu e qual contrato aquela linha quebra. A correção não é esconder o aviso: é fazer o programa representar a intenção que você realmente tinha.</p></header>
+<p>Cada par abaixo parte de um Main.hx independente, com as linhas e os recuos exibidos. Os trechos em inglês são saída real do compilador do laboratório. As traduções e explicações em português são nossas. Ao mudar os espaços, números de linha e colunas podem mudar; isso não indica necessariamente outra causa.</p>
+<p>Quando uma mensagem menciona “... For function argument”, não comece alterando todos os argumentos. Ela pode apenas complementar a primeira mensagem, que já identificou um conflito de tipos. Reduza o caso a uma fonte mínima, corrija uma coisa e compile novamente antes de perseguir erros em cascata.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#triagem">Primeiro: quem relatou o problema?</a></li><li><a href="#sintaxe">Sintaxe e nomes que não existem</a></li><li><a href="#tipos">Tipos, argumentos e mutabilidade</a></li><li><a href="#acesso">Visibilidade e acesso a campos</a></li><li><a href="#execucao">Exceção, aviso e programa silencioso</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="triagem"><h2>Primeiro: quem relatou o problema?</h2>
+<p>O compilador confere a fonte antes de iniciar o programa. Uma exceção acontece durante a execução de uma fonte aceita. Um resultado errado pode ocorrer sem erro ou exceção. Essa distinção evita tentar resolver tudo com mudanças de pontuação.</p>
+<div class="table-wrap"><table class="ref"><caption>Triagem por comportamento</caption><thead><tr><th scope="col">Sintoma</th><th scope="col">Pergunta</th><th scope="col">Ação inicial</th></tr></thead><tbody>
+<tr><td>Não chegou a executar; o compilador aponta uma linha.</td><td>A fonte tem sintaxe e tipos compatíveis?</td><td>Leia a primeira posição, a linha anterior e a assinatura da operação.</td></tr>
+<tr><td>O programa iniciou e interrompeu uma tentativa.</td><td>Houve uma falha de execução em um dado ou operação?</td><td>Prepare uma entrada mínima e confirme qual instrução foi alcançada.</td></tr>
+<tr><td>A execução terminou, mas a saída diverge.</td><td>A regra ou a ordem das ações é a pretendida?</td><td>Compare a saída esperada com a observada sem assumir que código aceito tem resultado correto.</td></tr>
+<tr><td>A execução terminou sem nenhuma linha.</td><td>Alguma operação realmente escreve no terminal?</td><td>Armazenar e retornar não são o mesmo que imprimir. Verifique também os ramos condicionais.</td></tr>
+</tbody></table></div>
+</section>
+<section id="sintaxe"><h2>Sintaxe e nomes que não existem</h2>
+<p>A posição que aparece no diagnóstico é onde o compilador notou o problema. Para um separador ausente, a causa pode estar na linha imediatamente anterior. Para um nome desconhecido, confirme que a declaração existe no escopo e que a grafia usada é a mesma.</p>
+<div class="table-wrap"><table class="ref"><caption>Sintoma de escrita ou resolução</caption><thead><tr><th scope="col">Trecho da mensagem</th><th scope="col">Como investigar</th></tr></thead><tbody>
+<tr><td><code>Missing ;</code></td><td>Confira a instrução anterior ao token destacado. Não insira ponto e vírgula ao acaso dentro de uma expressão.</td></tr>
+<tr><td><code>Unknown identifier</code></td><td>Procure o nome declarado, o escopo e a diferença entre singular e plural.</td></tr>
+<tr><td><code>Type not found</code></td><td>Quando o nome é de um tipo, confira classe, pacote, módulo e raiz de fontes; é outra investigação.</td></tr>
+</tbody></table></div>
+<h3>Recusado: separador ausente</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="sintaxe">class Main {
+  static function main() {
+    var q = 3
+    Sys.println(q);
+  }
+}</pre>
+<pre class="term" data-exemplo="sintaxe" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-8 : Missing ;</pre>
+<p>A palavra Sys pode ser o primeiro ponto em que a continuação deixou de fazer sentido. O que faltava era o encerramento da declaração anterior.</p>
+<h3>Corrigido: encerrar a declaração</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="sintaxe-ok">class Main {
+  static function main() {
+    var q = 3;
+    Sys.println(q);
+  }
+}</pre>
+<pre class="term" data-exemplo="sintaxe-ok" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>A separação entre declaração e impressão agora é clara. O valor e a regra do programa não precisaram ser modificados.</p>
+<h3>Recusado: nome usado não foi declarado</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="nome">class Main {
+  static function main() {
+    var caixas = 3;
+    Sys.println(caixa);
+  }
+}</pre>
+<pre class="term" data-exemplo="nome" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-22 : Unknown identifier : caixa
+Main.hx:4: characters 17-22 : ... For function argument &#x27;v&#x27;</pre>
+<p>O nome solicitado está no singular, mas só foi declarada a forma plural. Criar outra variável por acidente poderia produzir um programa aceito com o dado errado.</p>
+<h3>Corrigido: usar a declaração pretendida</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="nome-ok">class Main {
+  static function main() {
+    var caixas = 3;
+    Sys.println(caixas);
+  }
+}</pre>
+<pre class="term" data-exemplo="nome-ok" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>A mesma variável aparece na declaração e na leitura. Se o erro fosse de escopo, igualar letras por si só não seria suficiente.</p>
+</section>
+<section id="tipos"><h2>Tipos, argumentos e mutabilidade</h2>
+<p>Leia a mensagem como comparação entre o valor real e o tipo que o local exige. Se o programa está recebendo dados em texto, expressar a intenção de transformar ou validar costuma ser melhor que forçar um cast para silenciar o compilador.</p>
+<div class="table-wrap"><table class="ref"><caption>Contratos de valores e chamadas</caption><thead><tr><th scope="col">Trecho</th><th scope="col">Causa demonstrada</th><th scope="col">Primeira correção a avaliar</th></tr></thead><tbody>
+<tr><td><code>String should be Int</code></td><td>Atribuição de texto a um campo ou variável que promete inteiro.</td><td>Fornecer inteiro ou analisar texto validando o resultado; não tratar aspas como decoração.</td></tr>
+<tr><td><code>Not enough arguments</code></td><td>Falta um argumento obrigatório da função.</td><td>Conferir a assinatura e a origem do dado que falta.</td></tr>
+<tr><td><code>Cannot assign to final</code></td><td>Tentativa de substituir o valor ligado a um nome final.</td><td>Escolher se a quantidade deve mudar ou se vale criar um segundo valor com outro nome.</td></tr>
+</tbody></table></div>
+<h3>Recusado: string atribuída a inteiro</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="tipo">class Main {
+  static function main() {
+    var q:Int = &quot;3&quot;;
+    Sys.println(q);
+  }
+}</pre>
+<pre class="term" data-exemplo="tipo" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-21 : String should be Int</pre>
+<p>O algarismo dentro de aspas faz parte de texto. A impressão de ambos pode ser visualmente parecida, mas o contrato de cálculo é diferente.</p>
+<h3>Corrigido: uma quantidade inteira conhecida</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="tipo-ok">class Main {
+  static function main() {
+    var q:Int = 3;
+    Sys.println(q + 1);
+  }
+}</pre>
+<pre class="term" data-exemplo="tipo-ok" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>O exemplo usa um inteiro que o próprio programa conhece. Um formulário exigiria avaliar a leitura e lidar com uma entrada inválida.</p>
+<h3>Recusado: só um lado da comparação</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="argumento">class Main {
+  static function main() {
+    Sys.println(Math.max(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="argumento" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-28 : Not enough arguments, expected b:Float</pre>
+<p>A função precisa de dois candidatos. O nome do parâmetro no diagnóstico ajuda a localizar a lacuna.</p>
+<h3>Corrigido: informar ambos os candidatos</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="argumento-ok">class Main {
+  static function main() {
+    Sys.println(Math.max(3,7));
+  }
+}</pre>
+<pre class="term" data-exemplo="argumento-ok" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>A função devolve o maior dos dois valores. O segundo argumento não foi introduzido para decorar a chamada: ele é a referência de comparação.</p>
+<h3>Recusado: substituir um nome final</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="final">class Main {
+  static function main() {
+    final q = 3;
+    q = 4;
+    Sys.println(q);
+  }
+}</pre>
+<pre class="term" data-exemplo="final" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-6 : Cannot assign to final</pre>
+<p>O nome foi ligado uma vez e a próxima linha tenta ligar outro inteiro ao mesmo nome. Isso não discute a mutabilidade interna de um objeto.</p>
+<h3>Corrigido: criar uma nova quantidade</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="final-ok">class Main {
+  static function main() {
+    final base = 3;
+    final atual = base + 1;
+    Sys.println(atual);
+  }
+}</pre>
+<pre class="term" data-exemplo="final-ok" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>A base continua disponível e a quantidade atual descreve outro fato. Se o domínio fosse um contador que muda, uma var seria outra escolha coerente.</p>
+</section>
+<section id="acesso"><h2>Visibilidade e acesso a campos</h2>
+<p>Saber o endereço de uma classe não garante que todos os seus membros estão disponíveis a qualquer cliente. Se o recurso é interno, procure a interface pública adequada em vez de expor tudo para fazer a mensagem desaparecer.</p>
+<div class="table-wrap"><table class="ref"><caption>Do endereço à permissão</caption><thead><tr><th scope="col">Mensagem</th><th scope="col">O que ela já revela</th></tr></thead><tbody>
+<tr><td><code>Cannot access private field</code></td><td>O tipo e o campo foram encontrados; a dúvida é a visibilidade para esse cliente.</td></tr>
+<tr><td><code>has no field</code></td><td>O tipo foi reconhecido, mas o membro pedido não está disponível com esse nome nesse contrato.</td></tr>
+<tr><td><code>Type not found</code></td><td>A resolução do tipo nem terminou; verifique os caminhos antes de discutir seus campos.</td></tr>
+</tbody></table></div>
+<h3>Recusado: cliente chama um detalhe privado</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="privado">class Cofre { private static function marca():String return &quot;lima&quot;; }
+class Main {
+  static function main() {
+    Sys.println(Cofre.marca());
+  }
+}</pre>
+<pre class="term" data-exemplo="privado" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-28 : Cannot access private field marca</pre>
+<p>A assinatura privada impede que Main chame marca. A correção de projeto é oferecer apenas o serviço que o cliente realmente tem autorização de usar.</p>
+<h3>Corrigido: entrada pública que conserva o detalhe interno</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="privado-ok">class Cofre {
+  private static function marca():String return &quot;lima&quot;;
+  public static function rotulo():String return marca();
+}
+class Main {
+  static function main() {
+    Sys.println(Cofre.rotulo());
+  }
+}</pre>
+<pre class="term" data-exemplo="privado-ok" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima</pre>
+<p>O método privado continua privado; apenas a regra pública expõe o texto apropriado ao cliente.</p>
+</section>
+<section id="execucao"><h2>Exceção, aviso e programa silencioso</h2>
+<p>A ausência de erro de compilação não é prova de que uma regra funcionou. O primeiro ensaio trata um texto local com sintaxe JSON incorreta; o segundo só armazena um resultado. Os dois programas foram aceitos pelo compilador.</p>
+<div class="table-wrap"><table class="ref"><caption>Não confunda os relatos</caption><thead><tr><th scope="col">Tipo</th><th scope="col">Como reconhecer</th></tr></thead><tbody>
+<tr><td>Aviso</td><td>Pode existir uma compilação bem-sucedida acompanhada de uma orientação. Confira o código de saída e leia o aviso, por exemplo no caso real de metadado deprecated.</td></tr>
+<tr><td>Exceção tratada</td><td>A execução chega ao tratamento; uma frase do próprio catch não deve ser apresentada como diagnóstico literal do compilador.</td></tr>
+<tr><td>Término silencioso</td><td>Não há necessariamente problema no compilador; talvez o programa apenas não tenha uma operação de saída.</td></tr>
+</tbody></table></div>
+<h3>Execução: tratar um dado local ilegível</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="execucao-dado">class Main {
+  static function main() {
+    try {
+      haxe.Json.parse(&quot;!&quot;);
+      Sys.println(&quot;lido&quot;);
+    } catch (e:Dynamic) {
+      Sys.println(&quot;documento inválido&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="execucao-dado" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+documento inválido</pre>
+<p>Esta frase foi escolhida pela aplicação para o caminho de falha do leitor, não é uma mensagem de compilação.</p>
+<h3>Execução: uma atribuição válida sem impressão</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="silencio">class Main {
+  static function main() {
+    var quantidade = 4;
+  }
+}</pre>
+<pre class="term" data-exemplo="silencio" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O terminal contém somente o comando. O estado de saída foi zero. Acrescentar uma impressão na linha desejada deixa a quantidade observável.</p>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>As recusas de compilação reais estão reproduzidas acima. As missões abaixo começam com programas válidos que produzem a resposta errada: além de reconhecer diagnósticos, é preciso interpretar testes de comportamento.</p>
+<h3>Corrigir a regra e não apenas a grafia</h3><div class="tryhaxe" data-goal="4" data-stdin=""><p class="try-task"><strong>Missão:</strong> A base é três e o relatório quer a quantidade atual, que vale uma unidade a mais. Mantenha ambos os nomes finais e mostre o correto.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    final base = 3;
+    final atual = base + 1;
+    Sys.println(base);
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    final base = 3;
+    final atual = base + 1;
+    Sys.println(atual);
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>A fonte já compila; o problema é escolher qual fato o relatório deve apresentar.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+4</pre></details>
+<h3>Reter o máximo esperado</h3><div class="tryhaxe" data-goal="7" data-stdin=""><p class="try-task"><strong>Missão:</strong> Os dois candidatos são três e sete, e o requisito diz escolher o maior. Altere somente a operação de comparação.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    Sys.println(Math.min(3,7));
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    Sys.println(Math.max(3,7));
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>Uma função com a assinatura correta ainda pode implementar a política oposta à do pedido.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+7</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete a palavra que declara um nome a que não se atribui outro valor depois.</p><div class="ex-code"><input aria-label="Declaração de ligação final" data-answer="final"> base = 3;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Uma mensagem fala explicitamente de campo privado. Onde começar?</p><label><input type="radio" name="q-ref-erros"> Na visibilidade e no serviço público oferecido.</label><label><input type="radio" name="q-ref-erros"> Na instalação de um novo compilador, sempre.</label><label><input type="radio" name="q-ref-erros"> Na ordenação das linhas de saída.</label></div><details><summary>Por quê?</summary><p>O compilador já chegou ao campo para saber que é privado. Mudar a instalação ou o relatório não resolve essa relação de acesso.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Registre uma fonte mínima, o comando e a primeira mensagem completa. Preserve a distinção entre erro, aviso, exceção e resultado errado. Uma boa correção mantém a intenção do programa e pode ser demonstrada por um teste que antes falhava.</p><ul><li><a href="ref-tipos.html">Referência de tipos</a></li><li><a href="excecoes.html">Exceções</a></li><li><a href="ref-metadados.html">Metadados e avisos</a></li><li><a href="https://haxe.org/manual/type-system.html">Manual Haxe: sistema de tipos</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

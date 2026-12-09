@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Definir métodos de instância | Guia Haxe</title>
+<meta name="description" content="Escreva ações para um passe de viagens: consultar, recarregar e usar crédito sem consumir saldo inexistente."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · OBJETOS</p><h1>Definir métodos de instância</h1><p class="lead">Uma catraca recebeu dois passes. Ao chamar usar, como saber qual passe deve perder uma viagem? E como descobrir se a passagem foi realmente autorizada?</p></header><p>A cooperativa tem passes com quantidade inteira de créditos. Um passe nasce com um saldo, mas o trabalho não acaba depois da construção: um caixa consulta, uma pessoa recarrega e uma catraca tenta autorizar a viagem. Vamos dar nomes próprios a essas ações e observar seu efeito em cada objeto.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>No ponto de ônibus há um passe azul e um passe verde. Ambos oferecem o mesmo serviço: consultar o saldo, recarregar créditos e tentar uma viagem. A palavra consultar tem um único significado no modelo, mas a resposta muda conforme o passe apresentado. O método é uma função declarada na classe que pode trabalhar com os dados da instância que recebeu a chamada. Por isso a pergunta mais importante antes de seguir seu corpo é qual passe foi apresentado.</p>
+<p>Separe três fichas no papel. Na primeira, anote o pedido da catraca. Na segunda, anote o saldo no passe antes e depois da tentativa. Na terceira, escreva a resposta para a catraca. Quando uma viagem é autorizada, muda o saldo na segunda ficha e volta uma resposta positiva na terceira. Quando a consulta simplesmente entrega o saldo, a segunda ficha pode permanecer igual. Confundir a resposta com a mudança de estado leva a erros como descontar a mesma passagem duas vezes.</p>
+<p>Uma função não se torna método de instância por estar perto de uma variável no arquivo. Ela é declarada dentro da classe como uma ação das instâncias e é chamada sobre um objeto específico. O construtor já preparou o saldo. Nesta aula os testes começam depois que o objeto existe e perguntam o que cada chamada faz com ele. Os nomes das operações devem ajudar quem usa o passe a prever esse efeito.</p>
+</section>
+<section id="passo-1"><h2>1. Consultar o estado sem mudá-lo</h2>
+<p>Vamos começar com a operação que oferece o menor risco: consultar. A entrada constrói um passe com dois créditos e pede o saldo duas vezes em sequência. Se a consulta foi bem definida, as respostas devem ser iguais e o passe deve continuar com os mesmos créditos. A classe apresenta outras operações que usaremos nos próximos passos. Por enquanto siga apenas a construção, a chamada de consulta e o retorno do inteiro.</p>
+<h3>Ler duas vezes o mesmo passe</h3>
+<p>As duas consultas são escritas dentro de pedidos de impressão. Primeiro o objeto fornece um número. Depois o terminal recebe esse número para mostrar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Passe(2);
+    Sys.println(azul.consultar());
+    Sys.println(azul.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2
+2</pre>
+<p>O saldo permaneceu em dois porque a consulta devolve o campo sem atribuir nada a ele. Não é o uso dos parênteses que garante essa propriedade. É o corpo do método que não faz nenhuma alteração.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>azul</dt><dd>É a instância que recebe o pedido neste exemplo. Outra variável que apontasse para outro passe usaria a mesma definição de método sobre os dados daquele outro objeto.</dd>
+<dt>consultar()</dt><dd>Os parênteses indicam a chamada. Neste caso não há dados adicionais a passar, porque a própria instância já guarda o saldo que se quer consultar.</dd>
+<dt>public function consultar():Int</dt><dd>A declaração dá um nome à ação, permite chamá-la de fora neste exercício e informa que a resposta é um inteiro.</dd>
+<dt>return saldo</dt><dd>Devolve o valor para quem chamou o método. Devolver não é imprimir; a entrada pode mostrar a resposta, guardá-la ou usá-la numa decisão.</dd>
+</dl>
+<p>Imagine mudar o mostrador do ponto de ônibus. O passe não precisa aprender o formato da nova tela se ele apenas fornece o saldo. Uma pessoa pode exibir o inteiro com a palavra créditos; outra pode compará-lo com a tarifa de uma nova linha. Dar uma resposta em vez de obrigar o método a imprimir facilita usar a mesma consulta em situações diferentes.</p>
+</section>
+<section id="passo-2"><h2>2. Entregar um argumento a uma ação</h2>
+<p>O caixa recebeu pedido de recarga de três créditos. O passe já sabe o saldo anterior, mas não tem como adivinhar quantos créditos chegaram. Essa informação entra como argumento da chamada. Dentro do método ela tem um nome local e participa da atualização. A operação de recarga do exemplo não precisa devolver um recibo numérico; para ver o novo saldo, faremos uma consulta separada.</p>
+<h3>Separar o valor da recarga do novo saldo</h3>
+<p>No papel escreva o número dois na ficha e três no bilhete da operação. Não substitua automaticamente um número pelo outro; leia a atualização que a classe realmente faz.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Passe(2);
+    azul.recarregar(3);
+    Sys.println(azul.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>A chamada somou três aos dois existentes. O tipo Void na recarga indica que a ação não oferece um valor de retorno para usar como saldo. O cinco apareceu porque fizemos a consulta depois da atualização.</p>
+<h3>Experimente: recarregar o passe que foi trazido ao caixa</h3>
+<div class="tryhaxe" data-goal="1&#10;5">
+<p class="try-task"><strong>Missão:</strong> O caixa recebeu o passe verde, mas o programa credita o azul. Mude somente o objeto à esquerda da chamada de recarga. O azul deve ficar com um e o verde deve passar de dois para cinco.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Passe(1);
+    var verde = new Passe(2);
+    azul.recarregar(3);
+    Sys.println(azul.consultar());
+    Sys.println(verde.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Passe(1);
+    var verde = new Passe(2);
+    verde.recarregar(3);
+    Sys.println(azul.consultar());
+    Sys.println(verde.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A quantidade de créditos e a implementação da recarga estão certas. O erro está em quem recebeu o pedido.</p>
+</details>
+<p>Neste modelo inicial o caixa entrega uma recarga válida. Se sua cooperativa também precisar recusar recargas negativas, essa é uma regra adicional a declarar e testar. O tipo inteiro sozinho não define quais valores a bilheteria aceita. Nesta aula o limite que será protegido pela própria ação é outro: a viagem não pode gastar um crédito quando o saldo já é zero.</p>
+</section>
+<section id="passo-3"><h2>3. Devolver a decisão e só então apresentar o aviso</h2>
+<p>A catraca precisa de uma resposta lógica: pode passar ou não? Nesse caso o método pode tanto mudar o saldo quanto devolver a decisão. Leia primeiro o caminho de recusa. Se não houver crédito, o retorno negativo encerra a operação antes do desconto. No caminho da aprovação, desconta-se uma unidade e só depois a operação devolve a resposta positiva. Escreva separadamente as previsões do saldo e da decisão.</p>
+<h3>Uma viagem aprovada e outra recusada</h3>
+<p>As duas chamadas de usar são duas tentativas reais. A primeira começa com saldo um. A segunda começa com o saldo que sobrou da primeira.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(1);
+    Sys.println(p.usar());
+    Sys.println(p.consultar());
+    Sys.println(p.usar());
+    Sys.println(p.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+0
+false
+0</pre>
+<p>As respostas lógicas mudaram entre as tentativas. Depois da recusa o saldo permaneceu zero. Um resultado falso não deve virar um desconto negativo escondido. Por isso a última consulta é parte importante do teste.</p>
+<h3>Guardar a decisão para a tela e o registro</h3>
+<p>O sistema quer produzir dois avisos sobre a mesma tentativa. Faça a operação uma vez e guarde sua resposta. Os dois interessados podem ler o valor que ficou guardado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(1);
+    var passou = p.usar();
+    Sys.println(passou ? &quot;Catraca aberta&quot; : &quot;Recusada&quot;);
+    Sys.println(passou ? &quot;Autorizada&quot; : &quot;Negada&quot;);
+    Sys.println(p.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Catraca aberta
+Autorizada
+0</pre>
+<p>A viagem foi cobrada apenas uma vez. O aviso da tela e o registro do atendimento são duas maneiras de apresentar a mesma decisão, e não duas viagens feitas pela pessoa.</p>
+<p>Uma forma de encontrar descontos duplicados é contar as chamadas que podem mudar o objeto, não o número de recibos pretendidos. A função de impressão pode chamar outra ação dentro de seus parênteses. Se essa ação usar o passe, imprimir novamente a mesma expressão pode significar outra cobrança. Sempre que a resposta precisar ser usada mais de uma vez, guarde-a primeiro e só então distribua os avisos.</p>
+</section>
+<section id="passo-4"><h2>4. Ver qual instância recebeu o pedido</h2>
+<p>Duas pessoas passam pela mesma catraca com cartões diferentes. Não há uma implementação separada do método para cada cor. A mesma declaração trabalha sobre o objeto apresentado à esquerda do ponto. Se duas variáveis tiverem sido ligadas ao mesmo passe, a alteração fica visível por ambas. Se forem passes construídos separadamente, consultar o segundo não deve revelar o gasto feito no primeiro.</p>
+<h3>Um passe viaja e o outro espera</h3>
+<p>Para esta experiência o retorno da viagem não é exibido. Isso não impede a ação de modificar o saldo. A medição vem nas duas consultas seguintes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var azul = new Passe(2);
+    var verde = new Passe(2);
+    azul.usar();
+    Sys.println(azul.consultar());
+    Sys.println(verde.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1
+2</pre>
+<p>O passe azul passou a ter um crédito. O verde conservou seus dois. Descartar a resposta de uma ação não cancela o que ela já fez na instância.</p>
+<h3>Dois nomes consultam a mesma ficha</h3>
+<p>Neste arquivo o leitor não recebeu uma cópia do saldo nem construiu outro passe. Recebeu uma referência para o passe da pessoa. Desenhe um objeto com duas setas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var cliente = new Passe(2);
+    var noLeitor = cliente;
+    noLeitor.usar();
+    Sys.println(cliente.consultar());
+    Sys.println(noLeitor.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1
+1</pre>
+<p>A viagem mudou o mesmo estado observado nas duas consultas. O nome usado pelo caixa e o nome usado pela pessoa não alteram a identidade do objeto. Para simular outra pessoa, construa uma segunda instância deliberadamente.</p>
+<p>Quando um saldo inesperado aparecer, siga a referência que chega à chamada. Pergunte se o caixa trouxe o passe correto e se outra parte do programa mantém acesso ao mesmo objeto. Não corrija o corpo do método só porque uma chamada legítima foi feita sobre o passe errado. Nesse caso a regra estava certa, mas o atendimento foi atribuído à pessoa errada.</p>
+</section>
+<section id="passo-5"><h2>5. Construir um teste que distingue consulta de ação</h2>
+<p>A cooperativa quer uma conferência que inclua saldo inicial, uma recarga, uma viagem aprovada e uma recusa quando não há crédito. Em vez de deixar todos os casos numa frase final, escolha pequenas experiências que revelem onde uma promessa falhou. Depois de uma ação, pergunte pelo estado; depois de uma tentativa, pergunte pela resposta. Em um teste curto também vale verificar o que não deveria mudar.</p>
+<h3>Observar o estado no percurso completo</h3>
+<p>Comece pelo caso da recusa. Ele não deveria tornar a recarga seguinte insuficiente. Faça no papel o percurso pelos saldos antes de comparar com a transcrição.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(0);
+    Sys.println(p.usar());
+    p.recarregar(2);
+    Sys.println(p.usar());
+    Sys.println(p.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true
+1</pre>
+<p>O crédito que sobrou confirma a combinação das três operações. Se a tentativa recusada tivesse descontado mesmo assim, o saldo final não seria o mesmo. Este teste observa mais do que simplesmente ler se a última viagem passou.</p>
+<h3>Experimente: registrar a mesma viagem sem cobrar de novo</h3>
+<div class="tryhaxe" data-goal="true&#10;true&#10;1">
+<p class="try-task"><strong>Missão:</strong> O passe tem dois créditos. O programa mostra a autorização e depois tenta viajar outra vez só para preparar um registro. Use a resposta guardada na primeira chamada. O registro deve confirmar a aprovação e o saldo deve ficar em um.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(2);
+    var ok = p.usar();
+    Sys.println(ok);
+    Sys.println(p.usar());
+    Sys.println(p.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(2);
+    var ok = p.usar();
+    Sys.println(ok);
+    Sys.println(ok);
+    Sys.println(p.consultar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>As duas primeiras linhas de saída podem parecer corretas com o erro presente. A terceira expõe a segunda cobrança; troque uma ação nova pela leitura da decisão anterior.</p>
+</details>
+<p>Um bom nome de método dá pistas, mas o teste confirma o contrato. Se uma operação chamada consultar também consumisse um crédito, o nome enganaria a pessoa que programa o mostrador. Documente o que se altera e o que retorna. Sempre que a função combine mudança e resposta, como a tentativa de passagem, escolha um teste que observe as duas coisas separadamente.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Saber o saldo sem alterar o cartão.</td><td>Use a consulta que devolve um inteiro.</td><td>Duas consultas consecutivas, sem outra operação no meio, devem responder o mesmo valor.</td></tr><tr><td>Adicionar uma quantidade ao passe entregue.</td><td>Chame a recarga passando a quantidade como argumento.</td><td>Cheque o novo saldo por uma consulta, não pelo retorno de uma ação declarada sem valor.</td></tr><tr><td>Tentar uma viagem.</td><td>Chame a ação uma vez e examine a resposta lógica.</td><td>Uma recusa deixa o saldo como estava; uma aprovação consome um crédito.</td></tr><tr><td>Mostrar duas mensagens sobre a mesma tentativa.</td><td>Guarde o retorno da ação e leia-o quantas vezes precisar.</td><td>Repetir uma impressão de uma variável não repete a cobrança; repetir a chamada pode fazê-lo.</td></tr></tbody></table></div>
+<p>O tipo de retorno ajuda a usar um método, mas não esgota a descrição. Uma função que devolve um lógico pode ser só uma pergunta ou pode cobrar uma passagem e informar o sucesso. Uma função sem retorno pode fazer uma alteração importante. Leia o nome, a assinatura e o comportamento demonstrado pelos testes antes de encaixá-la em outro pedido.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Chamar a viagem sem apresentar um passe</h3>
+<p>O método é de instância. O pedido aponta para o nome da classe, mas qual dos saldos a catraca deveria consultar e descontar?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Passe.usar());
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 23-27 : Static access to instance field usar is not allowed</pre>
+<p>Construa ou receba o passe e chame a operação sobre esse objeto. Não mude a operação para algo compartilhado por todos só para contornar uma chamada que esqueceu o destinatário.</p>
+<h3>Pedir recarga sem informar o valor</h3>
+<p>O passe está presente e o método existe, mas a informação externa necessária para a operação não foi entregue.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(2);
+    p.recarregar();
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-19 : Not enough arguments, expected q:Int</pre>
+<p>Passe a quantidade inteira de créditos na chamada e depois consulte o saldo, como no segundo passo. Não invente um saldo novo no relatório para esconder a falta do argumento.</p>
+<h3>Tentar imprimir a recarga como se ela fosse o saldo</h3>
+<p>A recarga desta classe foi declarada sem valor de retorno. Colocá-la dentro da impressão não faz com que o método devolva automaticamente o estado novo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(2);
+    Sys.println(p.recarregar(3));
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-32 : Void should be Dynamic
+Main.hx:4: characters 17-32 : ... For function argument &#x27;v&#x27;</pre>
+<p>Faça a recarga como uma instrução e consulte o saldo em outra. A diferença entre efeito e retorno é parte do acordo do método, não uma questão de como formatar o número.</p>
+<h3>O crédito mudou sem aviso na tela</h3>
+<p>O corpo da ação atualiza o passe. Não há impressão na recarga nem uma consulta visível depois dela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Passe(2);
+    p.recarregar(3);
+  }
+}
+
+class Passe {
+  public var saldo:Int;
+  public function new(inicial:Int) { saldo = inicial; }
+  public function consultar():Int { return saldo; }
+  public function recarregar(q:Int):Void { saldo += q; }
+  public function usar():Bool {
+    if (saldo &lt; 1) return false;
+    saldo--;
+    return true;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A execução silenciosa não é prova de que o crédito permaneceu igual. Se o teste precisa de evidência, imprima a consulta no ponto correto sem chamar a recarga uma segunda vez.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Quem recebe a ação?</td><td>O objeto que aparece à esquerda do ponto.</td><td>Cheque se é o passe certo e se outros nomes apontam para ele.</td></tr><tr><td>O que entra além do objeto?</td><td>Os argumentos exigidos pela assinatura.</td><td>Uma consulta pode não exigir nenhum; uma recarga precisa da quantidade.</td></tr><tr><td>O que volta?</td><td>O tipo indicado no método descreve o retorno.</td><td>Não tente usar uma ação sem retorno como resposta numérica.</td></tr><tr><td>Posso chamar de novo para mostrar a mesma coisa?</td><td>Distinga consulta sem alteração de ação que muda o saldo.</td><td>Conserve a resposta de uma tentativa quando precisar comunicá-la mais de uma vez.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a chamada que executa, agora, a consulta sem argumentos.</p>
+<div class="ex-code">passe.consultar<input aria-label="Complete a chamada que executa, agora, a consulta sem argumentos." data-answer="()">;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">A catraca quer descobrir se autorizou uma viagem e atualizar o saldo somente uma vez. Qual sequência é adequada?</p><label><input type="radio" name="revisao-metodos"> Chamar usar duas vezes para confirmar a decisão.</label>
+<label><input type="radio" name="revisao-metodos"> Chamar usar uma vez, guardar a resposta e consultar o saldo se precisar mostrá-lo.</label>
+<label><input type="radio" name="revisao-metodos"> Criar um novo passe toda vez que for consultar.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Uma chamada que altera o objeto não é uma pergunta sem consequência. Guarde a resposta daquela tentativa em vez de repetir a operação real.</p>
+</details>
+<h3>O desconto invisível</h3>
+<p>Uma pessoa chama a ação de viagem sem imprimir seu retorno. Ao consultar o cartão depois, descobre que perdeu um crédito. Isso contradiz o fato de não ter saído mensagem no terminal?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não. A alteração acontece no corpo do método quando a chamada é executada. Imprimir, guardar ou descartar a decisão é uma escolha de quem chamou. Para verificar corretamente, observe a resposta da tentativa e o saldo posterior sem repetir uma viagem.</p>
+</details>
+<h3>Uma consulta que mereça o nome</h3>
+<p>Você está revisando uma classe parecida, mas não sabe se a consulta foi implementada com efeito colateral. Proponha uma sequência que permita perceber uma mudança indesejada sem introduzir viagens nem recargas no meio.</p>
+<details><summary>Comparar o raciocínio</summary><p>Crie o passe com um saldo conhecido e faça duas consultas seguidas. Compare as respostas com a condição inicial e entre si. Se houver mudança, examine o corpo da consulta. Não inclua uma chamada de viagem entre as leituras, pois ela daria outra explicação para a diferença.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Um método de instância é uma função ligada a um objeto. Leia quem recebeu a chamada, quais dados foram entregues, o que mudou naquele objeto e o que voltou para quem chamou. Essas quatro perguntas distinguem consultas de ações.</p>
+<p>Lembre das três fichas: pedido, estado e resposta. Um método bem usado permite dizer o que cada uma delas mostra antes e depois da chamada. Esse hábito deixa mais fácil entender no próximo passo a palavra que o próprio objeto pode usar para falar de si.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/class-field-method.html">Métodos no manual Haxe</a>, <a href="https://haxe.org/manual/types-class-instance.html">Instâncias de classes</a>.</p>
+<p>A próxima aula torna explícita a instância atual com this e mostra como distinguir um campo de um parâmetro com o mesmo nome.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

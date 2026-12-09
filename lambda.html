@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trabalhar com a classe Lambda | Guia Haxe</title>
+<meta name="description" content="Escolha entre selecionar, transformar, consultar e acumular dados de um iterável com a classe Lambda."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · SEQUÊNCIAS</p><h1>Trabalhar com a classe Lambda</h1><p class="lead">Um centro de doação recebeu caixas com quantidades diferentes de livros. A equipe quer as caixas grandes, etiquetas para todas, uma resposta sobre a carga e o total de volumes. Uma única operação de lista responde a todas essas perguntas?</p></header><p>Vamos usar a classe Lambda da biblioteca padrão do Haxe. Ela reúne operações para coleções que podem ser percorridas. O nome da classe não é sinônimo da sintaxe de seta: uma coisa é a ferramenta que percorre os itens; outra é a função que você entrega a ela para decidir o que fazer em cada visita.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine seis caixas sobre uma mesa e uma lista de tarefas para o plantão. A primeira pessoa deve separar as que têm pelo menos cinco livros. A segunda deve escrever um rótulo para cada caixa, mesmo pequena. A terceira precisa telefonar para confirmar se há pelo menos uma caixa grande. A quarta só quer o número total de livros. Todas começam olhando as caixas, mas seria estranho entregar a mesma espécie de resposta às quatro pessoas.</p>
+<p>A classe Lambda oferece nomes para percursos com propósitos diferentes. Em vez de repetir a mecânica de visitar cada elemento, você pode indicar a coleção e fornecer uma função de seleção, de transformação ou de combinação. O nome da operação conta a história geral; a função que você entrega conta a regra específica da doação. A parte essencial da leitura é saber o que a biblioteca espera receber de volta dessa função.</p>
+<p>Escreva as perguntas do plantão num papel e desenhe ao lado o formato da resposta. Para caixas selecionadas, desenhe uma lista de quantidades. Para etiquetas, desenhe uma lista de textos. Para a pergunta do telefone, desenhe apenas sim ou não. Para o total, desenhe um único acumulador numérico. Se o formato de resposta que o código oferece não corresponde ao desenho, talvez você tenha escolhido a operação errada, mesmo que o programa compile.</p>
+</section>
+<section id="passo-1"><h2>1. Selecionar sem transformar as quantidades</h2>
+<p>Comece com três caixas, de duas, seis e cinco unidades. A regra do dia diz que uma caixa grande tem pelo menos cinco livros. A pessoa que faz a seleção precisa decidir para cada elemento se ele entra, sem alterar a quantidade dos aprovados. A função entregue à seleção deve responder verdadeiro ou falso. Ela não fornece o novo tamanho da caixa nem o rótulo do caminhão.</p>
+<h3>Filtrar as caixas que atingem o limite</h3>
+<p>A primeira impressão mostra o resultado da seleção. A segunda volta à lista original. Confira se a ordem dos itens aprovados continua a ordem das visitas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 6, 5];
+    var grandes = Lambda.filter(caixas, n -&gt; n &gt;= 5);
+    Sys.println(grandes.join(&quot;,&quot;));
+    Sys.println(caixas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+6,5
+2,6,5</pre>
+<p>As caixas de seis e cinco entraram com suas quantidades originais. A de duas permaneceu no registro de recebimento, embora não esteja no resultado do setor de caixas grandes.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>Lambda</dt><dd>É a classe da biblioteca que oferece a operação de percurso. Os exemplos usam chamadas explícitas para deixar visível qual coleção e qual função são fornecidas.</dd>
+<dt>filter</dt><dd>Indica seleção. O resultado será um array com os elementos para os quais a função de teste respondeu verdadeiro.</dd>
+<dt>caixas</dt><dd>É a coleção de origem. Ela fornece cada quantidade que a biblioteca entregará à função, uma visita por vez.</dd>
+<dt>n -&gt; n &gt;= 5</dt><dd>É a regra do plantão. O parâmetro recebe uma quantidade e a comparação devolve uma resposta lógica, não a própria quantidade selecionada.</dd>
+</dl>
+<p>Teste com uma caixa exatamente no limite. Sem esse caso, uma regra que exige mais de cinco poderia passar por correta quando a regra real inclui cinco. O compilador verifica o tipo da condição, mas não conhece a convenção do depósito. Ao conferir a saída, observe pelo menos um item que entra, um que fica de fora e um que fica em cima da fronteira.</p>
+</section>
+<section id="passo-2"><h2>2. Transformar cada elemento em outra coisa</h2>
+<p>Agora a equipe precisa produzir etiquetas. A quantidade de dois livros ainda merece uma etiqueta e não deve desaparecer por ser pequena. A tarefa pede transformar, não selecionar. A cada visita a função devolve o valor que deve ocupar a posição correspondente na saída. Isso permite passar de inteiros para textos sem adulterar o registro numérico usado nas contas.</p>
+<h3>Preparar um texto por caixa recebida</h3>
+<p>Desenhe uma etiqueta em branco para cada quantidade antes de compor o texto. Compare o número de etiquetas com o número de caixas normais, não com o número das aprovadas pelo setor de grandes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 6, 5];
+    var rotulos = Lambda.map(caixas, n -&gt; &quot;Livros: &quot; + n);
+    Sys.println(rotulos.join(&quot; / &quot;));
+    Sys.println(rotulos.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Livros: 2 / Livros: 6 / Livros: 5
+3</pre>
+<p>O resultado tem três textos e já não é uma lista de quantidades para somar. A operação não usou a grandeza dos valores para decidir se alguém entra; ela produziu um valor para cada visita.</p>
+<h3>Uma transformação lógica não faz uma seleção</h3>
+<p>Esta versão entrega à transformação a mesma comparação que usávamos no filtro. Antes de rodar, pergunte se você espera uma lista de caixas ou uma lista de respostas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 6, 5];
+    var respostas = Lambda.map(caixas, n -&gt; n &gt;= 5);
+    Sys.println(respostas.join(&quot;,&quot;));
+    Sys.println(respostas.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false,true,true
+3</pre>
+<p>Como a operação é map, cada resultado da comparação tornou-se um elemento. Isso é útil para uma ficha de conferência, mas não substitui o filtro quando a outra pessoa quer as quantidades das caixas grandes.</p>
+<h3>Experimente: incluir a caixa da fronteira</h3>
+<div class="tryhaxe" data-goal="5,7">
+<p class="try-task"><strong>Missão:</strong> O caminhão de caixas grandes aceita cinco ou mais, mas a seleção inicial rejeita a caixa de exatamente cinco. Corrija a comparação sem tocar na lista recebida nem ocultar o defeito na impressão.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [4, 5, 7];
+    var grandes = Lambda.filter(caixas, n -&gt; n &gt; 5);
+    Sys.println(grandes.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [4, 5, 7];
+    var grandes = Lambda.filter(caixas, n -&gt; n &gt;= 5);
+    Sys.println(grandes.join(&quot;,&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A operação escolhida já é seleção. A diferença entre as duas políticas só aparece na caixa que coincide com o limite.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Responder se algum ou todos passam na regra</h2>
+<p>A coordenação está ao telefone e quer saber se precisa reservar espaço no caminhão de cargas grandes. Entregar uma lista completa não é necessário. Basta descobrir se existe pelo menos um item que atende à regra. Em outra ligação a pergunta muda: a carga inteira atende ao limite? Trace na mesa um lugar para uma única resposta lógica e escolha cuidadosamente qual das duas perguntas a pessoa fez.</p>
+<h3>A mesma regra com dois significados de conjunto</h3>
+<p>No primeiro teste basta encontrar uma caixa grande para a decisão. No segundo, uma única caixa pequena impede que seja verdade que todas são grandes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 6, 5];
+    Sys.println(Lambda.exists(caixas, n -&gt; n &gt;= 5));
+    Sys.println(Lambda.foreach(caixas, n -&gt; n &gt;= 5));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>As respostas diferentes não são uma contradição. Elas dizem que há pelo menos uma aprovada, mas não é verdade que todas passaram. O nome foreach nesta classe é uma pergunta sobre todos os elementos, não uma impressão de cada um.</p>
+<h3>As perguntas quando não veio caixa alguma</h3>
+<p>Não existe exemplo positivo numa lista vazia. Também não existe caixa que contradiga a condição sobre todas. Preveja as duas respostas antes de conferir a convenção da biblioteca.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas:Array&lt;Int&gt; = [];
+    Sys.println(Lambda.exists(caixas, n -&gt; n &gt;= 5));
+    Sys.println(Lambda.foreach(caixas, n -&gt; n &gt;= 5));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre>
+<p>A segunda resposta não quer dizer que chegou uma caixa grande. Se a política do depósito exige que haja ao menos uma caixa e que todas sejam grandes, inclua a exigência de presença além da pergunta sobre todos.</p>
+<p>Quando a tarefa for executar uma ação em cada item, existe ainda uma operação diferente na classe. Não tente usar uma função que só imprime em um lugar onde se espera uma resposta lógica sobre cada item. Na conversa com a equipe, troque as palavras vagas como processar as caixas por frases claras: perguntar se alguma passa, verificar se todas passam ou executar um trabalho para cada uma.</p>
+</section>
+<section id="passo-4"><h2>4. Reduzir uma coleção a uma resposta acumulada</h2>
+<p>O fechamento do plantão quer saber o número total de livros, não o número de caixas. A operação de acumular parte de um valor inicial e combina cada item com o resultado parcial. Para somar livros, a função recebe a quantidade da caixa e a soma que já estava pronta. Ela devolve uma soma nova. Na forma da biblioteca usada aqui a ordem dos parâmetros é item primeiro e acumulado depois.</p>
+<h3>Conferir o total e não só o comprimento</h3>
+<p>São três caixas. Somando dois, seis e cinco ao acumulador que começa em zero, você consegue prever o segundo número sem recorrer à biblioteca.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 6, 5];
+    var total = Lambda.fold(caixas, (n, acumulado) -&gt; acumulado + n, 0);
+    Sys.println(caixas.length);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+13</pre>
+<p>A quantidade de elementos e a soma das quantidades são medidas diferentes da mesma carga. A operação devolveu um único inteiro. Nenhuma lista de totais parciais foi guardada automaticamente para você.</p>
+<h3>Expor a ordem dos parâmetros sem depender da soma</h3>
+<p>Somar inteiros não revela uma troca de posição porque a soma é comutativa. A trilha de nomes é um teste melhor para descobrir qual parâmetro é item e qual guarda o registro feito até ali.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;A&quot;, &quot;B&quot;];
+    var trilha = Lambda.fold(nomes, (nome, registro) -&gt; registro + &quot;/&quot; + nome, &quot;Inicio&quot;);
+    Sys.println(trilha);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Inicio/A/B</pre>
+<p>A primeira visita adicionou A depois de Inicio. A segunda recebeu o trecho já composto e acrescentou B. O valor inicial fornece a resposta em que o percurso começa, não um item extra colocado na origem.</p>
+<h3>Experimente: incorporar o saldo que já estava no depósito</h3>
+<div class="tryhaxe" data-goal="9">
+<p class="try-task"><strong>Missão:</strong> O relatório recebe caixas de dois e três livros, mas o depósito já tinha quatro antes do percurso. Mude o valor inicial da acumulação para que o total incorpore a base existente. Não insira uma caixa falsa na origem.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 3];
+    var total = Lambda.fold(caixas, (n, soma) -&gt; soma + n, 0);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 3];
+    var total = Lambda.fold(caixas, (n, soma) -&gt; soma + n, 4);
+    Sys.println(total);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A base descreve o que já existia antes das novas visitas. Não pertence à lista de entregas do dia.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Escolher a operação pela próxima tarefa</h2>
+<p>O relatório da doação pede as etiquetas das caixas grandes. Agora há duas decisões em sequência: rejeitar pequenas e preparar texto das aprovadas. Escreva em nomes separados as duas etapas antes de pensar em encurtar o código. Assim, se faltar uma caixa na impressão, você consegue descobrir se ela foi rejeitada no filtro ou se entrou mas recebeu um rótulo ruim.</p>
+<h3>Filtrar as quantidades e depois compor os rótulos</h3>
+<p>A transformação não percorre a origem inteira; percorre a coleção produzida pela etapa anterior. Na tabela de visitas, desenhe primeiro as caixas selecionadas e só depois as etiquetas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 6, 5];
+    var grandes = Lambda.filter(caixas, n -&gt; n &gt;= 5);
+    var rotulos = Lambda.map(grandes, n -&gt; &quot;Caixa &quot; + n);
+    Sys.println(rotulos.join(&quot; / &quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Caixa 6 / Caixa 5</pre>
+<p>A ordem das operações importa para o tipo dos dados. Se você convertesse tudo em rótulos antes de aplicar uma comparação numérica, a condição já não receberia os inteiros que o limite precisa comparar.</p>
+<p>Para uma passagem que só precisa de um total, não crie uma lista de etiquetas nem uma coleção com todas as decisões intermediárias se elas nunca serão usadas. Para uma versão que precisa explicar o que aconteceu ao cliente, guardar uma etapa nomeada pode ajudar a investigar. Não existe prêmio por colocar o maior número de chamadas numa só linha. O critério é se você pode dizer que espécie de valor entra e sai de cada etapa.</p>
+<p>Ao modificar a regra, use uma carga nova que contenha pelo menos uma caixa rejeitada. Um relatório que testa somente caixas grandes pode aparentar funcionar mesmo quando a transformação está percorrendo a coleção errada. Escolha dados que apontem para o defeito que você está tentando excluir, em vez de validar apenas a melhor situação possível.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>As próprias quantidades que passam no limite.</td><td>Selecione com filter e uma função que devolve lógico.</td><td>Itens aprovados conservam seus valores; o tamanho pode cair até zero.</td></tr><tr><td>Um novo valor para cada quantidade.</td><td>Transforme com map e uma função que constrói a saída.</td><td>A lista de respostas pode conter textos ou lógicos, não necessariamente o tipo original.</td></tr><tr><td>Uma resposta sobre a carga inteira.</td><td>Diferencie existe pelo menos uma de todas passam.</td><td>Teste a carga vazia se a política exigir presença real de caixas.</td></tr><tr><td>Um único total ou registro acumulado.</td><td>Forneça a fold a função de combinação e a base inicial.</td><td>Observe a ordem item, acumulado e teste uma combinação na qual trocar a ordem mudaria o resultado.</td></tr></tbody></table></div>
+<p>Você também pode escrever um laço explícito ou uma compreensão quando isso comunicar melhor a regra. A classe Lambda é especialmente útil para expressar operações conhecidas sobre um iterável pelo nome. Não a trate como atalho obrigatório. Se a equipe não consegue distinguir a resposta de map da resposta de filter após ler o código, separar etapas e melhorar os nomes pode valer mais do que reduzir uma linha.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Um filtro recebeu uma função que devolve quantidade</h3>
+<p>O cálculo de uma quantidade nova é válido como transformação. O erro está em oferecê-lo a uma operação que precisa decidir sim ou não para cada item.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var grandes = Lambda.filter([2, 6], n -&gt; n + 1);
+    Sys.println(grandes.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 46-51 : Int should be Bool
+Main.hx:3: characters 46-51 : ... For function argument &#x27;f&#x27;</pre>
+<p>Troque a função por uma comparação se o pedido for selecionar, ou use a operação de transformação se o pedido for gerar números novos. A correção depende do formato de resposta combinado com o depósito.</p>
+<h3>Tentar acumular sem dizer de onde partir</h3>
+<p>A lista e a regra de combinação aparecem, mas falta um dado que o primeiro passo da acumulação exige mesmo quando a origem está vazia.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var total = Lambda.fold([2, 3], (n, soma) -&gt; soma + n);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-59 : Not enough arguments, expected first:Int</pre>
+<p>Forneça zero para a soma de novas caixas ou o saldo anterior se a tarefa pedir uma base existente. Não esconda essa escolha dentro de uma resposta impressa no fim.</p>
+<h3>Entregar uma quantidade no lugar de uma coleção</h3>
+<p>O número três pode ser o tamanho do recebimento, mas não é a lista de quantidades que a ferramenta precisa visitar para obter seus elementos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var xs = Lambda.map(3, (n:Int) -&gt; n + 1);
+    Sys.println(xs.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 25-26 : Int should be Iterable&lt;Unknown&lt;0&gt;&gt;
+Main.hx:3: characters 25-26 : ... For function argument &#x27;it&#x27;</pre>
+<p>Passe o array ou outro iterável apropriado. O tipo da função que transforma um item não corrige a ausência de uma origem capaz de fornecer os itens.</p>
+<h3>Guardar as aprovadas sem emitir relatório</h3>
+<p>A biblioteca pode produzir um array corretamente sem pedir ao terminal que o mostre. Leia a última instrução e procure quem usa o resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var grandes = Lambda.filter([2, 6], n -&gt; n &gt;= 5);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não prova que todas as caixas foram rejeitadas. Consulte o tamanho ou imprima a coleção depois da seleção para observar o resultado real.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Que tipo de resposta o balcão quer?</td><td>Distingua lista selecionada, lista transformada, decisão e acumulado.</td><td>Escolha a operação antes de inventar a função que será passada a ela.</td></tr><tr><td>Quem fornece o item à função?</td><td>A operação percorre o iterável e chama a função conforme o contrato.</td><td>Escrever uma seta não inicia um percurso por conta própria.</td></tr><tr><td>O caso exatamente no limite entra?</td><td>Use um dado de teste que coincida com o valor de fronteira.</td><td>Uma condição bem tipada ainda pode representar uma política comercial diferente.</td></tr><tr><td>E quando não há itens?</td><td>Confira o significado da operação na origem vazia e sua base inicial.</td><td>Uma resposta sobre todos não comprova que houve doações; um total pode conservar um saldo anterior.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome da operação para transformar cada quantidade em uma etiqueta.</p>
+<div class="ex-code">Lambda.<input aria-label="Complete o nome da operação para transformar cada quantidade em uma etiqueta." data-answer="map">(caixas, n -&gt; &quot;C&quot; + n)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">O relatório precisa apenas dizer se existe alguma caixa grande. Qual forma descreve melhor a pergunta?</p><label><input type="radio" name="revisao-lambda"> exists com uma condição sobre o tamanho.</label>
+<label><input type="radio" name="revisao-lambda"> map para criar todas as etiquetas, mesmo sem lê-las.</label>
+<label><input type="radio" name="revisao-lambda"> fold somando volumes sem comparar o tamanho.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Uma decisão sobre a existência de um caso não exige preparar uma lista completa com os itens selecionados nem calcular a soma de todos.</p>
+</details>
+<h3>O caminhão recebeu lógicos</h3>
+<p>O setor esperava a lista das quantidades grandes, mas obteve verdadeiro e falso para cada caixa. A comparação de tamanho parece correta. Que troca entre operações explica esse sintoma?</p>
+<details><summary>Comparar o raciocínio</summary><p>A comparação pode ter sido entregue a map. Nessa forma, cada resposta lógica vira um elemento, sem eliminar as caixas menores. Para conservar as quantidades aprovadas, use a comparação como condição de filter e volte a conferir a fronteira.</p>
+</details>
+<h3>Relatório sem entregas</h3>
+<p>No começo do dia já existiam quatro livros e nenhuma caixa nova chegou. O relatório pedido é o total de livros no depósito. Que papel tem a base da acumulação nesse caso?</p>
+<details><summary>Comparar o raciocínio</summary><p>O acumulador começa com o saldo anterior. Sem itens novos, nenhuma visita altera essa base. Começar sempre em zero responderia somente pelos livros chegados hoje e não pelo total que o plantão precisa informar.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>A classe Lambda aplica funções a um iterável. Identifique a forma da resposta desejada: elementos originais selecionados, valores transformados, uma resposta lógica ou um acumulado. Depois escolha a operação e escreva a função que ela espera.</p>
+<p>A chave para ler Lambda é perguntar a quem pertence cada escolha: a operação organiza o percurso, sua função decide o que fazer com cada item e quem consome o resultado escolhe a apresentação. Com essas responsabilidades separadas, fica mais fácil usar outro tipo de função no próximo passo: uma comparação entre dois elementos.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/v/4.3.7/Lambda.html">Lambda na API do Haxe 4.3.7</a>, <a href="https://haxe.org/manual/std-Lambda.html">Lambda no manual Haxe</a>.</p>
+<p>A próxima aula usa uma função de comparação para ordenar. Assim como aqui, o tipo e o significado da resposta da função precisam corresponder ao acordo de quem a chama.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

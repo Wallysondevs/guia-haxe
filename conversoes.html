@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Converter valores com Std | Guia Haxe</title>
+<meta name="description" content="Veja como ler inteiros e decimais de um texto, guardar falhas e transformar resultados em texto."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1 · TIPOS</p><h1>Converter valores com Std</h1><p class="lead">Um pedido chega com a quantidade escrita como texto. Acrescentar mais uma caixa transforma doze em treze ou junta o algarismo um ao fim do formulário?</p></header><p>Você vai cuidar do balcão de uma feira de livros. Em cada ficha, identifique se está olhando para os caracteres que a pessoa digitou, para uma quantidade já interpretada ou para o texto que será devolvido a ela. Usaremos entradas pequenas escritas no próprio arquivo para repetir as experiências com precisão.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Na banca há uma ficha com os caracteres um e dois. A pessoa no balcão os interpreta como doze exemplares de um livro. No computador, porém, uma palavra digitada e uma quantidade são valores de tipos diferentes. Para fazer uma conta, precisamos saber se os caracteres representam mesmo um número aceitável. Para escrever um recibo, podemos querer o caminho contrário: apresentar como texto a quantidade que já foi calculada. O nome conversão cobre pedidos diferentes que não devem ser misturados.</p>
+<p>Um caso ajuda a fixar a distinção. O código de uma caixa tem dois zeros à esquerda. Se esses zeros fazem parte da identidade impressa, não estamos procurando uma quantidade de caixas; estamos lendo uma etiqueta. Converter para número e depois voltar para texto pode perder aquela apresentação. Se o campo realmente descreve quantidade, por outro lado, o que importa é o número de itens, não quantos caracteres a pessoa usou para escrevê-lo.</p>
+<p>Dobre uma folha em três colunas: entrada recebida, valor usado na conta e frase de saída. Cada vez que uma conversão aparecer, desenhe uma seta entre as colunas envolvidas. Inclua uma pergunta na seta que lê uma entrada: e se não houver número aqui? Lidar com esse caso é parte da tarefa, não um detalhe a deixar para depois que a primeira venda funcionar.</p>
+</section>
+<section id="passo-1"><h2>1. Distinguir juntar caracteres de somar quantidades</h2>
+<p>Comece com uma ficha que não oferece dúvida para uma pessoa. Ela contém doze, escrito em algarismos, e a banca recebeu mais uma encomenda. Sem olhar a transcrição, escreva o resultado esperado para a quantidade. Depois pense no que acontece se, em vez de receber uma quantidade, você recebe um pedaço de texto e acrescenta outro valor junto dele para formar uma inscrição. As duas operações usam o sinal de mais, mas as intenções não são iguais.</p>
+<h3>Duas interpretações da mesma ficha</h3>
+<p>A primeira linha de saída parte do texto recebido. A última só segue para a soma se a leitura do inteiro tiver produzido um valor.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var entrada = &quot;12&quot;;
+    Sys.println(entrada + 1);
+    var lido = Std.parseInt(entrada);
+    if (lido != null) Sys.println(lido + 1);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+121
+13</pre>
+<p>O primeiro resultado não é uma contagem errada feita pelo compilador. O programa juntou ao texto um aspecto escrito do um. O segundo usa uma quantidade já interpretada, por isso corresponde à encomenda adicional.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>Std</dt><dd>É a classe da biblioteca padrão usada nestas conversões. O nome da operação depois do ponto explica qual transformação se pretende fazer.</dd>
+<dt>parseInt</dt><dd>Pede que a ferramenta leia um inteiro a partir dos caracteres recebidos. A entrada precisa ser texto e a resposta pode indicar que não havia um inteiro para ler.</dd>
+<dt>lido != null</dt><dd>Esta pergunta separa o caso em que veio uma quantidade do caso em que a leitura falhou. Atenção para não usar zero como se fosse sinônimo de falha.</dd>
+<dt>lido + 1</dt><dd>Aqui o novo exemplar entra na conta numérica. O resultado só é mostrado no caminho em que a leitura forneceu uma quantidade.</dd>
+</dl>
+<p>Quando quiser diagnosticar o resultado cento e vinte e um no balcão, procure o tipo do valor antes do sinal de mais. Não o corrija retirando o último caractere na apresentação. Isso maquiará a resposta desta compra sem consertar a regra para a seguinte. Uma correção que merece confiança precisa funcionar também para outra ficha em que o texto e a soma produziriam resultados visivelmente diferentes.</p>
+</section>
+<section id="passo-2"><h2>2. Ler o inteiro e preservar a possibilidade de falha</h2>
+<p>A pessoa que preenche o formulário pode mandar uma quantidade zero para cancelar a reserva. Outra pode escrever uma palavra onde se esperava número. O sistema precisa reagir de maneiras diferentes. Uma ficha de cancelamento continua sendo uma informação completa; uma ficha ilegível exige confirmação. Se você transformar toda leitura que falha em zero automaticamente, poderá cancelar um pedido que ninguém quis cancelar.</p>
+<h3>Zero, palavra e número com sufixo</h3>
+<p>Compare as três entradas sem misturá-las. A terceira começa com um inteiro legível mas contém letras depois; isso torna o exemplo especialmente útil para reconhecer o limite da função.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.parseInt(&quot;0&quot;));
+    Sys.println(Std.parseInt(&quot;caixas&quot;));
+    Sys.println(Std.parseInt(&quot;12caixas&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0
+null
+12</pre>
+<p>O início numérico da terceira entrada bastou para ler doze. Portanto, obter um número não é prova de que o campo inteiro obedece a um formulário estrito. A segunda entrada não começa com uma representação que possa ser lida desse jeito.</p>
+<h3>Experimente: fazer a conta de uma encomenda</h3>
+<div class="tryhaxe" data-goal="21">
+<p class="try-task"><strong>Missão:</strong> A entrada é uma quantidade em texto, não um identificador. O programa já tem a leitura guardada. Dentro da condição, some um exemplar ao valor lido e não à escrita original.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var entrada = &quot;20&quot;;
+    var lido = Std.parseInt(entrada);
+    if (lido != null) Sys.println(entrada + 1);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var entrada = &quot;20&quot;;
+    var lido = Std.parseInt(entrada);
+    if (lido != null) Sys.println(lido + 1);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Os dois nomes têm aparência parecida na tela. Só um deles contém o resultado da tentativa de leitura numérica.</p>
+</details>
+<p>Anote na coluna da validação exatamente o que o balcão exige. Aceitar um número no início de uma descrição livre é uma política possível. Aceitar apenas algarismos no campo de quantidade é outra. Nenhuma das duas decorre do nome da função de leitura. Se a política exigir o campo completo, você precisará verificar os caracteres segundo essa regra antes de confirmar a venda.</p>
+</section>
+<section id="passo-3"><h2>3. Tratar decimais e reconhecer uma leitura impossível</h2>
+<p>Agora a banca precisa registrar a medida de uma faixa de papel. Não faz sentido jogar fora a parte fracionária antes de decidir o tamanho do corte. Use a leitura decimal para texto com ponto. Ela tem uma convenção de falha diferente daquela que acabamos de usar para inteiros. Uma palavra no lugar da medida não se torna uma quantidade válida para cortar.</p>
+<h3>Ler uma fração e detectar uma palavra</h3>
+<p>A primeira medida participa de uma conta. A segunda entra numa pergunta que reconhece o valor especial usado quando a leitura não encontra um número.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var largura = Std.parseFloat(&quot;2.5&quot;);
+    var ruim = Std.parseFloat(&quot;larga&quot;);
+    Sys.println(largura + 1);
+    Sys.println(Math.isNaN(ruim));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3.5
+true</pre>
+<p>A leitura decimal que falha produz NaN, abreviação de uma indicação de que não há número utilizável nessa operação. Não copie o teste de ausência da leitura inteira para o campo decimal sem trocar a pergunta.</p>
+<h3>A vírgula da anotação em português</h3>
+<p>Estes são dois textos diferentes, não duas formas de escrever o mesmo literal dentro de Haxe. Olhe o caractere entre os algarismos antes de comparar os resultados.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.parseFloat(&quot;2,5&quot;));
+    Sys.println(Std.parseFloat(&quot;2.5&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2
+2.5</pre>
+<p>Neste teste a leitura do primeiro texto parou na vírgula e entregou só o começo. Não diga à clientela que a função entendeu a medida brasileira por completo. A segunda entrada usa o ponto reconhecido no exemplo.</p>
+<p>Se o formulário de sua banca aceitar vírgula decimal, haverá uma etapa específica para validar e normalizar essa convenção. Não é suficiente trocar indiscriminadamente toda vírgula por ponto em qualquer frase; uma ficha real pode conter separadores de milhar ou texto indevido. Nesta aula os exemplos não prometem resolver localização de números. Eles mostram por que a regra de entrada precisa ser conhecida antes de interpretar a resposta de uma conversão.</p>
+</section>
+<section id="passo-4"><h2>4. Escolher entre truncar e apresentar</h2>
+<p>O balcão já tem uma medida numérica. Agora a pergunta é quantas unidades inteiras cabem nela quando se descarta a parte fracionária. Ler caracteres deixa de ser a tarefa: você já tem um número. A operação que converte em inteiro nesses exemplos descarta a fração em direção a zero. Ela não deve ser escolhida se a regra da loja exigir arredondamento ao inteiro mais próximo.</p>
+<h3>Comparar sinais antes de concluir a regra</h3>
+<p>Se observar apenas a primeira linha, pode pensar que a operação sempre escolhe o menor inteiro. A segunda entrada foi escolhida justamente para distinguir essa interpretação da real.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.int(3.9));
+    Sys.println(Std.int(-3.9));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+-3</pre>
+<p>O resultado negativo ficou mais perto de zero, não mais distante. O exemplo trata de valores pequenos e finitos; não extrapole o comportamento para medidas fora do intervalo que um inteiro pode representar.</p>
+<h3>Quando voltar para texto perde a apresentação</h3>
+<p>A equipe quer conferir se a escrita original volta automaticamente depois de ler o inteiro. Guarde a etiqueta separada para poder fazer a comparação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var etiqueta = &quot;007&quot;;
+    var quantidade = Std.parseInt(etiqueta);
+    Sys.println(etiqueta);
+    if (quantidade != null) Sys.println(Std.string(quantidade));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+007
+7</pre>
+<p>A apresentação da quantidade sete não guarda o número de zeros da entrada. Para identificadores, preserve a etiqueta como texto. Para um recibo numérico, a escrita construída a partir da quantidade pode ser a escolha correta.</p>
+<p>Se você precisa mostrar uma quantidade num cartão, a conversão para texto responde à pergunta como escrever esse valor, não à pergunta como o cliente o digitou. Para recuperar a digitação original, guarde a primeira coluna da folha. Essa decisão costuma evitar um difícil conserto posterior: uma vez que o programa só tenha guardado o sete numérico, não há como distinguir qual dentre várias escritas equivalentes apareceu na primeira ficha.</p>
+</section>
+<section id="passo-5"><h2>5. Escrever a regra que decide se a ficha inteira vale</h2>
+<p>Vamos aceitar uma quantidade pequena escrita apenas com os algarismos de zero a nove. Para esta ficha não aceitaremos sinal, espaço, letras ou campo vazio. Essa é uma regra específica da feira, não uma definição universal de inteiro. Faça a diferença aparecer escolhendo uma amostra que começa por número mas termina em letra. A leitura sozinha fornece um prefixo; a decisão do balcão precisa olhar o campo inteiro.</p>
+<h3>Validar os caracteres antes de usar a quantidade</h3>
+<p>A pergunta sobre o tamanho exclui o texto vazio. Depois, cada caractere precisa ser encontrado na lista permitida. Aqui estamos tratando somente de pequenas quantidades do exercício.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ficha = &quot;12x&quot;;
+    var valida = ficha.length &gt; 0;
+    for (i in 0...ficha.length) {
+      if (&quot;0123456789&quot;.indexOf(ficha.charAt(i)) &lt; 0) valida = false;
+    }
+    if (valida) Sys.println(Std.parseInt(ficha));
+    else Sys.println(&quot;Confira a ficha&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Confira a ficha</pre>
+<p>A letra final tornou a ficha inválida, embora houvesse um início legível. Uma aplicação que aceita medidas maiores ainda precisa definir limites de valor; a verificação dos caracteres não substitui um limite de estoque.</p>
+<h3>Experimente: distinguir dado ilegível de cancelamento</h3>
+<div class="tryhaxe" data-goal="Confira a ficha">
+<p class="try-task"><strong>Missão:</strong> A leitura da palavra não forneceu um inteiro. No caminho de falha, pare de emitir um cancelamento com zero e escreva o pedido de conferência indicado na meta.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var n = Std.parseInt(&quot;livros&quot;);
+    if (n == null) Sys.println(&quot;0&quot;); else Sys.println(n);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var n = Std.parseInt(&quot;livros&quot;);
+    if (n == null) Sys.println(&quot;Confira a ficha&quot;); else Sys.println(n);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O caso nulo pede outra comunicação ao balcão; mantenha o caminho da quantidade válida para uma entrada que realmente possa ser lida.</p>
+</details>
+<p>Para ampliar a experiência, descreva quais entradas sua futura regra aceitaria antes de escolher o código de validação. Uma ficha de devolução poderia aceitar sinal negativo. Uma caixa identificada como zero sete poderia proibir a conversão para não perder sua identidade. Uma medida poderia exigir uma casa decimal. A função de biblioteca ajuda a transformar um formato em outro; não conhece por conta própria os acordos dos diferentes balcões.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Interpretar uma quantidade em texto.</td><td>Use a leitura de inteiro e trate a possibilidade de ausência.</td><td>Um prefixo numérico pode ser lido sem comprovar que todos os caracteres eram aceitáveis.</td></tr><tr><td>Interpretar uma medida fracionária em texto.</td><td>Use a leitura decimal e confira NaN quando a entrada puder ser inválida.</td><td>A vírgula de um formulário em português exige uma política de entrada; o teste com ponto e vírgula mostra por quê.</td></tr><tr><td>Descartar a fração de um número já disponível.</td><td>Converta explicitamente para inteiro quando essa for a regra.</td><td>Verifique um valor negativo para não confundir truncamento com arredondar sempre para baixo.</td></tr><tr><td>Exibir uma quantidade sem preservar a digitação.</td><td>Converta o valor para texto na preparação do recibo.</td><td>Se o formato original era importante, guarde-o separadamente antes da transformação.</td></tr></tbody></table></div>
+<p>Escolha primeiro a coluna de origem. Uma entrada numérica pede operações diferentes de uma sequência de caracteres que representa o mesmo número aos olhos de uma pessoa. Depois escolha a coluna de chegada. Se você quer apenas mostrar o que a pessoa digitou, atravessar o caminho por um inteiro pode perder uma parte que não precisava ter sido tocada.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Entregar um número a quem pede caracteres</h3>
+<p>A função de leitura de inteiro espera abrir uma representação textual. Neste arquivo já existe um número inteiro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.parseInt(12));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 30-32 : Int should be String
+Main.hx:3: characters 30-32 : ... For function argument &#x27;x&#x27;</pre>
+<p>Se a origem já for inteira, use o valor diretamente. Se estiver ensaiando a leitura do formulário, forneça o texto entre aspas como no primeiro passo. Escolha a correção pela origem real do dado.</p>
+<h3>Pedir uma leitura sem fornecer a ficha</h3>
+<p>Um campo vazio como texto ainda seria um valor entregue à operação. Neste caso não foi entregue argumento algum.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.parseFloat());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-33 : Not enough arguments, expected x:String</pre>
+<p>Passe o texto do campo e trate a leitura que falhar. A transcrição da medida com a palavra larga mostra como reconhecer essa falha depois que a chamada estiver completa.</p>
+<h3>Inventar uma operação que soa plausível</h3>
+<p>É tentador traduzir mentalmente para inteiro e adivinhar o nome em inglês. Confira a operação escrita no começo das amostras.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.toInteger(&quot;12&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 21-30 : Class&lt;Std&gt; has no field toInteger</pre>
+<p>Use a leitura de inteiro documentada pela classe. Este diagnóstico não fala de uma ficha inválida; o compilador ainda nem chegou a executar uma leitura, porque o nome pedido não pertence à ferramenta.</p>
+<h3>A conversão foi pedida sem nenhum recibo</h3>
+<p>Preveja se a leitura de um número tem o efeito de imprimir esse número automaticamente. Não há chamada de saída nesta versão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lido = Std.parseInt(&quot;12&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O terminal pode ficar em silêncio com código válido. Para observar a resposta, apresente-a no caminho apropriado e trate a ausência. Não transforme uma execução sem observação em prova de que a entrada não tinha número.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Somar virou juntar?</td><td>Confira se o operando que veio do formulário ainda é texto.</td><td>Use o valor lido na operação e preserve a entrada se ela também servir como etiqueta.</td></tr><tr><td>Zero significa falha?</td><td>Na leitura inteira, separe ausência e quantidade zero.</td><td>Um cancelamento explícito é diferente de uma palavra ilegível.</td></tr><tr><td>E se a entrada for decimal?</td><td>A leitura de ponto flutuante tem sua própria representação de falha.</td><td>Verifique essa resposta antes de calcular uma medida para o balcão.</td></tr><tr><td>Posso considerar todo prefixo aceito uma ficha válida?</td><td>Confira a regra para caracteres e limites da tarefa.</td><td>Converter, validar a ficha inteira e formatar a saída são três responsabilidades diferentes.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome da operação que lê um inteiro a partir de um texto.</p>
+<div class="ex-code">Std.<input aria-label="Complete o nome da operação que lê um inteiro a partir de um texto." data-answer="parseInt">(&quot;12&quot;)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual teste serve para saber se a leitura de um decimal não encontrou um número?</p><label><input type="radio" name="revisao-conversoes"> Comparar a resposta de parseFloat com uma palavra da ficha.</label>
+<label><input type="radio" name="revisao-conversoes"> Usar Math.isNaN na resposta de parseFloat.</label>
+<label><input type="radio" name="revisao-conversoes"> Usar a presença de aspas na saída do terminal.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A leitura decimal representa a falha por um valor especial de ponto flutuante. A função apropriada o reconhece sem depender de sua aparência escrita.</p>
+</details>
+<h3>O número da estante</h3>
+<p>A etiqueta da estante é zero zero sete. Uma colega propõe ler seu inteiro para comparar e guardar apenas o texto que resultar ao reconvertê-lo. O que ela perde e quando isso importa?</p>
+<details><summary>Comparar o raciocínio</summary><p>Ela perde a apresentação original com zeros. Isso importa se a etiqueta é um identificador que será copiado por outra pessoa. Preserve a escrita para identificação e crie uma quantidade separada somente quando houver uma tarefa numérica que justifique a leitura.</p>
+</details>
+<h3>O pedido que pareceu válido</h3>
+<p>A ficha continha doze seguido de uma letra. A leitura de inteiro respondeu doze e a caixa foi separada. Por que esse caso não demonstra defeito da biblioteca e que teste você acrescentaria ao processo?</p>
+<details><summary>Comparar o raciocínio</summary><p>A função conseguiu ler o início numérico segundo seu comportamento. O balcão é que exigia uma ficha inteira de algarismos. Confira cada caractere ou valide o formato por outro meio adequado e verifique o limite de quantidade antes de aceitar a encomenda.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Converter é escolher uma representação apropriada para a próxima tarefa. Ler texto como inteiro, truncar um valor decimal e preparar números para um recibo são decisões diferentes. Verifique a falha e a regra da ficha antes de usar um resultado.</p>
+<p>Um programa que recebe dados externos não deve considerar a aparência da primeira ficha como garantia para todas as seguintes. Guarde a entrada, tente a leitura apropriada, examine a falha e só então use o resultado como quantidade. Ao preparar o recibo, decida se precisa mostrar o valor calculado ou a forma como ele chegou.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/v/4.3.7/Std.html">Std na API do Haxe 4.3.7</a>, <a href="https://api.haxe.org/v/4.3.7/Math.html">Math na API do Haxe 4.3.7</a>.</p>
+<p>A aula seguinte examina a ausência representada por null, que já apareceu como uma das respostas possíveis da leitura de inteiros.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

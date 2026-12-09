@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Separar arquivos em pacotes | Guia Haxe</title>
+<meta name="description" content="Construa uma pequena oficina em vários arquivos reais e conecte pastas, declarações e nomes completos sem depender de atalhos.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Separar arquivos em pacotes</h1><p class="lead">Duas etiquetas podem ter o mesmo nome quando moram em gavetas diferentes. Para achar a certa, indique a gaveta e a etiqueta. Em Haxe, pacotes servem para organizar tipos e distinguir nomes sem precisar inventar uma palavra única para cada arquivo do projeto.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Comece com uma pasta para a pequena oficina desta aula. Dentro dela ficará o arquivo principal. Outros arquivos morarão em subpastas que representam seus pacotes. Cada exemplo é um conjunto completo. O caminho escrito acima de cada caixa de código indica onde o arquivo deve ficar, e não uma linha a copiar para dentro do programa. Os conjuntos são independentes entre si.</p>
+<p>Um pacote é um espaço de nomes. Isso quer dizer que oficina pode ter um tipo chamado Cor sem impedir que outro setor tenha seu próprio tipo Cor. O endereço inclui as partes necessárias para o compilador encontrar o módulo correto. Na organização habitual, cada trecho em letras minúsculas do pacote corresponde a uma pasta e cada ponto no nome corresponde a mais um nível. O nome do tipo começa com maiúscula. Não é uma lista de instruções que o computador executa ao atravessar as pastas.</p>
+<p>Imagine que alguém lhe pede a cor registrada no balcão da oficina. Você precisa saber três coisas separadas: a partir de qual pasta começa a busca, em qual subpasta está o arquivo e qual nome foi declarado pelo próprio arquivo. A quarta pergunta só vem depois: que função pública o tipo oferece? O laboratório usa arquivos reais separados. O programa não copia o código auxiliar para dentro de Main e não transforma o caminho em uma string para abrir manualmente.</p>
+</section>
+<section id="passo-1"><h2>1. Encontrar uma cor pelo endereço completo</h2>
+<p>Observe como o programa principal e a oficina têm tarefas diferentes. O primeiro solicita um resultado. O segundo conhece a resposta e a entrega por uma função de classe, sem exigir que se construa um objeto. Faça uma previsão de qual parte do nome aponta para a pasta, qual aponta para o tipo e qual só será consultada depois que o tipo tiver sido encontrado.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="passo1">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<dl class="anatomy"><dt><code>oficina/Cor.hx</code></dt><dd>Local do arquivo auxiliar a partir da pasta que contém o programa principal. A barra pertence ao endereço no sistema de arquivos.</dd>
+<dt><code>package oficina;</code></dt><dd>Declaração do próprio arquivo. O nome não inclui a extensão e não contém a palavra Cor nesta organização.</dd>
+<dt><code>class Cor</code></dt><dd>Nome do tipo principal definido no módulo de mesmo nome. A inicial maiúscula diferencia esse segmento dos nomes usados para os pacotes.</dd>
+<dt><code>oficina.Cor.nome()</code></dt><dd>A chamada escolhe o setor e o tipo antes da função. Os parênteses vazios pedem a execução da função pública sem argumentos.</dd></dl>
+<p>Crie uma pasta vazia para este conjunto. Grave Main.hx na raiz e os demais arquivos nos caminhos indicados acima de cada bloco. Faça as subpastas antes de salvar os arquivos que ficam nelas. Abra o terminal na pasta que contém Main.hx: é dali que a busca começa neste exemplo. Digite o que aparece depois do cifrão. A palavra Main no comando escolhe o ponto de entrada, sem a extensão do nome do arquivo. Cada passo seguinte mostra seu próprio conjunto completo; não junte arquivos de versões diferentes.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>O compilador identifica o módulo Cor no pacote oficina. A fonte que corresponde a esse endereço está em oficina/Cor.hx, relativo à pasta de partida. Dentro dela a declaração package confirma o lugar da fonte. Só então passa a fazer sentido procurar a função nome. A palavra cinza não foi lida do nome da pasta; ela está dentro da função. Você poderia modificar o texto devolvido sem trocar o endereço do tipo. Também poderia mover o tipo para outro pacote sem mudar o texto, desde que ajustasse os endereços envolvidos.</p>
+</section>
+<section id="passo-2"><h2>2. Criar um endereço com duas pastas</h2>
+<p>O arquivo de etiquetas do arquivo central cresceu e agora existe um setor exclusivo para selos. Um segundo nível de pacote ajuda a descrever essa divisão. Compare a barra nos caminhos gravados no disco com o ponto usado entre os nomes no Haxe. São duas grafias para duas tarefas, não duas formas intercambiáveis de escrever a mesma instrução.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    Sys.println(arquivo.selos.Etiqueta.nome());
+  }
+}</pre>
+<p>Arquivo: <code>arquivo/selos/Etiqueta.hx</code></p><pre class="file" data-file="arquivo/selos/Etiqueta.hx" data-exemplo="passo2">package arquivo.selos;
+class Etiqueta {
+  public static function nome():String return &quot;leste&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+leste</pre>
+<p>A árvore no disco segue da raiz para arquivo, depois para selos e finalmente para o arquivo cujo nome começa com maiúscula. O cabeçalho do arquivo auxiliar junta apenas os nomes das pastas com ponto. Não coloque a palavra Etiqueta na declaração package; ela é o nome do tipo e do módulo deste caso. O programa principal utiliza as duas partes do pacote antes de chegar ao tipo. Escrever só a última pasta mudaria o endereço; o compilador não percorre todas as gavetas procurando algo que pareça servir.</p>
+</section>
+<section id="passo-3"><h2>3. Dar o mesmo nome a tipos de dois setores</h2>
+<p>O acervo catalogou uma marca histórica. A vitrine inventou uma marca para a exposição. Os dois setores escolheram o nome Marca, mas não precisam negociar para que um deles troque de palavra. Vamos consultar os dois a partir do arquivo principal. Antes de rodar, imagine qual linha continuará igual se só a resposta da vitrine for alterada.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    Sys.println(acervo.Marca.nome());
+    Sys.println(vitrine.Marca.nome());
+  }
+}</pre>
+<p>Arquivo: <code>acervo/Marca.hx</code></p><pre class="file" data-file="acervo/Marca.hx" data-exemplo="passo3">package acervo;
+class Marca {
+  public static function nome():String return &quot;garça&quot;;
+}</pre>
+<p>Arquivo: <code>vitrine/Marca.hx</code></p><pre class="file" data-file="vitrine/Marca.hx" data-exemplo="passo3">package vitrine;
+class Marca {
+  public static function nome():String return &quot;sol&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+garça
+sol</pre>
+<p>As chamadas diferem exatamente no prefixo que nomeia o pacote. As classes têm métodos com o mesmo nome e com o mesmo tipo de retorno, mas continuam sendo classes diferentes. A saída acompanha a ordem das chamadas na função principal. O arquivo que aparece primeiro no explorador de pastas não ganha prioridade na escolha. Manter ambos os endereços por extenso neste ponto é uma escolha de leitura: quem revisa a origem de cada rótulo enxerga a diferença sem precisar consultar uma lista de apelidos.</p>
+<h3>Experimente: Consultar a placa da vitrine</h3>
+<p>Comece pela fonte principal e identifique os dois fornecedores possíveis. A solução não deve mexer na informação que o setor do acervo fornece aos seus próprios clientes.</p>
+<div class="tryhaxe" data-goal="sol"><p class="try-task"><strong>Missão:</strong> Os dois arquivos de marca já existem. A emissão pede a placa da vitrine, sem alterar o conteúdo dos setores. Troque a origem da consulta em Main.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    Sys.println(acervo.Marca.nome());
+  }
+}</pre>
+<pre class="script" data-file="acervo/Marca.hx" data-exemplo="m1i">package acervo;
+class Marca {
+  public static function nome():String return &quot;garça&quot;;
+}</pre>
+<pre class="script" data-file="vitrine/Marca.hx" data-exemplo="m1i">package vitrine;
+class Marca {
+  public static function nome():String return &quot;sol&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    Sys.println(vitrine.Marca.nome());
+  }
+}</pre>
+<pre class="solucao" data-file="acervo/Marca.hx" data-exemplo="m1s">package acervo;
+class Marca {
+  public static function nome():String return &quot;garça&quot;;
+}</pre>
+<pre class="solucao" data-file="vitrine/Marca.hx" data-exemplo="m1s">package vitrine;
+class Marca {
+  public static function nome():String return &quot;sol&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O nome curto e o método são iguais. Compare apenas o segmento do endereço que escolhe o pacote.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+garça</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sol</pre>
+<p>A troca do prefixo escolheu outro fornecedor com o mesmo serviço público. A diferença entre as saídas demonstra que você consultou outra origem sem renomear nenhuma classe.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Deixar colegas de um pacote trabalharem juntos</h2>
+<p>A oficina quer emitir um recibo sem repetir a cor em todos os arquivos. O recibo e a cor são tipos vizinhos no mesmo pacote. Observe a diferença entre a referência feita de fora pela função principal e a referência usada por quem já está dentro da oficina. O pacote declarado em cada fonte auxiliar, e não uma convenção imaginária sobre o nome do setor, sustenta essa proximidade.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    Sys.println(oficina.Recibo.linha());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="passo4">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<p>Arquivo: <code>oficina/Recibo.hx</code></p><pre class="file" data-file="oficina/Recibo.hx" data-exemplo="passo4">package oficina;
+class Recibo {
+  public static function linha():String return &quot;cor: &quot; + Cor.nome();
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cor: cinza</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O caminho longo de Main até Recibo cruza a fronteira do pacote. Dentro de Recibo, o nome Cor identifica o tipo que está no mesmo pacote deste exemplo e não há outro nome visível em conflito. O recibo pede a resposta ao vizinho; não a deduz de uma string e não a armazena em outra cópia. Quando uma regra do setor muda, você pode testar a cor sozinha e depois conferir o recibo montado, localizando em qual camada apareceu uma diferença.</p>
+<h3>Experimente: Usar a fonte de cor que o recibo já tem como vizinha</h3>
+<p>Esta caixa contém mais de um arquivo. Leia os nomes das abas ou blocos e localize onde nasce a linha do recibo antes de procurar uma correção na impressão final.</p>
+<div class="tryhaxe" data-goal="cinza"><p class="try-task"><strong>Missão:</strong> No arquivo do recibo, substitua a resposta provisória pela chamada do método da classe Cor do mesmo pacote. Deixe Main e a fonte da cor como estão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    Sys.println(oficina.Recibo.linha());
+  }
+}</pre>
+<pre class="script" data-file="oficina/Cor.hx" data-exemplo="m2i">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="script" data-file="oficina/Recibo.hx" data-exemplo="m2i">package oficina;
+class Recibo {
+  public static function linha():String return &quot;pendente&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    Sys.println(oficina.Recibo.linha());
+  }
+}</pre>
+<pre class="solucao" data-file="oficina/Cor.hx" data-exemplo="m2s">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="solucao" data-file="oficina/Recibo.hx" data-exemplo="m2s">package oficina;
+class Recibo {
+  public static function linha():String return Cor.nome();
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A resposta não está em Main. A edição fica no arquivo que conhece o vizinho; use a chamada da função pública.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pendente</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre>
+<p>O cliente externo continua pedindo um recibo. Foi o interior desse recibo que passou a delegar à fonte correta sem duplicar o valor.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Colocar a raiz e os setores no mesmo mapa</h2>
+<p>Main está na raiz do conjunto. A palavra raiz indica o ponto de partida da busca do compilador neste projeto, não a pasta mais alta do computador. Podemos declarar o pacote vazio explicitamente nesse arquivo. Duas consultas mostram que uma classe no pacote vazio continua capaz de apontar tanto para um setor simples quanto para outro com duas pastas.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo5">package;
+class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+    Sys.println(arquivo.selos.Etiqueta.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="passo5">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<p>Arquivo: <code>arquivo/selos/Etiqueta.hx</code></p><pre class="file" data-file="arquivo/selos/Etiqueta.hx" data-exemplo="passo5">package arquivo.selos;
+class Etiqueta {
+  public static function nome():String return &quot;leste&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza
+leste</pre>
+<p>A declaração vazia com ponto e vírgula não cria uma pasta chamada package. O caminho do módulo auxiliar continua relativo ao mesmo ponto de partida. Em projetos maiores uma raiz de fontes pode ser indicada com uma opção de caminho de classe; isso muda onde a busca começa, não a ortografia da declaração da oficina. Aqui o comando é intencionalmente simples. Pratique desenhando um retângulo ao redor da pasta que contém Main antes de acrescentar qualquer nível novo ao nome de um pacote.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Um endereço por extenso é excelente quando você começa a aprender a árvore do projeto. Depois de algumas chamadas, talvez valha dar um nome curto a um tipo muito presente. Isso não muda sua residência. Pense na diferença entre mudar uma peça de sala e anotar em um bilhete onde ela já está. A primeira operação afeta outros visitantes; a segunda só ajuda quem está lendo o bilhete.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: organizar o endereço ou encurtar sua escrita</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Um único arquivo de demonstração, sem outro setor.</td><td>Deixar o tipo principal no pacote vazio.</td><td>O ponto de partida é evidente e a criação de pastas não acrescentaria uma distinção importante.</td></tr>
+<tr><td>Arquivos relacionados formam um setor que outras partes consultam.</td><td>Colocar esses tipos em um pacote curto e descritivo.</td><td>A árvore deve comunicar a responsabilidade dos arquivos mesmo para quem ainda não conhece seus métodos.</td></tr>
+<tr><td>Dois setores publicam um tipo com o mesmo nome curto.</td><td>Usar os nomes completos na região onde os dois aparecem.</td><td>A origem tem significado e o leitor não deve depender da posição de duas declarações para diferenciá-los.</td></tr>
+<tr><td>Um tipo de outro pacote aparece várias vezes na mesma fonte.</td><td>Considerar uma importação local depois de entender o endereço.</td><td>A repetição começa a atrapalhar, mas não há necessidade de mover ou duplicar o arquivo.</td></tr>
+</tbody></table></div>
+<p>Evite criar três subpastas para um exemplo que tem só uma classe auxiliar sem assunto próprio. Por outro lado, não amontoe balcão de vendas, estoque e emissão de etiquetas na mesma gaveta só para evitar digitar pontos. Um bom teste é perguntar a outra pessoa onde procuraria a regra de cor antes de mostrar o código. Se o nome da pasta dá uma pista útil, a divisão tem uma razão que vai além da aparência.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Vamos separar falhas que um iniciante costuma chamar de “não achou o arquivo”. Uma delas encontra a fonte, mas descobre que a declaração interna contradiz o endereço. Outra nem encontra o tipo pedido. A terceira resolve o tipo corretamente, porém tenta usar algo que não foi aberto ao chamador. Mexer nas pastas para corrigir o terceiro caso seria fazer trabalho no lugar errado.</p>
+<h3>A prateleira e o cabeçalho dizem coisas diferentes</h3>
+<p>O arquivo está na pasta oficina, só que a primeira linha afirma que pertence à vitrine. Não existem duas versões neste exemplo. O objetivo é ver o Haxe conferir a coerência entre o endereço que pediu e a resposta encontrada.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="erro1">package vitrine;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: character 17 : `package vitrine;` in oficina/Cor.hx should be `package oficina;`</pre>
+<p>Ajuste o cabeçalho ao pacote que o projeto realmente quer. Se você tivesse decidido mover a classe para a vitrine, seria outra mudança: seria preciso mover a fonte e atualizar a referência também. Não faça as duas correções possíveis ao mesmo tempo sem decidir de qual setor a classe pertence.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="correcao1">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre>
+</details>
+<h3>Procurar uma cor na gaveta ausente</h3>
+<p>Agora a fonte e sua declaração estão corretas. O problema está na referência do chamador, que aponta para a vitrine embora tenha recebido apenas os arquivos da oficina. A busca não usa o fato de a classe auxiliar ter um nome parecido em outra pasta.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    Sys.println(vitrine.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="erro2">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-28 : Type not found : vitrine.Cor</pre>
+<p>Trace o endereço do chamador a partir da raiz e confira cada segmento com a árvore real. A correção escolhe o pacote que existe em vez de criar uma cópia desnecessária da cor. Isso evita manter dois arquivos diferentes que fingiriam responder pela mesma informação.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="correcao2">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre>
+</details>
+<h3>Confundir endereço existente com permissão de uso</h3>
+<p>A classe foi localizada no pacote certo, mas seu método foi marcado como privado. A função principal é cliente externo. Conhecer o endereço de uma gaveta não transforma em público o conteúdo que seu dono manteve de uso interno.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="erro3">package oficina;
+class Cor {
+  private static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 29-33 : Cannot access private field nome</pre>
+<p>Nesta oficina devolver o nome é justamente o serviço oferecido aos outros setores, então ele deve ser público. Se fosse um detalhe de implementação, o certo seria usar o método público apropriado em vez de abrir tudo. A decisão de visibilidade não muda o caminho no disco.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    Sys.println(oficina.Cor.nome());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="correcao3">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre>
+</details>
+<h3>A fonte foi encontrada, mas o visitante não mostrou a resposta</h3>
+<p>A expressão abaixo chama corretamente a função e recebe seu texto. Ainda assim, não haverá uma linha para o atendente ler. Antes de reorganizar a árvore, verifique se no arquivo principal há algum pedido para escrever no terminal.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var cor = oficina.Cor.nome();
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="erro4">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A atribuição basta para usar o módulo, mas não para mostrar a informação. Imprima a variável após consultar a oficina. Se o tipo não existisse, veríamos uma mensagem de compilação; aqui tivemos um programa válido com resultado guardado e não apresentado.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var cor = oficina.Cor.nome();
+    Sys.println(cor);
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Cor.hx</code></p><pre class="file" data-file="oficina/Cor.hx" data-exemplo="correcao4">package oficina;
+class Cor {
+  public static function nome():String return &quot;cinza&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Use este mapa de ida e volta quando receber uma nova árvore de fontes. Uma parte pertence ao disco, outra ao programa e outra à chamada.</p>
+<dl><dt>Raiz de fontes</dt><dd>Ponto a partir do qual se procuram os segmentos do pacote. Não confunda a raiz do exemplo com a pasta inicial ou a raiz do computador.</dd>
+<dt>Subpasta e declaração</dt><dd>Os nomes das subpastas correspondem aos segmentos em letras minúsculas declarados pelo arquivo; no código são separados por pontos.</dd>
+<dt>Nome completo</dt><dd>Permite distinguir tipos homônimos. Só depois de localizar o tipo faz sentido discutir se ele oferece o campo público procurado.</dd>
+<dt>Pacote vazio</dt><dd>É a situação de Main nestes conjuntos. Não exige criar um diretório extra nem acrescentar a extensão do arquivo na instrução de execução.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a declaração de um arquivo que mora em arquivo/selos, sem incluir o seu próprio nome.</p><div class="ex-code">package <input aria-label="Pacote com dois níveis" data-answer="arquivo.selos">;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Uma classe existe, mas o compilador diz que o método chamado é privado. O que se deve conferir primeiro?</p>
+<label><input type="radio" name="revisao-pacotes"> A interface pública que se pretende usar.</label>
+<label><input type="radio" name="revisao-pacotes"> O nome da pasta onde fica o terminal do sistema.</label>
+<label><input type="radio" name="revisao-pacotes"> Se todos os arquivos têm exatamente o mesmo nome.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O tipo já foi localizado. A mensagem fala da permissão de acesso ao membro, portanto a investigação começa no contrato do tipo, não no endereço do projeto.</p>
+<p>Tente refazer a árvore no papel para um erro de tipo não encontrado; para um erro de membro privado, marque a declaração do membro. As duas investigações deixam rastros bem diferentes.</p>
+</details>
+<h3>Planeje duas caixas com o mesmo nome curto</h3>
+<p>Um projeto tem um setor de feira e outro de museu. Os dois precisam de uma classe Placa. Proponha o caminho de cada arquivo relativo à raiz, a declaração de pacote correspondente e os dois nomes completos que um arquivo principal usaria. Depois descubra o que muda se apenas o texto de uma das placas for alterado.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Uma opção é colocar as fontes em feira/Placa.hx e museu/Placa.hx. As declarações nomeiam respectivamente feira e museu. O cliente pode consultar feira.Placa e museu.Placa sem colisão. Uma alteração no texto fornecido por uma delas não exige mudar nome de pasta, caminho de tipo nem a outra fonte. O caminho informa onde encontrar o fornecedor, não o conteúdo concreto que ele devolve.</p>
+</details>
+<h3>Experimente: Montar a leitura de dois setores na ordem pedida</h3>
+<p>Há duas coisas a testar: o endereço da segunda peça e a ordem de atendimento. A simples existência de dois tipos no projeto não dispara duas impressões automaticamente.</p>
+<div class="tryhaxe" data-goal="garça&#10;leste"><p class="try-task"><strong>Missão:</strong> O roteiro deve imprimir primeiro a marca do acervo e depois a etiqueta do arquivo de selos. Acrescente a segunda consulta sem copiar sua resposta como texto fixo.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    Sys.println(acervo.Marca.nome());
+  }
+}</pre>
+<pre class="script" data-file="acervo/Marca.hx" data-exemplo="m3i">package acervo;
+class Marca {
+  public static function nome():String return &quot;garça&quot;;
+}</pre>
+<pre class="script" data-file="arquivo/selos/Etiqueta.hx" data-exemplo="m3i">package arquivo.selos;
+class Etiqueta {
+  public static function nome():String return &quot;leste&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    Sys.println(acervo.Marca.nome());
+    Sys.println(arquivo.selos.Etiqueta.nome());
+  }
+}</pre>
+<pre class="solucao" data-file="acervo/Marca.hx" data-exemplo="m3s">package acervo;
+class Marca {
+  public static function nome():String return &quot;garça&quot;;
+}</pre>
+<pre class="solucao" data-file="arquivo/selos/Etiqueta.hx" data-exemplo="m3s">package arquivo.selos;
+class Etiqueta {
+  public static function nome():String return &quot;leste&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Siga os dois níveis de pasta da etiqueta antes de chegar ao nome do tipo e à sua função.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+garça</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+garça
+leste</pre>
+<p>A chamada adicional é a única responsável pela nova linha. O tipo da etiqueta foi resolvido pelo caminho completo relativo à raiz do conjunto.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Pacote, subpastas e nome de módulo compõem o endereço. O método vem depois que o tipo foi encontrado.</p>
+<p>Se uma consulta falhar, siga da raiz para a pasta, da pasta para o cabeçalho e do tipo para o membro. Com essa ordem você evita consertar o setor inteiro quando o problema é apenas o nome pedido por um cliente. Quando dois setores usam o mesmo nome curto, a qualificação explicita quem responde por cada dado.</p>
+<p>Na próxima aula veremos como um único arquivo Haxe pode declarar mais de um tipo dentro do mesmo módulo.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-modules-and-paths.html">Manual Haxe: Modules and Paths</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verdadeiro e falso: Bool | Guia Haxe</title>
+<meta name="description" content="Use true e false para representar estados, guardar uma comparação e corrigir confusões entre Bool, texto e números.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Verdadeiro e falso: Bool</h1>
+<p class="lead">Uma caixa já passou pela conferência? A pergunta não pede quantas peças há nela nem o nome de quem conferiu. Ela pede uma resposta de sim ou não.</p></header>
+<p>Bool é o tipo dessa resposta. Em Haxe, os valores são escritos <code>true</code> (verdadeiro) e <code>false</code> (falso), sem aspas e com letras minúsculas. A mesma variável pode representar o estado da caixa em momentos diferentes.</p>
+<h2 id="exemplo-1">Acompanhe uma conferência</h2>
+<p>A caixa entra sem conferência. Depois que o trabalho termina, seu registro é atualizado. Qual palavra deve aparecer primeiro?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var conferida:Bool = false;
+    Sys.println(conferida);
+    conferida = true;
+    Sys.println(conferida);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>var conferida</code></dt><dd>Dê um nome que pareça responder a uma pergunta: “a caixa está conferida?”.</dd>
+<dt><code>:Bool</code></dt><dd>Aceita um valor lógico, não um número nem um rótulo.</dd>
+<dt><code>false</code></dt><dd>A resposta inicial é falsa. Isso é um valor válido, não a ausência de um valor.</dd>
+<dt><code>conferida = true</code></dt><dd>Atribui um novo estado ao nome existente; não cria outra caixa.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre>
+<p>A primeira impressão mostra false porque ocorre antes da atualização. Na segunda já foi guardado true. Sys.println escreve essas palavras da linguagem, não uma tradução para “sim” ou “não”.</p>
+<aside class="note"><strong>O que aparece no terminal não revela o tipo sozinho.</strong> Imprimir a palavra entre aspas pode parecer igual a imprimir um Bool. O compilador distingue os dois quando o valor é usado em uma operação ou atribuição que espera um Bool.</aside>
+<h2 id="pratica-1">Experimente: registre os dois estados</h2>
+<div class="tryhaxe" data-goal="false&#10;true">
+<p class="try-task"><strong>Missão:</strong> Entre as duas impressões, marque o objeto como entregue. Sem escrever false ou true diretamente nas impressões, obtenha false na primeira linha e true na segunda.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var entregue:Bool = false;
+    Sys.println(entregue);
+    Sys.println(entregue);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var entregue:Bool = false;
+    Sys.println(entregue);
+    entregue = true;
+    Sys.println(entregue);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>Altere entregue depois de registrar o estado inicial e antes de consultar o final.</p></details>
+<h2 id="exemplo-2">Guarde a resposta de uma pergunta feita com números</h2>
+<p>Uma sala precisa de quatro cadeiras. A expressão que compara as quantidades fornece diretamente um Bool; você não precisa escrever manualmente a resposta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var cadeiras = 4;
+    var pedido = 4;
+    var atende:Bool = cadeiras &gt;= pedido;
+    Sys.println(atende);
+    cadeiras = 3;
+    Sys.println(atende);
+    Sys.println(cadeiras &gt;= pedido);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+true
+false</pre>
+<p>A comparação inicial é verdadeira porque quatro também atende a um pedido de quatro. Atualizar cadeiras não recalcula o Bool que já foi guardado: a segunda impressão ainda mostra true. A última linha refaz a pergunta com três cadeiras e responde false.</p>
+<div class="table-wrap"><table class="ref"><caption>Duas palavras parecidas, papéis diferentes</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>O pedido ainda não saiu.</td><td><code>false</code></td><td>É um valor lógico e pode ser guardado num Bool.</td></tr>
+<tr><td>Aparece a etiqueta “false” numa lista de textos.</td><td><code>&quot;false&quot;</code></td><td>As aspas criam String, mesmo que o interior pareça uma palavra da linguagem.</td></tr>
+<tr><td>Quero a resposta de uma comparação.</td><td><code>cadeiras &gt;= pedido</code></td><td>O resultado da expressão já é um Bool.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: inclua a quantidade exata</h2>
+<div class="tryhaxe" data-goal="true">
+<p class="try-task"><strong>Missão:</strong> O balcão abre se houver pelo menos oito fichas. No limite exato, a expressão inicial responde errado. Modifique apenas o operador da comparação para obter true.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fichas = 8;
+    var minimo = 8;
+    var abre:Bool = fichas &gt; minimo;
+    Sys.println(abre);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fichas = 8;
+    var minimo = 8;
+    var abre:Bool = fichas &gt;= minimo;
+    Sys.println(abre);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>“Pelo menos” aceita tanto um valor maior quanto um valor igual ao mínimo.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>Usei aspas em true</h3>
+<p>A intenção é marcar que a janela está aberta. As aspas mudaram o tipo do dado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var aberta:Bool = &quot;true&quot;;
+    Sys.println(aberta);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-30 : String should be Bool</pre>
+<p>A mensagem diz que foi encontrada uma String onde se esperava Bool. Retire as aspas: o texto com quatro letras não é o valor lógico verdadeiro.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var aberta:Bool = true;
+    Sys.println(aberta);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<h3>Substituí falso pelo número zero</h3>
+<p>Alguns formulários usam 0 e 1 como códigos. Em Haxe, a atribuição abaixo não converte sozinha o código em um Bool.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ocupado:Bool = 0;
+    Sys.println(ocupado);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-26 : Int should be Bool</pre>
+<p>A declaração exige Bool; o zero sem aspas é Int. Se deseja declarar diretamente o estado “não ocupado”, escreva false.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ocupado:Bool = false;
+    Sys.println(ocupado);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Complete com o valor lógico que significa “não” para uma lâmpada que ainda não foi ligada.</p><div class="ex-code">var ligada:Bool = <input aria-label="Valor lógico falso" data-answer="false">;</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Uma comparação guardada ontem é atualizada automaticamente se o número mudar hoje?</p>
+<label><input type="radio" name="revisao-bool"> Sim: todo Bool é uma pergunta contínua.</label>
+<label><input type="radio" name="revisao-bool"> Apenas se o resultado era false.</label>
+<label><input type="radio" name="revisao-bool"> Não: é preciso avaliar a comparação de novo.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>A atribuição guardou a resposta no momento em que a expressão foi executada.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Bool registra um de dois valores: true ou false. Uma comparação pode produzir esse valor, mas uma resposta guardada não acompanha sozinha as mudanças de suas entradas. Explique por que &quot;false&quot; e false não são intercambiáveis.</p>
+<p>A próxima aula separa outra categoria de dado: String representa texto.</p>
+<p>Para consultar: <a href="https://api.haxe.org/Bool.html">API oficial: Bool</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

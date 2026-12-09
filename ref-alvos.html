@@ -1,0 +1,145 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: matriz dos alvos testados | Guia Haxe</title><meta name="description" content="Compare o mesmo programa executado em eval, JavaScript/Node, Python, Neko, HashLink e C++, com ferramentas, comandos e limites de cada prova."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: matriz dos alvos testados</h1><p class="lead">“Compilou” e “rodou” não são a mesma informação. Nesta matriz seis caminhos partiram do mesmo Main.hx e chegaram a uma execução verificada. Compare o produto, o programa que o abriu e a saída de trace, sem atribuir a um alvo uma prova feita em outro.</p></header>
+<p>A fonte imprime uma única mensagem fixa, sem data, sorteio ou entrada externa. As transcrições de cada linha da matriz foram obtidas separadamente no laboratório do curso. O diretório de cada teste é novo. A configuração usa Haxe 4.3.7; a prova não afirma compatibilidade com toda versão de cada plataforma nem com todas as APIs existentes.</p>
+<p>JavaScript abaixo foi executado em Node, sem DOM. Isso testa o programa de console do exemplo, não uma interface de navegador. HashLink foi testado pela máquina virtual em bytecode; o ensaio não cobre extensões multimídia nem o modo HL/C. C++ gerou e executou produto nativo com a cadeia C++ instalada no laboratório.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#matriz">A mesma fonte, seis percursos</a></li><li><a href="#scripts">JavaScript e Python: arquivo de saída não é execução</a></li><li><a href="#vms">Neko e HashLink: bytecodes diferentes</a></li><li><a href="#nativo">C++: medir o executável e não só os fontes</a></li><li><a href="#limites">Linguagem comum não implica API de ambiente comum</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="matriz"><h2>A mesma fonte, seis percursos</h2>
+<p>Use a coluna de produto para achar o que deve existir após a compilação. Em seguida use a coluna de execução para saber o que realmente precisa acontecer antes de dizer que o aplicativo rodou.</p>
+<div class="table-wrap"><table class="ref"><caption>Matriz verificada</caption><thead><tr><th scope="col">Alvo</th><th scope="col">Produto ou modo</th><th scope="col">Execução observada</th><th scope="col">Linha da aplicação neste ensaio</th></tr></thead><tbody>
+<tr><td>eval</td><td>Interpretação pelo compilador.</td><td><code>haxe -main Main --interp</code></td><td><code>Main.hx:3: feira:4</code></td></tr>
+<tr><td>JavaScript</td><td>Arquivo <code>.js</code>.</td><td>Node executa o arquivo gerado.</td><td><code>Main.hx:3: feira:4</code></td></tr>
+<tr><td>Python</td><td>Arquivo <code>.py</code>.</td><td>Python executa o produto gerado.</td><td><code>feira:4</code></td></tr>
+<tr><td>Neko</td><td>Bytecode <code>.n</code>.</td><td>A máquina virtual Neko executa o bytecode.</td><td><code>Main.hx:3: feira:4</code></td></tr>
+<tr><td>HashLink</td><td>Bytecode <code>.hl</code>.</td><td>A máquina virtual HashLink executa o bytecode.</td><td><code>Main.hx:3: feira:4</code></td></tr>
+<tr><td>C++</td><td>Pasta de geração com executável nativo.</td><td>O sistema executa o binário depois da compilação.</td><td><code>Main.hx:3: feira:4</code></td></tr>
+</tbody></table></div>
+<dl class="anatomy"><dt><code>trace(&quot;feira:4&quot;)</code></dt><dd>O mesmo pedido simples de saída está na terceira linha de todas as seis cópias da fonte. O fato de a mensagem ter contexto de arquivo depende do alvo observado.</dd><dt><code>&amp;&amp;</code></dt><dd>Nos exemplos do shell, a execução do produto só começa se a geração tiver sucesso. Sem o segundo trecho, haveria prova de compilação, mas não da execução.</dd></dl>
+<h3>eval: uma etapa para executar</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="eval">class Main {
+  static function main() {
+    trace(&quot;feira:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="eval" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: feira:4</pre>
+<p>O ponto de entrada foi interpretado. O arquivo e a linha são a indicação emitida por trace neste alvo; não houve um segundo processo de runtime escolhido no comando.</p>
+</section>
+<section id="scripts"><h2>JavaScript e Python: arquivo de saída não é execução</h2>
+<p>Os dois destinos produzem arquivos de texto para outros runtimes, mas as respectivas bibliotecas de ambiente são diferentes. Um recurso presente em um navegador não aparece automaticamente em Node; a capacidade de abrir um arquivo pelo sistema também depende da plataforma e da API escolhida.</p>
+<div class="table-wrap"><table class="ref"><caption>Duas etapas por destino</caption><thead><tr><th scope="col">Destino</th><th scope="col">Gerar</th><th scope="col">Executar neste cenário</th></tr></thead><tbody>
+<tr><td>JS de console</td><td><code>haxe -main Main --js feito.js</code></td><td><code>node feito.js</code></td></tr>
+<tr><td>Python de terminal</td><td><code>haxe -main Main --python feito.py</code></td><td><code>python3 feito.py</code></td></tr>
+</tbody></table></div>
+<h3>Gerar e executar JavaScript</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="js">class Main {
+  static function main() {
+    trace(&quot;feira:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="js" data-comando="haxe -main Main --js feito.js &amp;&amp; node feito.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js feito.js &amp;&amp; node feito.js
+Main.hx:3: feira:4</pre>
+<p>A saída foi produzida pela execução no Node disponível no laboratório. Não há nenhuma consulta a document, janela ou controle visual neste programa.</p>
+<h3>Gerar e executar Python</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="python">class Main {
+  static function main() {
+    trace(&quot;feira:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="python" data-comando="haxe -main Main --python feito.py &amp;&amp; python3 feito.py" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --python feito.py &amp;&amp; python3 feito.py
+feira:4</pre>
+<p>Aqui o trace desta mesma linha produziu somente a mensagem. Um teste que obrigasse a presença do prefixo Main.hx:3 em todos os alvos recusaria um programa que executou corretamente nesta configuração.</p>
+</section>
+<section id="vms"><h2>Neko e HashLink: bytecodes diferentes</h2>
+<p>A palavra máquina virtual descreve a forma geral de execução, não um formato de arquivo único. Cada alvo gera seu bytecode e precisa do runtime compatível. Renomear um artefato não altera as instruções contidas nele.</p>
+<div class="table-wrap"><table class="ref"><caption>Caminhos testados</caption><thead><tr><th scope="col">Destino</th><th scope="col">Opção</th><th scope="col">Runtime desta prova</th></tr></thead><tbody>
+<tr><td>Neko</td><td><code>--neko feito.n</code></td><td><code>neko feito.n</code></td></tr>
+<tr><td>HashLink VM</td><td><code>--hl feito.hl</code></td><td><code>hl feito.hl</code></td></tr>
+</tbody></table></div>
+<h3>Gerar e executar Neko</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="neko">class Main {
+  static function main() {
+    trace(&quot;feira:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="neko" data-comando="haxe -main Main --neko feito.n &amp;&amp; neko feito.n" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --neko feito.n &amp;&amp; neko feito.n
+Main.hx:3: feira:4</pre>
+<p>A segunda etapa abriu o bytecode de Neko. A confirmação não depende de um executável nativo do aplicativo chamado feito.</p>
+<h3>Gerar e executar HashLink</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="hashlink">class Main {
+  static function main() {
+    trace(&quot;feira:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="hashlink" data-comando="haxe -main Main --hl feito.hl &amp;&amp; hl feito.hl" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --hl feito.hl &amp;&amp; hl feito.hl
+Main.hx:3: feira:4</pre>
+<p>A segunda etapa abriu o bytecode de HashLink. Nenhum módulo opcional de imagem ou áudio foi exigido por essa fonte mínima.</p>
+</section>
+<section id="nativo"><h2>C++: medir o executável e não só os fontes</h2>
+<p>A cadeia C++ tem mais componentes: o alvo do compilador, a biblioteca hxcpp e o compilador nativo. O projeto de teste gerou uma pasta chamada feito. Para que o relatório didático não seja dominado pelo texto detalhado de compilação, a saída padrão dessa etapa foi encaminhada para um arquivo no próprio diretório isolado. O estado de sucesso continua sendo exigido antes da execução.</p>
+<div class="table-wrap"><table class="ref"><caption>O que a prova de C++ abrange</caption><thead><tr><th scope="col">Componente</th><th scope="col">Evidência ou limite</th></tr></thead><tbody>
+<tr><td>Haxe e hxcpp</td><td>A compilação da amostra precisou completar a geração e a construção nativa. O laboratório documenta hxcpp 4.3.2.</td></tr>
+<tr><td>Cadeia nativa</td><td>O laboratório Linux documenta g++ 15.2.0. Não foi testado um empacotamento para outros sistemas operacionais.</td></tr>
+<tr><td>Arquivo executável</td><td>O comando chama o binário real dentro da pasta de saída; a inspeção de um arquivo .cpp isolado não substitui essa etapa.</td></tr>
+</tbody></table></div>
+<h3>Gerar, construir e executar C++</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="cpp">class Main {
+  static function main() {
+    trace(&quot;feira:4&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="cpp" data-comando="haxe -main Main --cpp feito &gt; compilacao.log &amp;&amp; ./feito/Main" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --cpp feito &gt; compilacao.log &amp;&amp; ./feito/Main
+Main.hx:3: feira:4</pre>
+<p>A linha vem do binário realmente executado. A geração não foi simulada por usar a saída do interpretador; o comando exige o produto nativo deste ensaio.</p>
+</section>
+<section id="limites"><h2>Linguagem comum não implica API de ambiente comum</h2>
+<p>Um programa que só transforma dados pode permanecer portátil, enquanto uma única chamada de entrada, arquivos, tela ou DOM pode restringir os destinos. Use o erro de compilação e a documentação de disponibilidade para descobrir a fronteira. Evite prometer que uma caixa do editor do guia substitui uma prova em todos os runtimes.</p>
+<div class="table-wrap"><table class="ref"><caption>Pergunta ao planejar o teste</caption><thead><tr><th scope="col">Situação</th><th scope="col">Teste adequado</th></tr></thead><tbody>
+<tr><td>Código de regras sem estado externo.</td><td>Comparar os valores de negócio no conjunto de alvos escolhido. Não supor saída textual idêntica do mecanismo de log.</td></tr>
+<tr><td>Acesso ao DOM pela aplicação.</td><td>Executar de fato em um navegador e interagir com a página; Node sem DOM não comprova o comportamento.</td></tr>
+<tr><td>Uso de campos de Sys específicos de plataforma de sistema.</td><td>Compilar para o alvo escolhido e, se a chamada for aceita, exercitar a operação nas condições adequadas.</td></tr>
+<tr><td>Alvos fora da matriz.</td><td>Consultar a documentação e marcar como não testado aqui. A presença de um nome na ajuda do Haxe não é garantia de toolchain instalada.</td></tr>
+</tbody></table></div>
+<h3>Fronteira verificada: Sys.println no alvo JS comum</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="sys-js">class Main {
+  static function main() {
+    Sys.println(&quot;oi&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="sys-js" data-comando="haxe -main Main --js feito.js" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --js feito.js
+Main.hx:3: characters 9-16 : Accessing this field requires a system platform (php,neko,cpp,etc.)</pre>
+<p>O compilador recusou esse campo na geração comum de JavaScript. Não confunda a fonte original da matriz, que usa trace, com esta amostra deliberadamente diferente. O erro é de disponibilidade para o alvo, não de grafia da mensagem.</p>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>As seis provas de plataforma estão registradas nos comandos acima. As caixas executam apenas a regra portátil do exercício no mecanismo do guia e no teste nativo; não instalam outros runtimes nem repetem uma compilação C++ dentro do editor.</p>
+<h3>Comparar o resultado do cálculo, não o prefixo do log</h3><div class="tryhaxe" data-goal="4" data-stdin=""><p class="try-task"><strong>Missão:</strong> A banca conta duas caixas e mais duas. Faça o relatório mostrar a soma em vez da quantidade inicial. Não escreva o texto de identificação de um alvo.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var a = 2;
+    var b = 2;
+    Sys.println(a);
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var a = 2;
+    var b = 2;
+    Sys.println(a+b);
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>O requisito do negócio é a contagem final. A decoração de trace varia e não participa da soma.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+2</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+4</pre></details>
+<h3>Preservar a ordem no dado do aplicativo</h3><div class="tryhaxe" data-goal="norte,sul" data-stdin=""><p class="try-task"><strong>Missão:</strong> O roteiro pede norte antes de sul, independentemente do alvo que se queira testar depois. Ajuste a sequência fornecida à regra e conserve a saída com separador.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var setores = [&quot;sul&quot;,&quot;norte&quot;];
+    Sys.println(setores.join(&quot;,&quot;));
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var setores = [&quot;norte&quot;,&quot;sul&quot;];
+    Sys.println(setores.join(&quot;,&quot;));
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>Uma lista tem ordem de posições. Esse contrato é mais útil para a comparação do que exigir o mesmo metadado textual do trace.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+sul,norte</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+norte,sul</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete o nome do runtime que executa o bytecode HashLink.</p><div class="ex-code"><input aria-label="Runtime HashLink" data-answer="hl"> feito.hl</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O programa compilou para JS e executou em Node sem consultar a página. Isso confirma uma tela DOM?</p><label><input type="radio" name="q-ref-alvos"> Sim, se o arquivo termina em .js.</label><label><input type="radio" name="q-ref-alvos"> Não; a interação com a página exige um teste no navegador.</label><label><input type="radio" name="q-ref-alvos"> Sim, se o texto do trace tem o nome da fonte.</label></div><details><summary>Por quê?</summary><p>O ambiente de execução faz parte da evidência. Um caso de console não testa recursos de documento, eventos ou renderização.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Registre alvo, fonte, opções, runtime e resultado. Nesta matriz, os seis percursos concluíram geração ou interpretação e execução, cada qual da maneira apropriada. Para um aplicativo real, repita o teste que mede os recursos que ele efetivamente utiliza.</p><ul><li><a href="alvo-js.html">Aula: JavaScript</a></li><li><a href="alvo-python.html">Aula: Python</a></li><li><a href="alvo-neko.html">Aula: Neko</a></li><li><a href="alvo-hashlink.html">Aula: HashLink</a></li><li><a href="alvo-cpp.html">Aula: C++</a></li><li><a href="https://haxe.org/manual/target-details.html">Detalhes oficiais por plataforma</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

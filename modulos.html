@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Organizar tipos em módulos | Guia Haxe</title>
+<meta name="description" content="Leia o mapa de um arquivo Haxe que reúne tipos, descubra o endereço de um tipo secundário e separe a interface pública dos detalhes privados.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Organizar tipos em módulos</h1><p class="lead">Um arquivo Haxe é um módulo, não necessariamente uma única classe. O nome escrito na capa ajuda a encontrar o arquivo; o índice interno informa quais tipos ele oferece. Aprenda a distinguir o endereço da capa do nome de cada peça guardada dentro dela.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>O ateliê mantém um mostruário que reúne o título da bancada e a descrição de uma tinta. As duas coisas podem viajar no mesmo conjunto de fontes, mas não precisam virar métodos da mesma classe. Nesta aula vamos usar um arquivo como unidade de organização e verificar quais caminhos um programa cliente consegue percorrer de verdade.</p>
+<p>Na aula sobre pacotes, as subpastas ajudavam a localizar os arquivos. Agora abra uma dessas fontes e leia o que existe dentro dela. Cada arquivo que termina em .hx representa um módulo. Ele pode apresentar uma classe com o mesmo nome do arquivo e também outros tipos com nomes próprios. Se um desses tipos tem nome diferente do módulo, chamamos aqui de tipo secundário do módulo. Isso não significa que ele herda da classe principal, que seja um objeto guardado nela ou que só exista depois de criar uma instância.</p>
+<p>Guarde três perguntas: em que pacote estou, qual fonte devo abrir e qual declaração procuro lá dentro? Quando a classe e o arquivo têm o mesmo nome, a grafia habitual encurta as duas últimas respostas. Essa conveniência esconde uma camada que reaparece assim que tentamos acessar uma segunda declaração. Vamos mostrar os dois casos com arquivos físicos. Assim você consegue montar o exemplo numa pasta vazia sem depender de como um editor organiza suas abas.</p>
+</section>
+<section id="passo-1"><h2>1. Separar o nome do arquivo do nome do tipo principal</h2>
+<p>O arquivo do mostruário possui duas declarações de classe lado a lado. Só a primeira será chamada neste passo. Veja se você consegue localizar os dois fechamentos de chaves no arquivo auxiliar. Eles ajudam a perceber que a tinta não foi escrita dentro do corpo da classe Mostruario. O compilador pode ler as declarações sem precisar executar seus métodos.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="passo1">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<dl class="anatomy"><dt><code>atelier/Mostruario.hx</code></dt><dd>Uma única fonte na pasta do pacote. Seu nome determina o nome do módulo no endereço, mesmo que ela apresente mais de um tipo.</dd>
+<dt><code>class Mostruario</code></dt><dd>Tipo que coincide em nome com o módulo. A chamada curta consegue escolhê-lo sem repetir o nome da capa.</dd>
+<dt><code>class Tinta</code></dt><dd>Declaração irmã no mesmo arquivo. A posição logo abaixo de outra classe não cria herança nem um campo chamado Tinta.</dd>
+<dt><code>titulo()</code></dt><dd>Pedido feito ao tipo que o caminho já resolveu. Uma declaração oferecida pelo mesmo módulo permanece sem uso até que alguma expressão a escolha.</dd></dl>
+<p>Cada conjunto desta aula tem Main.hx na raiz e uma ou mais fontes em subpastas. Crie as pastas indicadas, copie cada bloco para o caminho indicado e rode o comando a partir da pasta de Main.hx. Copie apenas a instrução depois do cifrão, não o nome do terminal. Cada passo tem sua própria versão dos arquivos. A separação importa porque os endereços de tipos secundários dependem do módulo verdadeiro, não apenas do nome da classe escrito no bloco.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>O caminho curto da chamada resolve a classe que tem o mesmo nome que o módulo. A segunda classe não interfere na resposta, porque o programa pediu o título da bancada e não fez nenhuma chamada à tinta. Mudar apenas o nome devolvido pela tinta não alteraria esta saída. Esse é um primeiro teste para diferenciar presença de uso. Pense em uma caixa de ferramentas: abrir o estojo certo não faz todas as ferramentas trabalharem ao mesmo tempo.</p>
+</section>
+<section id="passo-2"><h2>2. Pedir explicitamente o segundo tipo da mesma fonte</h2>
+<p>Agora o visitante quer o nome da tinta. O caminho terá um componente extra entre o pacote e o método. Siga a sequência com o dedo: encontre a pasta atelier, abra a fonte Mostruario e procure a declaração Tinta. A parte final é a função que entrega o texto. O nome do arquivo principal continua igual ao do passo anterior.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.Tinta.nome());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="passo2">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+jade</pre>
+<p>O trecho Mostruario.Tinta antes de nome não é uma consulta a uma variável de objeto. É o caminho usado para resolver um tipo que está declarado em um módulo com outro nome. Você não escreve a extensão .hx no código Haxe. Ela pertence ao nome do arquivo no disco. A função é estática e por isso pode ser chamada a partir do tipo resolvido. Se fosse um método de instância, a etapa de criar ou receber um objeto seria uma questão adicional, independente da localização do módulo.</p>
+</section>
+<section id="passo-3"><h2>3. Usar uma fonte sem um tipo de mesmo nome</h2>
+<p>O fichário ganhou um arquivo apenas para reunir declarações de recortes. O arquivo chama-se Fichario e contém a classe Recorte, mas não contém uma classe Fichario. Isso é permitido. Não atribua ao compilador a tarefa de inventar uma classe com o nome do arquivo. Ao escrever o caminho completo, escolha explicitamente a declaração que existe no interior dessa fonte.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    Sys.println(atelier.Fichario.Recorte.formato());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Fichario.hx</code></p><pre class="file" data-file="atelier/Fichario.hx" data-exemplo="passo3">package atelier;
+class Recorte {
+  public static function formato():String return &quot;oval&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+oval</pre>
+<p>O ponto depois de Fichario não pede uma função de um suposto objeto fichário. Ele leva ao nome do tipo secundário. Só depois de chegar a Recorte pedimos formato. A fonte poderia reunir outro tipo relacionado, desde que seus nomes e sua organização façam sentido. Nada neste passo sugere reunir o projeto inteiro num arquivo só: trata-se de uma possibilidade útil quando as declarações são pequenas e pertencem a um mesmo assunto. Para quem está chegando ao projeto, localizar um tipo deve permanecer uma tarefa razoável.</p>
+<h3>Experimente: Selecionar a tinta e não o título</h3>
+<p>Não mude o conteúdo de uma função só para obter a palavra esperada. Nesta atividade o que se quer testar é a seleção do fornecedor certo dentro de um módulo.</p>
+<div class="tryhaxe" data-goal="jade"><p class="try-task"><strong>Missão:</strong> Troque a consulta em Main. O mostruário deve continuar com as duas declarações e a saída deve vir da função da tinta, não de um texto fixo colocado no cliente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<pre class="script" data-file="atelier/Mostruario.hx" data-exemplo="m1i">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.Tinta.nome());
+  }
+}</pre>
+<pre class="solucao" data-file="atelier/Mostruario.hx" data-exemplo="m1s">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Depois do pacote e do módulo ainda falta escolher a declaração secundária e o método que ela oferece.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+jade</pre>
+<p>A resposta muda porque o cliente escolheu outro tipo declarado na mesma fonte. A capa do módulo e o pacote da peça permaneceram inalterados.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Oferecer um serviço público e manter o ajudante privado</h2>
+<p>Na montagem de outra bancada, o fabricante quer divulgar o título final, mas não quer que os clientes dependam do rascunho interno que o produz. A classe auxiliar recebe private antes de class. Observe que seu método está marcado como público dentro daquela declaração. Isso não remove a privacidade do próprio tipo para quem usa outro módulo.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="passo4">package atelier;
+class Mostruario {
+  public static function titulo():String return Bastidor.etiqueta();
+}
+private class Bastidor {
+  public static function etiqueta():String return &quot;lacre&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lacre</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>Dentro do mesmo módulo, Mostruario usa o nome Bastidor diretamente. O cliente em Main conhece apenas a entrada pública que devolve a etiqueta. Esta divisão permite trocar a forma de montar o título sem exigir que cada cliente aprenda a nova receita. Não confunda um tipo privado ao módulo com um método privado da classe: são limites diferentes. A mensagem de erro mais adiante mostra o compilador recusando a tentativa de importar de fora justamente aquele ajudante ao qual o código de dentro tem acesso.</p>
+<h3>Experimente: Fazer a porta pública usar o ajudante</h3>
+<p>A compilação da tentativa inicial é normal porque uma resposta provisória também é uma string. O teste de comportamento distingue uma implementação incompleta de uma importação inválida.</p>
+<div class="tryhaxe" data-goal="lacre"><p class="try-task"><strong>Missão:</strong> A versão inicial do título devolve uma resposta provisória. No arquivo Mostruario.hx, substitua essa resposta pela chamada do Bastidor existente. Não altere a privacidade nem o cliente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<pre class="script" data-file="atelier/Mostruario.hx" data-exemplo="m2i">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;provisório&quot;;
+}
+private class Bastidor {
+  public static function etiqueta():String return &quot;lacre&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<pre class="solucao" data-file="atelier/Mostruario.hx" data-exemplo="m2s">package atelier;
+class Mostruario {
+  public static function titulo():String return Bastidor.etiqueta();
+}
+private class Bastidor {
+  public static function etiqueta():String return &quot;lacre&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Você está dentro do mesmo módulo que Bastidor. A posição onde a troca será feita não precisa de um import externo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+provisório</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lacre</pre>
+<p>A impressão externa passou a depender da receita interna, mas ninguém precisou conhecer a classe privada de fora. Esse é o objetivo da porta pública.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Mover uma declaração para seu próprio módulo</h2>
+<p>Quando a descrição da tinta cresce, pode valer a pena separá-la. O conjunto agora tem arquivos independentes para Mostruario e Tinta. Eles continuam no mesmo pacote, porém a origem física do tipo Tinta mudou. Compare a nova referência ao tipo com a do segundo passo. Tente prever se a palavra produzida pela tinta também muda necessariamente.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+    Sys.println(atelier.Tinta.nome());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="passo5">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}</pre>
+<p>Arquivo: <code>atelier/Tinta.hx</code></p><pre class="file" data-file="atelier/Tinta.hx" data-exemplo="passo5">package atelier;
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa
+jade</pre>
+<p>A saída da tinta continua jade porque o comportamento de seu método foi preservado. O endereço da tinta é que ficou mais curto: ela ganhou uma fonte com o mesmo nome e agora ocupa o lugar principal desse novo módulo. Na prática, separar uma declaração exige rever clientes que usavam o caminho anterior e atualizar seus testes. Em nossos exemplos, cada passo já apresenta seu conjunto final independente. Não deixe as duas definições antigas e novas juntas tentando representar a mesma mudança; escolha a organização que você está testando.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Escolha o tamanho de um módulo considerando onde as pessoas procurarão o código e quais mudanças devem permanecer internas. Duas classes que compartilham uma palavra no nome não precisam morar juntas; dois tipos pequenos que expressam a mesma ideia podem formar um módulo coerente. Use um endereço por extenso enquanto aprende. Um atalho só ajuda quando você já consegue explicar para onde ele aponta.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: uma fonte, várias declarações ou tipos separados</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Um tipo domina o assunto e é usado por muitos clientes.</td><td>Criar uma fonte com o mesmo nome desse tipo.</td><td>A busca manual e o caminho curto apontam diretamente para o recurso principal.</td></tr>
+<tr><td>Uma declaração pequena acompanha a ideia pública do módulo.</td><td>Manter um tipo secundário com nome claro.</td><td>Ele tem sentido junto da declaração principal e os leitores conseguem encontrá-lo a partir do nome da fonte.</td></tr>
+<tr><td>O ajudante faz parte apenas da implementação.</td><td>Declará-lo privado ao módulo.</td><td>Outros arquivos devem depender do serviço público e não da receita particular que o implementa.</td></tr>
+<tr><td>Uma peça já tem vida própria e vários clientes.</td><td>Separá-la em um módulo com seu nome.</td><td>O ganho de navegação e a clareza dos endereços justificam atualizar as referências anteriores.</td></tr>
+</tbody></table></div>
+<p>Uma divisão física pode manter o mesmo comportamento externo ou mudar o caminho público dos tipos. Não trate essas duas coisas como sinônimas. Se a única porta pública continua em Mostruario e apenas um ajudante privado mudou de forma, os clientes talvez não precisem de alteração. Se o cliente nomeava diretamente Tinta como tipo secundário, a mudança do módulo faz parte da interface que ele usava. Procure referências externas antes de prometer que a reorganização não terá impacto.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Estas falhas aparecem antes de o programa começar a exibir etiquetas. Repare no alvo de cada mensagem. O compilador pode não encontrar o tipo no caminho pedido, pode encontrar o módulo sem o tipo homônimo esperado ou pode negar uma importação por privacidade. As três situações têm soluções diferentes, embora em todas o programador tenha certeza de que “o nome está num arquivo”.</p>
+<h3>Saltar o módulo que contém a segunda classe</h3>
+<p>O programa tenta acessar Tinta como se houvesse um módulo Tinta diretamente na pasta atelier. Nesta versão só existe a fonte Mostruario.hx. Compare o caminho pedido com os nomes dos arquivos de verdade.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(atelier.Tinta.nome());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="erro1">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-30 : Type not found : atelier.Tinta</pre>
+<p>Mantenha o módulo na referência ao tipo secundário. Isso não exige renomear a classe nem criar uma cópia da mesma definição em outra pasta. Se você realmente quiser o caminho curto sem importação, deverá reorganizar a fonte como vimos no último passo.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.Tinta.nome());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="correcao1">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+jade</pre>
+</details>
+<h3>Confundir a capa do fichário com uma classe existente</h3>
+<p>O compilador encontra a fonte Fichario.hx no lugar certo. O chamador, porém, trata seu nome como se a fonte também declarasse uma classe Fichario com método formato. Leia a mensagem: desta vez a busca chegou ao módulo.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    Sys.println(atelier.Fichario.formato());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Fichario.hx</code></p><pre class="file" data-file="atelier/Fichario.hx" data-exemplo="erro2">package atelier;
+class Recorte {
+  public static function formato():String return &quot;oval&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-33 : Module atelier.Fichario does not define type Fichario
+Main.hx:3: characters 17-33 : ... For function argument &#39;v&#39;</pre>
+<p>Inclua a declaração que existe, Recorte, antes de pedir o método. Criar por hábito uma classe vazia chamada Fichario apenas disfarçaria a pergunta original. O cliente precisava do formato de Recorte; nosso caminho deve dizer exatamente isso.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    Sys.println(atelier.Fichario.Recorte.formato());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Fichario.hx</code></p><pre class="file" data-file="atelier/Fichario.hx" data-exemplo="correcao2">package atelier;
+class Recorte {
+  public static function formato():String return &quot;oval&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+oval</pre>
+</details>
+<h3>Importar o ajudante que foi fechado ao módulo</h3>
+<p>O arquivo principal tenta importar Bastidor para chamar a receita particular diretamente. O erro não significa que o autor esqueceu a classe: ela existe e funciona quando o próprio mostruário solicita sua ajuda.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro3">import atelier.Mostruario.Bastidor;
+class Main {
+  static function main() {
+    Sys.println(Bastidor.etiqueta());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="erro3">package atelier;
+class Mostruario {
+  public static function titulo():String return Bastidor.etiqueta();
+}
+private class Bastidor {
+  public static function etiqueta():String return &quot;lacre&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 8-35 : Importing private declarations from a module is not allowed
+Main.hx:4: characters 17-25 : Type not found : Bastidor</pre>
+<p>Use a entrada pública do mostruário, que já faz a chamada interna no local autorizado. Remova a importação inválida. Se a API realmente precisasse expor outro serviço, seria uma decisão deliberada de projeto e não uma troca automática de toda ocorrência de private por public.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="correcao3">package atelier;
+class Mostruario {
+  public static function titulo():String return Bastidor.etiqueta();
+}
+private class Bastidor {
+  public static function etiqueta():String return &quot;lacre&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lacre</pre>
+</details>
+<h3>Resolver o módulo sem exibir o que foi obtido</h3>
+<p>A fonte principal encontra a tinta e chama sua função. A resposta é guardada em uma variável e o programa termina. Confira se o silêncio desta execução se parece com qualquer um dos diagnósticos anteriores.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var nome = atelier.Mostruario.Tinta.nome();
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="erro4">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O caminho já estava correto. Acrescente uma impressão do nome obtido. O compilador resolver um tipo não produz uma mensagem de sucesso a cada arquivo lido; normalmente ele só relata problemas ou o que o próprio programa pediu para exibir.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var nome = atelier.Mostruario.Tinta.nome();
+    Sys.println(nome);
+  }
+}</pre>
+<p>Arquivo: <code>atelier/Mostruario.hx</code></p><pre class="file" data-file="atelier/Mostruario.hx" data-exemplo="correcao4">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+jade</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Use as definições como peças de um mapa. Quando uma delas responder à pergunta errada, a leitura do caminho costuma se perder antes mesmo da compilação.</p>
+<dl><dt>Módulo</dt><dd>Unidade associada a um arquivo de código Haxe. Seu nome vem do arquivo, independentemente da quantidade de tipos que ele apresenta.</dd>
+<dt>Tipo com nome do módulo</dt><dd>Permite a escrita abreviada que normalmente usamos. O módulo e a classe continuam sendo conceitos diferentes.</dd>
+<dt>Tipo secundário</dt><dd>Declaração com nome diferente do módulo que a contém. De fora, seu caminho pode precisar explicitar pacote, módulo e nome próprio.</dd>
+<dt>Tipo privado ao módulo</dt><dd>Disponível ao código do mesmo módulo, mas não oferecido a importações de outros arquivos. Não confundir com privacidade de um único campo.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome da declaração secundária para pedir a tinta no exemplo de fonte única.</p><div class="ex-code">atelier.Mostruario.<input aria-label="Nome do tipo secundário" data-answer="Tinta">.nome()</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Se a fonte Fichario.hx só declara Recorte, o que é Fichario neste conjunto?</p>
+<label><input type="radio" name="revisao-modulos"> Uma instância construída automaticamente.</label>
+<label><input type="radio" name="revisao-modulos"> O nome do módulo, mas não o de uma classe declarada ali.</label>
+<label><input type="radio" name="revisao-modulos"> O nome privado de toda classe do mesmo pacote.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O nome da fonte permite endereçar o módulo. Para selecionar um tipo quando não há declaração homônima, indique qual declaração realmente foi escrita.</p>
+<p>Uma classe poderia ser acrescentada depois com o nome do módulo, mas isso seria uma alteração real no conteúdo da fonte. O compilador não faz esse acréscimo pelo autor.</p>
+</details>
+<h3>Desenhe a mudança antes de mover um tipo</h3>
+<p>Em uma pasta chamada feira há uma fonte Bancada.hx com as declarações Bancada e Preco. Considere que Preco é público e alguém de outro pacote usa esse tipo. Anote o endereço atual e o endereço após separar Preco em uma fonte com seu próprio nome. Diga também o que não precisa mudar se o cálculo de preço continua idêntico.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Antes da separação o caminho completo do tipo secundário inclui feira.Bancada.Preco. Depois de criar feira/Preco.hx, declarar o pacote correto e mover a declaração, o endereço passa a feira.Preco. Os clientes que nomeiam a peça antiga precisam ser revistos. A regra de cálculo, as entradas e os resultados podem permanecer iguais. Isso permite usar os mesmos testes de comportamento para verificar se a reorganização só mudou a localização da declaração.</p>
+</details>
+<h3>Experimente: Encontrar primeiro a peça principal, depois a separada</h3>
+<p>Desenhe os dois módulos como duas capas debaixo da mesma pasta. A ordem das chamadas em Main determina a sequência que a meta vai comparar.</p>
+<div class="tryhaxe" data-goal="mesa&#10;jade"><p class="try-task"><strong>Missão:</strong> Neste conjunto Tinta já ganhou sua própria fonte. Acrescente a consulta à tinta depois da impressão do título e use o endereço que corresponde à nova árvore.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+  }
+}</pre>
+<pre class="script" data-file="atelier/Mostruario.hx" data-exemplo="m3i">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}</pre>
+<pre class="script" data-file="atelier/Tinta.hx" data-exemplo="m3i">package atelier;
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    Sys.println(atelier.Mostruario.titulo());
+    Sys.println(atelier.Tinta.nome());
+  }
+}</pre>
+<pre class="solucao" data-file="atelier/Mostruario.hx" data-exemplo="m3s">package atelier;
+class Mostruario {
+  public static function titulo():String return &quot;mesa&quot;;
+}</pre>
+<pre class="solucao" data-file="atelier/Tinta.hx" data-exemplo="m3s">package atelier;
+class Tinta {
+  public static function nome():String return &quot;jade&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Confira a lista de arquivos. O caminho de um tipo secundário que servia antes não é o endereço atual de Tinta.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa
+jade</pre>
+<p>A nova linha veio de outro arquivo no mesmo pacote. Ela usa o caminho do tipo principal desse arquivo, sem um segmento de módulo anterior que já não existe nessa organização.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O arquivo determina o módulo. Só as declarações escritas nele determinam quais tipos existem e quais são públicos para os demais.</p>
+<p>O caminho de uma classe principal pode esconder uma repetição de nome que reaparece quando procuramos outra declaração. Diferencie encontrar a fonte de encontrar um tipo nessa fonte e de poder usá-lo como cliente. Essa sequência explica as mensagens testadas e orienta a escolha entre uma classe auxiliar próxima e um novo módulo independente.</p>
+<p>A próxima aula usa import para tornar certos nomes mais curtos sem mudar a residência dos tipos.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-module-sub-types.html">Manual Haxe: Module Sub-Types</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

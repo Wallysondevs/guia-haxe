@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Representar ausência com null | Guia Haxe</title>
+<meta name="description" content="Separe resposta ausente, texto vazio e valor zero; consulte uma ficha sem tentar usar o que ainda não chegou."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1 · AUSÊNCIA</p><h1>Representar ausência com null</h1><p class="lead">Uma biblioteca recebeu um pedido, mas o nome para a retirada ainda não chegou. Escrever a palavra ninguém seria inventar uma resposta. Como guardar a falta do nome sem confundi-la com um nome digitado?</p></header><p>Nesta aula o registro pertence a uma reserva fictícia de livros. Vamos testar o caso em que existe uma resposta e o caso em que não existe. Usamos Haxe 4.3.7 no modo interpretado, sem ativar verificação estrita adicional de nulos. A próxima aula dará um tipo explícito à possibilidade de faltar inclusive uma quantidade.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>No balcão existe uma ficha com duas perguntas. A primeira é se já recebemos o nome de quem vai buscar o livro. A segunda é qual nome veio. Quando a resposta para a primeira pergunta é não, a segunda ainda não tem valor a apresentar. Escrever uma palavra qualquer no campo para preencher a lacuna é arriscado. Essa mesma palavra poderia ser usada no cadastro como um dado de verdade, ou aparecer no comprovante como se a pessoa a tivesse informado.</p>
+<p>Pense num envelope prometido pela secretaria. Se ele não chegou, não há bilhete para ler. Se chegou aberto e contém um papel em branco, existe papel; o conteúdo é que não tem letras. Uma pessoa pode tratar ambos os casos como pendência, mas a decisão pertence ao atendimento. O programa precisa conseguir preservar a diferença enquanto ela for útil. A palavra especial null permite representar o primeiro caso sem fingir que veio uma resposta textual.</p>
+<p>Faça três cartões para a experiência: sem resposta, texto vazio e texto com nome. Para cada programa observe qual pergunta ele realmente faz. Perguntar se chegou um texto não é o mesmo que perguntar se há alguma letra nele. Perguntar se a ficha já tem um nome não comprova que a grafia é válida. Separar essas perguntas no papel evita que um único teste seja usado como se respondesse a todas elas.</p>
+</section>
+<section id="passo-1"><h2>1. Guardar uma ausência sem transformá-la numa palavra</h2>
+<p>Na tela, a ausência às vezes aparece escrita como uma sequência de letras. Isso pode confundir quem está começando: se foi possível enxergar letras no terminal, por que o registro não é um texto comum? A impressão escolhe uma representação para que você consiga observar um valor. Ela não muda esse valor para o conteúdo de uma string. Vamos comparar uma ausência e uma palavra que tem exatamente a mesma aparência.</p>
+<h3>Duas linhas que se parecem ao imprimir</h3>
+<p>Escreva primeiro sua previsão para a comparação final. Depois veja se as duas primeiras linhas, sozinhas, dariam informação suficiente para decidir o resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ausente:String = null;
+    var palavra = &quot;null&quot;;
+    Sys.println(ausente);
+    Sys.println(palavra);
+    Sys.println(ausente == palavra);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+null
+null
+false</pre>
+<p>A comparação foi falsa. As duas linhas anteriores serviam para mostrar os valores no terminal, mas esconderam uma diferença importante de significado. Para saber se falta um nome, compare com a ausência, não com a palavra que a imita.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>null</dt><dd>É um valor especial, escrito sem aspas, que representa ausência. Não é o nome fictício de uma pessoa que deveria aparecer na etiqueta de retirada.</dd>
+<dt>&quot;null&quot;</dt><dd>É um texto de quatro letras. As aspas delimitam caracteres que alguém poderia ter fornecido literalmente no formulário.</dd>
+<dt>nome == null</dt><dd>É uma pergunta sobre a presença de um valor no campo nome. A resposta é lógica: você pode decidir entre dois caminhos com base nela.</dd>
+<dt>else</dt><dd>Introduz o outro caminho de uma decisão. Depois de tratar a falta do nome no primeiro caso, você pode escolher o atendimento apropriado para o campo preenchido.</dd>
+</dl>
+<p>Não avalie uma representação apenas pela sua aparência. O recibo de uma pessoa não precisa conter a palavra usada pelo compilador para mostrar a falta. Você pode apresentar um recado em português e, ao mesmo tempo, manter a ausência no registro original. O cartão da biblioteca vai mostrar como fazer isso sem perder a distinção na memória.</p>
+</section>
+<section id="passo-2"><h2>2. Decidir antes de usar o nome</h2>
+<p>A atendente quer saber se pode chamar alguém pelo nome. Não faz sentido pedir o tamanho do nome antes de saber se ele chegou. Use a primeira pergunta do balcão para escolher um ramo do programa. No ramo da ausência, envie um aviso sobre a pendência. No outro, use o dado que realmente veio. A ordem dessas ações evita tentar operar sobre algo inexistente.</p>
+<h3>O caminho em que a ficha não tem nome</h3>
+<p>Imagine a pessoa que vai receber o aviso. Ela não precisa ler detalhes de tipos; precisa saber qual informação falta para avançar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = null;
+    if (nome == null) Sys.println(&quot;Aguardando nome&quot;);
+    else Sys.println(&quot;Retirada: &quot; + nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Aguardando nome</pre>
+<p>A chamada que montaria a etiqueta não foi executada. O recado da pendência foi escolhido sem substituir o nome ausente pelo texto desse recado. O cadastro ainda pode receber uma resposta depois.</p>
+<h3>O mesmo procedimento com uma resposta real</h3>
+<p>Compare com o arquivo anterior e encontre a única mudança no valor inicial. A pergunta e os dois atendimentos ficaram idênticos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = &quot;Bia&quot;;
+    if (nome == null) Sys.println(&quot;Aguardando nome&quot;);
+    else Sys.println(&quot;Retirada: &quot; + nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Retirada: Bia</pre>
+<p>Desta vez o aviso de pendência não apareceu. O mesmo programa tem comportamento diferente porque o registro inicial é diferente. A etiqueta não foi obtida trocando o aviso por um nome inventado dentro do ramo da ausência.</p>
+<h3>Experimente: distinguir a informação ausente do recado de retirada</h3>
+<div class="tryhaxe" data-goal="Informe o nome">
+<p class="try-task"><strong>Missão:</strong> A biblioteca quer pedir o nome faltante em vez de chamar alguém com um rótulo genérico. Edite somente o aviso do ramo em que o nome não existe.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = null;
+    if (nome == null) Sys.println(&quot;Retirada liberada&quot;);
+    else Sys.println(&quot;Retirada: &quot; + nome);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = null;
+    if (nome == null) Sys.println(&quot;Informe o nome&quot;);
+    else Sys.println(&quot;Retirada: &quot; + nome);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O dado ausente deve continuar ausente. Mude a comunicação de quem atende, não a identidade de quem retirará o livro.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Separar o texto vazio de uma resposta que não veio</h2>
+<p>O formulário passou a aceitar uma confirmação sem letras. Pode ser engano de quem digitou ou um estado temporário que será corrigido depois. Em qualquer caso, a equipe quer distinguir isso da ausência completa. Escreva as duas perguntas em sequência: primeiro descubra se há texto; só então procure quantas letras ele contém. Tentar fazer as duas perguntas numa ordem qualquer pode falhar justamente no caso que você precisa tratar.</p>
+<h3>Um texto pode existir sem nenhuma letra</h3>
+<p>Compare a primeira resposta com a segunda. A primeira diz se existe um valor; a segunda dá a quantidade de caracteres deste texto particular.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = &quot;&quot;;
+    Sys.println(nome == null);
+    Sys.println(nome.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+0</pre>
+<p>Há uma string e ela tem comprimento zero. É possível decidir que a biblioteca não aceita esse conteúdo como nome, mas isso é uma regra sobre o que foi recebido, não a descoberta de que nunca houve texto.</p>
+<h3>Três atendimentos para três cartões</h3>
+<p>A pequena função termina assim que reconhece um caso. Por isso a pergunta sobre o comprimento só acontece depois de afastada a ausência.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function estado(nome:String):String {
+    if (nome == null) return &quot;Nao informado&quot;;
+    if (nome.length == 0) return &quot;Sem letras&quot;;
+    return &quot;Nome recebido&quot;;
+  }
+  static function main() {
+    Sys.println(estado(null));
+    Sys.println(estado(&quot;&quot;));
+    Sys.println(estado(&quot;Bia&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Nao informado
+Sem letras
+Nome recebido</pre>
+<p>As três linhas correspondem aos três cartões, na mesma ordem. Se a biblioteca decidir dar o mesmo aviso para duas situações, poderá mudar a apresentação sem precisar fingir que os valores de entrada eram iguais.</p>
+<p>Um nome composto apenas de espaços oferece ainda outra pergunta. Ele tem caracteres e, portanto, não tem comprimento zero. Você já viu como examinar as bordas de um texto. Aplique esse conhecimento depois de decidir se há texto para tratar, e somente se a política da biblioteca exigir. Não comece uma limpeza de texto usando justamente um valor que pode não representar texto algum.</p>
+</section>
+<section id="passo-4"><h2>4. Usar a resposta de uma procura</h2>
+<p>Às vezes a ausência não foi escrita diretamente na primeira linha da ficha. Ela chega como resposta de outra operação. Por exemplo, o catálogo relaciona um código de retirada ao nome de quem reservou. Pedir um código que não está no catálogo pode devolver ausência. Isso não significa que a biblioteca inteira está vazia, nem que os outros códigos perderam seus dados. O significado está ligado à consulta feita naquele momento.</p>
+<h3>Procurar dois códigos de retirada</h3>
+<p>A primeira chave entrou no catálogo. A segunda é apenas procurada. A última linha observa se a procura entregou ausência, não se o nome da chave contém alguma letra.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var reservas = new Map&lt;String, String&gt;();
+    reservas.set(&quot;A1&quot;, &quot;Bia&quot;);
+    Sys.println(reservas.get(&quot;A1&quot;));
+    Sys.println(reservas.get(&quot;B2&quot;) == null);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Bia
+true</pre>
+<p>O registro da primeira reserva continua intacto. O resultado da segunda procura pode entrar no mesmo tipo de decisão que tratou o nome ausente. Não tente ler o comprimento da resposta antes dessa decisão.</p>
+<h3>Chave ausente e chave com conteúdo ausente</h3>
+<p>Neste pequeno catálogo é permitido guardar ausência como conteúdo. Agora uma resposta nula não permite concluir sozinha se a chave foi cadastrada. Pergunte explicitamente pelo cadastro da chave.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var reservas = new Map&lt;String, String&gt;();
+    reservas.set(&quot;A1&quot;, null);
+    Sys.println(reservas.get(&quot;A1&quot;) == null);
+    Sys.println(reservas.get(&quot;B2&quot;) == null);
+    Sys.println(reservas.exists(&quot;A1&quot;));
+    Sys.println(reservas.exists(&quot;B2&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+true
+true
+false</pre>
+<p>A chave da primeira ficha existe e está sem nome; a da segunda nem existe. Duas consultas ao valor pareceram iguais, mas as perguntas sobre a presença das chaves distinguiram os cadastros.</p>
+<p>Escolha a pergunta certa conforme o atendimento. Para decidir se pode chamar alguém, talvez baste saber se recebeu um nome. Para informar se já existe reserva esperando preenchimento, o cadastro da chave passa a importar. Não acrescente uma reserva fictícia só para facilitar a impressão de uma frase: isso mudaria o catálogo em vez de explicar o resultado da consulta.</p>
+</section>
+<section id="passo-5"><h2>5. Fornecer um texto de exibição sem apagar o estado da ficha</h2>
+<p>A equipe quer imprimir uma lista das reservas mesmo quando alguns nomes faltam. É tentador substituir no próprio cadastro toda ausência por um recado fixo. Mas, depois dessa mudança, como distinguir uma reserva ainda sem nome de uma reserva cujo texto já está preenchido? Mantenha separado o estado da ficha e o texto construído para aquela lista. O aviso serve ao leitor de agora, não passa a ser o nome da pessoa.</p>
+<h3>Preparar a lista e conservar o registro</h3>
+<p>O valor mostrado na primeira linha foi guardado num nome separado. Antes de executar, diga se isso deve mudar a pergunta sobre a ficha original.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = null;
+    var exibido = nome == null ? &quot;A confirmar&quot; : nome;
+    Sys.println(exibido);
+    Sys.println(nome == null);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A confirmar
+true</pre>
+<p>A lista tem uma mensagem legível e a informação de origem continua preservada. Se a pessoa confirmar depois, o programa pode preencher o campo verdadeiro sem precisar procurar e apagar frases usadas como substitutos.</p>
+<h3>Experimente: não confundir uma palavra com ausência</h3>
+<div class="tryhaxe" data-goal="false">
+<p class="try-task"><strong>Missão:</strong> A função de conferência precisa saber se chegou alguma string, mesmo quando a pessoa digitou literalmente null. Mude a comparação da primeira linha de saída para consultar a ausência real.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var entrada:String = &quot;null&quot;;
+    Sys.println(entrada == &quot;null&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var entrada:String = &quot;null&quot;;
+    Sys.println(entrada == null);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Observe as aspas no valor inicial e no teste. O campo pode ter conteúdo estranho e ainda assim não estar ausente.</p>
+</details>
+<p>Essa separação é útil para discutir o trabalho com quem não programa. Você pode perguntar ao balcão: como devemos informar a falta, e o que devemos guardar até chegar o dado? Se a resposta da primeira pergunta mudar de aguardando para a confirmar, não será necessário reescrever todos os cadastros. A forma de mostrar uma situação não deve criar o dado que ainda falta.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Saber se uma resposta chegou.</td><td>Compare com o valor de ausência.</td><td>Só depois faça perguntas que exigem um texto efetivo, como seu comprimento.</td></tr><tr><td>Representar que chegou uma string de zero caracteres.</td><td>Guarde uma string vazia e trate-a segundo a regra do formulário.</td><td>O comprimento zero não substitui a pergunta sobre ausência.</td></tr><tr><td>Distinguir reserva não cadastrada de reserva cadastrada sem nome.</td><td>Separe a presença da chave do valor que a consulta devolve.</td><td>As duas buscas podem devolver ausência, embora só uma chave esteja no catálogo.</td></tr><tr><td>Imprimir um relatório compreensível.</td><td>Monte um texto de exibição separado da ficha original.</td><td>O recado ajuda quem lê sem se tornar o nome oficial de uma pessoa.</td></tr></tbody></table></div>
+<p>Uma decisão bem nomeada impede que duas partes da biblioteca interpretem a mesma ficha de maneira incompatível. Quem imprime etiquetas quer um texto. Quem conta pendências quer saber o estado. Quem confirma a existência de reserva consulta a chave. Todas essas tarefas podem olhar o mesmo catálogo, mas nenhuma deveria precisar inferir a resposta lendo de volta as frases produzidas para outro público.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Escrever uma tradução que não é palavra da linguagem</h3>
+<p>A ausência é escrita com uma palavra especial da linguagem. Ao usar uma grafia comum em português, o compilador tenta procurar um nome que nunca foi apresentado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = nulo;
+    Sys.println(nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 23-27 : Unknown identifier : nulo</pre>
+<p>Use a palavra sem aspas mostrada no primeiro exemplo. Não mude o nome da variável nem invente uma pessoa para preencher a reserva.</p>
+<h3>Usar o nome como se ele já fosse uma decisão</h3>
+<p>A condição do atendimento exige uma resposta verdadeira ou falsa. A variável guarda um texto, não a resposta para a pergunta sobre presença.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = &quot;Bia&quot;;
+    if (nome) Sys.println(&quot;Recebido&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-38 : String should be Bool</pre>
+<p>Faça a comparação explícita com a ausência. Assim também fica claro por que um texto vazio não deve ser descartado automaticamente em qualquer cadastro.</p>
+<h3>Pedir ao texto uma operação que não está definida</h3>
+<p>A ideia de perguntar se o campo está vazio faz sentido, mas o nome escolhido para essa pergunta não é um campo da string.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = &quot;&quot;;
+    Sys.println(nome.vazio);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 22-27 : String has no field vazio</pre>
+<p>Depois de afastar a ausência, consulte o comprimento e compare com zero se essa for a regra. O exemplo dos três cartões já testou as duas perguntas nessa ordem.</p>
+<h3>A impressão só ocorreria se já existisse nome</h3>
+<p>O arquivo é válido e tem uma chamada de impressão. Antes de esperar uma linha no terminal, veja se a condição permite chegar a ela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = null;
+    if (nome != null) Sys.println(nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio foi o resultado do caminho escolhido. Se é necessário informar a pendência, acrescente o atendimento correspondente em vez de forçar o programa a usar a resposta ausente.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que exatamente está ausente?</td><td>Identifique o campo e a pergunta antes de tomar uma decisão.</td><td>Uma reserva sem nome não implica que não existem livros ou que o catálogo está vazio.</td></tr><tr><td>A representação mostrada comprova o tipo?</td><td>Duas linhas visualmente iguais podem ter vindo de valores diferentes.</td><td>Use uma comparação que teste a presença, não a aparência da saída.</td></tr><tr><td>Posso chamar o tamanho do texto agora?</td><td>Primeiro afaste a falta do valor.</td><td>No caso em que não chegou nada, escolha outro caminho de atendimento.</td></tr><tr><td>O aviso temporário deveria ir para o cadastro?</td><td>Separe o valor armazenado do texto de apresentação.</td><td>Mudar o aviso da lista não deve apagar a possibilidade de identificar uma pendência.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o valor que significa ausência, sem aspas.</p>
+<div class="ex-code">var nome:String = <input aria-label="Complete o valor que significa ausência, sem aspas." data-answer="null">;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O campo de retirada recebeu uma string vazia. O que se pode concluir somente desse fato?</p><label><input type="radio" name="revisao-null"> Que a ausência e a string são o mesmo valor.</label>
+<label><input type="radio" name="revisao-null"> Que existe um texto de comprimento zero; a política do cadastro decidirá o que fazer.</label>
+<label><input type="radio" name="revisao-null"> Que alguém reservou zero livros.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O conteúdo de uma resposta e a presença de uma resposta são perguntas separadas. A regra da biblioteca decide se aceita um texto vazio.</p>
+</details>
+<h3>A palavra da lista</h3>
+<p>A atendente vê null numa listagem e conclui que conhece a situação da reserva. Que comparação mostraria por que olhar apenas as quatro letras é insuficiente?</p>
+<details><summary>Comparar o raciocínio</summary><p>Prepare duas fichas como no primeiro passo, uma com ausência e outra com a palavra digitada. Observe a igualdade entre os valores e não só as duas impressões. Depois use um recado próprio para a pendência em vez de depender de uma representação ambígua.</p>
+</details>
+<h3>Uma pendência que já tem código</h3>
+<p>Uma pessoa informa um código que existe no catálogo, mas seu nome ainda não foi preenchido. Outra traz um código desconhecido. Em que pergunta elas têm a mesma resposta e em que pergunta as respostas diferem?</p>
+<details><summary>Comparar o raciocínio</summary><p>Procurar o nome pode devolver ausência nas duas situações. Perguntar pela presença da chave distingue uma reserva cadastrada de um pedido que não está no catálogo. Escolha o teste pelo tipo de ajuda que o balcão precisa oferecer.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use null para indicar que não há valor naquele campo. Tome uma decisão explícita antes de exigir algo do valor e não invente um nome, um número ou uma palavra especial apenas para esconder a ausência.</p>
+<p>A ausência é uma informação sobre o estado de um valor, não uma licença para escolher qualquer substituto. Se precisar de um aviso para a tela, construa esse aviso no momento da apresentação. Se precisar usar o dado, trate primeiro o caminho em que ele ainda não existe.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/types-nullability.html">Nulabilidade no manual Haxe</a>, <a href="https://api.haxe.org/v/4.3.7/Map.html">Map na API de referência</a>.</p>
+<p>Na próxima aula você verá a notação Null&lt;T&gt;, especialmente útil quando uma quantidade ou uma resposta lógica também podem estar ausentes.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

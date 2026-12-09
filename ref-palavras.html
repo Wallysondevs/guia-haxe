@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palavras-chave | Guia Haxe</title>
+<meta name="description" content="Encontre a palavra do Haxe pela tarefa: declarar um tipo, controlar um laço, indicar um valor ou tratar uma exceção. Cada entrada distingue o que a ferramenta reconhece do que você escolhe nomear."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · REFERÊNCIA · CONSULTA 1</p><h1>Palavras-chave</h1><p class="lead">Encontre a palavra do Haxe pela tarefa: declarar um tipo, controlar um laço, indicar um valor ou tratar uma exceção. Cada entrada distingue o que a ferramenta reconhece do que você escolhe nomear.</p></header>
+<p>A lista principal corresponde aos 45 tokens da tabela e das regras de palavras-chave do compilador Haxe 4.3.7. Está organizada por uso, não por ordem alfabética. Use a busca do navegador para achar uma grafia. Depois acompanhe um dos programas completos para vê-la em contexto.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#organizacao">Localizar e declarar tipos</a></li><li><a href="#membros">Ler declarações, membros e modificadores</a></li><li><a href="#valores">Valores especiais e construção</a></li><li><a href="#fluxo">Escolher, repetir e tratar erros</a></li><li><a href="#contexto">O contexto também tem palavras especiais</a></li><li><a href="#programas">O programa que exercita os grupos</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#pratica">Experimente e confira</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="organizacao"><h2>Localizar e declarar tipos</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Grafia</dt><dd>Copie a palavra como aparece, inclusive a diferença entre maiúscula e minúscula.</dd><dt>Posição</dt><dd>Veja se ela inicia uma declaração, aparece dentro de uma expressão ou acompanha outra palavra.</dd><dt>Efeito</dt><dd>Separe o papel no compilador do efeito que o programa terá quando executar.</dd></dl>
+<h3>Localize pelo que pretende fazer</h3>
+<p>Estas palavras aparecem fora do corpo das funções. Elas informam em qual módulo procurar um tipo e como descrever sua forma.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Palavra</th><th scope="col">Papel na leitura</th><th scope="col">Como reconhecer o caso</th></tr></thead><tbody>
+<tr><td>package</td><td>Indica o pacote do módulo.</td><td>É a primeira declaração quando há um caminho de pacote.</td></tr>
+<tr><td>import</td><td>Traz um tipo ou membro para o escopo do módulo.</td><td>Evita repetir o caminho completo em cada uso.</td></tr>
+<tr><td>using</td><td>Habilita extensões estáticas no escopo.</td><td>Uma chamada com ponto pode procurar uma função de extensão.</td></tr>
+<tr><td>class</td><td>Declara um tipo com campos e métodos.</td><td>O nome do tipo vem logo depois.</td></tr>
+<tr><td>interface</td><td>Declara um contrato que tipos podem implementar.</td><td>Quem usa o contrato não precisa conhecer todos os detalhes da classe.</td></tr>
+<tr><td>enum</td><td>Declara alternativas de um tipo.</td><td>Cada construtor representa uma possibilidade; alguns recebem dados.</td></tr>
+<tr><td>abstract</td><td>Declara um tipo abstrato sobre outro tipo, ou qualifica uma classe abstrata.</td><td>Não confunda a abstração sobre Int com uma classe que não pode ser instanciada diretamente.</td></tr>
+<tr><td>typedef</td><td>Dá nome a um tipo.</td><td>Pode nomear uma estrutura; não cria uma instância por si só.</td></tr>
+<tr><td>extends</td><td>Indica extensão ou herança no cabeçalho apropriado.</td><td>Procure o tipo-base logo depois.</td></tr>
+<tr><td>implements</td><td>Declara o compromisso de uma classe com uma interface.</td><td>Os métodos prometidos precisam ter assinaturas compatíveis.</td></tr>
+</tbody></table></div>
+</section>
+<section id="membros"><h2>Ler declarações, membros e modificadores</h2>
+<h3>Localize pelo que pretende fazer</h3>
+<p>Um modificador muda como ler a declaração que vem depois. Ele não substitui o tipo nem o nome do campo.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Palavra</th><th scope="col">Papel na leitura</th><th scope="col">Como reconhecer o caso</th></tr></thead><tbody>
+<tr><td>var</td><td>Declara variável, campo ou propriedade, conforme a posição.</td><td>Em uma função, começa uma declaração local.</td></tr>
+<tr><td>final</td><td>Veda nova atribuição depois da inicialização no caso de uma variável final.</td><td>Um array guardado num final ainda pode ter o seu conteúdo alterado.</td></tr>
+<tr><td>function</td><td>Declara um método, função local ou função anônima.</td><td>Os parâmetros aparecem entre parênteses.</td></tr>
+<tr><td>static</td><td>O campo pertence ao tipo, não a cada instância.</td><td>O acesso usual parte do nome da classe.</td></tr>
+<tr><td>public</td><td>Torna um membro acessível publicamente.</td><td>Descreve acesso; não cria nem inicializa um objeto.</td></tr>
+<tr><td>private</td><td>Restringe o acesso conforme as regras do tipo e módulo.</td><td>Não é uma forma de criptografar o valor.</td></tr>
+<tr><td>override</td><td>Marca a redefinição de um método herdado.</td><td>A assinatura precisa combinar com o método-base.</td></tr>
+<tr><td>dynamic</td><td>É um modificador em contextos como métodos que admitem troca de implementação.</td><td>Não é a grafia do tipo Dynamic.</td></tr>
+<tr><td>extern</td><td>Declara uma interface para implementação que vem de fora.</td><td>O corpo real precisa existir no ambiente de destino.</td></tr>
+<tr><td>inline</td><td>Pede expansão da definição nos contextos em que o compilador a permite.</td><td>Não significa que todo o programa ficará mais rápido.</td></tr>
+<tr><td>macro</td><td>Indica código ou expressão de macro, conforme o lugar.</td><td>Uma macro pode atuar durante a compilação.</td></tr>
+<tr><td>operator</td><td>Token reservado da linguagem.</td><td>Para operadores de um abstract, consulte a sintaxe específica com metadado @:op; não invente um método local chamado operator.</td></tr>
+<tr><td>overload</td><td>Token relacionado a sobrecargas em contextos de declaração suportados.</td><td>Não dá autorização geral para repetir um método comum com várias assinaturas.</td></tr>
+</tbody></table></div>
+</section>
+<section id="valores"><h2>Valores especiais e construção</h2>
+<h3>Localize pelo que pretende fazer</h3>
+<p>Algumas palavras produzem um valor ou mudam a forma de ler uma expressão. Os nomes dos tipos começam com maiúscula; os literais abaixo, não.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Palavra</th><th scope="col">Papel na leitura</th><th scope="col">Como reconhecer o caso</th></tr></thead><tbody>
+<tr><td>new</td><td>Constrói uma instância; também nomeia o construtor.</td><td>Ao ler uma chamada, veja qual tipo vem depois de new.</td></tr>
+<tr><td>this</td><td>Refere-se à instância atual em contexto de instância.</td><td>Dentro de um método static não há essa instância implícita.</td></tr>
+<tr><td>true</td><td>Valor verdadeiro do tipo Bool.</td><td>Não precisa de aspas.</td></tr>
+<tr><td>false</td><td>Valor falso do tipo Bool.</td><td>O texto entre aspas não ocupa o lugar de um Bool.</td></tr>
+<tr><td>null</td><td>Representa ausência de valor nos contextos admitidos.</td><td>Não é a mesma coisa que zero nem que um texto vazio.</td></tr>
+<tr><td>cast</td><td>Converte a visão de tipo pela forma de cast escolhida.</td><td>O cast não é um leitor confiável de números digitados.</td></tr>
+<tr><td>untyped</td><td>Abre um trecho sem as verificações normais de tipos.</td><td>É um recurso avançado; não corrige entradas inválidas.</td></tr>
+</tbody></table></div>
+</section>
+<section id="fluxo"><h2>Escolher, repetir e tratar erros</h2>
+<h3>Localize pelo que pretende fazer</h3>
+<p>Leia primeiro onde começa cada bloco. Só depois acompanhe os desvios. Não confunda a palavra que termina a função com a que abandona apenas o laço.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Palavra</th><th scope="col">Papel na leitura</th><th scope="col">Como reconhecer o caso</th></tr></thead><tbody>
+<tr><td>if</td><td>Escolhe um ramo quando a condição é verdadeira.</td><td>A condição deve ser compatível com Bool.</td></tr>
+<tr><td>else</td><td>Indica a alternativa de um if.</td><td>Pode conter outro if.</td></tr>
+<tr><td>switch</td><td>Seleciona um caso ou aplica padrões.</td><td>O valor entre parênteses é o que será examinado.</td></tr>
+<tr><td>case</td><td>Introduz um padrão ou alternativa dentro de switch.</td><td>Pode trazer valores ligados pelo padrão.</td></tr>
+<tr><td>default</td><td>Indica a alternativa geral de switch; também aparece em acessores de propriedade.</td><td>Seu papel depende da posição.</td></tr>
+<tr><td>while</td><td>Repete enquanto a condição é verdadeira.</td><td>Na forma inicial, pode não executar o corpo nenhuma vez.</td></tr>
+<tr><td>do</td><td>Inicia o corpo de uma repetição com teste no fim.</td><td>Na forma do/while, o corpo roda antes da primeira verificação.</td></tr>
+<tr><td>for</td><td>Percorre valores produzidos por algo iterável.</td><td>O elemento atual recebe um nome antes de in.</td></tr>
+<tr><td>in</td><td>Separa a parte que recebe os valores da expressão iterável no for.</td><td>Não use a forma do laço como teste genérico de pertinência.</td></tr>
+<tr><td>break</td><td>Sai do laço atual.</td><td>As instruções seguintes fora desse laço continuam.</td></tr>
+<tr><td>continue</td><td>Ignora o restante da iteração atual.</td><td>O laço ainda pode receber outro elemento.</td></tr>
+<tr><td>return</td><td>Encerra a função, com ou sem valor conforme o tipo.</td><td>Não é necessário esperar o fim de um laço interno.</td></tr>
+<tr><td>try</td><td>Delimita a operação em que será tratada uma exceção.</td><td>Não transforma dados ruins em valores bons.</td></tr>
+<tr><td>catch</td><td>Recebe uma exceção compatível com o tratador.</td><td>O nome entre parênteses vale no bloco de tratamento.</td></tr>
+<tr><td>throw</td><td>Lança uma exceção.</td><td>A execução procura um tratador, em vez de continuar na instrução seguinte.</td></tr>
+</tbody></table></div>
+</section>
+<section id="contexto"><h2>O contexto também tem palavras especiais</h2>
+<h3>Não confunda nome, token e diretiva</h3>
+<p>A tabela principal contém os 45 tokens nomeados pelo analisador léxico desta versão. Nem toda palavra com papel especial aparece como token dessa lista. Uma sequência pode ganhar significado só em uma posição. Isso também não torna todo nome ausente da lista uma boa escolha de variável.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Grafia</th><th scope="col">Categoria aqui</th><th scope="col">Diferença prática</th></tr></thead><tbody>
+<tr><td>Int, String, Bool, Dynamic</td><td>Nomes de tipos com maiúscula.</td><td>O tipo Dynamic não é o modificador dynamic.</td></tr>
+<tr><td>from, to</td><td>Marcadores em conversões de tipos abstratos.</td><td>Em outro lugar, podem ser nomes comuns.</td></tr>
+<tr><td>get, set, never</td><td>Termos que se leem em declarações de acesso a propriedades.</td><td>get em uma propriedade não equivale a uma declaração geral de função.</td></tr>
+<tr><td>is</td><td>Teste de tipo em uma expressão.</td><td>Na expressão valor is String, verifica a categoria, não converte o conteúdo.</td></tr>
+<tr><td>super</td><td>Nome especial para a relação com a classe-base.</td><td>Não é sinônimo de this nem aparece na tabela léxica acima.</td></tr>
+<tr><td>#if, #else, #end</td><td>Diretivas de compilação, com cerquilha.</td><td>Escolhem o código antes da execução; if comum decide durante o programa.</td></tr>
+</tbody></table></div>
+<h3>Um nome contextual em outro lugar</h3>
+<p>Aqui from e to são variáveis locais de uma função comum. Na mesma fonte também aparecem final, var e o teste de tipo. Não é uma demonstração de conversão de abstract.</p>
+<div class="ensaio" data-caso="contexto-nome">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="contexto-nome-main-hx">class Main {
+  static function main() {
+    var from = 2;
+    final to = 5;
+    var etiqueta:Dynamic = &quot;aberta&quot;;
+    Sys.println(from + to);
+    Sys.println(etiqueta is String);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+7
+true</pre>
+</div>
+<p>Use nomes que façam sentido no seu domínio. Saber que o compilador permite uma grafia não obriga você a escolher um nome parecido com uma declaração avançada.</p>
+</section>
+<section id="programas"><h2>O programa que exercita os grupos</h2>
+<h3>Leia um contrato e uma construção</h3>
+<p>A declaração da interface promete uma função. A classe guarda o texto e cumpre essa promessa. No main, a variável só precisa conhecer o contrato para obter o nome.</p>
+<div class="ensaio" data-caso="tipo">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="tipo-main-hx">interface Rotulo {
+  function texto():String;
+}
+class Caixa implements Rotulo {
+  final nome:String;
+  public function new(nome:String) this.nome = nome;
+  public function texto():String return nome;
+}
+class Main {
+  static function main() {
+    var item:Rotulo = new Caixa(&quot;fita&quot;);
+    Sys.println(item.texto());
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+fita</pre>
+</div>
+<p>Veja a diferença entre o nome de uma classe criada por você e as palavras fixas da linguagem. Renomear Caixa em todos os lugares é uma mudança de nome do seu programa. Renomear implements para implementa não traduz a gramática.</p>
+<h3>Siga os desvios efetivamente tomados</h3>
+<p>O laço ignora o item zero e para quando encontra um número negativo. A função retorna a quantidade que chegou até o trecho de contagem.</p>
+<div class="ensaio" data-caso="fluxo">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="fluxo-main-hx">class Main {
+  static function main() {
+    function positivos(numeros:Array&lt;Int&gt;):Int {
+      var n = 0;
+      for (v in numeros) {
+        if (v == 0) continue;
+        if (v &lt; 0) break;
+        n++;
+      }
+      return n;
+    }
+    Sys.println(positivos([0, 2, 3, -1, 9]));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+</div>
+<p>O elemento nove ficou fora da contagem porque break abandonou o laço antes dele. A função só termina quando chega a return. Trocar essas duas palavras mudaria a intenção da leitura.</p>
+<h3>Distinguir ausência, resultado e erro</h3>
+<p>Este exemplo provoca uma única exceção conhecida. A segunda mensagem ainda aparece porque o tratador resolveu como seguir.</p>
+<div class="ensaio" data-caso="tratador">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="tratador-main-hx">class Main {
+  static function main() {
+    try {
+      throw &quot;etiqueta ausente&quot;;
+    } catch (e:String) {
+      Sys.println(&quot;aviso: &quot; + e);
+    }
+    Sys.println(&quot;próxima ficha&quot;);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+aviso: etiqueta ausente
+próxima ficha</pre>
+</div>
+<p>O tipo ao lado do nome no catch diz que mensagem este tratador recebe. Tratar uma exceção não muda automaticamente o dado anterior; o seu código escolhe o que deve virar aviso, nova tentativa ou encerramento.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Palavra reservada no lugar de nome</h3>
+<p>O trecho depois de var precisa ser um identificador permitido. Aqui ele recebeu a palavra que inicia uma repetição.</p>
+<div class="ensaio" data-caso="nome-invalido">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="nome-invalido-main-hx">class Main {
+  static function main() {
+    var while = 3;
+    Sys.println(while);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 9-14 : Keyword while cannot be used as variable name</pre>
+</div>
+<p>Mude o nome para algo concreto, como quantidade. Não ponha aspas em torno de while como se isso o transformasse em uma variável; com aspas, você teria um texto.</p>
+<h3>Bool não se escreve como seu conteúdo</h3>
+<p>A palavra false representa um Bool. A mesma sequência dentro de aspas representa quatro caracteres. O compilador recusa a atribuição abaixo.</p>
+<div class="ensaio" data-caso="tipo-invalido">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="tipo-invalido-main-hx">class Main {
+  static function main() {
+    var ativo:Bool = &quot;false&quot;;
+    Sys.println(ativo);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-30 : String should be Bool</pre>
+</div>
+<p>Se a origem já é o valor lógico, retire as aspas. Se a origem é realmente texto digitado, compare com as palavras que seu programa aceita e trate as demais como inválidas.</p>
+</section>
+<section id="pratica"><h2>Experimente e confira</h2>
+<h3>Descarte só a iteração</h3>
+<div class="tryhaxe" data-goal="7">
+<p class="try-task"><strong>Missão:</strong> O zero fica entre dois valores úteis. Hoje o laço para cedo demais. Substitua a ordem que abandona o laço pela que pula apenas este valor.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var soma = 0;
+    for (n in [2, 0, 5]) {
+      if (n == 0) break;
+      soma += n;
+    }
+    Sys.println(soma);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var soma = 0;
+    for (n in [2, 0, 5]) {
+      if (n == 0) continue;
+      soma += n;
+    }
+    Sys.println(soma);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O segundo valor útil ainda precisa chegar à soma.</p></details>
+<h3>Missão: a alternativa da ficha</h3>
+<div class="tryhaxe" data-goal="em atendimento">
+<p class="try-task"><strong>Missão:</strong> O estado recebido é aberto. Ajuste o caso que identifica esse estado para que ele seja atendido antes da alternativa geral.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = &quot;aberto&quot;;
+    var rotulo = switch (estado) {
+      case &quot;fechado&quot;: &quot;em atendimento&quot;;
+      default: &quot;revisar&quot;;
+    };
+    Sys.println(rotulo);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = &quot;aberto&quot;;
+    var rotulo = switch (estado) {
+      case &quot;aberto&quot;: &quot;em atendimento&quot;;
+      default: &quot;revisar&quot;;
+    };
+    Sys.println(rotulo);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O texto depois de case é comparado com o conteúdo recebido.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Qual dessas palavras faz o programa passar imediatamente à próxima iteração: break, continue ou return?</h3>
+<details><summary>Conferir a resposta</summary><p>continue. break abandona o laço; return abandona a função.</p></details>
+<h3>2. Como diferenciar if e #if ao ler uma listagem?</h3>
+<details><summary>Conferir a resposta</summary><p>A cerquilha marca a escolha de compilação. Um if sem ela percorre uma condição quando o programa executa.</p></details>
+<h3>3. Por que não procurar String na tabela de 45 palavras?</h3>
+<details><summary>Conferir a resposta</summary><p>String é um nome de tipo da biblioteca e do sistema de tipos. A lista principal é de tokens léxicos definidos como palavras-chave.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>Use os quatro grupos para encontrar a palavra e a tabela contextual para evitar falsos sinônimos. Os programas e os diagnósticos ajudam a decidir se sua dúvida é sobre o nome permitido, a posição da palavra ou o tipo do valor.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="var.html">Declaração local com var</a>, <a href="switch.html">Seleção com switch</a>, <a href="interfaces.html">Contratos</a>, <a href="https://github.com/HaxeFoundation/haxe/blob/4.3.7/src/syntax/lexer.ml">Analisador léxico do Haxe 4.3.7</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

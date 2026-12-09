@@ -1,0 +1,305 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Consultar caminhos com sys.FileSystem | Guia Haxe</title><meta name="description" content="O programa recebeu um caminho. Ele aponta para uma pasta vazia, para um arquivo ou para algo que nem existe? Antes de listar ou abrir, como distinguir essas situações sem olhar o nome e adivinhar?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Consultar caminhos com sys.FileSystem</h1><p class="lead">O programa recebeu um caminho. Ele aponta para uma pasta vazia, para um arquivo ou para algo que nem existe? Antes de listar ou abrir, como distinguir essas situações sem olhar o nome e adivinhar?</p></header><p>Você vai criar uma pequena estrutura de teste e consultar o sistema real. Os exemplos usam nomes fictícios dentro de uma pasta isolada. Para reproduzir, use uma pasta nova e vazia em cada ensaio. Nenhum passo desta aula pede apagar arquivos.</p>
+<section><h2 id="ideia">A ideia</h2><p>Um caminho é uma indicação de onde procurar. A string com final de arquivo de texto não prova que existe um arquivo naquele lugar. Um nome sem extensão também não comprova que se trata de uma pasta. O sistema que está executando o programa precisa ser consultado. Nesta aula a classe do sistema de arquivos responde a questões sobre existência, tipo e conteúdo de diretórios.</p><p>Pense numa pasta de remessas. Pode existir a pasta e ainda não ter chegado nenhuma ficha. Pode haver uma ficha dentro dela. Também pode ter sido digitado um caminho que não existe. Um relatório que mostrasse “zero” para as três situações esconderia uma diferença importante: uma pasta vazia foi localizada, enquanto um caminho inexistente nem sequer pôde ser listado.</p><p>As experiências criam a estrutura necessária na execução atual. Um nome relativo é resolvido a partir da pasta de trabalho, não a partir da palavra usada como nome de variável. Quando for repetir um ensaio, não use uma pasta com dados que deseja conservar. Alguns exemplos salvam arquivos novos com nomes fixos para que você consiga conferir exatamente o resultado da consulta.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Distinguir existência, pasta e arquivo</h2><p>A entrada cria a pasta dos lotes e grava uma nota dentro dela. Depois faz três perguntas em ordem: a nota existe, a pasta é diretório e a nota é diretório? Antes de rodar, associe cada pergunta ao caminho exato que aparece dentro dos parênteses. Não basta lembrar que tanto a nota quanto a pasta foram criadas.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;lotes&quot;);
+    File.saveContent(&quot;lotes/nota.txt&quot;, &quot;ok&quot;);
+    Sys.println(FileSystem.exists(&quot;lotes/nota.txt&quot;));
+    Sys.println(FileSystem.isDirectory(&quot;lotes&quot;));
+    Sys.println(FileSystem.isDirectory(&quot;lotes/nota.txt&quot;));
+  }
+}</pre><dl class="anatomy"><dt><code>createDirectory</code></dt><dd>Cria a pasta usada como cenário. O nome interno da variável não substitui o caminho fornecido à operação.</dd><dt><code>exists</code></dt><dd>Pergunta se há uma entrada naquele caminho. Não devolve o conteúdo e não informa sozinho se a entrada é pasta.</dd><dt><code>isDirectory</code></dt><dd>Pergunta pelo tipo de um caminho. Nos exemplos o programa consulta nomes conhecidos ou trata antes a ausência.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true
+false</pre><p>As duas primeiras respostas são verdadeiras e a terceira é falsa. A nota existe e, ao mesmo tempo, não é uma pasta. Essa combinação separa perguntas que às vezes parecem equivalentes para quem está começando. Uma resposta falsa ao teste de diretório não significa automaticamente que “nada foi criado” quando o caminho foi verificado como existente.</p><h3>Agora mude uma coisa</h3><p>Troque somente o nome procurado pela primeira consulta para outra nota, que o programa não gravou. As duas consultas seguintes permanecem com seus caminhos originais. Faça a previsão para cada linha separadamente e note que a criação da primeira nota não foi desfeita por procurar outro nome.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;lotes&quot;);
+    File.saveContent(&quot;lotes/nota.txt&quot;, &quot;ok&quot;);
+    Sys.println(FileSystem.exists(&quot;lotes/outro.txt&quot;));
+    Sys.println(FileSystem.isDirectory(&quot;lotes&quot;));
+    Sys.println(FileSystem.isDirectory(&quot;lotes/nota.txt&quot;));
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+true
+false</pre><p>A primeira resposta passa a falsa e as duas seguintes continuam igual. O relatório passou a falar de dois nomes de arquivo diferentes. Quando encontrar respostas que parecem contraditórias, verifique se todas as perguntas realmente mencionam o mesmo caminho em vez de tentar deduzir a resposta pela posição na lista.</p></section>
+<section><h2 id="passo-2">2. Listar os nomes e escolher uma ordem estável</h2><p>A pasta da lista recebe dois arquivos. O programa pede os nomes contidos nela e depois os ordena antes de produzir a linha do relatório. A ordenação é importante para a apresentação: o programa não depende de o sistema devolver a enumeração interna em uma ordem específica.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;lista&quot;);
+    File.saveContent(&quot;lista/verde.txt&quot;, &quot;v&quot;);
+    File.saveContent(&quot;lista/azul.txt&quot;, &quot;a&quot;);
+    var nomes = FileSystem.readDirectory(&quot;lista&quot;);
+    nomes.sort(Reflect.compare);
+    Sys.println(nomes.join(&quot;, &quot;));
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul.txt, verde.txt</pre><p>A saída apresenta azul antes de verde. Os nomes aparecem sem que o conteúdo de cada arquivo precise ser lido para montar o relatório. Não confunda a listagem de nomes com a leitura das letras guardadas dentro dos arquivos de teste.</p><h3>Agora mude uma coisa</h3><p>Troque o nome do arquivo verde para branco mantendo o arquivo azul. Observe qual par deve aparecer e em qual ordem depois da comparação. O programa continua criando o primeiro arquivo antes do azul, mas isso não define qual nome ficará primeiro no texto final.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;lista&quot;);
+    File.saveContent(&quot;lista/branco.txt&quot;, &quot;v&quot;);
+    File.saveContent(&quot;lista/azul.txt&quot;, &quot;a&quot;);
+    var nomes = FileSystem.readDirectory(&quot;lista&quot;);
+    nomes.sort(Reflect.compare);
+    Sys.println(nomes.join(&quot;, &quot;));
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul.txt, branco.txt</pre><p>A lista apresenta azul e branco. Se o documento final precisar de outro critério, como prioridade de atendimento, será necessário implementar esse critério. A ordenação utilizada aqui serve aos nomes concretos da bancada e não tenta reproduzir todas as convenções de um catálogo de idiomas.</p><div class="tryhaxe" data-stdin="" data-goal="pasta"><p class="try-task"><strong>Experimente: Treinar a mensagem de classificação.</strong> Esta atividade portátil já recebe os resultados das consultas, sem simular um sistema de arquivos. Ajuste-os para representar um caminho existente que é pasta e confira a mensagem.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var existe = true;
+    var pasta = false;
+    if (!existe) Sys.println(&quot;ausente&quot;);
+    else if (pasta) Sys.println(&quot;pasta&quot;);
+    else Sys.println(&quot;arquivo&quot;);
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var existe = true;
+    var pasta = true;
+    if (!existe) Sys.println(&quot;ausente&quot;);
+    else if (pasta) Sys.println(&quot;pasta&quot;);
+    else Sys.println(&quot;arquivo&quot;);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A classificação exige presença e tipo de diretório. O teste real da estrutura está nos passos anteriores.</p></details></section>
+<section><h2 id="passo-3">3. Converter um caminho relativo em absoluto</h2><p>O ensaio cria uma pasta de turno e uma ficha. A função recebe o caminho relativo da ficha e apresenta a forma absoluta resolvida na pasta de trabalho do teste. Identifique no resultado a parte que corresponde ao diretório de trabalho e a parte que você forneceu na fonte.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;turno&quot;);
+    File.saveContent(&quot;turno/ficha.txt&quot;, &quot;oi&quot;);
+    Sys.println(FileSystem.absolutePath(&quot;turno/ficha.txt&quot;));
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+/home/ana/turno/ficha.txt</pre><p>A saída começa pela pasta fictícia da usuária de laboratório e termina no nome da ficha dentro do turno. Não copie esse caminho como se fosse o nome real de sua conta ou da sua instalação. Ao executar em outra pasta, a parte inicial pode ser diferente, embora a regra de resolução continue a mesma.</p><h3>Agora mude uma coisa</h3><p>Na versão alterada, peça o caminho absoluto da pasta de turno, sem o nome da ficha. A criação de dados de teste continua igual. Pergunte se alterar a consulta para o caminho pai desloca o arquivo ou muda apenas o texto que a operação resolve.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;turno&quot;);
+    File.saveContent(&quot;turno/ficha.txt&quot;, &quot;oi&quot;);
+    Sys.println(FileSystem.absolutePath(&quot;turno&quot;));
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+/home/ana/turno</pre><p>A resposta termina na pasta do turno. Nenhum comando de movimentação foi feito. Produzir uma forma absoluta não é fazer uma cópia, criar uma pasta nova nem adivinhar o conteúdo do caminho. É uma consulta sobre como aquele nome é resolvido.</p></section>
+<section><h2 id="passo-4">4. Classificar o caminho antes de escolher a operação</h2><p>A classificação começa perguntando se o caminho existe. Se não existe, o programa informa ausência e não tenta usá-lo como pasta. Se existe, verifica o tipo e produz a palavra adequada ao relatório. Esta ordem deixa explícito o significado de cada saída possível.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    File.saveContent(&quot;base/nota.txt&quot;, &quot;x&quot;);
+    var p = &quot;base/nota.txt&quot;;
+    if (!FileSystem.exists(p)) Sys.println(&quot;ausente&quot;);
+    else if (FileSystem.isDirectory(p)) Sys.println(&quot;pasta&quot;);
+    else Sys.println(&quot;arquivo&quot;);
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+arquivo</pre><p>Com o caminho da nota, a resposta é arquivo. O teste de existência passou e o de diretório não. Isso é mais preciso do que olhar os últimos caracteres do nome. A extensão escolhida é uma convenção útil para pessoas, mas não substitui a informação real que o sistema fornece.</p><h3>Agora mude uma coisa</h3><p>Mantenha a mesma estrutura criada no começo e faça a variável do caminho apontar para a pasta base. Não precisa remover a nota para que essa consulta seja verdadeira. Observe a diferença entre o nome da pasta e o que existe dentro dela.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    File.saveContent(&quot;base/nota.txt&quot;, &quot;x&quot;);
+    var p = &quot;base&quot;;
+    if (!FileSystem.exists(p)) Sys.println(&quot;ausente&quot;);
+    else if (FileSystem.isDirectory(p)) Sys.println(&quot;pasta&quot;);
+    else Sys.println(&quot;arquivo&quot;);
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pasta</pre><p>A palavra passa a pasta. A presença de um arquivo filho não muda o fato de o pai ser um diretório. Com uma classificação clara, a ação posterior pode decidir entre listar nomes, ler conteúdo ou relatar ausência sem tentar aplicar a mesma operação a tudo.</p></section>
+<section><h2 id="passo-5">5. Separar uma pasta vazia de uma pasta ausente</h2><p>Crie uma pasta e liste seus nomes antes de colocar qualquer arquivo. O programa imprime a quantidade de nomes e depois uma resposta de existência. Essas duas perguntas juntas permitem distinguir uma coleção vazia de uma falha em encontrar a própria pasta.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;vazia&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;vazia&quot;).length);
+    Sys.println(FileSystem.exists(&quot;vazia&quot;));
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+true</pre><p>A primeira linha é zero e a segunda é verdadeira. Zero aqui é um resultado normal de uma listagem bem-sucedida. Não é uma mensagem de erro nem prova de que o caminho estava faltando. Uma listagem inválida terá outro comportamento em um dos diagnósticos desta aula.</p><h3>Agora mude uma coisa</h3><p>Crie uma pequena nota dentro da pasta antes da consulta, sem mudar o nome da pasta usada para listar. Faça duas previsões: qual é a nova quantidade e se a resposta de existência precisa mudar também.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;vazia&quot;);
+    File.saveContent(&quot;vazia/nota.txt&quot;, &quot;x&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;vazia&quot;).length);
+    Sys.println(FileSystem.exists(&quot;vazia&quot;));
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+true</pre><p>A quantidade sobe para um e a pasta continua existindo. Essa comparação é útil quando um painel tem de mostrar “nenhum item ainda” em vez de “pasta não encontrada”. As duas mensagens indicam próximos passos diferentes para quem está tentando localizar um documento.</p><div class="tryhaxe" data-stdin="" data-goal="azul, verde"><p class="try-task"><strong>Experimente: Ordenar os nomes do relatório.</strong> A lista de nomes já está disponível para a atividade. Aplique uma ordenação para que azul venha antes de verde na linha final.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;verde&quot;, &quot;azul&quot;];
+    Sys.println(nomes.join(&quot;, &quot;));
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;verde&quot;, &quot;azul&quot;];
+    nomes.sort(Reflect.compare);
+    Sys.println(nomes.join(&quot;, &quot;));
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Nesta prática você prepara a apresentação; a obtenção real de nomes pelo sistema foi executada no segundo passo.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a pergunta conforme a informação de que precisa. Existência serve para saber se há algo no caminho consultado. Tipo serve para distinguir um diretório. Listagem devolve nomes imediatamente contidos na pasta. A forma absoluta resolve uma referência relativa, mas não é uma prova de conteúdo. Usá-las na ordem adequada evita erros como pedir a listagem de um arquivo.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Descobrir o que há em um caminho recebido</td><td>Conferir existência e, quando fizer sentido, o tipo</td><td>O programa pode distinguir ausência, pasta e arquivo antes da próxima operação.</td></tr><tr><td>Apresentar nomes de entradas diretamente contidas numa pasta</td><td>Pedir a listagem e escolher como ordená-la</td><td>O sistema fornece os nomes; a regra do relatório decide a apresentação estável.</td></tr><tr><td>Explicar a qual pasta de trabalho um nome relativo se refere</td><td>Mostrar o caminho absoluto resolvido</td><td>Isso ajuda a diagnosticar um nome procurado na pasta errada sem alterar os dados.</td></tr></tbody></table></div><h3>Repetir a criação na pasta de teste já existente</h3><p>O programa pede duas vezes que exista a mesma pasta e depois consulta os nomes e o tipo dela. Este ensaio é deliberadamente restrito a uma pasta nova preparada pela própria execução. Não se trata de testar repetidamente uma operação sobre diretórios importantes do usuário.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    FileSystem.createDirectory(&quot;base&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;base&quot;).length);
+    Sys.println(FileSystem.isDirectory(&quot;base&quot;));
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+true</pre><p>A quantidade continua zero e o teste de diretório continua verdadeiro neste ambiente. A segunda solicitação não criou uma pasta filha adicional por conta própria. Não transfira essa observação para colisões com um arquivo de mesmo nome ou para qualquer sistema sem conferir as condições concretas.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Passar um inteiro como caminho da listagem</h3><p>A operação espera o texto do caminho para saber onde procurar. O programa fornece o inteiro quatro. A mensagem informa os tipos e menciona o argumento de caminho. Neste caso não é necessário investigar o conteúdo de pasta alguma: o erro já aparece na compilação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    var lista = FileSystem.readDirectory(4);
+    Sys.println(lista.length);
+  }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 42-43 : Int should be String
+Main.hx:6: characters 42-43 : ... For function argument &#x27;path&#x27;</pre><p>A correção fornece o nome textual de uma pasta de teste e consulta a quantidade de entradas. Não converta qualquer inteiro em texto automaticamente se ele representa, na realidade, uma quantidade ou um identificador de outro sistema.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;vazia&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;vazia&quot;).length);
+    Sys.println(FileSystem.exists(&quot;vazia&quot;));
+  }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+true</pre></details><h3>Tentar listar um arquivo regular como diretório</h3><p>A fonte cria um arquivo de nota e entrega o seu caminho à operação de listagem. O caminho existe e tem tipo textual correto, mas o sistema em execução não pode tratá-lo como diretório. A exceção real mostra que a falha acontece no uso daquele caminho.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    File.saveContent(&quot;base/nota.txt&quot;, &quot;x&quot;);
+    var lista = FileSystem.readDirectory(&quot;base/nota.txt&quot;);
+    Sys.println(lista.length);
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Uncaught exception No such directory
+Main.hx:8: characters 17-58 : Called from here</pre><p>A correção lista o pai, que é uma pasta e contém a nota. Se a tarefa pretendida fosse conhecer o conteúdo do próprio arquivo, a função de leitura de arquivo seria a escolha apropriada. Corrija o tipo de operação de acordo com a pergunta que o relatório precisa responder.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    File.saveContent(&quot;base/nota.txt&quot;, &quot;x&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;base&quot;).length);
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre></details><h3>Guardar a resposta de existência como inteiro</h3><p>A existência devolve uma resposta lógica. O programa tenta atribuí-la a uma variável inteira. O compilador não confunde a resposta sobre haver algo com uma contagem de quantas entradas existem. A mensagem aponta essa diferença de tipos.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    var n:Int = FileSystem.exists(&quot;pedido.txt&quot;);
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 5-49 : Bool should be Int</pre><p>Na correção a variável declara resposta lógica e a impressão informa falso para o caminho não criado. Se precisar do total de entradas de uma pasta existente, obtenha a lista e leia seu tamanho, como no quinto passo.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    var tem:Bool = FileSystem.exists(&quot;pedido.txt&quot;);
+    Sys.println(tem);
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre></details><h3>Inventar uma operação de listagem no plural</h3><p>A tentativa escreve um nome parecido com o método real, mas que o tipo do sistema de arquivos não possui. O diagnóstico pode inclusive sugerir a grafia correta. Isso não é sinal de que o diretório está vazio, pois o programa não executou nenhuma listagem válida.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err4" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;vazia&quot;);
+    Sys.println(FileSystem.readDirectories(&quot;vazia&quot;).length);
+    Sys.println(FileSystem.exists(&quot;vazia&quot;));
+  }
+}</pre><pre class="term" data-exemplo="err4" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 28-43 : Class&lt;sys.FileSystem&gt; has no field readDirectories (Suggestion: readDirectory)</pre><p>A correção chama a operação existente no singular e consulta o tamanho da lista devolvida. Guarde a distinção entre o nome da ação e a possibilidade de ela devolver vários nomes. Um resultado plural não exige que o método também tenha um nome no plural.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix4" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;vazia&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;vazia&quot;).length);
+    Sys.println(FileSystem.exists(&quot;vazia&quot;));
+  }
+}</pre><pre class="term" data-exemplo="fix4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+true</pre></details><h3>Quando não aparece nada</h3><p>A criação da pasta e a consulta de existência podem funcionar sem produção de texto. A resposta foi guardada, mas ninguém pediu uma impressão. O terminal vazio não demonstra ausência de diretório e não altera o resultado lógico que já foi obtido.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    var existe = FileSystem.exists(&quot;base&quot;);
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>No próximo arquivo a consulta é exibida depois da criação. Verifique a resposta do próprio sistema em vez de imprimir uma palavra de confirmação fixa. Assim o exemplo continua testando a operação que realmente interessa.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;base&quot;);
+    var existe = FileSystem.exists(&quot;base&quot;);
+    Sys.println(existe);
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Caminho relativo</dt><dd>É interpretado a partir da pasta de trabalho. Compare a forma absoluta quando o programa parece procurar no lugar errado.</dd><dt>Existência e tipo</dt><dd>Primeiro determine se a entrada está presente; não confunda estar presente com ser um diretório.</dd><dt>Nomes imediatos</dt><dd>Uma listagem de uma pasta pode mencionar uma subpasta sem trazer automaticamente todos os arquivos dentro dela.</dd><dt>Ordem do relatório</dt><dd>Escolha explicitamente o critério de ordenação quando a apresentação ou a meta de um teste precisa ser determinística.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Contar os arquivos preparados em cada execução</h3><p>A bancada começa com uma pasta de itens em um ambiente vazio. O laço cria um arquivo para cada índice e usa o índice para formar nomes diferentes. Só depois a entrada lista a pasta e conta as entradas. Cada linha da tabela começa do zero em outra execução.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;itens&quot;);
+    for (i in 0...0) File.saveContent(&quot;itens/parte&quot; + i + &quot;.txt&quot;, &quot;x&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;itens&quot;).length);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>0</code></td><td>Com zero iterações a pasta existe e permanece vazia. A contagem mostra zero sem que a consulta falhe.</td></tr><tr><td>1</td><td><code>1</code></td><td>A primeira iteração cria um único nome. A contagem observa o arquivo criado, não a palavra usada como conteúdo.</td></tr><tr><td>2</td><td><code>2</code></td><td>Dois índices geram dois nomes distintos. A listagem não precisa de uma ordem específica para fornecer o tamanho.</td></tr><tr><td>3</td><td><code>3</code></td><td>Três verifica que a sequência não reaproveitou o mesmo nome a cada gravação. Todos os elementos neste ensaio são arquivos preparados pela entrada.</td></tr><tr><td>4</td><td><code>4</code></td><td>Quatro aumenta a quantidade em uma unidade sem mudar o caminho da pasta que será consultada.</td></tr><tr><td>6</td><td><code>6</code></td><td>Seis pertence a uma execução nova. A pasta não herda os números da linha de quatro nem acumula os testes anteriores.</td></tr></tbody></table></div><p>Se todos os índices produzissem o mesmo nome, o resultado não comprovaria a quantidade de itens pretendida. O teste confere a pasta real em vez de apenas imprimir o número passado ao laço. Isso torna visível um erro que uma impressão da entrada poderia esconder.</p><div class="exercise"><p>Complete a operação usada para perguntar se este caminho é uma pasta.</p><div class="ex-code">FileSystem.<input aria-label="Complete a instrução" data-answer="isDirectory">(&quot;lotes&quot;)</div></div><div class="mc" data-answer="2"><p class="mc-q">Uma pasta existente e vazia pode dar zero na contagem de nomes e verdadeiro na consulta de existência?</p><label><input type="radio" name="q-sistema-arquivos"> Não, zero quer dizer que a pasta não existe.</label><label><input type="radio" name="q-sistema-arquivos"> Sim, são perguntas diferentes sobre a mesma pasta.</label><label><input type="radio" name="q-sistema-arquivos"> Só se o caminho for absoluto.</label></div><details><summary>Conferir o raciocínio</summary><p>O quinto passo criou a pasta, consultou a quantidade sem colocar nenhum arquivo dentro dela e também perguntou por sua existência. Os dois resultados eram compatíveis.</p></details><h3>Ver o que a listagem do pai inclui</h3><p>O pai possui uma subpasta, e a subpasta possui uma nota. A entrada lista somente o pai. Preveja se a saída trará o nome da subpasta ou o caminho completo até a nota mais profunda. Não há no código um pedido separado para listar a subpasta.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">import sys.FileSystem;
+import sys.io.File;
+
+class Main {
+  static function main() {
+    FileSystem.createDirectory(&quot;grupo&quot;);
+    FileSystem.createDirectory(&quot;grupo/sub&quot;);
+    File.saveContent(&quot;grupo/sub/nota.txt&quot;, &quot;x&quot;);
+    Sys.println(FileSystem.readDirectory(&quot;grupo&quot;).join(&quot;, &quot;));
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sub</pre><p>O relatório mostra apenas sub. A listagem comum não percorreu toda a estrutura. Se a aplicação precisar de uma árvore inteira, terá de decidir como visitar os filhos que também são pastas. Isso é uma tarefa distinta de listar uma única pasta e exige outros cuidados de escopo.</p><div class="tryhaxe" data-stdin="" data-goal="lotes/nota.txt"><p class="try-task"><strong>Experimente: Montar o nome relativo da nota.</strong> Use as partes da pasta e do nome para produzir o caminho relativo de nota dentro de lotes. A atividade não cria arquivo; ela pratica a construção do caminho.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var partes = [&quot;lotes&quot;, &quot;a.txt&quot;];
+    Sys.println(haxe.io.Path.join(partes));
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var partes = [&quot;lotes&quot;, &quot;nota.txt&quot;];
+    Sys.println(haxe.io.Path.join(partes));
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Mantenha a estrutura das partes e corrija o nome final passado à operação de junção.</p></details><p>Quando uma janela de arquivos parecer não mostrar uma nota conhecida, confira primeiro o nível em que ela está e a pasta efetivamente listada. Não conclua que a nota foi perdida só porque ela não é filha direta do diretório selecionado.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Pergunte primeiro se o caminho existe e que espécie de entrada ele representa. Liste apenas pastas e diferencie uma lista vazia de uma consulta inválida. Para relatórios estáveis, ordene os nomes e confira em qual nível da estrutura a leitura realmente ocorreu.</p><p>A seguir, o nome de uma pasta ou outro dado poderá vir dos argumentos da linha de comando. Antes de usá-los como caminhos, vale entender exatamente como eles chegam ao programa.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

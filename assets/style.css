@@ -960,3 +960,6 @@ figcaption { margin-top: 8px; font-size: .92rem; color: var(--muted); line-heigh
 .mapa summary {cursor:pointer;font-weight:600}
 .mapa li {padding:.15rem .25rem}
 :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+/* Código de missão antes da inicialização do editor: a rolagem fica no bloco. */
+.tryhaxe pre.script, .tryhaxe pre.solucao { max-width: 100%; overflow-x: auto; }

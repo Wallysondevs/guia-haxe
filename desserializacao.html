@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurar dados com haxe.Unserializer | Guia Haxe</title>
+<meta name="description" content="Restaure registros Haxe de origem controlada, leia sequências na ordem certa e distinga documento danificado de dado incompatível.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Restaurar dados com haxe.Unserializer</h1><p class="lead">A banca reabre e precisa recuperar a contagem guardada. Restaurar não é simplesmente mostrar o texto salvo: é reconstruir os valores e confirmar que eles ainda atendem ao contrato de hoje. Uma leitura bem-sucedida não prova que os campos, as unidades e a revisão eram os esperados.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Nesta aula o próprio programa cria os documentos usados nos exercícios. Um único registro deliberadamente danificado representa um defeito local controlado. Use o leitor do formato Haxe com dados de origem confiável; ele não é uma ferramenta indicada para transformar entradas arbitrárias recebidas de desconhecidos em objetos da sua aplicação. Validar a forma depois da leitura não transforma uma origem desconhecida em origem confiável.</p>
+<p>O escritor produziu uma string no formato de serialização de Haxe. O leitor complementar chama-se haxe.Unserializer. Para um único valor principal, sua operação run recebe a string e devolve o conteúdo restaurado. O retorno é Dynamic. Quando o próprio programa acabou de escrever uma lista de inteiros está claro qual foi o contrato; em um arquivo guardado há mais tempo, essa certeza precisa vir de regras de versão e de validação. A anotação de uma variável diz o que seu programa espera, não verifica por si o que foi gravado meses atrás.</p>
+<p>Imagine duas etapas na porta do depósito. A primeira pergunta se há um documento do formato combinado que pode ser lido. A segunda pergunta se a ficha encontrada representa uma entrega válida para a versão atual. Um papel rasgado e uma ficha legível com quantidade negativa são problemas diferentes. Também existe uma condição anterior às duas: saber que o papel veio da origem autorizada. Nossos exemplos focalizam o funcionamento do leitor em ambiente controlado; não são validação para importar arquivos de terceiros sem avaliar sua confiança.</p>
+</section>
+<section id="passo-1"><h2>1. Restaurar uma lista que o mesmo programa acabou de escrever</h2>
+<p>Começamos sem arquivo externo. O programa possui duas contagens, gera sua representação e usa o leitor para recuperar a lista. Assim a origem e o tipo dos dados não são uma adivinhação. Antes de ver a saída, diga se a primeira linha deveria contar os caracteres do documento ou as posições do array restaurado.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var documento = haxe.Serializer.run([3,5]);
+    var recuperado:Array&lt;Int&gt; = haxe.Unserializer.run(documento);
+    Sys.println(recuperado.length);
+    Sys.println(recuperado.join(&quot;,&quot;));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>documento</code></dt><dd>String obtida do escritor Haxe, não um array e não um arquivo aberto. O mesmo programa é a fonte confiável deste exemplo.</dd>
+<dt><code>haxe.Unserializer.run</code></dt><dd>Forma curta para restaurar um valor principal. O protocolo usado pelo escritor precisa ser o mesmo que o leitor entende.</dd>
+<dt><code>recuperado:Array&lt;Int&gt;</code></dt><dd>Contrato esperado para o valor devolvido. A anotação se apoia no produtor conhecido do passo e não constitui validação geral de dados externos.</dd>
+<dt><code>join(&quot;,&quot;)</code></dt><dd>Transforma os elementos já restaurados em uma linha legível para o teste. Não é a função que interpreta a representação serializada.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+3,5</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>A resposta dois é o número de posições depois da leitura. A linha seguinte exibe as contagens na ordem em que a lista foi escrita. Não há comparação entre endereços de memória da lista antiga e da nova. O teste da feira precisa das posições e dos valores, não de provar que uma variável é o mesmo objeto que já estava em memória. A anotação Array de Int é razoável neste caso porque o produtor está imediatamente acima e conhecemos seus dados. Se o contrato for incerto, valide o retorno antes de usá-lo como uma coleção de quantidades.</p>
+</section>
+<section id="passo-2"><h2>2. Ler um fluxo na mesma ordem em que foi escrito</h2>
+<p>Neste protocolo interno, primeiro existe uma quantidade e depois o nome da prateleira. O escritor e o leitor foram criados como instâncias para trabalhar com múltiplos valores em sequência. Leia os dois pares de chamadas lado a lado. O leitor recebe o documento uma vez ao ser construído; as próximas chamadas não recebem de novo a string nem a posição do elemento desejado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var g = new haxe.Serializer();
+    g.serialize(2);
+    g.serialize(&quot;lua&quot;);
+    var leitor = new haxe.Unserializer(g.toString());
+    var q:Int = leitor.unserialize();
+    var nome:String = leitor.unserialize();
+    Sys.println(q);
+    Sys.println(nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+lua</pre>
+<p>A instância avança de acordo com as leituras bem-sucedidas. Não recrie um novo leitor antes de cada uma se o objetivo é percorrer o mesmo fluxo; uma nova instância voltaria ao começo da string. A posição de leitura não conhece a intenção humana de recuperar nome ou quantidade. O contrato fornece essa ordem. Para mensagens futuras com muitos campos opcionais, pense se um registro com chaves declaradas e uma versão explícita não explicaria melhor a estrutura que uma longa lista de valores em posições implícitas.</p>
+</section>
+<section id="passo-3"><h2>3. Conferir os dados do negócio depois de restaurar</h2>
+<p>Os quatro documentos deste passo são gerados pelo escritor local e são válidos como serialização. A aplicação aceita apenas uma ficha com a coluna caixas, um inteiro e um valor não negativo. Nenhuma marca do protocolo resolve essa política sozinha. Vamos recuperar as estruturas, verificar uma condição por vez e devolver um rótulo próprio da feira para cada situação.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function saldo(doc:String):String {
+    var d:Dynamic = haxe.Unserializer.run(doc);
+    if (Type.typeof(d) != TObject || !Reflect.hasField(d,&quot;caixas&quot;)) return &quot;falta a coluna&quot;;
+    var q:Dynamic = Reflect.field(d,&quot;caixas&quot;);
+    if (!Std.isOfType(q,Int)) return &quot;tipo diferente&quot;;
+    var n:Int = q;
+    return n &lt; 0 ? &quot;fora da faixa&quot; : &quot;pronto&quot;;
+  }
+  static function main() {
+    Sys.println(saldo(haxe.Serializer.run({caixas:3})));
+    Sys.println(saldo(haxe.Serializer.run({caixas:&quot;3&quot;})));
+    Sys.println(saldo(haxe.Serializer.run({setor:&quot;sul&quot;})));
+    Sys.println(saldo(haxe.Serializer.run({caixas:-1})));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pronto
+tipo diferente
+falta a coluna
+fora da faixa</pre>
+<p>Ao encontrar uma string que desenha o número três, a validação não deve fingir que chegou a contagem inteira. Ao encontrar um registro sem a coluna, o programa não deve usar um zero inventado como se fosse estoque verdadeiro. E uma entrada negativa mostra que verificar o tipo não verifica o significado do valor. Esses casos podem ser reproduzidos mudando apenas o dado que o produtor confiável serializa. Eles ajudam a testar a regra de negócio sem depender de um defeito acidental nos bytes do documento ou da maneira como um alvo escreve suas mensagens internas.</p>
+<h3>Experimente: Recuperar a segunda posição da lista</h3>
+<p>Não conte caracteres do documento original. A recuperação já produziu uma lista e a missão pede uma posição dessa lista, não um pedaço de sua representação textual.</p>
+<div class="tryhaxe" data-goal="5"><p class="try-task"><strong>Missão:</strong> A lista reconstruída tem quantidades três e cinco, nessa ordem. Mostre a segunda posição sem modificar a origem nem imprimir um número que não venha da lista restaurada.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var fonte = haxe.Serializer.run([3,5]);
+    var lista:Array&lt;Int&gt; = haxe.Unserializer.run(fonte);
+    Sys.println(lista[0]);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var fonte = haxe.Serializer.run([3,5]);
+    var lista:Array&lt;Int&gt; = haxe.Unserializer.run(fonte);
+    Sys.println(lista[1]);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Os índices do array começam em zero. A viagem por serialização não muda o significado das posições.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>A solução consulta a posição de índice um e conserva a ordem das duas quantidades. O nome lista representa os valores restaurados, não a string de entrada.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Tratar um registro próprio danificado</h2>
+<p>Uma gravação interna de teste foi substituída por um caractere que não forma um documento válido. O exemplo é deliberadamente local: não solicita arquivos, não recebe texto pela rede e não propõe abrir dados de origem desconhecida. Use um bloco pequeno de tratamento para que a interface consiga diferenciar uma falha de leitura do caminho em que existe um valor restaurado.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var marcadoComoDanificado = &quot;?&quot;;
+    try {
+      var lido:Dynamic = haxe.Unserializer.run(marcadoComoDanificado);
+      Sys.println(&quot;lido&quot;);
+    } catch (erro:Dynamic) {
+      Sys.println(&quot;registro inválido&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+registro inválido</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>A frase em português vem de nosso catch. Não se trata da mensagem que o compilador necessariamente imprimiria em outro alvo. O programa compilou; quem não conseguiu cumprir a tarefa foi o leitor durante a execução. Evite tratar toda exceção substituindo os dados por uma coleção vazia e salvando por cima do original. Isso confundiria “o depósito está vazio” com “não conseguimos ler a contagem”. A política apropriada pode ser preservar a cópia controlada, mostrar um aviso e deixar a recuperação para um procedimento definido pelo responsável pelo dado.</p>
+<h3>Experimente: Mostrar o nome recebido no segundo valor do fluxo</h3>
+<p>Você não precisa mudar o escritor para modificar o que o relatório exibe. Localize as duas leituras e identifique o papel de cada resultado antes de editar.</p>
+<div class="tryhaxe" data-goal="lua"><p class="try-task"><strong>Missão:</strong> A sequência já foi escrita e lida na ordem correta. Ajuste o relatório para apresentar o nome da prateleira, e não a contagem. Não recrie a instância do leitor para fazer o último pedido.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var g = new haxe.Serializer();
+    g.serialize(2);
+    g.serialize(&quot;lua&quot;);
+    var l = new haxe.Unserializer(g.toString());
+    var q:Int = l.unserialize();
+    var nome:String = l.unserialize();
+    Sys.println(q);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var g = new haxe.Serializer();
+    g.serialize(2);
+    g.serialize(&quot;lua&quot;);
+    var l = new haxe.Unserializer(g.toString());
+    var q:Int = l.unserialize();
+    var nome:String = l.unserialize();
+    Sys.println(nome);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Há duas variáveis locais depois das duas leituras. Uma armazena o inteiro da primeira posição; a outra guarda a palavra da segunda.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lua</pre>
+<p>A palavra da prateleira já havia sido recuperada na segunda chamada. Trocar o valor apresentado altera o relatório sem mudar o contrato da sequência.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Escolher a interpretação a partir de uma revisão explícita</h2>
+<p>Depois de uma atualização, o campo nome da ficha passou a se chamar titulo. Temos aqui três registros produzidos localmente com revisões determinadas e estruturas conhecidas. A função decide como ler cada revisão e dá um aviso para a ainda não reconhecida. O exemplo focaliza a seleção de versão; as verificações de presença e tipo, demonstradas no passo anterior, seriam mantidas num leitor mais completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function titulo(doc:String):String {
+    var ficha:Dynamic = haxe.Unserializer.run(doc);
+    return switch (ficha.rev) {
+      case 1: ficha.nome;
+      case 2: ficha.titulo;
+      case _: &quot;revisão desconhecida&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(titulo(haxe.Serializer.run({rev:1,nome:&quot;velha&quot;})));
+    Sys.println(titulo(haxe.Serializer.run({rev:2,titulo:&quot;nova&quot;})));
+    Sys.println(titulo(haxe.Serializer.run({rev:3,titulo:&quot;futura&quot;})));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+velha
+nova
+revisão desconhecida</pre>
+<p>O número de revisão é um campo do contrato da aplicação, não a versão do compilador Haxe. Dois registros podem ser serializações igualmente válidas e ainda exigir interpretações diferentes na camada do negócio. O ramo desconhecido evita adivinhar uma regra só porque a ficha futura também tem um campo chamado titulo. Um conjunto de testes útil conserva amostras pequenas, próprias e sem dados pessoais das revisões suportadas. Assim uma mudança pode verificar tanto o formato atual quanto os dados que a aplicação promete continuar compreendendo.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Pergunte primeiro se o dado veio de uma origem autorizada e de um formato combinado. Só depois escolha o modo de leitura. Para uma lista inteira serializada como um valor, a forma curta é suficiente. Para valores enviados um após outro no mesmo fluxo, mantenha a instância do leitor. Para uma mudança de contrato, nenhuma dessas formas escreve automaticamente a política de migração que seu projeto precisa.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher estratégia e tratamento</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Uma mensagem interna contém uma única raiz conhecida.</td><td>Restaurar o valor principal com run.</td><td>O produtor e o leitor concordam sobre a forma e os testes conseguem verificar o conteúdo relevante.</td></tr>
+<tr><td>A gravação interna reúne vários valores consecutivos.</td><td>Criar uma instância e ler na ordem combinada.</td><td>O protocolo especifica quantos valores existem e qual significado atribuir a cada posição.</td></tr>
+<tr><td>O documento é legível mas a ficha não atende ao contrato.</td><td>Validar campos, tipos e regras e relatar a incompatibilidade.</td><td>A aplicação não deve transformar dados inadequados em um sucesso silencioso.</td></tr>
+<tr><td>Chega conteúdo de origem desconhecida.</td><td>Não o encaminhar automaticamente ao leitor de objetos Haxe.</td><td>A fronteira de confiança vem antes da desserialização; use um formato e uma política apropriados para a fonte.</td></tr>
+</tbody></table></div>
+<p>Uma restauração não precisa causar alteração permanente. Nos exercícios, o leitor reconstrói os dados na memória e o programa apenas imprime pequenas informações. Em um sistema real, separar “ler”, “validar”, “aceitar” e “substituir o estado antigo” permite interromper o fluxo com segurança. Se uma etapa falha, o usuário não deveria perder a última versão conhecida só porque uma leitura começou.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>A API do leitor pode ser usada incorretamente antes de qualquer discussão sobre um registro estar bom ou rasgado. Os três diagnósticos seguintes são da compilação do programa Haxe. Eles não são relatos de corrupção do conteúdo. O quarto caso executa normalmente e fica silencioso por uma razão bem mais simples: a informação restaurada é deixada numa variável.</p>
+<h3>Passar um número já existente em vez de um documento</h3>
+<p>A função run do leitor recebe a representação em forma de texto. A tentativa fornece um inteiro Haxe diretamente, como se o leitor precisasse recuperar um valor que já está disponível. Compare os tipos esperados em cada sentido da viagem.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(haxe.Unserializer.run(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 39-40 : Int should be String
+Main.hx:3: characters 39-40 : ... For function argument &#39;v&#39;</pre>
+<p>Comece com um documento produzido pelo escritor compatível e passe a string ao leitor. Se o código já tem o inteiro e não existe fronteira de armazenamento ou transporte, talvez nem precise fazer essa viagem. A correção mantém as duas operações para demonstrar claramente seus papéis.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var documento = haxe.Serializer.run(4);
+    var n:Int = haxe.Unserializer.run(documento);
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>Passar um índice ao método que lê o próximo elemento</h3>
+<p>Ao construir a instância, você já forneceu o documento. Sua posição interna determina qual valor vem a seguir. O argumento numérico desta tentativa não é um índice que permite saltar para um lugar qualquer da sequência.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var u = new haxe.Unserializer(&quot;i4&quot;);
+    Sys.println(u.unserialize(1));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 31-32 : Too many arguments</pre>
+<p>Faça a chamada sem argumento e na ordem estabelecida pelo protocolo. A correção prepara a representação com o próprio escritor, o que deixa a origem evidente sem depender da memorização de marcas. Se o aplicativo precisar de acesso por nome, considere organizar uma ficha com campos em vez de forçar um índice sobre a API sequencial.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var u = new haxe.Unserializer(haxe.Serializer.run(4));
+    var n:Int = u.unserialize();
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>Usar uma tradução para o nome da forma curta</h3>
+<p>A classe haxe.Unserializer foi encontrada, mas a expressão pede um método chamado ler que ela não declara. O texto interno do documento não altera os nomes públicos da API, por isso investigar a estrutura do registro não corrigiria esta falha.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    Sys.println(haxe.Unserializer.ler(&quot;i4&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 35-38 : Class&lt;haxe.Unserializer&gt; has no field ler</pre>
+<p>Use run quando a intenção é restaurar um único valor principal. Na forma com instância, o nome do método é outro porque o trabalho envolve o estado daquela instância. A versão corrigida mostra a forma curta junto do escritor que gerou a entrada controlada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var entrada = haxe.Serializer.run(4);
+    var lido:Int = haxe.Unserializer.run(entrada);
+    Sys.println(lido);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>Restaurar a contagem e não atualizar a apresentação</h3>
+<p>A gravação interna é válida, o leitor entrega o inteiro e o nome estoque passa a guardá-lo. Não existe uma tela de estoque que observe magicamente toda variável criada. A falta de linhas no terminal não prova que o documento estava danificado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var salvo = haxe.Serializer.run(7);
+    var estoque:Int = haxe.Unserializer.run(salvo);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Apresente a variável no final da etapa de leitura. Em uma aplicação completa, a exposição pode acontecer depois da validação e em um componente próprio. Essa separação é útil: permite verificar o conteúdo antes de atualizar a tela ou substituir um estado anterior.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var salvo = haxe.Serializer.run(7);
+    var estoque:Int = haxe.Unserializer.run(salvo);
+    Sys.println(estoque);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Para cada incidente, identifique se falhou a chamada Haxe, a leitura da representação ou o contrato dos dados depois da leitura.</p>
+<dl><dt>Origem confiável</dt><dd>É uma condição de entrada para os exemplos de restauração de objetos desta aula. Confirmar campos depois não substitui essa fronteira.</dd>
+<dt>Forma curta e instância</dt><dd>Run restaura um valor principal; uma instância mantém a posição para várias leituras consecutivas do mesmo documento.</dd>
+<dt>Contrato restaurado</dt><dd>O tipo esperado, os campos obrigatórios e os limites da aplicação precisam ser conferidos quando não são assegurados pelo produtor conhecido.</dd>
+<dt>Tratamento de falha</dt><dd>Diferencie registro ilegível de registro legível mas de revisão desconhecida. Não substitua automaticamente o último estado conhecido por um valor inventado.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome do método de instância que lê o próximo valor do fluxo.</p><div class="ex-code">leitor.<input aria-label="Método da próxima leitura" data-answer="unserialize">()</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual decisão preserva melhor a informação quando um registro interno não pode ser lido?</p>
+<label><input type="radio" name="revisao-desserializacao"> Salvar um estoque vazio por cima imediatamente.</label>
+<label><input type="radio" name="revisao-desserializacao"> Preservar o último estado conhecido e tratar a falha de leitura separadamente.</label>
+<label><input type="radio" name="revisao-desserializacao"> Interpretar qualquer erro como prova de que o valor gravado era zero.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>Uma falha de leitura não informa a contagem real. Preservar os dados conhecidos evita transformar a incapacidade de ler em uma declaração silenciosa de que não havia nada.</p>
+<p>A mesma separação vale para versão desconhecida: conseguir interpretar a representação geral não obriga a aplicação a aceitar um contrato de dados que ainda não entende.</p>
+</details>
+<h3>Planeje um teste de retomada de estoque</h3>
+<p>Um arquivo interno confiável deveria guardar um nome de setor, uma quantidade e a revisão da ficha. Descreva um teste de retomada válido, um de arquivo danificado e um de revisão futura. Para cada um, diga se a aplicação pode atualizar a tela como se o estoque estivesse confirmado. Não use um endereço de objeto em memória como critério de sucesso.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O caso válido recupera o setor e a contagem esperados, passa pelas verificações de forma e seleciona uma revisão conhecida; então a tela pode mostrar o dado confirmado. O caso danificado termina no tratamento de leitura e conserva o estado anterior. O caso de revisão futura pode ser lido como representação, mas não recebeu uma política de interpretação suportada; ele pede aviso próprio. Os três testes observam o que o usuário percebe e a preservação dos dados, não se duas estruturas em memória coincidem por identidade.</p>
+</details>
+<h3>Experimente: Rejeitar uma quantidade que está fora da faixa</h3>
+<p>Um resultado falso é o objetivo deste teste, pois a entrada foi escolhida para desobedecer à regra. O leitor pode ter funcionado perfeitamente mesmo assim.</p>
+<div class="tryhaxe" data-goal="false"><p class="try-task"><strong>Missão:</strong> A ficha restaurada contém um inteiro negativo. A regra da feira aceita zero ou mais caixas. Corrija a comparação para que a resposta informe se a quantidade realmente obedece à regra.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var d:Dynamic = haxe.Unserializer.run(haxe.Serializer.run({caixas:-1}));
+    var n:Int = d.caixas;
+    Sys.println(n != 0);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var d:Dynamic = haxe.Unserializer.run(haxe.Serializer.run({caixas:-1}));
+    var n:Int = d.caixas;
+    Sys.println(n &gt;= 0);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Ser diferente de zero não significa estar acima ou exatamente em zero. Mantenha o inteiro recebido para que o teste continue exercitando a falha.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>A leitura de um documento válido entregou um dado semanticamente inadequado. A comparação correta permite que o programa separe leitura bem-sucedida de pedido aceito.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Unserializer restaura a representação Haxe; cabe ao consumidor escolher a ordem, verificar o contrato e tratar versões e falhas.</p>
+<p>Use dados de origem controlada e mantenha separadas as decisões de reconstruir, validar e aceitar. Uma sequência deve ser lida na ordem em que foi escrita; uma ficha precisa conservar os campos que a aplicação promete compreender. Quando um problema aparecer, descubra se ele está na chamada, no documento ou na regra de negócio antes de atualizar qualquer estado importante.</p>
+<p>Na próxima aula você escolherá coleções da biblioteca padrão conforme o tipo de acesso que o programa precisa.</p>
+<p>Para consultar: <a href="https://api.haxe.org/haxe/Unserializer.html">API Haxe 4.3.7: haxe.Unserializer</a> (documentação oficial).</p>
+<p>Veja também: <a href="https://api.haxe.org/haxe/Serializer.html">API Haxe 4.3.7: haxe.Serializer</a>.</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

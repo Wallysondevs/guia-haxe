@@ -17,6 +17,10 @@
 </tbody></table></div>
 <h3>O que entra na conta</h3>
 <p>Em uma venda, todas as unidades do mesmo produto têm o mesmo preço. Uma linha de pedido não é uma linha do recibo: a pessoa pode pedir lápis duas vezes. Agruparemos essas linhas antes de imprimir. O recibo segue a ordem do catálogo, não a ordem interna de um mapa.</p>
+<h3>Entenda o pedido como a pessoa do caixa</h3>
+<p>A cliente não informa um subtotal pronto. Ela diz quais artigos está levando e quantos de cada. A pessoa do caixa consulta a tabela de preços e recebe um pagamento. São informações de origens diferentes: o preço vem do catálogo, a quantidade vem do pedido e o pagamento aparece uma vez para a compra inteira. Um erro comum é multiplicar o preço pelo pagamento ou tentar descobrir o preço lendo o total que saiu na tela.</p>
+<p>Pegue papel e separe seis caixas de anotação: produtos, subtotal, desconto, total devido, pagamento e troco. Escreva números sempre com a mesma unidade. Para dois lápis a duzentos e cinquenta centavos, a primeira linha soma quinhentos. Se nada mais for vendido e a pessoa entregar uma nota de dez reais, o programa receberá mil como pagamento e devolverá quinhentos. Confira que a soma do troco com o valor devido recompõe o valor entregue.</p>
+<p>Há também uma decisão de produto, antes da programação. A oficina não dá desconto por quantidade de uma única espécie. A promoção usa o subtotal da compra inteira, mesmo quando há códigos diferentes. Nem uma fita rara nem uma unidade com preço zero foi prometida. A função de busca usa zero como marca de código desconhecido porque todos os produtos deste catálogo têm preço positivo. Uma loja que ofereça amostras grátis precisaria separar “não existe” de “existe e custa zero”.</p>
 </section>
 <section id="v1"><h2>Versão 1: multiplicar sem perder centavos</h2>
 <h3>Duas fitas</h3>
@@ -35,6 +39,29 @@
 666 centavos</pre>
 </div>
 <p>Os dois últimos dígitos são centavos, mas o número 666 sozinho não guarda a unidade. Dê nomes às variáveis e escreva a unidade no resultado. Assim uma futura leitura do código não interpreta esse número como seiscentos e sessenta e seis reais.</p>
+<h3>Transforme uma conta do papel em duas verificações</h3>
+<p>O pagamento e a venda abaixo estão em centavos. O programa primeiro encontra o total das unidades e depois verifica a igualdade que precisa valer quando o troco foi calculado corretamente.</p>
+<div class="ensaio" data-caso="unidade">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="unidade-main-hx">class Main {
+  static function main() {
+    var preco = 250, unidades = 2, pago = 1000;
+    var devido = preco * unidades;
+    var troco = pago - devido;
+    Sys.println(&quot;itens: &quot; + devido);
+    Sys.println(&quot;troco: &quot; + troco);
+    Sys.println(&quot;fecha: &quot; + (devido + troco == pago));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+itens: 500
+troco: 500
+fecha: true</pre>
+</div>
+<p>Esse último teste tem nome e motivo: a soma precisa fechar. Ele detectaria, por exemplo, um troco calculado somando o pagamento ao valor devido. Ele não prova sozinho que o preço do lápis está correto; para isso existe o teste da multiplicação com preço conhecido.</p>
+<h3>Dê um nome a cada unidade</h3>
+<p>Compare escrever preco com escrever precoEmCentavos. No programa curto, a unidade já está combinada no catálogo e na explicação. Quando um projeto cresce, um nome explícito ajuda quem só verá uma função isolada. Um valor de cinco pode significar cinco unidades, cinco centavos ou cinco reais. O compilador vê um inteiro em todos esses casos, por isso o nome e o contrato de entrada precisam orientar o cálculo.</p>
+<p>A quantidade também tem regra própria. Não aceitamos meia fita nesta loja, nem uma venda com menos uma unidade. Um valor negativo às vezes significa devolução em sistemas reais, mas aqui não existe essa operação. Aceitá-lo por acidente diminuiria o subtotal sem produzir um registro de devolução. Mais adiante o leitor de entrada exige somente dígitos e o código verifica que a quantidade é maior que zero.</p>
 </section>
 <section id="v2"><h2>Versão 2: reconhecer a promoção na borda</h2>
 <h3>Compare antes, na borda e depois</h3>
@@ -74,6 +101,17 @@
 }</pre>
 </div>
 <details><summary>Uma pista</summary><p>Inclua a igualdade na comparação.</p></details>
+<h3>Use dois pedidos quase iguais para testar a promoção</h3>
+<p>É fácil escrever um exemplo bem acima do limite e achar que o desconto está correto. A pergunta difícil é o que acontece entre mil novecentos e noventa e nove e dois mil centavos. Para criar o primeiro subtotal com os produtos reais, combine quatro lápis e três fitas. Para o segundo, use oito lápis. As duas compras ficam separadas por apenas um centavo de subtotal e seguem regras diferentes para o desconto.</p>
+<p>Um total a pagar pode cair quando o subtotal sobe um centavo nessa fronteira. Isso surpreende à primeira vista, mas segue a promoção escolhida: atingir o limite concede desconto sobre o carrinho inteiro, e não somente sobre o centavo excedente. Faça a distinção antes de chamar esse resultado de defeito. Se uma loja quiser uma progressão diferente, precisa formular outra regra e trocar a bateria de aceitação correspondente.</p>
+<h3>Leia a promoção como contrato</h3>
+<p>Use estas perguntas antes de codificar um novo percentual. As respostas tornam possível comparar dois programas sem depender da aparência do recibo.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Pergunta</th><th scope="col">Resposta desta oficina</th><th scope="col">Um erro que ela impede</th></tr></thead><tbody>
+<tr><td>Quando comparar?</td><td>Depois de somar todos os produtos.</td><td>Dar desconto separado a um artigo caro e esquecer os demais.</td></tr>
+<tr><td>Qual valor comparar?</td><td>O subtotal antes da promoção.</td><td>Reaplicar a promoção ao valor já descontado.</td></tr>
+<tr><td>Como tratar a borda?</td><td>Incluir o subtotal exatamente igual a dois mil centavos.</td><td>Ativar a oferta só no primeiro centavo acima.</td></tr>
+<tr><td>Quando eliminar a fração?</td><td>Na conta única do desconto.</td><td>Eliminar frações em cada linha e somar uma perda diferente.</td></tr>
+</tbody></table></div>
 </section>
 <section id="v3"><h2>Versão 3: transformar o inteiro em dinheiro legível</h2>
 <h3>Faça o mesmo formato para zero, sete e cento e sete centavos</h3>
@@ -96,6 +134,30 @@ R$ 1,07
 R$ 20,98</pre>
 </div>
 <p>A formatação foi definida para valores não negativos desta oficina. As recusas exibem quanto falta como uma diferença positiva. Não transforme o texto com vírgula de volta em dinheiro para o cálculo; o programa final conserva sempre o inteiro original.</p>
+<h3>Versão intermediária: reconhecer uma quantidade inteira de verdade</h3>
+<p>Antes de encaixar o teclado no caixa, compare dois leitores. O primeiro tenta ler o começo de cada texto. O segundo exige de um a sete dígitos no texto inteiro. A operação real usa também um limite numérico.</p>
+<div class="ensaio" data-caso="ler-linha">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="ler-linha-main-hx">class Main {
+  static function main() {
+    for (s in [&quot;2&quot;, &quot;02&quot;, &quot;2x&quot;, &quot;-2&quot;, &quot;&quot;, &quot;99999999&quot;]) {
+      var forma = ~/^[0-9]{1,7}$/.match(s);
+      Sys.println(&quot;[&quot; + s + &quot;] início=&quot; + Std.parseInt(s) + &quot; | forma=&quot; + forma);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+[2] início=2 | forma=true
+[02] início=2 | forma=true
+[2x] início=2 | forma=false
+[-2] início=-2 | forma=false
+[] início=null | forma=false
+[99999999] início=99999999 | forma=false</pre>
+</div>
+<p>A linha com a letra mostra por que converter primeiro não garante um pedido válido. A linha com oito dígitos mostra outra diferença: o leitor pode produzir um número, mas a política do caixa limita o tamanho recebido. A forma com zero inicial é aceita aqui; ela representa a mesma quantidade inteira.</p>
+<h3>Não misture recusar com arredondar</h3>
+<p>Na coluna “quantidade”, rejeitar significa não fechar a venda. Não significa ignorar a linha e cobrar pelo restante. Se uma pessoa pede três cadernos e digita uma letra por engano, um recibo sem esses cadernos pareceria uma operação válida que omitiu parte do pedido. Por isso o programa não tenta adivinhar nem imprimir um total parcial quando encontra texto inválido.</p>
+<p>A palavra centavos na interface também evita ambiguidade de escrita. O pagamento de dois reais e cinquenta entra como duzentos e cinquenta. Uma pessoa que digitar o texto com vírgula receberá uma recusa de formato. É melhor dizer isso no enunciado e no exemplo do que aceitar às vezes ponto, às vezes vírgula e, em outros casos, apagar um caractere que definiria uma quantia completamente diferente. Se quiser oferecer duas formas de entrada, crie e teste um leitor específico para elas.</p>
 </section>
 <section id="v4"><h2>Versão 4: entregar o recibo completo</h2>
 <h3>Salve dois arquivos na mesma pasta</h3>
@@ -195,6 +257,59 @@ Troco: R$ 0,00</pre>
 <h3>Por que o recibo só sai depois de ler tudo</h3>
 <p>A entrada pode conter o mesmo produto várias vezes. Somar as quantidades e conferir o limite acumulado impede que duas linhas separadas ultrapassem duzentas unidades. O limite também mantém a conta longe da faixa em que um Int não comportaria a soma.</p>
 <p>Se a última linha trouxer um erro, nada do pedido deve parecer aprovado. Por isso o laço só guarda quantidades, e a impressão fica depois de todas as verificações. Uma venda recusada manda a explicação à saída de erros e retorna código dois. Um recibo aceito vai à saída normal.</p>
+<h3>Aceite da promoção usando produtos do catálogo</h3>
+<p>Agora repita os dois pedidos planejados no papel usando o programa completo. No primeiro, o valor pago deixa um centavo de troco sem promoção. No segundo, a promoção é aplicada exatamente no limite.</p>
+<div class="ensaio" data-caso="bordas">
+<p data-reuso="entrega-regras-hx"><a href="#entrega-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 4&#x27; &#x27;fita 3&#x27; | haxe --run Main 2000" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 4&#x27; &#x27;fita 3&#x27; | haxe --run Main 2000
+RECIBO
+4 x lapis = R$ 10,00
+3 x fita = R$ 9,99
+Subtotal: R$ 19,99
+Desconto: R$ 0,00
+Total: R$ 19,99
+Pago: R$ 20,00
+Troco: R$ 0,01</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 8&#x27; | haxe --run Main 2000" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 8&#x27; | haxe --run Main 2000
+RECIBO
+8 x lapis = R$ 20,00
+Subtotal: R$ 20,00
+Desconto: R$ 2,00
+Total: R$ 18,00
+Pago: R$ 20,00
+Troco: R$ 2,00</pre>
+</div>
+<p>Compare subtotal com subtotal, e não total pago com subtotal. O pagamento foi idêntico nos dois casos. O que mudou a promoção foram os artigos somados. Para repetir o teste depois de uma alteração, mantenha o catálogo e os pagamentos iguais e guarde as duas previsões escritas.</p>
+<h3>Prove a ordem e a soma separadamente</h3>
+<p>Na primeira compra o pedido começa pela fita; na segunda começa pelo lápis. As mesmas três fitas foram divididas de formas diferentes. A igualdade dos dois recibos indica que a agregação não depende da ordem da entrada.</p>
+<div class="ensaio" data-caso="ordem">
+<p data-reuso="entrega-regras-hx"><a href="#entrega-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;fita 2&#x27; &#x27;lapis 1&#x27; &#x27;fita 1&#x27; | haxe --run Main 1300" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;fita 2&#x27; &#x27;lapis 1&#x27; &#x27;fita 1&#x27; | haxe --run Main 1300
+RECIBO
+1 x lapis = R$ 2,50
+3 x fita = R$ 9,99
+Subtotal: R$ 12,49
+Desconto: R$ 0,00
+Total: R$ 12,49
+Pago: R$ 13,00
+Troco: R$ 0,51</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;fita 3&#x27; | haxe --run Main 1300" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;fita 3&#x27; | haxe --run Main 1300
+RECIBO
+1 x lapis = R$ 2,50
+3 x fita = R$ 9,99
+Subtotal: R$ 12,49
+Desconto: R$ 0,00
+Total: R$ 12,49
+Pago: R$ 13,00
+Troco: R$ 0,51</pre>
+</div>
+<p>Repare que ambas as compras exibem uma só linha de fita. O laço de impressão percorre a ordem do catálogo e procura a quantidade já agregada. Se apenas o valor total estivesse igual mas a segunda compra imprimisse três linhas, a regra de agrupamento ainda estaria descumprida.</p>
+<h3>Leia a entrada sem depender de velocidade de digitação</h3>
+<p>Uma linha vazia entre duas linhas de produtos não encerra a compra. O programa a ignora e continua. O que encerra de verdade é o fim do fluxo. Isso importa quando alguém testa pela primeira vez no teclado: pressionar Enter várias vezes pode parecer que o programa travou, mas ele só está esperando outro item ou um sinal de fim. O roteiro com printf produz tanto as linhas quanto esse encerramento de forma automática.</p>
+<p>O contador de linha aumenta antes de ignorar espaços. Assim a mensagem de recusa corresponde à posição física que a pessoa vê, mesmo se houver uma linha vazia antes do erro. O contador de unidades só aumenta depois de preço e quantidade passarem. Manter esses dois contadores separados é o que permite explicar a terceira linha de um pedido que ainda contém apenas uma unidade aceita.</p>
+<p>Na etapa de cálculo, subtotal e desconto são inteiros. A formatação em duas casas só ocorre ao construir a mensagem. Se você colocar um ponto ou uma vírgula dentro da variável que até então guardava números, a soma pode virar composição de texto ou gerar uma incompatibilidade de tipos. Corrigir o texto final é diferente de corrigir a unidade ou a conta que chegou até ele.</p>
 </section>
 <section id="erros"><h2>Quando dá errado</h2>
 <h3>Exercite as recusas sem inventar saída</h3>
@@ -228,11 +343,58 @@ Venda recusada: quantidade na linha 2.</pre>
 Main.hx:3: characters 5-23 : String should be Int</pre>
 </div>
 <p>Ao ler uma linha, valide o texto, converta e só então multiplique. Não use cast para esconder a incompatibilidade: isso não confirma que todos os caracteres são dígitos.</p>
+<h3>Recupere um pedido recusado sem confundir os canais</h3>
+<p>Trabalhe em uma pasta nova, sem os arquivos de diagnóstico abaixo. O shell usa proteção contra sobrescrita e envia cada canal para um arquivo diferente. Há uma linha vazia antes do pedido inválido. A última impressão vem da leitura desses arquivos e do código de saída anotado imediatamente depois da venda.</p>
+<div class="ensaio" data-caso="canais">
+<p data-reuso="entrega-regras-hx"><a href="#entrega-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="set -C; printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;&#x27; &#x27;fita dois&#x27; | haxe --run Main 1000 &gt; resposta.txt 2&gt; aviso.txt; estado=$?; printf &#x27;estado=%s\n&#x27; &quot;$estado&quot;; wc -c &lt; resposta.txt; cat aviso.txt" data-estado="0">ana@notebook:~$ set -C; printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;&#x27; &#x27;fita dois&#x27; | haxe --run Main 1000 &gt; resposta.txt 2&gt; aviso.txt; estado=$?; printf &#x27;estado=%s\n&#x27; &quot;$estado&quot;; wc -c &lt; resposta.txt; cat aviso.txt
+estado=2
+0
+Venda recusada: quantidade na linha 3.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;&#x27; &#x27;fita 2&#x27; | haxe --run Main 1000" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; &#x27;&#x27; &#x27;fita 2&#x27; | haxe --run Main 1000
+RECIBO
+1 x lapis = R$ 2,50
+2 x fita = R$ 6,66
+Subtotal: R$ 9,16
+Desconto: R$ 0,00
+Total: R$ 9,16
+Pago: R$ 10,00
+Troco: R$ 0,84</pre>
+</div>
+<p>O zero lido por wc é a quantidade de bytes da saída normal, não o valor da compra. O aviso estava no outro canal. Para recuperar, corrija apenas a linha apontada e reenvie o pedido completo. O primeiro processo não reservou nem cobrou o lápis da primeira linha. Não some o recibo da segunda tentativa a um suposto recibo anterior.</p>
+<h3>Recusas que acontecem antes de gerar um recibo</h3>
+<p>As três execuções usam o mesmo produto, mas mudam o pagamento ou a quantidade. Compare a causa indicada pelo programa antes de fazer qualquer alteração no catálogo.</p>
+<div class="ensaio" data-caso="pagamentos">
+<p data-reuso="entrega-regras-hx"><a href="#entrega-regras-hx">Reutilize Regras.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; | haxe --run Main 2,50" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; | haxe --run Main 2,50
+Venda recusada: pagamento inválido.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 0&#x27; | haxe --run Main 1000" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 0&#x27; | haxe --run Main 1000
+Venda recusada: quantidade na linha 1.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; | haxe --run Main 249" data-estado="2">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; | haxe --run Main 249
+Venda recusada: faltam R$ 0,01.</pre>
+<pre class="term" data-comando="printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; | haxe --run Main 250" data-estado="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;lapis 1&#x27; | haxe --run Main 250
+RECIBO
+1 x lapis = R$ 2,50
+Subtotal: R$ 2,50
+Desconto: R$ 0,00
+Total: R$ 2,50
+Pago: R$ 2,50
+Troco: R$ 0,00</pre>
+</div>
+<p>Na primeira chamada a pessoa escreveu no formato de dinheiro da tela, mas a interface pede centavos. Na segunda, o pagamento é válido e o problema é uma quantidade que não compra nada. Na terceira, o formato inteiro é aceito e falta um centavo. A última mostra o caminho de recuperação para o pagamento insuficiente sem alterar preço nem taxa.</p>
+<h3>Saiba de quem é a mensagem</h3>
+<p>Um erro que cita Main.hx ou Regras.hx e uma posição no arquivo pode ter sido emitido pelo compilador antes de a lógica da venda começar. Já a frase iniciada por “Venda recusada” foi escrita pelo seu próprio programa depois de compilar. Não procure um item no catálogo para corrigir um erro de sintaxe. Não procure um ponto e vírgula faltando para corrigir uma compra que apenas não tem dinheiro suficiente.</p>
+<p>Se o nome Regras não for encontrado, confira as letras maiúsculas e a pasta de onde executou o comando. No projeto publicado aqui, Main.hx e Regras.hx estão lado a lado. Mantenha ambos na mesma versão. Copiar só uma classe antiga pode deixar uma assinatura incompatível com o arquivo novo, mesmo que cada bloco isolado pareça estar escrito corretamente.</p>
 </section>
 <section id="continuar"><h2>Ideias para continuar</h2>
 <h3>Conserve um caso que poderia quebrar</h3>
 <p>Para introduzir outro produto, acrescente o código à lista que define a ordem e à função que dá o preço. Faça uma compra só com ele e uma compra misturada. Se o produto for validado mas não for impresso nem somado, provavelmente faltou a sua entrada na ordem do catálogo.</p>
 <p>Para outro desconto, escreva primeiro o caso imediatamente anterior ao novo limite e o caso que cai exatamente nele. Decida o que acontece quando mais de uma promoção se aplica. Não esconda essa decisão em duas condições que alteram o mesmo subtotal.</p>
+<h3>Acrescente uma devolução só depois de desenhar outra operação</h3>
+<p>Devolver um produto não é vender menos uma unidade em qualquer momento. Seria necessário indicar uma compra anterior, decidir se o desconto original continua valendo para o restante e informar por qual meio o valor volta à pessoa. Nada disso existe no caixa desta página. Rejeitar a quantidade negativa preserva o que de fato conseguimos garantir. Uma boa lista de requisitos inclui exemplos do que o programa deliberadamente ainda não faz.</p>
+<p>Para uma melhoria menor, acrescente a contagem de unidades no rodapé do recibo. Esse dado já foi verificado no percurso de leitura. Escolha se ela representa unidades ou tipos diferentes de produto: numa compra de duas fitas e um lápis, as respostas são três e dois, respectivamente. Escreva primeiro essas duas expectativas, dê um rótulo inequívoco à linha e não altere os valores monetários antigos.</p>
 </section>
 <section id="missao"><h2>Missão final: devolver o troco correto</h2>
 <h3>Separe subtotal e total</h3>
@@ -258,6 +420,25 @@ Main.hx:3: characters 5-23 : String should be Int</pre>
 }</pre>
 </div>
 <details><summary>Uma pista</summary><p>Primeiro descubra quanto é devido. Depois subtraia esse valor do pagamento.</p></details>
+<h3>Missão de conferência: aceite um pagamento exato</h3>
+<div class="tryhaxe" data-goal="recibo com troco zero">
+<p class="try-task"><strong>Missão:</strong> Uma compra fecha em 2.098 centavos e a pessoa entrega exatamente esse valor. Corrija a condição que hoje recusa a venda sem faltar nenhum centavo.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 2098, pago = 2098;
+    var aceita = pago &gt; total;
+    Sys.println(aceita ? &quot;recibo com troco zero&quot; : &quot;falta dinheiro&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 2098, pago = 2098;
+    var aceita = pago &gt;= total;
+    Sys.println(aceita ? &quot;recibo com troco zero&quot; : &quot;falta dinheiro&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Só é insuficiente quando o pagamento é estritamente menor do que o valor devido.</p></details>
 </section>
 <section id="exercicios"><h2>Exercícios</h2>
 <h3>1. Por que não formatar o desconto antes de subtrair?</h3>
@@ -266,6 +447,10 @@ Main.hx:3: characters 5-23 : String should be Int</pre>
 <details><summary>Conferir a resposta</summary><p>Envie uma linha válida e outra inválida. Espere recusa, sem cabeçalho nem itens de recibo.</p></details>
 <h3>3. Que entrada pega um erro de arredondamento no desconto?</h3>
 <details><summary>Conferir a resposta</summary><p>Sete fitas custam 2.331 centavos. O desconto deve ser 233, e o total deve ser 2.098.</p></details>
+<h3>4. Quais dados devem ficar iguais ao repetir a mesma venda em outra ordem?</h3>
+<details><summary>Conferir a resposta</summary><p>Quantidades agrupadas, ordem das linhas do recibo, subtotal, desconto, total e troco. Os pedidos lidos podem chegar em qualquer ordem.</p></details>
+<h3>5. Como recuperar a venda que tinha uma quantidade com letra na última linha?</h3>
+<details><summary>Conferir a resposta</summary><p>Corrija a última linha e reenvie o pedido inteiro. A chamada recusada não emitiu recibo parcial nem guardou a parte inicial.</p></details>
 </section>
 <section id="resumo"><h2>Resumo</h2><p>Você construiu um caixa reproduzível. Os preços, os limites, a ordem e a política de arredondamento ficaram explícitos. As sessões verificam cobrança normal, desconto, troco zero e recusas, sem usar valores monetários de uma compra real.</p></section>
 <p><strong>Para conferir e explorar:</strong> <a href="aritmetica.html">Contas com inteiros</a>, <a href="entrada.html">Entrada padrão</a>, <a href="map.html">Busca por código em Map</a>.</p>

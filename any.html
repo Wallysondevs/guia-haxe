@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transportar valores com Any | Guia Haxe</title>
+<meta name="description" content="Leve valores de tipos diferentes sem liberar qualquer operação, verifique o conteúdo e recupere um tipo antes de usá-lo.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Transportar valores com Any</h1><p class="lead">Uma caixa fechada pode levar um bilhete ou uma moeda. Quem a carrega não precisa saber qual foi escolhido. Quem pretende ler uma frase ou fazer uma conta precisa descobrir primeiro o que recebeu.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine uma bancada de achados e perdidos. Cada pessoa entrega um objeto; o atendente registra a chegada. O mensageiro só leva o pacote à mesa seguinte. Somar uma moeda a outra é uma tarefa; levar a moeda pelo corredor é outra. Em Haxe, Any ajuda a separar o transporte do uso.</p>
+<p>A palavra Any cabe depois dos dois pontos onde você anotaria String ou Int. A anotação avisa ao compilador que a variável pode guardar valores de tipos diferentes. Não transforma a moeda numa frase nem a frase numa moeda. Também não promete que o conteúdo tenha comprimento, aceite parênteses de chamada ou saiba participar de uma soma. Essa ausência de promessa torna erros visíveis cedo: não basta inventar o nome de um campo e esperar que o objeto real o ofereça.</p>
+<p>Nesta aula o conteúdo vem sempre de uma linha que você pode ler. Isso permite conferir a ideia sem depender de um formulário ou de um arquivo. Em um programa maior, dados podem atravessar uma função que não precisa conhecê-los. Ao chegar ao ponto onde um campo ou uma operação específica é necessária, faça uma pergunta sobre o tipo real. Use a resposta para selecionar um caminho. Prepare também o caminho que não reconhece o conteúdo, em vez de convertê-lo sem aviso.</p>
+</section>
+<section id="passo-1"><h2>1. Guardar não é transformar</h2>
+<p>Considere um armário com uma gaveta só. Primeiro se deposita um número e depois uma palavra. Vamos apenas mostrar o que está lá em cada visita. A mesma gaveta recebe ambos; isso não torna os dois depósitos simultâneos. Antes de rodar, diga se a segunda impressão deve repetir o número, escrever a palavra ou falhar.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var guarda:Any = 8;
+    Sys.println(guarda);
+    guarda = &quot;lago&quot;;
+    Sys.println(guarda);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>guarda:Any</code></dt><dd>A palavra antes dos dois pontos é o nome escolhido para a gaveta. A palavra depois deles é o tipo conhecido quando o compilador lê as instruções.</dd>
+<dt><code>8</code></dt><dd>O primeiro depósito é um inteiro. Não há aspas nem uma instrução de leitura ou transformação do valor.</dd>
+<dt><code>guarda = &quot;lago&quot;</code></dt><dd>A atribuição troca o conteúdo mantendo o nome e o acordo amplo da variável. O ponto e vírgula encerra essa instrução.</dd>
+<dt><code>Sys.println(guarda)</code></dt><dd>Pede que o terminal mostre o conteúdo corrente e avance uma linha. Observe a posição dessa chamada em relação à troca.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+lago</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>A segunda atribuição substitui o conteúdo da variável. O primeiro oito não acompanha a palavra. A impressão é uma operação que aceita o valor recebido e produz uma representação para o leitor. O fato de vermos uma linha com letras não quer dizer que a variável mudou de anotação para String. Se você conhecesse apenas a imagem do terminal, não saberia distinguir o número oito da palavra escrita com o caractere oito. Essa diferença vai importar quando pedirmos uma operação que só um dos tipos oferece.</p>
+</section>
+<section id="passo-2"><h2>2. Repassar um pacote sem abri-lo</h2>
+<p>O atendente não precisa de uma versão da função para cada tipo de entrega. Coloque uma função pequena dentro da classe, fora de main. Ela recebe um valor de tipo Any e o devolve sem perguntar o que é. Essa assinatura é útil para descrever uma viagem curta. Ela também avisa que, depois da viagem, o chamador não recebe uma garantia de que há um texto.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function repassar(pacote:Any):Any {
+    return pacote;
+  }
+  static function main() {
+    var veio = repassar(&quot;sino&quot;);
+    Sys.println(veio);
+    Sys.println(repassar(12));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sino
+12</pre>
+<p>Siga a primeira mensagem. As aspas criam uma String. O parâmetro pacote aceita esse valor, e return encerra a chamada devolvendo o próprio conteúdo. Em seguida a impressão pede sua representação. Siga agora o doze: nada no corpo tenta usar letras, por isso a nova entrada faz o mesmo percurso. Se todas as entradas e todas as saídas da sua função forem sempre textos conhecidos, devolva String em vez de esconder essa informação. Usar um tipo amplo só para evitar pensar no contrato cobra trabalho do próximo leitor.</p>
+</section>
+<section id="passo-3"><h2>3. Verificar antes de usar uma operação</h2>
+<p>A mesa das etiquetas só transforma palavras em maiúsculas. O teste a seguir faz uma pergunta que tem resposta sim ou não. Ele não pede que Haxe invente uma palavra quando encontra um inteiro. Repare nos dois blocos de chaves: apenas um dos dois pode executar em cada visita. Dentro do caminho confirmado vamos guardar o valor em uma variável que declara o tipo necessário.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var lacre:Any = &quot;rio&quot;;
+    if (Std.isOfType(lacre, String)) {
+      var palavra:String = lacre;
+      Sys.println(palavra.toUpperCase());
+    } else {
+      Sys.println(&quot;não é texto&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+RIO</pre>
+<p>Há três ações separadas. Primeiro recebemos o conteúdo; depois perguntamos se ele é texto; enfim damos um nome tipado ao valor dentro do ramo afirmativo. A chamada que põe as letras em maiúsculas pertence à variável palavra, não à lacre. O else oferece uma resposta legível caso alguém mude a entrada para um número. Não substitua a verificação por uma simples anotação. Escrever String na segunda variável expressa o que se espera receber, mas não é um teste em tempo de execução. Quem garante a entrada neste caminho é a pergunta anterior.</p>
+<h3>Experimente: Distinguir o bilhete de um inteiro</h3>
+<p>Pense em dois defeitos possíveis: entregar o objeto errado ou classificar mal o objeto certo. Nesta missão o classificador já está pronto e deve permanecer como está.</p>
+<div class="tryhaxe" data-goal="MAR"><p class="try-task"><strong>Missão:</strong> Mantenha o teste de tipo. A mesa deve receber a palavra mar, não uma quantidade. Troque somente a entrada para que a etiqueta apareça em maiúsculas.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var lacre:Any = 12;
+    if (Std.isOfType(lacre, String)) {
+      var palavra:String = lacre;
+      Sys.println(palavra.toUpperCase());
+    } else {
+      Sys.println(&quot;não é texto&quot;);
+    }
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var lacre:Any = &quot;mar&quot;;
+    if (Std.isOfType(lacre, String)) {
+      var palavra:String = lacre;
+      Sys.println(palavra.toUpperCase());
+    } else {
+      Sys.println(&quot;não é texto&quot;);
+    }
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Procure o valor colocado na caixa antes da condição. Não mude a impressão para escrever a resposta diretamente.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+não é texto</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+MAR</pre>
+<p>A primeira tentativa toma o caminho alternativo. A solução não ensina o inteiro a virar palavra; ela fornece o conteúdo de texto solicitado pelo balcão.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Guardar valores diferentes e escolher uma resposta para cada um</h2>
+<p>Um envelope por vez não descreve uma caixa de correio inteira. Monte uma lista com três valores de espécies diferentes. A anotação da lista só informa que cada posição admite um conteúdo amplo. Não estabelece um tipo compartilhado para todas as operações que você gostaria de fazer. Vamos conferir apenas se a posição visitada contém uma palavra.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var entregas:Array&lt;Any&gt; = [&quot;uva&quot;, 9, true];
+    for (item in entregas) {
+      if (Std.isOfType(item, String)) {
+        var nome:String = item;
+        Sys.println(&quot;texto: &quot; + nome);
+      } else {
+        Sys.println(&quot;outra entrega&quot;);
+      }
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+texto: uva
+outra entrega
+outra entrega</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O primeiro item entra no ramo da palavra. O segundo e o terceiro visitam o mesmo ramo alternativo, embora sejam diferentes entre si. Isso está correto: a pergunta distingue texto de não texto, não tenta classificar o universo inteiro. A lista foi construída nessa ordem; o laço segue suas posições, e por isso esperar três linhas nessa sequência é uma verificação razoável. Se o domínio tiver sempre três formas conhecidas com significado próprio, um enum costuma registrar essas alternativas melhor. Any não exige que você trate todas as possibilidades, então o plano para o desconhecido é sua responsabilidade.</p>
+<h3>Experimente: Entregar o último conteúdo depositado</h3>
+<p>Faça duas marcas no papel para separar o instante da primeira atribuição do instante da impressão. Onde precisa ocorrer a troca para que o terminal observe o segundo depósito?</p>
+<div class="tryhaxe" data-goal="9"><p class="try-task"><strong>Missão:</strong> Uma gaveta começa com feira e deve terminar com o número nove. Acrescente a nova atribuição entre o primeiro depósito e a leitura, sem mudar a impressão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var x:Any = &quot;feira&quot;;
+    Sys.println(x);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var x:Any = &quot;feira&quot;;
+    x = 9;
+    Sys.println(x);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O nome da gaveta é o mesmo nas duas atribuições. Você não precisa criar outra variável para trocar o conteúdo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+feira</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>O resultado mostra um único conteúdo porque há uma única consulta ao fim. Se a impressão viesse antes da nova atribuição, a mesma troca não alteraria aquela linha.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Deixar a parte que sabe contar trabalhar com Int</h2>
+<p>Agora o setor de quantidades aceita apenas inteiros. A fronteira de entrada anuncia Any; a pequena conta lá dentro usa Int. A separação evita espalhar uma anotação imprecisa por todo o programa. Use as duas chamadas juntas, porque uma demonstra o caminho aceito e a outra tenta deliberadamente entrar pelo caminho errado. As aspas do segundo argumento mudam o tipo sem mudar o desenho do algarismo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function proximo(x:Any):String {
+    if (!Std.isOfType(x, Int)) return &quot;revisar&quot;;
+    var quantidade:Int = x;
+    return Std.string(quantidade + 1);
+  }
+  static function main() {
+    Sys.println(proximo(6));
+    Sys.println(proximo(&quot;6&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+revisar</pre>
+<p>O ponto de exclamação inverte a resposta da pergunta. Quem não é inteiro sai cedo com um aviso. Isso permite que a linha seguinte use a informação verificada sem misturar cálculo e mensagem de erro. A soma recebe dois inteiros. Só depois o resultado vira texto para respeitar o retorno da função. O exemplo não pretende aceitar toda escrita decimal; se o requisito fosse ler um campo de formulário com dígitos, seria necessário um analisador de texto e uma decisão explícita para entradas inválidas.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Escolha um tipo a partir da responsabilidade do trecho. Uma ficha de cadastro que sempre contém uma frase não precisa de uma embalagem ampla. Um mensageiro que só devolve o que recebeu não ganha utilidade por adivinhar campos. E um setor que calcula totais merece variáveis numéricas depois da verificação. A comparação abaixo separa esses trabalhos, mesmo quando todos caberiam dentro da mesma função.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: qual promessa cabe na tarefa</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>O campo tem um significado único e fixo.</td><td>Declarar String, Int ou outro tipo concreto.</td><td>Um erro de digitação no uso deve ser encontrado imediatamente, e o próximo leitor precisa saber quais operações estão disponíveis.</td></tr>
+<tr><td>O caminho apenas armazena ou encaminha conteúdos variados.</td><td>Usar Any no limite desse caminho.</td><td>O transporte não precisa inspecionar o objeto; quem o utiliza depois assumirá a tarefa de verificá-lo.</td></tr>
+<tr><td>Há alternativas conhecidas que devem ser tratadas separadamente.</td><td>Modelar as alternativas com enum.</td><td>Esquecer uma opção muda o sentido do programa e é desejável que a estrutura do código ajude a notar a ausência.</td></tr>
+<tr><td>A entrada chega como texto e o requisito pede uma quantidade.</td><td>Analisar o texto e decidir o que fazer quando falha.</td><td>A impressão de dois valores pode parecer igual, mas é necessária uma transformação de conteúdo e não apenas uma nova anotação.</td></tr>
+</tbody></table></div>
+<p>Há outra escolha para um transporte que precisa preservar exatamente o vínculo entre entrada e saída: um parâmetro de tipo. Uma função genérica pode dizer que devolve o mesmo tipo que recebeu. O retorno Any no segundo passo não expressa esse vínculo para quem chama. A escolha depende de o mensageiro perder ou preservar essa informação no contrato, não da quantidade de letras que você economiza ao escrever a assinatura.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>As três primeiras tentativas param antes de rodar. Leia a palavra Any na mensagem como um retrato da informação disponível naquele ponto, não como uma descrição do conteúdo real. Cada correção abaixo torna a operação menos misteriosa. O quarto caso é diferente: termina normalmente sem imprimir nada. Nele, investigar apenas os tipos faria perder a causa.</p>
+<h3>Medir um texto através da embalagem</h3>
+<p>Você enxerga aspas na atribuição e sabe que o exemplo guarda uma palavra. O compilador precisa julgar o acesso pelo tipo que foi declarado para o nome. Veja o que ele faz ao procurar o campo que mede a palavra.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var x:Any = &quot;selo&quot;;
+    Sys.println(x.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-25 : Any has no field length</pre>
+<p>A variável ampla não oferece o campo length. Verifique o conteúdo e passe a informação para um nome declarado como String antes de pedir o comprimento. Na correção, o campo pertence a esse novo nome. A verificação continua importante se amanhã o valor vier de outra parte do programa.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var x:Any = &quot;selo&quot;;
+    if (Std.isOfType(x,String)) {
+      var texto:String = x;
+      Sys.println(texto.length);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>Chamar algo cujo contrato não diz que é função</h3>
+<p>Os parênteses depois de um nome significam que queremos executar o conteúdo como uma função. Uma caixa capaz de transportar qualquer valor também poderia conter uma moeda, sem nenhuma regra de chamada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var x:Any = function(n:Int) return n + 1;
+    Sys.println(x(2));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-18 : Any cannot be called
+Main.hx:4: characters 17-18 : ... For function argument &#39;v&#39;</pre>
+<p>Aqui o programa cria a função e já sabe o formato dela. A solução mais simples não é tentar adivinhar esse formato mais tarde; é manter a assinatura desde o início. A variável da versão corrigida anuncia que recebe um inteiro e devolve outro. Os parênteses passam a ter uma justificativa visível.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var regra:Int-&gt;Int = function(n:Int) return n + 1;
+    Sys.println(regra(2));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Somar antes de reconhecer um número</h3>
+<p>Mesmo que a gaveta contenha sete no teste de hoje, a anotação não promete uma quantidade. O operador de adição não é uma ferramenta geral para abrir caixas. Observe qual tipo a expressão exige.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var x:Any = 7;
+    Sys.println(x + 1);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-18 : Any should be Int
+Main.hx:4: characters 17-18 : ... For function argument &#39;v&#39;</pre>
+<p>O caminho corrigido só chega à soma após conferir a entrada. O valor da gaveta é atribuído a uma variável inteira naquele ramo. Mudar a entrada para uma palavra já não faz o sistema tentar somá-la: a própria condição barra a operação antes que ela aconteça.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var x:Any = 7;
+    if (Std.isOfType(x,Int)) {
+      var n:Int = x;
+      Sys.println(n + 1);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+</details>
+<h3>A gaveta recebeu o bilhete, mas o terminal ficou vazio</h3>
+<p>Guardar uma ficha não é afixá-la num mural. Esta tentativa é válida e termina sem uma linha sequer. Use o término normal como pista para procurar a ação que deveria tornar o trabalho observável.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var ficha:Any = &quot;papel&quot;;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Atribuir não imprime. Para conferir apenas o transporte, mostre o valor após a linha que o guarda. Isso é diferente de acrescentar um campo ou uma conversão que o requisito não pediu. Se a informação fosse privada, você escolheria uma mensagem neutra em vez de mostrar seu conteúdo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var ficha:Any = &quot;papel&quot;;
+    Sys.println(ficha);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+papel</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao reler uma função, sublinhe de um lado o que é prometido para toda entrada e, do outro, o que só vale dentro de um ramo confirmado.</p>
+<dl><dt>Qual é o papel de Any?</dt><dd>Receber ou entregar um valor sem prometer ao código cliente os campos e operações de um tipo concreto.</dd>
+<dt>Uma anotação prova o tipo real?</dt><dd>Não. Para uma entrada variada, faça a pergunta sobre o tipo antes de confiar na anotação que você usa para trabalhar.</dd>
+<dt>Por que a impressão parece funcionar?</dt><dd>Mostrar uma representação é uma tarefa mais geral que calcular um comprimento ou executar uma função; uma operação não comprova a outra.</dd>
+<dt>Como decidir o ramo alternativo?</dt><dd>Volte ao requisito: registrar um aviso, ignorar um tipo ou devolver uma alternativa explícita têm consequências diferentes para quem lê.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a anotação para transportar valores sem anunciar um conjunto específico de campos.</p><div class="ex-code">var entrega:<input aria-label="Tipo para transporte" data-answer="Any"> = &quot;luz&quot;;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Por que a mesa testa o conteúdo antes de medir uma palavra?</p>
+<label><input type="radio" name="revisao-any"> Porque toda variável de tipo Any contém números.</label>
+<label><input type="radio" name="revisao-any"> Porque a anotação não promete o campo usado pela medição.</label>
+<label><input type="radio" name="revisao-any"> Porque imprimir altera o tipo real do conteúdo.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A decisão é sobre a operação que se pretende fazer. Guardar um conteúdo é possível; medir como texto exige que a entrada seja realmente uma palavra.</p>
+<p>Uma boa explicação continua verdadeira se a mesma função receber um inteiro amanhã. Se a justificativa depende só das aspas no exemplo atual, ela não descreve o contrato geral.</p>
+</details>
+<h3>Planeje uma triagem antes de programar</h3>
+<p>Quatro fichas chegam na ordem: uma palavra, um número inteiro, outra palavra e um valor lógico. O requisito é etiquetar só as palavras. Desenhe quatro casas, marque a resposta da pergunta em cada uma e circule as casas capazes de usar uma operação de texto. Não há necessidade de converter as outras entradas.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A primeira e a terceira casas passam. Para cada uma vale criar um nome com tipo String e usar operações de texto. A segunda e a quarta seguem o caminho alternativo. O relatório pode dizer que não são palavras sem adivinhar suas espécies reais. Se alguém pedir amanhã que números tenham uma etiqueta própria, adicione outra pergunta com essa justificativa; não transforme todos os conteúdos em texto silenciosamente.</p>
+</details>
+<h3>Experimente: Contar somente os textos recebidos</h3>
+<p>O contador tem um tipo mais preciso que os elementos da lista. Ele não guarda as próprias entregas; guarda apenas quantas vezes uma condição foi satisfeita.</p>
+<div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Missão:</strong> O laço já distingue palavras. Faça o contador avançar em cada visita aceita; não altere a lista nem escreva o total diretamente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var itens:Array&lt;Any&gt; = [&quot;a&quot;,4,&quot;b&quot;,false];
+    var textos = 0;
+    for (x in itens) if (Std.isOfType(x,String)) textos += 0;
+    Sys.println(textos);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var itens:Array&lt;Any&gt; = [&quot;a&quot;,4,&quot;b&quot;,false];
+    var textos = 0;
+    for (x in itens) if (Std.isOfType(x,String)) textos += 1;
+    Sys.println(textos);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Leia o laço posição por posição. Cada confirmação de palavra corresponde a uma unidade, e o contador começa vazio.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Duas posições fazem o teste dar verdadeiro. As duas posições restantes não mudam a soma. O número final conta textos, e não a quantidade de caracteres nesses textos.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Any aceita muitos conteúdos, mas não promete a quem recebe todas as operações possíveis.</p>
+<p>Verificar, escolher um ramo e trabalhar com um tipo específico são três decisões separadas. Uma boa assinatura deixa claro onde o programa só transporta dados e onde começa a fazer exigências. Quando você conhece o tipo desde a criação, mantê-lo costuma ser mais simples e permite descobrir erros mais cedo.</p>
+<p>A próxima aula separa o cast que testa um tipo do cast que apenas pede confiança ao compilador.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/types-dynamic-any.html">Manual Haxe: Any type</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

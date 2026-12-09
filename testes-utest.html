@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testar com utest | Guia Haxe</title>
+<meta name="description" content="Escreva casos pequenos, veja falhas verdadeiras e diferencie uma asserção que falha de um programa que nem compila."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · BIBLIOTECA E FERRAMENTAS</p><h1>Testar com utest</h1><p class="lead">Uma oficina vende duplas de marcadores. Se o cálculo trocar multiplicação por soma, o recibo parece plausível para alguns pedidos. Como fazer esse erro aparecer toda vez?</p></header><p>Usaremos a biblioteca utest já disponível no laboratório e uma classe de teste inventada. Não será necessário baixar nada para acompanhar as transcrições. As duas caixas praticam regras portáteis do teste, sem fingir que o editor da página instalou a dependência.</p>
+<section id="ideia"><h2>A ideia</h2>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>utest.Test</dt><dd>Classe de base das instâncias que entregam casos ao executor.</dd>
+<dt>utest.Assert.equals(esperado, obtido)</dt><dd>Compara uma expectativa independente com o resultado que o código produziu.</dd>
+<dt>utest.UTest.run</dt><dd>Recebe instâncias de casos de teste, executa as verificações e produz o relatório.</dd>
+</dl>
+<p>Um teste automatizado é como deixar preparado um pedido conhecido e uma ficha dizendo qual entrega está certa. Quando a oficina mudar a conta, você não precisará lembrar de cabeça que três pares valem seis. O computador repetirá a experiência e comparará o resultado com a ficha. Ainda cabe a uma pessoa escolher uma ficha sensata. Se ela disser que três pares devem valer cinco peças, o teste poderá cobrar uma resposta errada com impecável regularidade.</p>
+<p>Separe três papéis no balcão. O pedido contém a entrada. O cálculo da oficina produz o valor observado. A ficha de conferência contém o valor esperado, obtido do enunciado, de um exemplo aceito ou de uma conta independente. Um erro frequente é preencher a ficha chamando exatamente a mesma função que se pretende conferir. A comparação fica sempre verde até quando a regra da função está errada. Queremos verificar a entrega, não a capacidade de imprimir o mesmo resultado duas vezes.</p>
+<p>Neste laboratório a biblioteca oferece o caderno de verificações e a pessoa continua responsável pelas perguntas. Não confunda testar com provar que todo programa está correto. Uma suíte com um único pedido pode passar e deixar escapar uma falha em pedidos vazios. Em compensação, uma pequena seleção de entradas bem pensadas pode detectar rapidamente uma troca de operação, uma quantidade inicial duplicada ou um erro de contagem no limite.</p>
+</section>
+<section id="passo-1"><h2>1. Descubra qual biblioteca está no ensaio</h2>
+<h3>Verifique sem instalar</h3>
+<p>A consulta é feita no catálogo local, dentro do laboratório isolado. A filtragem pede somente a linha desta biblioteca.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidade = 2;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ haxelib list | grep &#x27;^utest:&#x27;
+utest: [1.13.2]</pre>
+<p>O compilador e a biblioteca têm números de versão distintos. Nenhum desses comandos chama um instalador.</p>
+<h3>Rode uma asserção verdadeira</h3>
+<p>A classe de teste cria uma verificação de que três pares correspondem a seis unidades. O ponto de entrada oferece essa classe ao executor.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equals(6, 3 * 2);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp &gt;relato.txt 2&gt;avisos.txt; codigo=$?; grep -E &#x27;^(assertations|successes|errors|failures|warnings|results):&#x27; relato.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+assertations: 1
+successes: 1
+errors: 0
+failures: 0
+warnings: 0
+results: ALL TESTS OK (success: true)
+processo: 0</pre>
+<p>O relatório selecionado relata um sucesso e nenhuma falha. Mostramos os totais, a decisão e o código recuperado; o tempo de execução não é um contrato estável.</p>
+<p>Consulte primeiro qual compilador está em uso e se o catálogo local conhece a biblioteca que a amostra pede. A consulta mostra uma versão concreta, não uma recomendação para atualizar o ambiente inteiro. Se você estiver estudando numa máquina diferente, anote a versão que ela realmente tem antes de comparar um relatório antigo. O nome da biblioteca no arquivo fonte não é por si só uma instrução para que o compilador procure todas as bibliotecas instaladas.</p>
+<p>Agora reconheça duas classes. A classe de testes descreve os comportamentos que queremos conferir. A classe principal apenas prepara a execução e entrega uma instância de teste ao executor. Uma declaração de classe não é uma execução: se ninguém construir o caso e iniciar a suíte, não haverá comparações naquele programa. Os nomes dos métodos também importam para a descoberta dos testes pela biblioteca. No exemplo eles começam com o prefixo esperado e anunciam algo sobre a situação verificada.</p>
+<p>O relatório completo pode trazer um tempo de execução, informação sobre o caso e avisos da compilação. O comando exibido filtra as linhas que interessam à primeira experiência e apresenta o retorno capturado logo após o processo. Não usamos o tempo como resposta esperada. Um teste que passa em uma fração diferente de segundo continua passando se o requisito for apenas a quantidade de peças. Guardar o resultado do processo logo após executá-lo evita confundi-lo com o retorno do último filtro.</p>
+</section>
+<section id="passo-2"><h2>2. Prove que o teste fica vermelho</h2>
+<h3>Introduza a conta errada</h3>
+<p>A expectativa permanece seis. A ação ficou propositalmente incorreta: soma em vez de multiplicação.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equals(6, 3 + 2);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp &gt;relato.txt 2&gt;avisos.txt; codigo=$?; grep -E &#x27;^(assertations|successes|errors|failures|warnings|results):&#x27; relato.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+assertations: 1
+successes: 0
+errors: 0
+failures: 1
+warnings: 0
+results: SOME TESTS FAILURES (success: false)
+processo: 1</pre>
+<p>O relatório contém uma falha. Isso é uma execução real de teste, não um diagnóstico do compilador Haxe.</p>
+<h3>Conserte o cálculo, preserve o pedido</h3>
+<p>Troque somente o cálculo que entregava cinco. A quantidade pedida pelo cliente continua a mesma.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equals(6, 3 * 2);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp &gt;relato.txt 2&gt;avisos.txt; codigo=$?; grep -E &#x27;^(assertations|successes|errors|failures|warnings|results):&#x27; relato.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+assertations: 1
+successes: 1
+errors: 0
+failures: 0
+warnings: 0
+results: ALL TESTS OK (success: true)
+processo: 0</pre>
+<p>A mesma expectativa passa depois da correção. Não foi preciso afrouxar a comparação ou esconder a linha que falhava.</p>
+<p>As cores verde e vermelho são apelidos: mesmo num terminal sem cores, o que decide é a informação do relatório. Primeiro fazemos uma comparação verdadeira; depois introduzimos um defeito que tem de ser percebido. Esse segundo movimento serve para desconfiar de um sucesso fácil. Se o cálculo ficou incorreto e o relatório ainda disser que tudo está certo, talvez o programa tenha rodado outra suíte, o método não tenha sido descoberto ou a entrada escolhida não revele a diferença.</p>
+<p>A entrada três é importante por uma razão concreta. Duas vezes dois é quatro e dois mais dois também é quatro. Usar somente o pedido de dois pares deixaria a operação errada escapar. Para três, as fórmulas devolvem resultados diferentes. Antes de automatizar qualquer teste, vale fazer essa conta na margem do caderno. Escolher números pequenos não empobrece a verificação quando o defeito provável está justamente numa pequena diferença de regra.</p>
+<p>Quando a comparação falha, não mude de imediato a ficha para o número que apareceu. Volte à descrição do pedido. Se o produto é um par, cada grupo contribui com duas peças; a expectativa de seis continua válida. Corrigimos a implementação e verificamos de novo o mesmo cenário. Já num dia em que o produto mude de pares para trios, a regra terá mudado de verdade. Nesse caso, atualizar a expectativa faz parte de documentar uma alteração no trabalho da oficina.</p>
+</section>
+<section id="passo-3"><h2>3. Escolha entradas que diferenciem as regras</h2>
+<h3>Separe pedido vazio de pedido comum</h3>
+<p>Duas funções de teste nomeadas tornam visível que o pedido vazio e o pedido normal são situações diferentes.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testVazio() {utest.Assert.equals(0, 0 * 2);}
+  function testTres() {utest.Assert.equals(6, 3 * 2);}
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp &gt;relato.txt 2&gt;avisos.txt; codigo=$?; grep -E &#x27;^(assertations|successes|errors|failures|warnings|results):&#x27; relato.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+assertations: 2
+successes: 2
+errors: 0
+failures: 0
+warnings: 0
+results: ALL TESTS OK (success: true)
+processo: 0</pre>
+<p>Duas verificações bem escolhidas contam mais sobre esta regra do que repetir duas vezes a mesma entrada.</p>
+<h3>Experimente: Restaure a conta de um pedido</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 6">
+<p class="try-task"><strong>Missão:</strong> Esta caixa usa Haxe portátil, não o executor utest. Troque a operação para que três pedidos de duas peças tenham o resultado correto.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var pedidos = 3;
+    trace(pedidos + 2);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var pedidos = 3;
+    trace(pedidos * 2);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A operação representa o tamanho igual de cada grupo. Escolha uma entrada em que soma e multiplicação não coincidam.</p>
+</details>
+<p>Escolha entradas a partir das histórias que o balcão precisa atender. Um pedido sem grupos deve produzir zero, não duas peças de cortesia inventadas sem autorização. Um único grupo fixa o tamanho unitário do pacote. Mais de um grupo entra no caminho normal e pode denunciar soma em vez de multiplicação. Esses casos têm papéis diferentes. Escrever dez testes com a mesma entrada e nomes variados aumenta o tamanho do relatório sem dar à regra uma proteção correspondente.</p>
+<p>Os nomes dos casos funcionam como o rótulo de uma gaveta. Um nome que diga “pedido vazio” ajuda quem recebe o relatório a procurar a regra certa. Um nome como “teste dois” exige abrir o arquivo e interpretar tudo outra vez. A forma escolhida no exemplo mantém o prefixo necessário ao reconhecimento do método e acrescenta o assunto. Num projeto real, preserve nomes que indiquem o comportamento, não a ordem temporária em que os testes foram criados.</p>
+<p>Pense também em independência entre casos. Se o pedido comum depender de um contador que o pedido vazio deixou preparado, o conjunto passa a exigir uma ordem escondida. Um resultado pode desaparecer quando você tenta executar apenas o caso problemático. Dê a cada teste uma preparação curta com os próprios dados. Para objetos maiores, vale extrair um auxiliar que crie um novo pedido a cada chamada, em vez de reutilizar uma instância que outro teste acabou de modificar.</p>
+</section>
+<section id="passo-4"><h2>4. Compare o retorno da função da oficina</h2>
+<h3>Exercite a implementação por nome</h3>
+<p>Agora os testes chamam a mesma função, em vez de repetir a operação dentro de todas as comparações.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  static function unidades(pedidos:Int):Int { return pedidos * 2; }
+  function testPedidos() {
+    utest.Assert.equals(2, unidades(1));
+    utest.Assert.equals(8, unidades(4));
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp &gt;relato.txt 2&gt;avisos.txt; codigo=$?; grep -E &#x27;^(assertations|successes|errors|failures|warnings|results):&#x27; relato.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+assertations: 2
+successes: 2
+errors: 0
+failures: 0
+warnings: 0
+results: ALL TESTS OK (success: true)
+processo: 0</pre>
+<p>As duas comparações pertencem ao mesmo método. O relatório conta as asserções, não só a quantidade de nomes que começam com a palavra teste.</p>
+<h3>A regra, sozinha e sem relatório</h3>
+<p>O corpo do programa só calcula a quantidade. Não há chamada de impressão nem de execução da suíte.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var unidades = 4 * 2;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Silêncio não é confirmação de testes aprovados. Nenhum executor foi chamado neste pequeno programa.</p>
+<p>Uma suíte ganha valor quando chama o ponto de entrada que o resto do programa realmente usará. No começo as expressões explícitas facilitaram a aprendizagem porque mostravam todos os lados da comparação. Agora damos um nome ao cálculo e o chamamos em mais de um cenário. Se alguém mudar a regra dentro da função, as verificações continuam a alcançar o lugar certo. Elas não deveriam testar uma segunda implementação esquecida numa pasta de demonstração.</p>
+<p>A expectativa continua independente mesmo com a função extraída. Para quatro pedidos duplos, a ficha traz oito, não outra chamada ao método. A pessoa que lê reconhece que aquele número não foi calculado no mesmo instante pelo trecho investigado. Se a entrada ficasse mais complexa, valeria descrever o pedido em uma variável com nome claro, executar a função e então comparar os resultados. Isso deixa as três etapas visíveis sem exigir que todos os testes adotem uma receita longa.</p>
+<p>Diferencie o número de métodos do número de asserções. Um método pode comparar duas características de um mesmo resultado, como quantidade e identificação. Duas verificações relacionadas podem contar uma história bem. Mas reunir dezenas de pedidos independentes sob um nome genérico torna a primeira falha difícil de localizar. Se o motivo pelo qual um pedido pode falhar for diferente do motivo do outro, considere separá-los para que o relatório aponte uma história por vez.</p>
+</section>
+<section id="passo-5"><h2>5. Leia a diferença entre aviso e falha</h2>
+<h3>Consulte a saída de aviso separadamente</h3>
+<p>A versão da biblioteca presente no laboratório provoca um aviso de sintaxe obsoleta do compilador. Aqui conferimos a categoria sem publicar o caminho do arquivo de dependência.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equals(6, 3 * 2);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp &gt;relato.txt 2&gt;avisos.txt; grep -q WDeprecatedEnumAbstract avisos.txt &amp;&amp; echo &#x27;Aviso do compilador presente&#x27;; grep &#x27;^warnings:&#x27; relato.txt
+Aviso do compilador presente
+warnings: 0</pre>
+<p>Pode haver um aviso do compilador e zero avisos no relatório do executor. Os dois resumos não medem a mesma coisa.</p>
+<p>O aviso mostrado neste ambiente diz respeito a uma forma antiga de escrever uma construção dentro da versão instalada da dependência. Ele não transforma por si só uma igualdade verdadeira em falsa. Talvez seja assunto para uma atualização ou manutenção posterior, mas a atividade presente é entender onde cada mensagem nasceu. O contador de avisos emitido pelo executor descreve as verificações do executor. Ele não apaga avisos que o compilador tenha escrito em outro fluxo.</p>
+<p>Imagine dois bilhetes na mesa: um veio de quem montou o equipamento, outro veio de quem conferiu a entrega. O primeiro pode dizer que uma peça usa uma convenção antiga, enquanto o segundo registra que as seis unidades do pedido estão corretas. Para comparar com outra instalação, anote qual bilhete você está lendo. Neste exemplo os arquivos temporários ajudam a separar os canais. O filtro só confirma a presença da categoria no bilhete certo, sem transformar uma saída filtrada em transcrição do relatório inteiro.</p>
+<p>Não esconda toda a saída de erro para deixar a apresentação bonita. Se o compilador não conseguir iniciar, o arquivo de relatório pode ficar vazio e a razão estará no canal de diagnóstico. A forma breve do comando é apropriada para a aula porque conhecemos a preparação e escolhemos o que queremos observar. Ao investigar uma falha nova, releia a mensagem sem o filtro e descubra se houve compilação, execução dos casos e ao menos uma comparação.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Qual observação responde à pergunta?</caption><thead><tr><th scope="col">Objetivo</th><th scope="col">Forma</th><th scope="col">Limite</th></tr></thead><tbody><tr><td>Descobrir o dado produzido uma vez.</td><td>Impressão do resultado.</td><td>Não guarda sozinha uma expectativa.</td></tr><tr><td>Evitar que a conversão de pedidos quebre de novo.</td><td>Asserção com esperado do enunciado.</td><td>Só julga o caso escolhido.</td></tr><tr><td>Separar sintomas de compilação.</td><td>Ler a saída de diagnóstico.</td><td>Não substitui executar a suíte.</td></tr><tr><td>Comparar duas entradas independentes.</td><td>Casos com nomes descritivos.</td><td>Não depender da ordem entre eles.</td></tr></tbody></table></div>
+<p>Uma impressão simples é útil para explorar o dado que uma função devolve. Um teste automatizado serve quando existe um contrato do qual você quer tomar conta ao longo de várias mudanças. Os dois podem coexistir durante o estudo, mas a impressão de uma palavra como “certo” não se transforma em verificação por estar dentro de um arquivo de testes. Alguém precisa comparar resultados e registrar uma falha quando a entrega viola a regra.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>O compilador não recebeu a biblioteca</h3>
+<p>Este comando omite de propósito a seleção da biblioteca para o projeto que estende sua classe de testes.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equals(6, 3 * 2);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 23-33 : Type not found : utest.Test</pre>
+<p>Recoloque a opção que seleciona utest, usando uma versão presente no catálogo local. A primeira suíte é a recuperação testada.</p>
+<h3>O nome de uma asserção não existe</h3>
+<p>Só acrescentamos uma letra ao nome da operação.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equalss(6, 6);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp
+/opt/lab/haxelib/utest/1,13,2/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+Main.hx:3: characters 18-25 : Class&lt;utest.Assert&gt; has no field equalss (Suggestion: equals)</pre>
+<p>Volte ao nome exato da asserção. O valor esperado nem chegou a ser comparado com o obtido.</p>
+<h3>Falta o valor observado</h3>
+<p>Uma comparação precisa de dois lados. Aqui há expectativa, mas nenhum resultado veio depois dela.</p>
+<pre class="file" data-file="Main.hx">class Medidas extends utest.Test {
+  function testFaixa() {
+    utest.Assert.equals(6);
+  }
+}
+
+class Main {
+  static function main() {
+    utest.UTest.run([new Medidas()]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -lib utest -main Main --interp
+/opt/lab/haxelib/utest/1,13,2/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+Main.hx:3: characters 5-27 : Not enough arguments, expected value:Dynamic, msg:Null&lt;String&gt;, pos:Null&lt;haxe.PosInfos&gt;</pre>
+<p>Passe a chamada ou expressão que produz o segundo lado. A suíte da função de pedidos mostra a posição certa para ela.</p>
+<p>Ao receber uma mensagem em inglês, procure primeiro se ela cita tipo, campo ou argumento. Uma referência a um tipo que não foi encontrado pede que você examine a seleção da biblioteca ou seu nome. Um campo ausente pede que você confira a API do objeto já identificado. Um argumento que faltou pede que você examine o formato da chamada. Reinstalar tudo antes de fazer essa distinção consome tempo e pode alterar um ambiente em que várias outras lições já funcionavam.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>De onde veio a mensagem?</caption><thead><tr><th scope="col">Sinal</th><th scope="col">Etapa</th><th scope="col">Próxima ação</th></tr></thead><tbody><tr><td>Nome de tipo ou campo desconhecido.</td><td>Compilação.</td><td>Corrigir fonte ou opção da biblioteca.</td></tr><tr><td>Relatório com falhas.</td><td>Execução das verificações.</td><td>Comparar esperado e obtido.</td></tr><tr><td>Retorno sem relatório.</td><td>Possível ausência do executor.</td><td>Verificar o ponto de entrada.</td></tr></tbody></table></div>
+<h3>Experimente: Escolha um caso que revele a troca</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: false">
+<p class="try-task"><strong>Missão:</strong> A comparação pergunta se duas fórmulas coincidem. Troque a entrada dois por três para mostrar que a soma não equivale à multiplicação.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 2;
+    trace(n + 2 == n * 2);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    trace(n + 2 == n * 2);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Com dois, ambas dão quatro. Com três, as respostas das fórmulas deixam de coincidir.</p>
+</details>
+<p>Para reproduzir uma falha com outra pessoa, indique a versão usada, a entrada do caso, o resultado esperado e o observado. Diga ainda se o comando mostrou uma falha de comparação ou se nem chegou a criar o relatório. Uma história como “três pedidos, esperávamos seis, o cálculo devolveu cinco” permite investigar imediatamente a regra. Já o aviso vago de que os testes não funcionam pode significar desde um nome digitado errado até um defeito real da oficina.</p>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual é o nome da comparação de igualdade usada pela biblioteca?</p>
+<div class="ex-code">utest.Assert.<input aria-label="Qual é o nome da comparação de igualdade usada pela biblioteca?" data-answer="equals">(6, obtido);</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">O compilador rejeitou o nome de um método. O relatório de asserções chegou a julgar o resultado?</p><label><input type="radio" name="revisao-testes-utest"> Não; é preciso compilar a suíte antes de executar as verificações.</label>
+<label><input type="radio" name="revisao-testes-utest"> Sim; é uma asserção que falhou com valor zero.</label>
+<label><input type="radio" name="revisao-testes-utest"> Sim; o compilador rodou a solução e descobriu o dado real.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Um diagnóstico de compilação e uma comparação executada são evidências diferentes. Procure primeiro a etapa que deixou de funcionar.</p>
+</details>
+<h3>Um teste que nunca acusa nada</h3>
+<p>O esperado e o obtido chamam a mesma função com o mesmo pedido. O que está faltando?</p>
+<details><summary>Comparar o raciocínio</summary><p>Falta uma expectativa independente, por exemplo oito peças para quatro pedidos duplos. Comparar uma expressão com ela mesma não revela um defeito compartilhado.</p>
+</details>
+<h3>Dois testes que brigam</h3>
+<p>Um caso depende de o outro incrementar um contador antes. Como tornar o diagnóstico legível?</p>
+<details><summary>Comparar o raciocínio</summary><p>Prepare o contador dentro de cada caso, com o valor necessário para aquela história. Nenhum teste deveria adivinhar qual vizinho acabou de usar o objeto.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Um teste torna explícitas uma preparação, uma ação e uma expectativa. Um erro provocado de propósito confirma que a verificação consegue acusar o defeito que interessa.</p>
+<p>Mantenha a expectativa estável enquanto reproduz o defeito. Quando a própria regra do produto mudar, altere a especificação conscientemente e documente por que o resultado esperado agora é outro.</p>
+<p>Um relatório verde continua sendo uma afirmação limitada: esses casos, nesse ambiente e com essas expectativas passaram. Uma falha pequena e reproduzível costuma ensinar mais do que um sucesso que ninguém sabe interpretar. Preserve no projeto o exemplo que revelou o defeito para que a mesma troca não volte a passar despercebida.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://github.com/haxe-utest/utest">Documentação do projeto utest</a>, <a href="https://lib.haxe.org/p/utest/1.13.2/">Versão 1.13.2 no Haxelib</a>.</p>
+<p>Na próxima aula usaremos exemplos pequenos para acompanhar operações sobre os bits de um inteiro.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

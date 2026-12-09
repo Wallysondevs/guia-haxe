@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerar bytecode para Neko | Guia Haxe</title>
+<meta name="description" content="Produza um módulo .n, execute-o na VM Neko e diferencie módulo, argumentos e recibos escritos pelo programa."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · ALVOS</p><h1>Gerar bytecode para Neko</h1><p class="lead">Um arquivo de bairro recebe caixas numeradas e emite recibos. O programa foi preparado para Neko. Quando aparecem um módulo .n e um recibo .txt na mesma pasta, qual deles contém as instruções e qual registra o que ocorreu em uma execução?</p></header><p>Usaremos Haxe 4.3.7 para preparar o módulo e Neko 2.4.1 para rodá-lo no laboratório. Os dados e arquivos usados são fictícios e ficam em diretórios de teste. Não é necessário subir um servidor nem instalar bibliotecas de terceiros para fazer o protocolo simples desta página.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine um arquivo comunitário com protocolo de recebimento. A equipe mantém a regra de como anunciar uma caixa, quais dados ler e como escrever o recibo. Essa regra, para o projeto do guia, está em um fonte Haxe. A cópia preparada para a máquina de Neko é um módulo de instruções em bytecode. O recibo é outro documento, que só poderá existir como resultado do trabalho do programa. Nomear esses três objetos evita tratar uma saída da aplicação como se fosse o programa a entregar.</p>
+<p>A palavra bytecode indica que a representação foi preparada para um leitor, não que exista uma única representação universal. Neko e HashLink têm máquinas virtuais e formatos próprios. Um arquivo de texto com a extensão que você esperava também não se torna módulo só porque mudou de nome. Por isso faremos duas provas diferentes: olhar uma marca inicial de um módulo que acabamos de gerar e executar o módulo na VM certa com um caso de comportamento conhecido.</p>
+<p>Desenhe a mesa com três espaços: regra, módulo e recibos. Ao ler cada comando pergunte a qual deles se refere. O compilador lê a regra e escreve o módulo. A VM inicia o módulo. O programa em execução é quem decide se haverá apenas um aviso no terminal, uma consulta a argumentos ou a criação de uma pequena folha de registro. Quando algo não aparecer, identificar o responsável certo economiza uma reinstalação ou uma compilação desnecessária.</p>
+</section>
+<section id="passo-1"><h2>1. Confirmar a VM e produzir o primeiro módulo</h2>
+<p>Primeiro identifique o compilador e a VM do ensaio. A pergunta de versão é feita ao comando de Neko com a grafia mostrada no quadro; ela não exige um módulo presente. Não conclua que sua aplicação já foi testada apenas por receber uma resposta de versão. A etapa seguinte usa um fonte com uma mensagem reconhecível e nenhum arquivo externo, para que a primeira falha, se houver, seja fácil de localizar.</p>
+<h3>Resolver a identidade das ferramentas separadamente</h3>
+<p>A primeira informação pertence a quem compila o fonte Haxe. A segunda pertence a quem carregará o produto .n. Anote-as lado a lado, não como se fossem duas versões de uma única ferramenta.</p>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ neko -version
+2.4.1</pre>
+<p>Estas foram as versões realmente usadas para os ensaios. Uma máquina preparada só para receber o módulo pode não precisar editar o fonte, mas o caminho mostrado pressupõe uma VM Neko compatível e os recursos de que o programa dependa.</p>
+<h3>Gerar o módulo e iniciar o aviso no Neko</h3>
+<p>Salve Main.hx na pasta de estudo e escolha o nome protocolo.n para o destino. O primeiro comando prepara o módulo. O próximo começa uma execução e é nele que esperamos o anúncio da entrada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Arquivo aberto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ neko protocolo.n
+Main.hx:3: Arquivo aberto</pre>
+<p>O rastro desta experiência inclui a posição no fonte Haxe. Essa informação de localização da mensagem não significa que Neko tenha voltado ao arquivo Haxe para recompilar. A VM executou os bytes já preparados na etapa anterior.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>--neko protocolo.n</dt><dd>Seleciona o destino Neko e o arquivo de bytecode que o compilador escreverá. O caminho deve ser escolhido para não sobrescrever material que não faz parte do estudo.</dd>
+<dt>-main Main</dt><dd>Indica a classe de entrada na preparação do módulo. Não é uma maneira de fornecer o número da caixa ao programa quando ele já está em execução.</dd>
+<dt>neko protocolo.n</dt><dd>Entrega o módulo à máquina virtual adequada. Este comando não recompila as últimas edições do seu fonte automaticamente.</dd>
+<dt>recibo.txt</dt><dd>Será um arquivo fictício gravado por uma das aplicações desta aula. Ele não é necessário para o primeiro aviso, que somente escreve uma mensagem no terminal.</dd>
+</dl>
+</section>
+<section id="passo-2"><h2>2. Distinguir o nome do arquivo de seu formato</h2>
+<p>A equipe recebeu dois arquivos cuja extensão parece correta. Num diretório de treino podemos construir nosso próprio módulo válido e observar uma pequena assinatura inicial. Depois podemos preparar um arquivo de texto inofensivo com a mesma terminação e verificar como a VM reage. Essa experiência não exige executar um módulo desconhecido recebido de alguém: ambos os conteúdos que usaremos são criados de forma explícita dentro do laboratório.</p>
+<h3>Observar uma assinatura do módulo produzido</h3>
+<p>O leitor de quatro bytes deste quadro é apenas uma lupa sobre o arquivo criado. Ele imprime quatro letras para permitir uma observação simples do formato. A terceira etapa é a execução da aplicação de fato.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Arquivo aberto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ python3 -c &quot;from pathlib import Path; print(Path(&#x27;protocolo.n&#x27;).read_bytes()[:4].decode(&#x27;ascii&#x27;))&quot;
+NEKO
+ana@notebook:~$ neko protocolo.n
+Main.hx:3: Arquivo aberto</pre>
+<p>A marca NEKO foi encontrada no começo do produto medido. Isso não verifica integridade de todo arquivo nem legitimidade de módulo recebido externamente. A prova funcional do programa da aula é separada: a VM conseguiu abri-lo e produziu o aviso esperado.</p>
+<h3>Tentar abrir texto comum como se fosse um módulo</h3>
+<p>O comando grava somente um arquivo fictício na pasta descartável de teste. Não aplique a criação sobre arquivos reais que precise preservar. O conteúdo criado não veio do compilador Haxe.</p>
+<pre class="term">ana@notebook:~$ printf &quot;texto comum\n&quot; &gt; falso.n
+ana@notebook:~$ neko falso.n
+Uncaught exception - load.c(398) : Invalid module : falso.n</pre>
+<p>O nome termina em .n, mas a VM recusou o módulo. A mensagem pertence ao leitor do formato e apareceu antes de qualquer entrada Haxe desse suposto programa. A correção é gerar um módulo válido a partir do fonte, não renomear a folha de texto outra vez.</p>
+<p>Faça a comparação com a sala de HashLink se já leu a aula anterior sobre VMs. Nesta experiência o leitor se chama neko e o módulo foi produzido com a opção desse alvo. A semelhança do fluxo em duas etapas não torna intercambiáveis os produtos das duas máquinas virtuais. Em uma ficha de entrega escreva explicitamente o nome do alvo e do programa que abre o arquivo, em vez de registrar apenas a palavra bytecode.</p>
+</section>
+<section id="passo-3"><h2>3. Aproveitar o mesmo módulo em mais de um atendimento</h2>
+<p>No balcão o número do lote pode chegar a cada atendimento. Não é parte obrigatória da construção do bytecode. Coloque a regra para interpretar os argumentos dentro do programa e faça duas execuções com valores distintos. Se a entrada puder faltar, defina o que o protocolo comunica nesse caso. Isso permite distinguir um módulo válido sem dados de uma VM que nem conseguiu abrir o arquivo.</p>
+<h3>Perguntar pelo lote recebido desta vez</h3>
+<p>Há uma geração e três aberturas do mesmo módulo. No terceiro pedido, o shell agrupa o nome com espaço para que o programa receba um item em vez de dois.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    if (dados.length == 0) Sys.println(&quot;Falta o lote&quot;);
+    else Sys.println(&quot;Lote: &quot; + dados[0]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ neko protocolo.n
+Falta o lote
+ana@notebook:~$ neko protocolo.n A3
+Lote: A3
+ana@notebook:~$ neko protocolo.n &quot;Setor Azul&quot;
+Lote: Setor Azul</pre>
+<p>O aviso sobre a falta de lote foi produzido pela aplicação e confirma que a VM chegou à entrada. Os nomes seguintes mudaram sem editar o fonte nem preparar outro módulo. Mudar a regra de leitura de argumentos exigiria, sim, uma geração nova.</p>
+<h3>Observar uma escolha feita na preparação</h3>
+<p>Agora o texto depende do alvo escolhido na compilação, não do argumento fornecido pelo balcão. Mantenha as duas fontes de variação separadas na previsão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    #if neko
+    Sys.println(&quot;Preparado para Neko&quot;);
+    #else
+    Sys.println(&quot;Outro destino&quot;);
+    #end
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ neko protocolo.n
+Preparado para Neko</pre>
+<p>A escolha do ramo aconteceu ao preparar o programa para o Neko. O módulo já carrega essa decisão quando chega à VM. Uma marca assim pode servir a um teste de montagem, mas não substitui a prova de que a regra de protocolo realmente funcionou.</p>
+<h3>Experimente: formalizar o rótulo do protocolo</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: Caixa 3">
+<p class="try-task"><strong>Missão:</strong> Prática Haxe portátil no interpretador de referência, sem gerar bytecode na caixa. A gráfica pede um espaço entre a palavra Caixa e o número. Corrija a montagem do texto e conserve a observação na mesma linha.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var numero = 3;
+    trace(&quot;Caixa&quot; + numero);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var numero = 3;
+    trace(&quot;Caixa &quot; + numero);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O espaço é uma escolha de apresentação no fonte; trocar o leitor da VM não corrige um rótulo montado sem ele.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Observar um arquivo que nasce somente na execução</h2>
+<p>Até aqui os programas só emitiram avisos. A equipe quer um recibo de teste que permaneça na pasta para uma conferência posterior. O programa deste quadro grava uma folha pequena com nome reservado ao exercício. Mostraremos a existência do arquivo antes e depois da execução para distinguir o que o compilador entregou do que o programa fez ao ser iniciado. Faça esse teste somente numa pasta temporária onde não exista um recibo seu com o mesmo nome.</p>
+<h3>Separar a geração do .n da produção do recibo</h3>
+<p>A escrita feita pelo programa substituiria o conteúdo desse nome se já existisse. É por isso que o diretório isolado começa sem a folha. A pergunta intermediária é do shell; a emissão seguinte é da aplicação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    sys.io.File.saveContent(&quot;recibo.txt&quot;, &quot;Caixa A3\n&quot;);
+    Sys.println(&quot;Recibo emitido&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ if test -f recibo.txt; then echo &quot;Recibo presente&quot;; else echo &quot;Sem recibo&quot;; fi
+Sem recibo
+ana@notebook:~$ neko protocolo.n
+Recibo emitido
+ana@notebook:~$ cat recibo.txt
+Caixa A3</pre>
+<p>A compilação criou as instruções, não o recibo. Depois que a VM executou a entrada, uma folha real foi criada e seu conteúdo foi lido pela ferramenta de terminal. A mensagem Recibo emitido sozinha seria evidência mais fraca do que consultar a folha que o atendimento prometeu produzir.</p>
+<h3>Entregar uma folha externa ao módulo consumidor</h3>
+<p>Este é outro programa, preparado para ler uma folha fictícia já presente na mesma pasta de execução. A informação B4 está no arquivo de dados, não escrita como valor fixo na classe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = StringTools.trim(sys.io.File.getContent(&quot;caixa.txt&quot;));
+    Sys.println(&quot;Conferida: &quot; + texto);
+  }
+}</pre>
+<pre class="file" data-file="caixa.txt">B4</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ neko protocolo.n
+Conferida: B4</pre>
+<p>Distribuir somente o módulo não cria automaticamente o dado externo de que esta versão depende. Se a equipe usar outro diretório para abrir o programa, também precisa garantir que o caminho relativo de caixa.txt faça sentido naquele diretório.</p>
+<p>Essa separação ajuda a revisar privacidade e repetições do teste. Para compartilhar o módulo da aula não é necessário mandar recibos reais de clientes. Use um dado sintético com o formato esperado. Para verificar a escrita, comece numa pasta controlada para não confundir um recibo antigo com um documento recém-emitido. A existência de um arquivo que já estava ali não prova que o atendimento atual foi realizado.</p>
+</section>
+<section id="passo-5"><h2>5. Preparar uma prova curta de distribuição</h2>
+<p>A pessoa que abre o arquivo no outro balcão precisa de uma instrução prática: qual módulo, qual VM, quais argumentos ou folhas de dados e qual resposta esperar. Se a aplicação não precisa escrever nada, uma execução silenciosa pode ser normal. Se o objetivo é emitir um recibo, deve haver uma observação do arquivo, não só um pedido para confiar que o programa rodou. Escolha a prova conforme o acordo do atendimento.</p>
+<h3>Conferir uma regra comum em eval e no Neko</h3>
+<p>São dois caminhos para o mesmo fonte portátil. O segundo inclui uma geração de módulo e uma execução Neko real, não outra chamada ao interpretador do compilador.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(6 + 2);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 8
+ana@notebook:~$ haxe -main Main --neko contagem.n
+ana@notebook:~$ neko contagem.n
+Main.hx:3: 8</pre>
+<p>A soma e o prefixo coincidiram nesta versão. Isso serve como verificação deste caso, não como promessa sobre todos os alvos e todas as operações de sistema. Quando houver arquivos e argumentos, teste-os no destino que o balcão vai usar.</p>
+<h3>Experimente: preparar a soma de dois recebimentos</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: 8">
+<p class="try-task"><strong>Missão:</strong> A missão portátil usa as quantidades da manhã e da tarde. A implementação inicial subtrai a segunda e anuncia um total errado. Corrija a regra Haxe no editor; para comprovar Neko fora dele, gere e abra o .n como nos quadros.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var manha = 6;
+    var tarde = 2;
+    trace(manha - tarde);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var manha = 6;
+    var tarde = 2;
+    trace(manha + tarde);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Os dois valores representam recebimentos, não saídas do arquivo. Escolha a operação que expressa essa história para outros dias também.</p>
+</details>
+<p>Se o balcão receber um dado diferente e o módulo usar argumentos, não há motivo para só por isso recompilar. Se o texto de apresentação ou o cálculo mudou no fonte, haverá. Se a mensagem disser que o formato é inválido, a execução talvez nem tenha chegado ao ponto de ler dados. Identificar qual das três coisas mudou dá uma correção pequena e repetível, em vez de refazer toda a instalação.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Experimentar a lógica comum no desenvolvimento.</td><td>Use o interpretador de Haxe com um caso portátil.</td><td>O teste não gera nem valida por si só o módulo distribuído para Neko.</td></tr><tr><td>Preparar e entregar um módulo para a VM.</td><td>Compile para .n e execute com neko no ambiente escolhido.</td><td>Confirme o comportamento com um pedido de teste conhecido.</td></tr><tr><td>Mudar um número ou rótulo a cada atendimento.</td><td>Ofereça os dados por argumento ou por folha externa prevista no código.</td><td>A existência do módulo não implica que os dados exigidos acompanhem a entrega.</td></tr><tr><td>Comprovar que um recibo realmente surgiu.</td><td>Observe o estado inicial da pasta e leia o resultado após rodar.</td><td>Diferencie a mensagem anunciada da evidência do documento efetivamente escrito.</td></tr></tbody></table></div>
+<p>Quando dois procedimentos parecerem iguais, pergunte quem seria capaz de executá-los sem ter o fonte. Um balcão com o módulo e a VM compatível pode iniciar o produto. Para alterar a regra que gera recibos, a equipe de desenvolvimento precisa do fonte e do compilador. Para consultar o conteúdo de um recibo simples já escrito, pode bastar uma ferramenta de leitura de texto; não há razão para tratá-lo como código.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Selecionar uma classe que a pasta não possui</h3>
+<p>O nome do módulo de saída parece combinar com a palavra Protocolo. A classe que realmente está declarada no arquivo de teste, porém, chama-se Main.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Arquivo aberto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Protocolo --neko protocolo.n
+Type not found : Protocolo</pre>
+<p>Corrija o tipo selecionado pela opção de entrada. O nome da saída pode continuar protocolo.n. A classe não localizada é um problema na preparação, não uma mensagem da VM sobre um módulo inválido.</p>
+<h3>Incluir uma dependência de navegador no alvo Neko</h3>
+<p>O fonte tenta usar o pacote de navegador de JavaScript. A seleção atual pede um módulo Neko para uma aplicação de arquivo no terminal.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(js.Browser.document.title);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+Main.hx:3: characters 11-21 : You cannot access the js package while targeting neko (for js.Browser)</pre>
+<p>Separe a regra comum dessa interface específica e use o recurso correto para o ambiente que deseja. Para a aula de protocolo a saída e os arquivos de teste dispensam uma página HTML.</p>
+<h3>Uma chamada de impressão incompleta impede a geração</h3>
+<p>O destino e a classe foram encontrados. A expressão que deveria gerar uma linha não forneceu o argumento exigido. A falha está no fonte Haxe antes da execução Neko.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+Main.hx:3: characters 5-18 : Not enough arguments, expected v:Dynamic</pre>
+<p>Se pretende uma linha vazia, forneça o texto vazio; se pretende um aviso, passe a frase do aviso. Depois de corrigir, gere outra versão do módulo antes de comparar os resultados da VM.</p>
+<h3>Um módulo válido com entrada vazia</h3>
+<p>O compilador recebe uma classe com entrada válida, mas o corpo não pede aviso nem grava arquivo. Procure a operação que efetivamente produz alguma observação antes de prever a tela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko protocolo.n
+ana@notebook:~$ neko protocolo.n</pre>
+<p>O módulo foi gerado e executado com sucesso sem texto. Isso difere da recusa explícita de formato do segundo passo. Para confirmar uma tarefa que deveria produzir recibo, observe o efeito prometido em vez de usar silêncio como confirmação.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Quem lê o arquivo Haxe?</td><td>O compilador que prepara o destino Neko.</td><td>Depois de editar o fonte, repita a geração para obter um módulo atualizado.</td></tr><tr><td>Quem lê o módulo .n?</td><td>A VM Neko compatível com o produto e seu uso.</td><td>Trocar a extensão de um texto não produz bytecode válido.</td></tr><tr><td>Quando aparece o recibo?</td><td>Na execução que efetivamente realiza a escrita.</td><td>Em um teste controlado, verifique o antes e a leitura do resultado depois.</td></tr><tr><td>O argumento faz parte do programa?</td><td>Não se for fornecido no momento em que a VM inicia o módulo.</td><td>Diga na entrega quais dados são externos e onde o produto os espera.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o comando que inicia o módulo no laboratório.</p>
+<div class="ex-code"><input aria-label="Complete o comando que inicia o módulo no laboratório." data-answer="neko"> protocolo.n</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma aplicação Neko escreve recibo.txt quando é executada. Possuir o arquivo .n já comprova que o recibo do dia foi emitido?</p><label><input type="radio" name="revisao-alvo-neko"> Sim, toda compilação executa a entrada imediatamente.</label>
+<label><input type="radio" name="revisao-alvo-neko"> Não; a preparação gera o módulo e a emissão do recibo depende de uma execução que faça a escrita.</label>
+<label><input type="radio" name="revisao-alvo-neko"> Somente se ambos os arquivos tiverem a mesma extensão.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Módulo preparado e efeito em execução são trabalhos diferentes. Um recibo pode faltar ainda que o bytecode esteja perfeito, ou pode ser um recibo antigo deixado na pasta.</p>
+</details>
+<h3>Já havia um recibo na pasta</h3>
+<p>Uma pessoa encontrou recibo.txt depois de uma compilação e concluiu que a entrada foi executada automaticamente. Que experimento permite distinguir um recibo antigo do efeito do programa sem destruir documentos reais?</p>
+<details><summary>Comparar o raciocínio</summary><p>Use uma pasta nova de teste, com nome fictício que não estava presente. Compile o módulo, confira a ausência do recibo, execute a VM e só então leia o conteúdo. Não apague recibos reais para criar artificialmente essa condição.</p>
+</details>
+<h3>Bytecode renomeado</h3>
+<p>Um colega recebeu texto comum com extensão .n e a VM recusou o arquivo. Que parte do caminho ocorreu, qual não ocorreu e qual seria a correção adequada?</p>
+<details><summary>Comparar o raciocínio</summary><p>A VM foi chamada e tentou abrir o produto; o programa esperado não começou porque não havia módulo válido. Volte ao fonte Haxe e gere o destino Neko de verdade. Depois execute o novo arquivo em vez de insistir no mesmo texto renomeado.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O Haxe prepara um módulo de bytecode Neko e o comando neko executa o módulo. Arquivos que a aplicação lê ou grava em execução não se confundem com o produto gerado pelo compilador.</p>
+<p>Uma boa entrega deixa a pessoa do balcão distinguir três sucessos: gerar o módulo correto, iniciar esse módulo na VM adequada e obter o efeito de atendimento prometido. Registre cada um com uma observação do laboratório e forneça somente os dados fictícios necessários para repetir o exemplo.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/target-neko-getting-started.html">Começar com Haxe/Neko</a>, <a href="https://haxe.org/manual/target-neko.html">O alvo Neko</a>, <a href="https://nekovm.org/">Projeto oficial da VM Neko</a>.</p>
+<p>Ao continuar para os recursos específicos de plataforma, leve a distinção entre fonte, formato de destino e ambiente de execução. Ela permite verificar uma integração sem transferir conclusões de uma VM para outra.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

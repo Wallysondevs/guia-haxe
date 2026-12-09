@@ -3,18 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fixar uma referência com final | Guia Haxe</title>
 <meta name="description" content="Use final para manter a capacidade de uma mesa sem impedir a contagem das vagas. Descubra o que é fixo quando o valor é uma lista.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
-<h1>Fixar uma referência com final</h1>
-<p class="lead">Uma mesa de serigrafia tem doze lugares. Depois de quatro inscrições, ela continua tendo doze lugares, embora nem todos estejam disponíveis. Qual desses dois números pode receber outro valor?</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p><h1>Fixar uma referência com final</h1><p class="lead">Uma mesa de serigrafia tem doze lugares. Depois de quatro inscrições, ela continua tendo doze lugares, embora nem todos estejam disponíveis. Qual desses dois números pode receber outro valor?</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Na aula de var você pôde trocar o valor de um nome. <code>final</code> faz uma promessa diferente ao compilador: depois da primeira atribuição esse nome não recebe outro valor. Vamos separar uma característica da mesa do estado das inscrições.</p>
-<h2 id="exemplo-1">Separe capacidade e disponibilidade</h2>
+<p>Na ficha da oficina de serigrafia há duas perguntas parecidas: “quantas pessoas cabem?” e “quantas ainda podem entrar?”. No começo da tarde, ambas têm a mesma resposta. A primeira inscrição quebra essa coincidência. A mesa não encolheu; foi a disponibilidade que mudou. Se chamarmos os dois números de lugares, uma pessoa pode alterar a informação errada sem notar. Dar nomes distintos é parte da solução. Outra parte é pedir que o compilador recuse a troca que nunca deveria acontecer.</p>
+<p>Imagine duas fichas de papel. Na primeira você passa a limpo a capacidade aprovada pela escola. Na segunda faz a contagem de trabalho, que pode ser riscada. O importante não é a cor da caneta. É saber qual ficha deve continuar respondendo pela informação original. Durante a aula, escolha a ficha antes de escolher a palavra em Haxe. Essa decisão também funciona para textos e listas, mas uma lista guarda uma surpresa: trocar a ficha de catálogo não é o mesmo que acrescentar uma etiqueta ao catálogo existente.</p>
+</section>
+<section id="passo-1"><h2>1. Distinguir os lugares da mesa das vagas livres</h2>
+<p>A bancada está vazia. Faça duas colunas em uma folha, capacidade e livres, e escreva doze nas duas. Chegam quatro inscrições. Risque o número em uma única coluna. Se você riscou os dois, a placa da porta vai dizer que a oficina perdeu quatro lugares físicos; isso não aconteceu. O programa faz a mesma separação. Leia os nomes antes de procurar os números.</p>
 <p>Copie o programa inteiro. Antes de executá-lo, preveja a ordem dos dois números. Repare que só há uma linha que desconta inscrições.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     final capacidade:Int = 12;
     var livres = capacidade;
@@ -23,22 +23,54 @@
     Sys.println(livres);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>final</code></dt><dd>Reserva um nome que não poderá receber um segundo valor por atribuição.</dd>
+<dl class="anatomy"><dt><code>final</code></dt><dd>Reserva um nome que não poderá receber um segundo valor por atribuição.</dd>
 <dt><code>capacidade:Int</code></dt><dd>O nome é capacidade. Os dois-pontos separam o nome do tipo de valor: aqui um inteiro.</dd>
 <dt><code>= 12</code></dt><dd>Doze é o valor fixado neste programa; não é a quantidade restante.</dd>
-<dt><code>var livres = capacidade</code></dt><dd>Cria outro nome, este reatribuível, que começa com uma cópia do número 12.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>var livres = capacidade</code></dt><dd>Cria outro nome, este reatribuível, que começa com uma cópia do número 12.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 12
 8</pre>
 <p>A primeira linha continua em 12 porque descontamos as quatro inscrições de livres, não de capacidade. A segunda mostra 8. O próprio nome capacidade nos ajuda a distinguir o total da contagem que muda.</p>
-<aside class="note"><strong>E se nada aparecer?</strong> Declarar um nome não imprime seu valor. Acrescente <code>Sys.println(capacidade);</code> dentro de main, depois da declaração, e rode de novo.</aside>
-<h2 id="pratica-1">Experimente: recupere o total original</h2>
-<div class="tryhaxe" data-goal="18&#10;13">
-<p class="try-task"><strong>Missão:</strong> O teatro libera 18 convites e entrega 5. A primeira impressão repete o restante. Altere só o nome dessa impressão para mostrar, em linhas separadas, 18 e 13. Não escreva os números diretamente nas impressões.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>O sinal de atribuição não funciona como uma ligação permanente entre as duas fichas. Ele pega o número conhecido naquele instante e o entrega ao nome da esquerda. Quando a pessoa do balcão desconta quatro, ela usa a cópia de trabalho. Nada nessa linha pede que o limite seja revisto. Por isso a primeira consulta ainda serve para responder à escola e a segunda já serve para atender o próximo visitante. Se os dois números fossem sempre iguais, seria impossível saber pelo relatório se alguém se inscreveu.</p>
+</section>
+<section id="passo-2"><h2>2. Fixar o resultado de uma conta, não só um número escrito</h2>
+<p>A sala mudou de organização. Em vez de receber um total pronto, a coordenadora contou três bancadas com quatro banquetas em cada. O total sai da multiplicação. Será que a palavra que fixa o nome só aceita um número escrito ao lado do sinal de atribuição? A pergunta certa é quantas vezes o nome receberá valor, não se alguém fez uma conta para descobrir o primeiro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var bancadas = 3;
+    var porBancada = 4;
+    final capacidade = bancadas * porBancada;
+    bancadas = 2;
+    Sys.println(capacidade);
+    Sys.println(bancadas * porBancada);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12
+8</pre>
+<p>No momento da multiplicação havia três bancadas no registro. Doze é o resultado que fica guardado. Na simulação seguinte a pessoa quer saber como seria trabalhar com apenas duas bancadas. Ela altera a quantidade de bancadas e refaz a multiplicação na última impressão. O resultado da primeira multiplicação não é uma fórmula que continua observando as cadeiras. Ele é um número já calculado. Nesse exemplo, a diferença entre as linhas do terminal mede duas organizações da sala, não um erro na tabuada.</p>
+<ol><li>Cubra a linha que altera as bancadas. À sua esquerda no papel, escreva os dois números usados no cálculo da capacidade original.</li><li>Descubra a linha. À direita, registre a quantidade de bancadas que vale na última impressão. Pergunte qual multiplicação foi realmente repetida.</li></ol>
+</section>
+<section id="passo-3"><h2>3. Separar a encomenda original da retirada de material</h2>
+<p>Na mesma escola, a pessoa da gráfica recebe dez cartazes e precisa comprovar quantos chegaram, mesmo depois de distribuir uma parte. Ela poderia usar só uma variável e imprimir antes de entregar. Isso funciona para um recibo imediato. Para um balanço que será impresso apenas no fim, é necessário conservar também o dado da chegada. Vamos montar esse balanço sem antecipar nenhuma impressão.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var noBalcao = 10;
+    final recebidos = noBalcao;
+    noBalcao = noBalcao - 3;
+    Sys.println(&quot;Recebidos: &quot; + recebidos);
+    Sys.println(&quot;Balcao: &quot; + noBalcao);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Recebidos: 10
+Balcao: 7</pre>
+<p>O nome que guarda a fotografia da chegada aparece antes da retirada. Inverter as duas linhas mudaria o significado do recibo: a fotografia seria tirada tarde demais. O compilador protege o nome a partir da primeira atribuição, mas não escolhe a hora certa de fazê-la. Olhe os rótulos do relatório. A palavra recebidos pede o instante da chegada. A expressão no balcão pede o estado depois da entrega. Uma boa revisão compara cada rótulo ao momento em que sua informação foi obtida.</p>
+<h3>Experimente: recupere o total original</h3>
+<p>A bilheteria vai entregar cinco convites de um pacote. Antes de corrigir o arquivo, sublinhe a impressão destinada à prestação de contas. A outra impressão responde a quem chega ao balcão depois da entrega.</p>
+<div class="tryhaxe" data-goal="18&#10;13"><p class="try-task"><strong>Missão:</strong> O teatro libera 18 convites e entrega 5. A primeira impressão repete o restante. Altere só o nome dessa impressão para mostrar, em linhas separadas, 18 e 13. Não escreva os números diretamente nas impressões.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     final total = 18;
     var resto = total - 5;
@@ -46,18 +78,34 @@
     Sys.println(resto);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     final total = 18;
     var resto = total - 5;
     Sys.println(total);
     Sys.println(resto);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>Qual nome recebeu o modificador final e ainda representa todos os convites?</p></details>
-<h2 id="exemplo-2">Fixar o nome de uma lista não congela os itens</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Qual nome recebeu o modificador final e ainda representa todos os convites?</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+13
+13</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+18
+13</pre>
+<p>O segundo número já estava certo na tentativa inicial. Alterar a subtração consertaria o lugar errado. A única informação que o recibo não consultava era o total fixado na entrada.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Descobrir o que fica fixo quando há uma lista</h2>
+<p>Agora a escola tem um catálogo, não apenas um inteiro. Imagine um fichário azul com uma tira colada na capa: “etiquetas da oficina”. A pessoa pode abrir o fichário para inserir uma folha. Isso não troca o fichário em que a tira foi colada. No programa, a lista será esse fichário. A pergunta deixa de ser “mudou alguma coisa?” e passa a ser “o nome recebeu uma lista diferente?”.</p>
 <p>Agora o nome etiquetas indica uma lista. Os colchetes criam a lista inicial; push acrescenta um item à mesma lista. Pergunte: há alguma nova atribuição a etiquetas depois da criação?</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     final etiquetas = [&quot;mesa&quot;];
     etiquetas.push(&quot;janela&quot;);
@@ -65,88 +113,247 @@
     Sys.println(etiquetas[1]);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2
 janela</pre>
 <p>O mesmo objeto que tinha um texto passou a ter dois. <code>length</code> conta os elementos e o índice <code>1</code> acessa o segundo, porque os índices começam em zero. Mudar o conteúdo não é fazer etiquetas apontar para outra lista.</p>
-<div class="table-wrap"><table class="ref"><caption>O que deve permanecer igual?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>Capacidade definida uma única vez.</td><td><code>final capacidade = 12;</code></td><td>Outra atribuição ao nome será rejeitada.</td></tr>
-<tr><td>Vagas restantes ao longo da inscrição.</td><td><code>var livres = 12;</code></td><td>O nome continua válido após receber outro número.</td></tr>
-<tr><td>Lista que ganha etiquetas, sem substituir a lista.</td><td><code>final etiquetas = [&quot;mesa&quot;];</code></td><td>É permitido acrescentar itens com <code>push</code>.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: amplie a mesma lista</h2>
-<div class="tryhaxe" data-goal="2">
-<p class="try-task"><strong>Missão:</strong> Acrescente o texto sul à lista rotas sem atribuir outra lista ao nome. Mantenha a impressão da quantidade; ela deve passar de 1 para 2.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>O ponto entre o nome e a palavra push manda a lista executar uma operação. A operação altera aquela lista. Não há um sinal de atribuição entregando outra lista ao nome. A última consulta usa a posição um. Quem conta posições habitualmente começa em um; aqui a primeira etiqueta ocupa a posição zero, e a nova entra na posição um. Acompanhe tanto a quantidade quanto o conteúdo: saber que há duas folhas não informa, por si só, o que foi escrito na segunda. Essa distinção explica por que uma lista pode crescer sem quebrar a promessa feita pelo nome.</p>
+<h3>Experimente: amplie a mesma lista</h3>
+<p>Nesta missão as duas perguntas são sobre um único catálogo de rotas. Você não precisa de uma lista para o norte e de outra para o sul. Procure a operação que amplia a coleção já entregue ao nome.</p>
+<div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Missão:</strong> Acrescente o texto sul à lista rotas sem atribuir outra lista ao nome. Mantenha a impressão da quantidade; ela deve passar de 1 para 2.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     final rotas = [&quot;norte&quot;];
     Sys.println(rotas.length);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     final rotas = [&quot;norte&quot;];
     rotas.push(&quot;sul&quot;);
     Sys.println(rotas.length);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>A chamada que adiciona um elemento é feita no nome da lista, antes da impressão.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A chamada que adiciona um elemento é feita no nome da lista, antes da impressão.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>A comparação das quantidades confirma que há uma rota a mais. A leitura do código confirma a outra exigência: ninguém atribuiu uma lista nova ao nome durante o cadastro.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Separar duas listas quando uma delas precisa ser uma cópia</h2>
+<p>Para preparar uma exposição, a equipe quer experimentar outra ordem de etiquetas sem alterar o catálogo principal. Duas etiquetas de identificação coladas no mesmo fichário não fabricam dois fichários. Vamos comparar esse caso a uma cópia. As etiquetas deste exemplo são textos simples; não precisamos de nenhuma propriedade mais complicada dos itens.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    final catalogo = [&quot;porta&quot;];
+    final mesmo = catalogo;
+    final ensaio = catalogo.copy();
+    mesmo.push(&quot;mesa&quot;);
+    ensaio.push(&quot;janela&quot;);
+    Sys.println(catalogo.join(&quot;, &quot;));
+    Sys.println(ensaio.join(&quot;, &quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+porta, mesa
+porta, janela</pre>
+<p>A primeira impressão serve de prova de identidade: a folha mesa entrou por meio do nome alternativo, mas aparece também no catálogo. Os dois nomes chegaram à mesma lista. A segunda lista foi criada pelo método de cópia enquanto havia apenas a folha porta. Recebeu a folha janela depois e não ganhou a folha mesa. Usamos join apenas para mostrar os conteúdos lado a lado, com uma vírgula e um espaço entre textos. Não confunda essa montagem da linha de saída com a criação da cópia. Se a oficina só tem um catálogo, o nome alternativo basta. Se o ensaio terá alterações independentes nas posições da lista, faça a cópia antes de mexer nelas.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Pense na ordem de serviço da gráfica. “Imprimir doze convites” descreve um compromisso. “Restaram sete convites” descreve uma medição de agora. “Adicionar uma etiqueta ao fichário de convites” descreve uma mudança no conteúdo de um objeto. As três frases usam a mesma palavra no tema e pedem ações diferentes no programa. Comece pela pergunta que o relatório terá de responder depois da alteração.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: O que deve permanecer igual?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Capacidade definida uma única vez.</td><td><code>final capacidade = 12;</code></td><td>Outra atribuição ao nome será rejeitada.</td></tr>
+<tr><td>Vagas restantes ao longo da inscrição.</td><td><code>var livres = 12;</code></td><td>O nome continua válido após receber outro número.</td></tr>
+<tr><td>Lista que ganha etiquetas, sem substituir a lista.</td><td><code>final etiquetas = [&quot;mesa&quot;];</code></td><td>É permitido acrescentar itens com <code>push</code>.</td></tr>
+<tr><td>Guardar a configuração da sala antes de uma simulação.</td><td><code>final capacidade = bancadas * porBancada;</code></td><td>Quando importa a resposta obtida com os dados originais, mesmo que você faça outras contas mais tarde.</td></tr>
+<tr><td>Preparar um catálogo de ensaio sem mudar o primeiro.</td><td><code>final ensaio = catalogo.copy();</code></td><td>Quando os dois catálogos precisam aceitar itens diferentes. Apenas atribuir o primeiro nome ao segundo não separa seus conteúdos.</td></tr>
+</tbody></table></div>
+<p>No planejamento, anote numa margem qual mudança seria um defeito se acontecesse amanhã. Se o defeito for apagar a capacidade original com uma retirada, proteja o nome da capacidade. Se for alguém editar os itens de uma lista compartilhada, proteger só o nome não ataca o problema. O teste do fichário mostra como escolher uma operação que separa as listas.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Um compilador não conhece as regras da sua oficina. Ele conhece a regra que foi declarada no arquivo. Um nome final oferece proteção contra outra atribuição; não oferece proteção contra um relatório que imprime a coluna errada. Por isso vale olhar tanto as mensagens de recusa quanto os programas aceitos que não deixam visível o que você pretendia.</p>
 <h3>Tentei dar outro valor ao nome fixo</h3>
 <p>Aqui alguém tenta corrigir o limite na segunda linha, depois de fixá-lo.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     final limite = 3;
     limite = 5;
     Sys.println(limite);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 5-11 : Cannot assign to final</pre>
 <p>O diagnóstico identifica a escrita em uma variável final. Se o limite correto sempre foi cinco, corrija a primeira atribuição. Se ele realmente muda durante a execução, modele outra informação com var.</p>
+<p>Se o formulário errou o limite antes de a escola aprová-lo, corrija o dado na origem e execute novamente. Se uma sala física realmente mudou no meio do expediente, talvez o relatório precise de dois nomes: a capacidade aprovada e a capacidade nova. Decida isso com quem vai ler o relatório.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     final limite = 5;
     Sys.println(limite);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 5</pre>
 </details>
 <h3>Mantive o nome fixo, mas entreguei o tipo errado</h3>
 <p>O número três e a palavra três entre aspas não têm o mesmo tipo.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     final caixas:Int = &quot;3&quot;;
     Sys.println(caixas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-28 : String should be Int</pre>
 <p>O nome promete receber um inteiro e o compilador encontrou texto. O problema não é final: remova as aspas para atribuir o inteiro desejado.</p>
+<p>Leia o diagnóstico da direita para a esquerda se ajudar: o destino espera um inteiro; o valor oferecido é uma sequência de caracteres. Um texto feito só de dígitos continua sendo um texto. Não mude o tipo de todas as caixas só para fazer uma escrita equivocada passar.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     final caixas:Int = 3;
     Sys.println(caixas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 3</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>Li o limite antes de descobrir seu valor</h3>
+<p>A equipe sabe que o limite será um número inteiro e deixa a atribuição para depois da conferência. Mas a impressão foi colocada antes da conferência.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    final limite:Int;
+    Sys.println(limite);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-23 : Local variable limite used without being initialized</pre>
+<p>Escolher um nome e um tipo não é contar as cadeiras. A mensagem indica que a consulta tentou ler uma variável local ainda não inicializada. Faça a medição primeiro e inicialize o nome final na própria declaração. Não tente consertar acrescentando uma atribuição isolada na linha seguinte: neste contexto local ela também é recusada. Na versão corrigida o resultado já está disponível quando o nome fixo é declarado.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var contado = 6;
+    final limite:Int = contado;
+    Sys.println(limite);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+</details>
+<h3>A lista tinha o conteúdo certo, mas tentei substituir o fichário</h3>
+<p>A nova etiqueta já foi incluída na lista escrita à direita. Por que a versão com dois itens não serve aqui?</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    final cores = [&quot;azul&quot;];
+    cores = [&quot;azul&quot;, &quot;verde&quot;];
+    Sys.println(cores.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-10 : Cannot assign to final</pre>
+<p>A igualdade dos textos não faz das duas listas o mesmo objeto. À direita há uma segunda lista recém-criada; à esquerda há um nome que não pode recebê-la. Se a intenção é manter o catálogo oficial e ampliar seu conteúdo, acrescente o item ao catálogo que já existe. Se é fazer um ensaio independente, escolha outro nome e outra lista, como no quinto passo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    final cores = [&quot;azul&quot;];
+    cores.push(&quot;verde&quot;);
+    Sys.println(cores.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>Uma ficha fixada não vira um recibo sozinha. Rode o arquivo curto e repare que o terminal não tem linha de resultado nem diagnóstico depois do comando.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    final ingresso = 14;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A execução silenciosa terminou normalmente. Para observar se a ficha traz o número desejado, acrescente a impressão dentro de main e depois da atribuição. Não retire final para fazer a saída aparecer: o problema era a falta de um pedido de impressão. Uma segunda atribuição seria outro assunto e seria recusada antes de produzir o recibo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    final ingresso = 14;
+    Sys.println(ingresso);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Use as entradas abaixo como uma revisão da decisão, não como uma tabela de nomes obrigatórios. Capacidade e etiquetas foram escolhidos porque a equipe pode explicar o que cada um representa.</p>
+<dl><dt>Primeira atribuição</dt><dd>É o instante em que o nome passa a indicar seu valor. O valor pode ter vindo de uma medida ou de uma conta, e não precisa ser escrito como um número literal.</dd>
+<dt>Reatribuição</dt><dd>É dar outro valor ao mesmo nome. Mesmo que o novo valor pareça mais correto para a sua situação, a declaração final impede essa troca depois da primeira atribuição.</dd>
+<dt>Referência</dt><dd>Para a lista, o nome leva ao catálogo. Dois nomes podem levar ao mesmo catálogo, como ficou visível quando a primeira lista recebeu um item por meio do nome alternativo.</dd>
+<dt>Cópia da lista</dt><dd>Cria outro recipiente com os itens que estavam no primeiro naquele instante. O exemplo comparou listas de textos e alterações nas próprias listas; não demonstrou uma cópia profunda de objetos complexos.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete a declaração que proíbe uma segunda atribuição a lote.</p><div class="ex-code"><input aria-label="Palavra para fixar um nome" data-answer="final"> lote = 9;</div></div>
 <div class="mc" data-answer="2"><p class="mc-q">Se etiquetas é uma lista final, qual ação continua possível?</p>
 <label><input type="radio" name="revisao-final"> Atribuir uma lista diferente ao nome.</label>
 <label><input type="radio" name="revisao-final"> Acrescentar um item à lista com push.</label>
 <label><input type="radio" name="revisao-final"> Transformar a lista em um número por atribuição.</label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>A segunda ação atua no conteúdo. As outras exigem atribuir outro valor ao nome.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>A segunda ação atua no conteúdo. As outras exigem atribuir outro valor ao nome.</p>
+<p>Faça a pergunta usando verbos. Acrescentar uma folha, imprimir o conteúdo e substituir o fichário são ações distintas. Só a última exige que o nome passe a designar outro objeto.</p>
+</details>
+<h3>Explique à gráfica por que há dois relatórios diferentes</h3>
+<p>Uma sala tem capacidade aprovada de oito pessoas. No meio da tarde restam cinco vagas. A gráfica pede uma placa permanente para a porta e um bilhete para quem vai aceitar novas inscrições. Que número pertence a cada papel? Se três pessoas cancelarem, em qual deles deve aparecer uma mudança? Justifique sem usar a palavra código.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A placa permanente diz oito, porque a disposição da sala não mudou. O bilhete diz cinco antes do cancelamento. Depois deverá dizer oito, porque três lugares ficaram disponíveis. A coincidência final não faz dos dois papéis o mesmo documento: com uma única inscrição no dia seguinte eles voltarão a trazer números diferentes. É essa diferença entre as perguntas, não a coincidência temporária dos números, que orienta a declaração.</p>
+</details>
+<h3>Experimente: fechar o recibo de uma encomenda</h3>
+<p>Faça o recibo de um lote embalado em duas etapas. O relatório precisa preservar o total medido na chegada, ainda que a sobra só fique conhecida depois. Escreva as duas respostas em fichas diferentes antes de alterar a fonte.</p>
+<div class="tryhaxe" data-goal="8&#10;5"><p class="try-task"><strong>Missão:</strong> Conserve as oito folhas de chegada como dado histórico. Mantenha a retirada de três e as impressões. Mova a declaração final para o instante em que ela ainda pode registrar a chegada. A meta é mostrar 8 e 5, nesta ordem.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var folhas = 8;
+    folhas = folhas - 3;
+    final chegada = folhas;
+    Sys.println(chegada);
+    Sys.println(folhas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var folhas = 8;
+    final chegada = folhas;
+    folhas = folhas - 3;
+    Sys.println(chegada);
+    Sys.println(folhas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Procure a última linha em que o nome folhas ainda contém a quantidade entregue pela gráfica.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+5</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+5</pre>
+<p>O valor na primeira linha deve coincidir com a medição feita antes da retirada. Teste mentalmente outra retirada; o nome do lote não deve começar a acompanhá-la.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Use final para expressar o que deve ficar associado ao mesmo valor; use var quando a reatribuição faz parte do problema. Explique por que acrescentar uma etiqueta não violou a promessa de final.</p>
+<p>Ao conferir um programa, procure a primeira atribuição e as possíveis alterações seguintes. Para um inteiro de abertura, a proteção do nome já preserva a informação. Para uma lista, investigue também quem consegue alterar seus itens. Se conseguir contar a história da placa, do bilhete e do fichário para alguém que nunca viu Haxe, você já consegue escolher a regra que faz sentido em cada caso.</p>
 <p>A seguir, Int: como representar contagens sem parte fracionária.</p>
 <p>Para consultar: <a href="https://haxe.org/manual/expression-var.html">Manual Haxe: declaração de variáveis</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

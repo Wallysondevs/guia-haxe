@@ -3,18 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Como o compilador infere tipos | Guia Haxe</title>
 <meta name="description" content="Veja como o Haxe deduz o tipo de variáveis locais sem anotações, inclusive a partir de expressões, e por que isso não permite guardar qualquer valor.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
-<h1>Como o compilador infere tipos</h1>
-<p class="lead">Dois bilhetes mostram o algarismo 2. O programa soma três ao primeiro e cola outro algarismo no segundo. Como ele sabe qual operação fazer se nenhum dos nomes traz um tipo escrito?</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p><h1>Como o compilador infere tipos</h1><p class="lead">Dois bilhetes mostram o algarismo 2. O programa soma três ao primeiro e cola outro algarismo no segundo. Como ele sabe qual operação fazer se nenhum dos nomes traz um tipo escrito?</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Inferir um tipo significa descobri-lo a partir das informações do programa. O compilador lê literais, expressões e o contexto em que aparecem. Nos exemplos abaixo, os valores iniciais fornecem informação suficiente: omitir a anotação não faz a verificação de tipos desaparecer.</p>
-<h2 id="exemplo-1">O mesmo sinal, duas operações</h2>
+<p>Na secretaria, há uma caixa de cartões. Um cartão registra quantas chaves existem; outro traz o código pintado na porta. Em ambos aparece o algarismo dois. Um ajudante que recebesse só esse desenho poderia ficar em dúvida. O compilador recebe mais informação: vê como o valor foi escrito na fonte e em qual expressão ele participa. Inferir um tipo é descobrir, a partir dessas pistas e das regras da linguagem, qual tipo cabe naquele ponto. Não é perguntar ao leitor o que o nome parece significar.</p>
+<p>Você já usou nomes com o tipo escrito depois de dois-pontos. Agora vamos remover algumas dessas anotações sem remover a verificação. Em cada cartão, procure a primeira pista concreta: um literal inteiro, um texto entre aspas, uma divisão ou uma comparação. Depois procure uma operação que confirme a sua hipótese. O terminal mostra valores e não carimba automaticamente o tipo de cada linha; para provar uma conclusão vamos também usar nomes com tipos conhecidos.</p>
+</section>
+<section id="passo-1"><h2>1. Reconhecer a pista no valor inicial</h2>
+<p>Imagine que a pilha de chaves ganha mais três unidades e que o funcionário cola o algarismo três ao fim do código da porta. Escreva primeiro os dois resultados esperados no papel. Em seguida veja onde o primeiro arquivo informa que um dos cartões contém texto. Não procure os nomes dos tipos, pois eles não foram escritos nesta declaração.</p>
 <p>Note que os dois nomes foram declarados com var e sem dois-pontos. Antes de rodar, observe qual dos dois valores iniciais tem aspas.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     var quantidade = 2;
     var etiqueta = &quot;2&quot;;
@@ -22,37 +22,83 @@
     Sys.println(etiqueta + 3);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>var quantidade = 2</code></dt><dd>A variável local recebe o tipo deduzido a partir desse inteiro.</dd>
+<dl class="anatomy"><dt><code>var quantidade = 2</code></dt><dd>A variável local recebe o tipo deduzido a partir desse inteiro.</dd>
 <dt><code>var etiqueta = &quot;2&quot;</code></dt><dd>As aspas oferecem outra informação: neste caso o valor inicial é texto.</dd>
 <dt><code>:</code></dt><dd>É o sinal que introduziria uma anotação explícita; omiti-lo aqui não impede o compilador de conhecer o tipo.</dd>
-<dt><code>+ 3</code></dt><dd>A operação depende dos tipos dos operandos, não da aparência do que sai no terminal.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>+ 3</code></dt><dd>A operação depende dos tipos dos operandos, não da aparência do que sai no terminal.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 5
 23</pre>
 <p>O literal 2 indica Int, e a primeira expressão soma dois inteiros. Já &quot;2&quot; indica String: o outro 3 entra como texto na concatenação. Por isso a segunda linha mostra 23 e não 5.</p>
-<aside class="note"><strong>Quando escrever o tipo mesmo assim?</strong> Se o nome representa uma medida que pode ter frações, anotar <code>:Float</code> pode comunicar essa intenção logo no início. Em um valor local óbvio, omitir a anotação pode deixar a linha mais curta sem perder checagem.</aside>
-<h2 id="pratica-1">Experimente: some em vez de colar</h2>
-<div class="tryhaxe" data-goal="9">
-<p class="try-task"><strong>Missão:</strong> Mantenha a declaração sem anotação e corrija apenas o valor inicial de bilhetes para obter uma soma numérica. A linha de saída deve ser 9, não 45.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>Os nomes quantidade e etiqueta foram escritos para ajudar pessoas, não para dar pistas secretas ao compilador. Se um nome começasse por etiqueta e armazenasse um literal inteiro, continuaria sendo tratado como inteiro neste exemplo. A pista decisiva está nas aspas que cercam o segundo valor. Ao encontrar a soma, o programa faz uma conta no primeiro caso e forma um texto no segundo. As duas respostas aparecem sem aspas no terminal. É a leitura da fonte junto com o comportamento observado que permite explicar a diferença.</p>
+</section>
+<section id="passo-2"><h2>2. Confirmar a hipótese com uma variável de tipo conhecido</h2>
+<p>Suponha que alguém diga: “se o tipo não aparece na linha, tanto faz o que eu guardar”. Monte uma prova mais forte do que olhar um número impresso. A escola sabe que a quantidade de envelopes é inteira e pede que o programa entregue a contagem a um destino que só aceita inteiros. Se o valor não couber nesse destino, o compilador reclamará antes de imprimir a confirmação.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var porMesa = 3;
+    var mesas = 4;
+    var preparados = porMesa * mesas;
+    var conferidos:Int = preparados;
+    Sys.println(conferidos);
+    Sys.println(conferidos - 2);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12
+10</pre>
+<p>A multiplicação entre as duas quantidades inteiras forneceu um resultado aceito pelo nome conferidos. Essa anotação escrita perto da entrega ajuda a documentar o acordo, mas não alterou por mágica o resultado da multiplicação. O programa pôde então descontar dois envelopes e imprimir o que ficaria para distribuir. Quando a anotação serve para explicar a unidade ou impedir uma alteração acidental, ela tem valor para o leitor. Quando só repete uma informação já evidente num exemplo simples, é possível omiti-la e conservar a verificação.</p>
+</section>
+<section id="passo-3"><h2>3. Seguir o tipo de uma comparação, não o tipo de suas entradas</h2>
+<p>A pessoa da portaria recebe duas contagens inteiras e precisa responder se ainda há cadeiras. Seria um erro imaginar que o tipo do resultado sempre será o das coisas colocadas dentro da expressão. A conta do passo anterior produziu uma quantidade. Uma comparação entre as mesmas espécies de números produz uma resposta a uma pergunta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var lugares = 8;
+    var pessoas = 7;
+    var cabe = pessoas &lt; lugares;
+    var resposta:Bool = cabe;
+    Sys.println(resposta);
+    Sys.println(!resposta);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>A seta de raciocínio vai da comparação para o nome cabe e dali para o destino de tipo lógico. Não passou pela pergunta “qual dos números era maior para guardar esse número?”. Nenhum dos dois inteiros virou o conteúdo de cabe. O conteúdo é a resposta sobre a relação entre eles. O ponto de exclamação na última impressão pede a resposta oposta; ele ajuda a confirmar a natureza do dado. Se você pensou que a última linha faria uma subtração, releia a pergunta da portaria usando as palavras sim ou não.</p>
+<h3>Experimente: some em vez de colar</h3>
+<p>O problema está na origem dos bilhetes, antes da soma. Se a secretaria pretende contar, o primeiro valor precisa orientar uma operação numérica em vez de formar um rótulo.</p>
+<div class="tryhaxe" data-goal="9"><p class="try-task"><strong>Missão:</strong> Mantenha a declaração sem anotação e corrija apenas o valor inicial de bilhetes para obter uma soma numérica. A linha de saída deve ser 9, não 45.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var bilhetes = &quot;4&quot;;
     Sys.println(bilhetes + 5);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var bilhetes = 4;
     Sys.println(bilhetes + 5);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>O valor está digitado no próprio programa. É uma quantidade ou um rótulo?</p></details>
-<h2 id="exemplo-2">O tipo também vem de um cálculo</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O valor está digitado no próprio programa. É uma quantidade ou um rótulo?</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+45</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>Alterar simplesmente a impressão para um número pronto esconderia o erro de tipo. Na solução, mudar o número de bilhetes ainda altera a conta da maneira esperada.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Descobrir o tipo de uma divisão pelo que ela produz</h2>
+<p>Há cinco metros de cordão para duas mesas. Os nomes que aparecem na expressão representam quantidades inteiras na escrita do arquivo. A distribuição, porém, requer uma porção que possa ter fração. A linha que guarda o resultado pode omitir a anotação; a operação no lado direito continua tendo suas próprias regras.</p>
 <p>O resultado da divisão sabe mais do que o texto do nome metade sugere. Guarde-o sem anotação e depois atribua-o a um nome explicitamente declarado como Float.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     var metade = 5 / 2;
     var medida:Float = metade;
@@ -61,19 +107,15 @@
     Sys.println(medida);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2.5
 3.5</pre>
 <p>A divisão produz Float, então metade também é Float neste exemplo. O compilador aceitou a atribuição a medida; depois o programa acrescentou uma unidade sem perder a fração. O nome metade não precisou explicar nada ao compilador.</p>
-<div class="table-wrap"><table class="ref"><caption>Três pistas que o código dá ao compilador</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>Literal numérico sem fração.</td><td><code>var lote = 8;</code></td><td>Neste contexto, lote é Int.</td></tr>
-<tr><td>Literal entre aspas.</td><td><code>var rotulo = &quot;8&quot;;</code></td><td>Neste contexto, rotulo é String.</td></tr>
-<tr><td>Uma comparação.</td><td><code>var igual = 2 == 3;</code></td><td>A expressão produz Bool, embora os valores comparados sejam inteiros.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: deixe a comparação produzir a resposta</h2>
-<div class="tryhaxe" data-goal="false">
-<p class="try-task"><strong>Missão:</strong> Troque só a expressão inicial de cheio por uma comparação: ela deve perguntar se o total é igual ao limite. Não escreva o resultado como literal. A impressão deve mostrar false.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>Depois da divisão, o nome metade pode ser entregue a um destino declarado como Float. A segunda operação acrescenta uma unidade à medida. Anote em uma folha três colunas: como foram escritos os ingredientes, qual operação os ligou e que tipo de resposta aquela operação fornece. Olhar só a primeira coluna sugeriria um resultado inteiro. A coluna que diz divisão corrige a hipótese. Mesmo se a divisão de outro dia desse uma quantidade inteira no visor, essa mudança de aparência não mudaria a regra de tipo do operador.</p>
+<h3>Experimente: deixe a comparação produzir a resposta</h3>
+<p>O resultado procurado é a resposta a uma pergunta. Não escreva a palavra falso diretamente: a resposta precisa vir da comparação para continuar funcionando com outras quantidades.</p>
+<div class="tryhaxe" data-goal="false"><p class="try-task"><strong>Missão:</strong> Troque só a expressão inicial de cheio por uma comparação: ela deve perguntar se o total é igual ao limite. Não escreva o resultado como literal. A impressão deve mostrar false.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var total = 2;
     var limite = 3;
@@ -81,74 +123,241 @@
     Sys.println(cheio);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var total = 2;
     var limite = 3;
     var cheio = total == limite;
     Sys.println(cheio);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>Uma comparação de igualdade usa dois sinais iguais. O valor que sai dela tem um tipo diferente dos números de entrada.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Uma comparação de igualdade usa dois sinais iguais. O valor que sai dela tem um tipo diferente dos números de entrada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>Observe que os dois ingredientes continuam sendo números; foi a operação entre eles que mudou a natureza do resultado guardado no terceiro nome.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Dizer explicitamente o que o primeiro valor não deixa claro</h2>
+<p>Uma fita mede inicialmente dois metros. Amanhã alguém pode registrar meio metro a mais. Um número inteiro inicial não anuncia essa mudança futura. Aqui vale escrever o tipo desejado mesmo tendo a opção de deixar o compilador inferir. Compare duas declarações que começam com o mesmo algarismo, mas registram informações diferentes para o restante do programa.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var rolos = 2;
+    var fita:Float = 2;
+    rolos = rolos + 1;
+    fita = fita + 0.5;
+    Sys.println(rolos);
+    Sys.println(fita);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+2.5</pre>
+<p>O primeiro nome representa uma contagem de rolos completos. O segundo representa o comprimento, que aceita parte de metro. A anotação não foi escrita porque a inferência seria incapaz de funcionar, e sim porque a intenção da medição é mais ampla do que a primeira escrita inteira sugere. Esse é um bom critério editorial para seus programas: deixe a inferência economizar repetição quando a intenção estiver evidente e prefira um tipo explícito quando uma informação importante sobre usos futuros ficaria escondida. Não use uma anotação incompatível esperando que ela faça uma conversão.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Retirar uma anotação pode tornar uma linha mais clara ou deixar um acordo importante implícito. Compare os cenários da tabela pensando em quem manterá o programa depois. A pessoa que olha uma comparação costuma reconhecer uma resposta lógica; já alguém que vê o número dois talvez não saiba se aquilo é uma quantidade de rolos ou uma medida destinada a aceitar frações.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: Três pistas que o código dá ao compilador</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Literal numérico sem fração.</td><td><code>var lote = 8;</code></td><td>Neste contexto, lote é Int.</td></tr>
+<tr><td>Literal entre aspas.</td><td><code>var rotulo = &quot;8&quot;;</code></td><td>Neste contexto, rotulo é String.</td></tr>
+<tr><td>Uma comparação.</td><td><code>var igual = 2 == 3;</code></td><td>A expressão produz Bool, embora os valores comparados sejam inteiros.</td></tr>
+<tr><td>Confirmar que a conta pode ser entregue como inteiro.</td><td><code>var conferidos:Int = preparados;</code></td><td>Quando o destino tem um acordo claro e você quer que a compilação avise sobre uma incompatibilidade.</td></tr>
+<tr><td>Registrar uma medida inicialmente inteira.</td><td><code>var fita:Float = 2;</code></td><td>Quando frações futuras fazem parte do problema, embora o primeiro valor não mostre nenhuma.</td></tr>
+</tbody></table></div>
+<p>Não adicione nem remova tipos em todos os nomes de uma vez para corrigir um diagnóstico. Primeiro localize onde o valor nasceu e onde sua natureza passou a importar. Na ficha de distribuição, a divisão cria a medida e o nome do destinatário diz o que se espera receber. Essa pequena trilha costuma revelar se a anotação está errada ou se a expressão calculou a coisa errada.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Há uma diferença entre um tipo não escrito e um tipo inexistente. Se o compilador recusa uma linha que não declarou tipo explicitamente, investigue como a expressão anterior orientou a inferência. Não apague o sintoma mudando todos os valores para texto: o relatório até pode imprimir alguma coisa, mas o restante do programa deixará de fazer as contas pretendidas.</p>
 <h3>Pensei que omitir o tipo aceitaria qualquer coisa depois</h3>
 <p>Este nome começa com um número inteiro, mas depois recebe texto.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     var lugares = 4;
     lugares = &quot;cheio&quot;;
     Sys.println(lugares);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 5-22 : String should be Int</pre>
 <p>O diagnóstico mostra que o compilador já esperava Int no lado esquerdo. Se o objetivo é guardar uma quantidade atualizada, atribua outro inteiro. Se precisa de uma mensagem, crie um nome separado para ela.</p>
+<p>É possível que a placa da sala precise mostrar a palavra cheio quando não restar nenhum lugar. Nesse caso a palavra pertence à mensagem, não ao nome que guarda a contagem. Mantenha ambos os papéis separados para que a placa não impeça uma nova atualização do número.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     var lugares = 4;
     lugares = 0;
     Sys.println(lugares);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 0</pre>
 </details>
 <h3>Forcei um resultado fracionário em uma variável inteira</h3>
 <p>A variável parte não traz anotação; verifique qual tipo a expressão à direita produz antes de escolher o destino.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     var parte = 5 / 2;
     var inteiro:Int = parte;
     Sys.println(inteiro);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 5-29 : Float should be Int</pre>
 <p>A divisão forneceu Float; a promessa Int do segundo nome é incompatível. Guarde a medida em Float se a parte fracionária interessa. Apagar o texto do erro não muda o tipo da expressão.</p>
+<p>Uma anotação não é uma ordem para jogar fora a parte que não cabe. Leia a pergunta primeiro: se a escola realmente quer uma média, perder a fração seria perder a resposta. Se quer grupos completos, terá de definir uma regra diferente para os itens restantes.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     var parte = 5 / 2;
     var medida:Float = parte;
     Sys.println(medida);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2.5</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>Tentei guardar uma fração depois de começar pela contagem</h3>
+<p>O nome metros parece indicar medida para uma pessoa. Para o compilador, neste arquivo a primeira atribuição forneceu o inteiro dois.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var metros = 2;
+    metros = 2.5;
+    Sys.println(metros);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-17 : Float should be Int</pre>
+<p>O problema aparece na segunda atribuição. A correção pertence à declaração inicial porque a informação sempre foi uma medida apta a receber frações. Não descarte a metade só para manter o primeiro tipo. Se a coluna realmente representar quantidade de unidades inteiras, então o novo dado seria inadequado e o conserto deveria ser feito na origem da medição.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var metros:Float = 2;
+    metros = 2.5;
+    Sys.println(metros);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2.5</pre>
+</details>
+<h3>Tomei uma quantidade pela resposta de uma comparação</h3>
+<p>Saber o limite não é saber se o limite já foi atingido. Neste arquivo o primeiro nome leva um número até um destino que exige resposta lógica.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var limite = 5;
+    var atingiu:Bool = limite;
+    Sys.println(atingiu);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-31 : Int should be Bool</pre>
+<p>A anotação exige uma resposta, mas a expressão entregou apenas uma das entradas da pergunta. Escreva a outra quantidade e compare as duas. Mudar o nome do inteiro para atingiu não faria a comparação surgir. Esta é uma ocasião em que a mensagem do compilador denuncia a ausência de uma decisão importante na regra da escola.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var limite = 5;
+    var inscritos = 4;
+    var atingiu:Bool = inscritos &gt;= limite;
+    Sys.println(atingiu);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>Inferir tipos faz parte da preparação do programa, não é uma ordem para exibir um relatório de tipos ou valores. Rode esta declaração sem acrescentar nada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var bilhetes = 6;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O primeiro arquivo terminou sem saída porque ninguém pediu uma impressão. Em vez de tentar extrair um diagnóstico de um programa correto, a versão de conferência faz duas coisas distintas. Entrega o valor a um destino inteiro e mostra o número desse destino. A aceitação da atribuição é uma evidência de compatibilidade; o seis na tela, sozinho, não seria uma ficha completa de tipo.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var bilhetes = 6;
+    var contados:Int = bilhetes;
+    Sys.println(contados);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Volte a estas pistas quando alguém disser “mas eu não escrevi nenhum tipo”. A informação pode estar alguns caracteres à direita do nome, ou em uma operação feita numa linha anterior.</p>
+<dl><dt>Literal</dt><dd>Valor escrito diretamente no arquivo. Um número e uma sequência de caracteres entre aspas orientam o compilador de maneiras diferentes, ainda que o visor possa mostrar o mesmo algarismo.</dd>
+<dt>Expressão</dt><dd>Uma combinação que produz um valor. Para inferir seu tipo, é preciso considerar tanto os valores usados quanto a operação que os reúne.</dd>
+<dt>Anotação</dt><dd>Tipo apresentado explicitamente depois do nome. Ele pode esclarecer a intenção ou exigir compatibilidade, mas não converte por si só texto em número nem medida em inteiro.</dd>
+<dt>Compatibilidade</dt><dd>Qualidade de um valor que pode ser entregue ao destino esperado. A prova feita nesta aula verifica um destino concreto; não significa que o valor seja adequado a qualquer outro tipo.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Escreva o nome do tipo inferido para pronto em var pronto = true.</p><div class="ex-code">Tipo: <input aria-label="Tipo inferido para true" data-answer="Bool"></div></div>
 <div class="mc" data-answer="3"><p class="mc-q">Qual afirmação descreve var nome = &quot;Lia&quot;; nesse contexto?</p>
 <label><input type="radio" name="revisao-inferencia"> O compilador não tem informação de tipo.</label>
 <label><input type="radio" name="revisao-inferencia"> A palavra nome faz o compilador escolher String.</label>
 <label><input type="radio" name="revisao-inferencia"> O literal entre aspas permite inferir String.</label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>A informação vem da expressão inicial; renomear a variável, mantendo o mesmo literal, não a transforma em um número.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>A informação vem da expressão inicial; renomear a variável, mantendo o mesmo literal, não a transforma em um número.</p>
+<p>Para justificar sua escolha, identifique no arquivo a pista que sobraria mesmo se todos os nomes fossem trocados por letras. O compilador não usa a tradução em português do nome para classificar o valor.</p>
+</details>
+<h3>Descubra quais pistas resistem a uma mudança de nome</h3>
+<p>Um colega chama o texto &quot;8&quot; de quantidade e o inteiro oito de etiqueta. Ele imprime ambos sem fazer nenhuma operação e diz que os dois nomes provam que os tipos estavam certos. O que você mudaria na experiência para descobrir como os valores participam de uma soma? E que mensagem daria ao colega sobre a escolha dos nomes?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Uma experiência útil acrescenta uma unidade a cada expressão e compara os resultados. O inteiro participa da soma; o texto inicia uma junção de caracteres. Outra prova é entregar cada valor a uma variável de tipo explicitamente conhecido. Os nomes deveriam ser trocados para ajudar quem lê a fonte, mas trocar apenas os nomes não altera as pistas fornecidas pelas escritas iniciais.</p>
+</details>
+<h3>Experimente: manter a medida e a etiqueta em papéis separados</h3>
+<p>Uma mesa recebe metade de uma faixa. O segundo relatório precisa do texto da etiqueta original, com seu zero à esquerda. Preserve o papel de cada nome; não tente usar a mesma variável para ambos.</p>
+<div class="tryhaxe" data-goal="2.5&#10;05"><p class="try-task"><strong>Missão:</strong> Há cinco metros para duas mesas. A etiqueta da faixa é 05. Troque a expressão que calcula porMesa para que o resultado seja 2.5 e a linha seguinte continue mostrando 05. Não escreva os resultados diretamente nas impressões.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var metros = 5;
+    var mesas = 2;
+    var codigo = &quot;05&quot;;
+    var porMesa = metros - mesas;
+    Sys.println(porMesa);
+    Sys.println(codigo);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var metros = 5;
+    var mesas = 2;
+    var codigo = &quot;05&quot;;
+    var porMesa = metros / mesas;
+    Sys.println(porMesa);
+    Sys.println(codigo);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Conserve a grafia do código entre aspas. A repartição usa a quantidade de metros e o número de mesas.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+05</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2.5
+05</pre>
+<p>O código na segunda linha da saída não passou a ser medida só porque a primeira linha agora é calculada com divisão. Pistas locais e operações diferentes podem coexistir no mesmo arquivo.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Omissão de anotação e ausência de verificação são coisas diferentes. Aqui as expressões explicam os tipos, e o compilador ainda rejeita combinações incompatíveis. Justifique, com exemplos, por que 2 e &quot;2&quot; não guiam o mesmo cálculo.</p>
+<p>A inferência economiza escrita sem retirar as regras. Procure de onde vem cada valor, qual operação o produz e onde ele será usado. Se uma pista importante só existir na cabeça de quem escreveu o programa, uma anotação ou um nome mais claro pode trazê-la para o arquivo. Se a fonte já conta a história toda, deixar o compilador inferir pode torná-la mais fácil de acompanhar.</p>
 <p>Na próxima aula, você vai inserir nomes e resultados de expressões dentro de um texto.</p>
 <p>Para consultar: <a href="https://haxe.org/manual/type-system-type-inference.html">Manual Haxe: inferência de tipos</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

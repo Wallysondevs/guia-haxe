@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista de tarefas: da memória ao arquivo | Guia Haxe</title>
+<meta name="description" content="Monte uma lista que continua lá depois de fechar o programa. Ela aceita um nome, devolve um número e permite marcar o serviço como concluído sem trocar o número das outras tarefas."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · PROJETOS · OFICINA 3</p><h1>Lista de tarefas: da memória ao arquivo</h1><p class="lead">Monte uma lista que continua lá depois de fechar o programa. Ela aceita um nome, devolve um número e permite marcar o serviço como concluído sem trocar o número das outras tarefas.</p></header>
+<p>Você vai escrever o arquivo Main.hx quatro vezes, uma versão de cada vez. Use uma pasta nova e vazia para esta oficina. O arquivo de dados aparecerá ao lado do programa. Não escolha uma pasta que já contenha tarefas.json: esse é o nome reservado ao exercício.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#plano">O plano</a></li><li><a href="#v1">Versão 1: guardar textos enquanto o programa está aberto</a></li><li><a href="#v2">Versão 2: separar código, nome e estado</a></li><li><a href="#v3">Versão 3: experimentar um registro em disco</a></li><li><a href="#v4">Versão 4: um comando de verdade a cada execução</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#continuar">Ideias para continuar</a></li><li><a href="#desafio">Missão final: a próxima identificação</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="plano"><h2>O plano</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Entrada</dt><dd>Um comando de terminal e, quando necessário, um título ou um número.</dd><dt>Estado</dt><dd>Cada tarefa tem código estável, título e marca de conclusão.</dd><dt>Arquivo</dt><dd>Um objeto JSON por linha, na ordem em que as ações foram aceitas.</dd><dt>Aceite</dt><dd>Depois de outro processo ser aberto, os códigos e as marcas devem continuar iguais.</dd></dl>
+<h3>Comece com a menor lista</h3>
+<p>Imagine a folha presa na porta de uma biblioteca. Hoje há papel para separar e uma horta para regar. O título é a parte que a pessoa reconhece. O código permite escolher um título sem precisar redigitá-lo. A marca mostra o que ainda falta. Nesta oficina você não precisa inventar uma tela para resolver esses três problemas.</p>
+<p>Guarde cada versão em uma pasta de estudo diferente se quiser voltar a ela. Os exemplos de uma versão substituem o conteúdo do arquivo da versão anterior; as saídas não dependem de você ter rodado a aula inteira. Só a sequência indicada como sessão da versão final compartilha os dados entre comandos.</p>
+</section>
+<section id="v1"><h2>Versão 1: guardar textos enquanto o programa está aberto</h2>
+<h3>Numere para mostrar, não para gravar</h3>
+<p>Um array já conserva a ordem de chegada. Seu primeiro índice é zero; a pessoa lê a lista contando a partir de um.</p>
+<div class="ensaio" data-caso="nomes">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="nomes-main-hx">class Main {
+  static function main() {
+    var itens = [&quot;separar papel&quot;, &quot;regar a horta&quot;];
+    for (i in 0...itens.length) Sys.println((i + 1) + &quot;. &quot; + itens[i]);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+1. separar papel
+2. regar a horta</pre>
+</div>
+<p>A soma está entre parênteses porque precisamos somar números antes de juntar o ponto e o título. Encerrar o processo descarta esse array. Se você trocar a ordem dos nomes no código, o número mostrado também troca. Ainda não temos um código permanente.</p>
+</section>
+<section id="v2"><h2>Versão 2: separar código, nome e estado</h2>
+<h3>Marque só a primeira tarefa</h3>
+<p>O typedef descreve os três campos que cada registro deve ter. O laço lê todos eles; a atribuição anterior altera apenas o registro escolhido.</p>
+<div class="ensaio" data-caso="estado">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="estado-main-hx">typedef Tarefa = {id:Int, nome:String, feita:Bool};
+
+class Main {
+  static function main() {
+    var itens:Array&lt;Tarefa&gt; = [
+      {id:1, nome:&quot;separar papel&quot;, feita:false},
+      {id:2, nome:&quot;regar a horta&quot;, feita:false}
+    ];
+    itens[0].feita = true;
+    for (t in itens) Sys.println(t.id + (t.feita ? &quot; [x] &quot; : &quot; [ ] &quot;) + t.nome);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+1 [x] separar papel
+2 [ ] regar a horta</pre>
+</div>
+<p>A tarefa continua dentro da lista depois de pronta. Isso permite reconhecer um segundo pedido para concluir o mesmo trabalho. Observe o segundo título: ele ficou aberto. Uma marca global, compartilhada por todos os títulos, não representaria essa situação.</p>
+<h3>Experimente: mostre somente os títulos em aberto</h3>
+<div class="tryhaxe" data-goal="horta">
+<p class="try-task"><strong>Missão:</strong> A estante já foi conferida. Corrija o teste para imprimir só o serviço que ainda falta. A atividade exercita o filtro em memória, sem gravar arquivos.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = [{nome:&quot;estante&quot;, feita:true}, {nome:&quot;horta&quot;, feita:false}];
+    for (t in itens) if (t.feita) Sys.println(t.nome);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = [{nome:&quot;estante&quot;, feita:true}, {nome:&quot;horta&quot;, feita:false}];
+    for (t in itens) if (!t.feita) Sys.println(t.nome);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O ponto de exclamação inverte a condição. Não troque a ordem dos itens.</p></details>
+</section>
+<section id="v3"><h2>Versão 3: experimentar um registro em disco</h2>
+<h3>Grave e leia uma ação</h3>
+<p>Esta versão usa outro nome de arquivo, amostra.json. Rode-a uma vez numa pasta vazia. O texto de uma linha representa uma ação completa e termina com uma quebra.</p>
+<div class="ensaio" data-caso="evento">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="evento-main-hx">class Main {
+  static function main() {
+    var out = sys.io.File.append(&quot;amostra.json&quot;, false);
+    out.writeString(haxe.Json.stringify({op:&quot;nova&quot;, id:1, nome:&quot;separar papel&quot;}) + &quot;\n&quot;);
+    out.close();
+    var primeira = sys.io.File.getContent(&quot;amostra.json&quot;).split(&quot;\n&quot;)[0];
+    var e:Dynamic = haxe.Json.parse(primeira);
+    Sys.println(e.op + &quot; #&quot; + e.id + &quot;: &quot; + e.nome);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+nova #1: separar papel</pre>
+</div>
+<p>O programa reabre o arquivo para ler a primeira linha. Não verifica a ordem textual das chaves JSON: a ordem das chaves não define o sentido do registro. Se você executar esta demonstração outra vez na mesma pasta, ela acrescentará outra linha; o projeto final é que verifica os códigos.</p>
+</section>
+<section id="v4"><h2>Versão 4: um comando de verdade a cada execução</h2>
+<h3>Arquivo completo e sessão de aceitação</h3>
+<p>Salve todo este código como Main.hx. Rode os comandos na mesma pasta. A extensão .json faz parte do nome escolhido; o conteúdo é JSON por linhas, não um único array JSON. A abertura acontece de novo em cada comando.</p>
+<div class="ensaio" data-caso="entrega">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="entrega-main-hx">import haxe.Json;
+import sys.FileSystem;
+import sys.io.File;
+
+typedef Tarefa = {id:Int, nome:String, feita:Bool};
+
+class Main {
+  static final arquivo = &quot;tarefas.json&quot;;
+  static function nomeValido(v:Dynamic):Bool {
+    if (!Std.isOfType(v, String)) return false;
+    var s:String = v;
+    return s.length &gt; 0 &amp;&amp; s.length &lt;= 80 &amp;&amp; s == StringTools.trim(s)
+      &amp;&amp; !~/[\r\n]/.match(s);
+  }
+
+  static function carregar():Array&lt;Tarefa&gt; {
+    var itens:Array&lt;Tarefa&gt; = [];
+    if (!FileSystem.exists(arquivo)) return itens;
+    var texto = File.getContent(arquivo);
+    if (texto == &quot;&quot;) return itens;
+    if (!StringTools.endsWith(texto, &quot;\n&quot;)) throw &quot;registro incompleto&quot;;
+    var linhas = texto.split(&quot;\n&quot;);
+    for (i in 0...(linhas.length - 1)) {
+      var e:Dynamic = Json.parse(linhas[i]);
+      if (e == null || !Reflect.isObject(e)) throw &quot;registro inválido&quot;;
+      switch (e.op) {
+        case &quot;nova&quot;:
+          if (!Std.isOfType(e.id, Int) || e.id != itens.length + 1
+              || !nomeValido(e.nome)) throw &quot;inclusão inválida&quot;;
+          itens.push({id:e.id, nome:e.nome, feita:false});
+        case &quot;feita&quot;:
+          if (!Std.isOfType(e.id, Int) || e.id &lt; 1 || e.id &gt; itens.length)
+            throw &quot;código inválido&quot;;
+          var id:Int = e.id;
+          var t = itens[id - 1];
+          if (t.feita) throw &quot;conclusão repetida&quot;;
+          t.feita = true;
+        default: throw &quot;operação inválida&quot;;
+      }
+    }
+    return itens;
+  }
+
+  static function gravar(evento:Dynamic) {
+    var out = File.append(arquivo, false);
+    out.writeString(Json.stringify(evento) + &quot;\n&quot;);
+    out.close();
+  }
+
+  static function executar(a:Array&lt;String&gt;) {
+    var itens = carregar();
+    switch (a) {
+      case [&quot;listar&quot;]:
+        if (itens.length == 0) Sys.println(&quot;Nenhuma tarefa.&quot;);
+        for (t in itens) Sys.println(t.id + (t.feita ? &quot; [x] &quot; : &quot; [ ] &quot;) + t.nome);
+      case [&quot;adicionar&quot;, nome]:
+        nome = StringTools.trim(nome);
+        if (!nomeValido(nome)) { Sys.println(&quot;Use um nome de 1 a 80 caracteres, em uma linha.&quot;); return; }
+        var id = itens.length + 1;
+        gravar({op:&quot;nova&quot;, id:id, nome:nome});
+        Sys.println(&quot;Criada #&quot; + id);
+      case [&quot;concluir&quot;, codigo]:
+        var id = Std.parseInt(codigo);
+        if (!~/^[1-9][0-9]{0,8}$/.match(codigo) || id == null || id &gt; itens.length) {
+          Sys.println(&quot;Tarefa não encontrada.&quot;); return;
+        }
+        if (itens[id - 1].feita) { Sys.println(&quot;Já estava concluída.&quot;); return; }
+        gravar({op:&quot;feita&quot;, id:id});
+        Sys.println(&quot;Concluída #&quot; + id);
+      default: Sys.println(&quot;Uso: listar | adicionar &#x27;nome&#x27; | concluir número&quot;);
+    }
+  }
+
+  static function main() {
+    try executar(Sys.args()) catch (_:Dynamic) {
+      Sys.stderr().writeString(&quot;Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.\n&quot;);
+      Sys.exit(2);
+    }
+  }
+}</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="0">ana@notebook:~$ haxe --run Main listar
+Nenhuma tarefa.</pre>
+<pre class="term" data-comando="haxe --run Main adicionar &#x27;separar papel&#x27;" data-estado="0">ana@notebook:~$ haxe --run Main adicionar &#x27;separar papel&#x27;
+Criada #1</pre>
+<pre class="term" data-comando="haxe --run Main adicionar &#x27;regar a horta&#x27;" data-estado="0">ana@notebook:~$ haxe --run Main adicionar &#x27;regar a horta&#x27;
+Criada #2</pre>
+<pre class="term" data-comando="haxe --run Main concluir 1" data-estado="0">ana@notebook:~$ haxe --run Main concluir 1
+Concluída #1</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="0">ana@notebook:~$ haxe --run Main listar
+1 [x] separar papel
+2 [ ] regar a horta</pre>
+<pre class="term" data-comando="haxe --run Main concluir 1" data-estado="0">ana@notebook:~$ haxe --run Main concluir 1
+Já estava concluída.</pre>
+<pre class="term" data-comando="haxe --run Main concluir 9" data-estado="0">ana@notebook:~$ haxe --run Main concluir 9
+Tarefa não encontrada.</pre>
+<pre class="term" data-comando="haxe --run Main adicionar &#x27;   &#x27;" data-estado="0">ana@notebook:~$ haxe --run Main adicionar &#x27;   &#x27;
+Use um nome de 1 a 80 caracteres, em uma linha.</pre>
+<pre class="term" data-comando="wc -l &lt; tarefas.json" data-estado="0">ana@notebook:~$ wc -l &lt; tarefas.json
+3</pre>
+</div>
+<p>O contador fornecido por wc inclui só as duas inclusões e a primeira conclusão. O segundo pedido para concluir, o número inexistente e o título vazio não criaram registros. A última listagem mostra duas tarefas porque uma conclusão atualiza o estado de uma delas, não cria uma terceira.</p>
+<h3>Como o estado volta</h3>
+<p>Quando a lista ainda não existe, carregar entrega um array vazio. Depois da primeira inclusão, a função lê a sequência de ações. Uma inclusão só entra se o código for o próximo esperado e o nome couber no limite. Uma conclusão precisa apontar para um código já aceito. Só depois dessas verificações o comando pedido pode acrescentar uma linha.</p>
+<p>As aspas simples ao redor do título são do terminal. Elas preservam os espaços de um único argumento e não entram no título. A regra de códigos do projeto não permite zero, sinal nem letras depois do número. Limitar o tamanho também evita tentar converter uma sequência de dígitos gigantesca.</p>
+<p>Este é um programa local de uma pessoa por vez. Duas inclusões simultâneas poderiam calcular o mesmo próximo código antes de qualquer uma gravar. O fechamento do fluxo conclui a escrita normal, mas não faz o arquivo sobreviver a qualquer queda de energia. Uma aplicação compartilhada exigiria controle de concorrência e cópias de segurança.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Um array não tem uma única marca</h3>
+<p>A primeira versão continha textos. Pedir o campo feita diretamente ao array mistura duas representações diferentes.</p>
+<div class="ensaio" data-caso="compila">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="compila-main-hx">class Main {
+  static function main() {
+    var itens = [&quot;separar papel&quot;];
+    Sys.println(itens.feita);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-28 : Array&lt;String&gt; has no field feita</pre>
+</div>
+<p>Leia o nome do tipo na mensagem. No projeto final, percorra o array de Tarefa e use t.feita em um registro, não itens.feita na coleção inteira.</p>
+<h3>Arquivo danificado não vira lista nova</h3>
+<p>Só para um teste em outra pasta vazia, crie os dois arquivos abaixo; o segundo contém JSON incompleto. Tente listar e depois acrescentar. Ambos os comandos devem recusar o arquivo. O último comando mostra que a linha original continua ali.</p>
+<div class="ensaio" data-caso="recusa">
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p><strong>Arquivo: <code>tarefas.json</code></strong></p>
+<pre class="file" data-file="tarefas.json" id="recusa-tarefas-json">{&quot;op&quot;:
+</pre>
+<pre class="term" data-comando="haxe --run Main listar" data-estado="2">ana@notebook:~$ haxe --run Main listar
+Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
+<pre class="term" data-comando="haxe --run Main adicionar &#x27;nova tarefa&#x27;" data-estado="2">ana@notebook:~$ haxe --run Main adicionar &#x27;nova tarefa&#x27;
+Não foi possível ler ou gravar a lista. Confira o arquivo e a pasta.</pre>
+<pre class="term" data-comando="cat tarefas.json" data-estado="0">ana@notebook:~$ cat tarefas.json
+{&quot;op&quot;:</pre>
+</div>
+<p>No uso normal, não recrie uma lista vazia por cima do arquivo que falhou. Primeiro copie o material para um local seguro, confira se está na pasta certa e peça ajuda para recuperar linhas incompletas. Aqui os testes partiram de material fictício e separado.</p>
+</section>
+<section id="continuar"><h2>Ideias para continuar</h2>
+<h3>Acrescente uma opção sem mexer na gravação</h3>
+<p>Implemente pendentes como uma variação de listar que mostra apenas os registros com a marca desligada. Use a mesma função carregar. Essa opção não deve abrir o arquivo para escrita; antes e depois de consultá-la, a quantidade de linhas deve permanecer igual.</p>
+<p>Outra melhoria é procurar uma palavra no título. Defina antes se a busca distingue maiúsculas ou acentos. Faça uma lista com dois títulos que compartilhem uma palavra e um terceiro que não compartilhe. Verifique os três resultados; procurar só um título não revela se o filtro descartou registros bons.</p>
+</section>
+<section id="desafio"><h2>Missão final: a próxima identificação</h2>
+<h3>Calcule o próximo código, inclusive depois de concluir</h3>
+<div class="tryhaxe" data-goal="nova #3">
+<p class="try-task"><strong>Missão:</strong> Há duas tarefas; uma está concluída. Corrija a expressão para entregar o código da terceira, sem reutilizar o código marcado. A caixa verifica a mesma regra de numeração; a persistência foi testada acima em processos reais.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var feitas = [true, false];
+    var proximo = feitas.length;
+    Sys.println(&quot;nova #&quot; + proximo);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var feitas = [true, false];
+    var proximo = feitas.length + 1;
+    Sys.println(&quot;nova #&quot; + proximo);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A quantidade inclui também tarefas concluídas; o primeiro código da convenção é um.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Por que não guardar apenas os títulos ainda abertos?</h3>
+<details><summary>Conferir a resposta</summary><p>Uma conclusão repetida perderia o registro de que esse código já foi usado. Manter o histórico permite conservar a identidade.</p></details>
+<h3>2. O que deve acontecer ao consultar uma pasta sem arquivo?</h3>
+<details><summary>Conferir a resposta</summary><p>A listagem informa que não há tarefas. Ela não precisa criar arquivo para fazer uma consulta.</p></details>
+<h3>3. Como provar que o estado não ficou só na memória?</h3>
+<details><summary>Conferir a resposta</summary><p>Use um comando para incluir, deixe-o terminar e inicie outro comando para listar, na mesma pasta.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>A versão final lê um histórico pequeno, valida cada ação e só então modifica a lista. Você pode distinguir uma consulta, uma atualização aceita e uma recusa observando tanto a tela quanto o número de linhas no arquivo.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="arquivos.html">Leitura e escrita de arquivos</a>, <a href="json.html">JSON no Haxe</a>, <a href="args.html">Argumentos do processo</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

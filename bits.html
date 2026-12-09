@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usar operadores de bits | Guia Haxe</title>
+<meta name="description" content="Combine e consulte opções inteiras, separe operadores lógicos e confira deslocamentos com exemplos pequenos."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · BIBLIOTECA E FERRAMENTAS</p><h1>Usar operadores de bits</h1><p class="lead">Um painel de leitura tem três lâmpadas: texto, áudio e contraste. Podemos guardar as opções ligadas em um inteiro sem transformar o número num código misterioso?</p></header><p>Comece com três espaços no papel. Da direita para a esquerda, eles valem um, dois e quatro. Cada lâmpada terá o seu próprio espaço. Os exemplos mostram os resultados em decimal para facilitar a comparação com essas pequenas somas.</p>
+<section id="ideia"><h2>A ideia</h2>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>1, 2, 4</dt><dd>Pesos de três posições diferentes. Cada opção independente ocupa uma posição.</dd>
+<dt>estado</dt><dd>Inteiro que registra quais opções estão atualmente ligadas.</dd>
+<dt>mascara</dt><dd>Conjunto de posições que uma operação deve acrescentar, consultar ou alterar.</dd>
+</dl>
+<p>Imagine três interruptores ao lado de uma porta. A pessoa da recepção quer registrar quais foram ligados sem precisar mandar três bilhetes. Uma possibilidade é atribuir a cada interruptor um peso e combinar os pesos de um jeito que preserve a identidade de cada posição. Não escolha um, dois e três. Nesse esquema três poderia ser o terceiro interruptor sozinho ou a soma dos primeiros dois. Os pesos um, dois e quatro evitam essa colisão.</p>
+<p>Uma posição que só pode ter dois estados é o que chamamos de bit. No nosso desenho usamos uma casa vazia para desligado e uma bolinha para ligado. O computador trabalha com mais casas do que as três que nos interessam. Mesmo assim, conservar no papel apenas as posições nomeadas ajuda a enxergar a regra do painel. Quando uma operação envolver as posições mais altas, vamos dizer isso explicitamente, em vez de fingir que o inteiro acaba na borda do nosso desenho.</p>
+<p>Máscara é o nome dado à seleção de casas sobre as quais queremos agir. O estado é um retrato do painel inteiro. Uma consulta põe a máscara sobre o retrato para perguntar algo sem mudá-lo. Uma atualização combina a máscara com o estado para produzir outro retrato. Separar esses dois papéis evita uma surpresa comum: calcular o novo estado e perder o resultado porque ninguém o guardou em lugar nenhum.</p>
+</section>
+<section id="passo-1"><h2>1. Dê um peso a cada lâmpada</h2>
+<h3>Construa os pesos com um único bit</h3>
+<p>Partimos de um. Cada deslocamento para a esquerda muda a posição desse bit.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = 1 &lt;&lt; 0;
+    var audio = 1 &lt;&lt; 1;
+    var contraste = 1 &lt;&lt; 2;
+    Sys.println(texto);
+    Sys.println(audio);
+    Sys.println(contraste);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1
+2
+4</pre>
+<p>O número depois das setas conta posições, não é o valor final da opção.</p>
+<h3>Examine o painel apagado</h3>
+<p>O estado zero é válido: indica que nenhuma das opções conhecidas está ligada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 0;
+    Sys.println(estado == 0);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>Ser um inteiro com valor zero e ser o valor lógico falso não são a mesma declaração de tipo.</p>
+<p>Desenhe as posições na ordem em que os dígitos de um número costumam aparecer. O peso um fica à direita; o dois, no meio; o quatro, à esquerda. Um deslocamento de zero posições mantém o único bit onde ele estava. Um deslocamento de uma posição leva aquela bolinha até o peso dois. Um deslocamento de duas posições leva a mesma bolinha até o quatro. Não estamos copiando uma lâmpada física de um lugar para outro; estamos preparando os identificadores usados para falar dela.</p>
+<p>Numa aplicação, dê nomes aos valores assim que definir o registro de opções. Ler que contraste foi ligado transmite mais intenção do que ler uma operação com um quatro solto. Também convém guardar a associação em um lugar único. Se uma tela achar que áudio vale dois e outra achar que vale quatro, cada trecho pode compilar sem erro e os resultados ainda assim ficarão trocados. O contrato é a legenda que todos os consumidores devem respeitar.</p>
+<p>Um bom teste de configuração começa no painel vazio e liga cada opção isoladamente. O resultado deveria ser exatamente o peso daquela opção. Depois ligue duas e verifique cada posição de forma independente. Essas escolhas de teste não dependem de saber converter um número grande em binário de cabeça. Basta conseguir desenhar as três casas e saber qual pessoa tem o direito de acender cada uma delas no exemplo.</p>
+</section>
+<section id="passo-2"><h2>2. Ligue uma opção sem derrubar as outras</h2>
+<h3>Ligue contraste duas vezes</h3>
+<p>O operador de união preserva cada posição que estava ligada em algum dos dois lados.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 1;
+    estado = estado | 4;
+    Sys.println(estado);
+    estado = estado | 4;
+    Sys.println(estado);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5
+5</pre>
+<p>A segunda chamada não cria uma lâmpada adicional. A mesma posição já estava ligada.</p>
+<h3>Compare união e soma numa repetição</h3>
+<p>Use o mesmo valor duas vezes. É o menor caso que expõe a diferença entre unir opções e somar unidades.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(2 | 2);
+    Sys.println(2 + 2);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2
+4</pre>
+<p>Usar soma para ligar uma opção já ligada pode ativar outro peso. Para as opções isso seria um erro legível no painel.</p>
+<p>Faça a união olhando uma coluna por vez. Se qualquer um dos dois lados tiver a bolinha naquela coluna, coloque uma bolinha no resultado. Caso contrário, deixe a casa vazia. Para um estado que já tem texto, unir a máscara de contraste acrescenta uma nova posição sem apagar a anterior. Aplicar contraste outra vez não acrescenta uma quarta casa ao painel. O resultado permanece o mesmo porque as casas têm estado, não quantidade de repetições.</p>
+<p>É por isso que a união representa bem uma ordem do tipo “deixe ligado”. Em uma interface, a mesma ordem pode chegar duas vezes por motivos legítimos: a tela recarregou e reaplicou as preferências, por exemplo. O que interessa à pessoa é o estado final, não o número de vezes que alguém solicitou a mudança. Já um contador de cliques deve aumentar a cada chegada. Não use uma máscara para guardar um dado cuja natureza é quantidade.</p>
+<p>Soma e união podem coincidir quando as opções não compartilham nenhuma posição. Um mais quatro e a união daqueles pesos resultam igualmente em cinco. Esse acordo não prova que as operações tenham a mesma finalidade. O caso repetido expõe a diferença com uma única conta. Quando comparar duas ideias de implementação, procure uma entrada em que elas prevejam resultados diferentes. Um teste que só confirma a parte em comum dificilmente vai desmascarar uma escolha errada.</p>
+</section>
+<section id="passo-3"><h2>3. Pergunte o que já está ligado</h2>
+<h3>Separe qualquer coincidência de coincidência completa</h3>
+<p>O painel tem texto e contraste. As máscaras perguntam sobre áudio sozinho e sobre mais de uma posição.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 5;
+    Sys.println((estado &amp; 2) != 0);
+    Sys.println((estado &amp; 3) != 0);
+    Sys.println((estado &amp; 3) == 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true
+false</pre>
+<p>O painel compartilha o bit de texto com a máscara três. Isso não significa que ele tenha todas as opções dessa máscara.</p>
+<h3>Experimente: Exija todas as opções pedidas</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: false">
+<p class="try-task"><strong>Missão:</strong> A máscara três pede texto e áudio. Corrija a comparação para que texto sem áudio não passe.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 1;
+    var pedido = 3;
+    trace((estado &amp; pedido) != 0);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 1;
+    var pedido = 3;
+    trace((estado &amp; pedido) == pedido);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A interseção deve ser igual à máscara inteira, não apenas diferente de zero.</p>
+</details>
+<p>Para a interseção, mude a regra da coluna: só mantenha a bolinha quando os dois lados a tiverem. Se o estado tem texto e contraste mas a pergunta só fala de áudio, a interseção fica vazia. O resultado aritmético dessa operação é um inteiro, não uma decisão pronta. A comparação com zero transforma o resultado em uma pergunta de sim ou não. Os parênteses tornam explícito que primeiro selecionamos posições e só depois interpretamos a seleção.</p>
+<p>Existem pedidos diferentes que parecem o mesmo quando alguém usa a palavra “tem”. “Tem alguma dessas opções?” aceita qualquer coincidência. “Tem as duas opções exigidas?” só aceita a máscara toda. Num painel com texto e contraste, um pedido de texto e áudio tem parcialmente o que precisa, mas não foi atendido por inteiro. Escrever as duas frases em linguagem comum antes de programar evita transformar uma permissão parcial em uma resposta de atendimento completo.</p>
+<p>O que acontece com um pedido vazio? A interseção com zero é zero. A pergunta sobre alguma coincidência responde que não; a pergunta sobre todas as posições do pedido pode responder que sim, pois não faltou nenhum bit do conjunto vazio. Essa diferença é matematicamente coerente, mas talvez sua tela não deva aceitar um pedido sem opções. Se esse caso tiver regra própria, trate a entrada vazia separadamente e explique o motivo.</p>
+</section>
+<section id="passo-4"><h2>4. Desligue ou inverta uma lâmpada</h2>
+<h3>Retire o áudio de um painel completo</h3>
+<p>A inversão da máscara deixa um zero precisamente onde queremos apagar. A interseção preserva as demais posições.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 7;
+    var audio = 2;
+    Sys.println(estado &amp; ~audio);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>A saída conserva texto e contraste. Desligar não deve mudar as lâmpadas que não foram pedidas.</p>
+<h3>Observe duas pressões no mesmo botão</h3>
+<p>Neste controle uma pressão troca o estado atual e a segunda pressão volta ao ponto inicial.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 1;
+    estado = estado ^ 4;
+    Sys.println(estado);
+    estado = estado ^ 4;
+    Sys.println(estado);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5
+1</pre>
+<p>Use alternância para um botão de inverter. Não use a mesma operação quando a ordem exigir simplesmente ligar.</p>
+<p>Desligar uma opção exige criar uma espécie de molde: queremos deixar passar todas as posições menos a selecionada. A inversão transforma o um da máscara em zero e as outras posições em um. A interseção deixa passar o que já existia onde o molde permite. Essa operação não força os vizinhos a ligarem. Uma casa que estava apagada continua apagada, porque uma interseção nunca cria uma bolinha que não estivesse nos dois lados.</p>
+<p>A alternância responde a outro pedido. Em cada posição selecionada, o que estava ligado fica desligado e o que estava desligado fica ligado. As posições não selecionadas permanecem como estavam. Isso descreve o comportamento de um botão que troca entre dois estados a cada pressão. Um instalador de preferências que recebe a ordem “deixe contraste ligado” não deve usar alternância: se o contraste já estivesse ligado, o resultado seria justamente a opção contrária.</p>
+<p>Para saber se uma atualização foi bem implementada, observe também o resto do painel. Um teste que verifica apenas se áudio foi apagado poderia aceitar um programa que apagasse tudo. Prepare um estado com outra posição importante ligada e confirme que ela sobrevive. Em seguida aplique a ordem com áudio já desligado. A experiência dos dois lados ajuda a distinguir ações que convergem para um estado de ações que sempre produzem uma troca.</p>
+</section>
+<section id="passo-5"><h2>5. Desloque sem confundir os sentidos</h2>
+<h3>Compare duas leituras para a direita</h3>
+<p>Com o mesmo inteiro negativo, pedimos um deslocamento que preserva o sinal e outro que preenche a esquerda com zeros.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var n = -8;
+    Sys.println(n &gt;&gt; 1);
+    Sys.println(n &gt;&gt;&gt; 1);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+-4
+2147483644</pre>
+<p>O resultado maior foi observado no interpretador Haxe 4.3.7 com essa operação de inteiro de trinta e dois bits. Uma conta decimal comum não explica a diferença das posições altas.</p>
+<h3>Uma máscara sem saída</h3>
+<p>O programa monta uma escolha válida, mas não envia o valor a nenhum dispositivo de saída.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 1 | 4;
+    var ativo = (estado &amp; 4) != 0;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Não ouvir um aviso do compilador não prova que uma lâmpada da interface mudou: aqui só houve cálculo.</p>
+<p>Um deslocamento leva um padrão de bits para posições diferentes. Quando deslocamos um inteiro positivo pequeno para a esquerda, os resultados iniciais lembram dobrar o valor. A comparação ajuda no primeiro desenho, mas não é uma promessa de aritmética ilimitada. Inteiros têm largura, posições podem sair pelas bordas e números negativos exigem considerar a representação do sinal. O painel desta aula merece só três flags baixas, portanto não precisa explorar distâncias enormes ou regras de extrapolação.</p>
+<p>Para a direita, a escolha do operador determina o que entra nas posições altas. O deslocamento que preserva o sinal replica o bit de sinal; o outro preenche as casas que se abriram com zeros. Quando o valor de entrada é negativo, essa diferença fica visível mesmo em um deslocamento de uma posição. Não use o resultado numérico de um caso positivo pequeno para concluir que as duas operações são sempre idênticas.</p>
+<p>O exemplo serve para reconhecer qual leitura foi pedida, não para transformar bits em uma técnica universal de divisão. Se o problema disser “divida os materiais por duas equipes”, prefira a operação aritmética que expressa a regra de repartição e explicite o arredondamento. Se o problema disser “extraia estas posições do cabeçalho”, uma máscara combinada a deslocamento pode ser a escolha correta. O vocabulário do requisito ajuda a evitar truques ilegíveis para quem realizará a próxima manutenção.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando escolher cada operação</caption><thead><tr><th scope="col">Pedido</th><th scope="col">Forma</th><th scope="col">Prova pequena</th></tr></thead><tbody><tr><td>Ligue, mesmo que já esteja ligado.</td><td>União de bits.</td><td>Aplicar duas vezes produz o mesmo estado.</td></tr><tr><td>Desligue sem afetar vizinhos.</td><td>Interseção com a máscara invertida.</td><td>As posições não pedidas permanecem iguais.</td></tr><tr><td>Inverta o estado atual.</td><td>Ou exclusivo.</td><td>Duas inversões recuperam o estado anterior.</td></tr><tr><td>Faça uma decisão de sim ou não.</td><td>Compare a interseção e obtenha um lógico.</td><td>Pergunte se basta alguma ou se precisa de todas.</td></tr></tbody></table></div>
+<p>Há uma alternativa sensata a guardar flags em um inteiro: criar campos lógicos com nomes descritivos. Para três preferências de uma aplicação pequena, essa opção pode ficar mais fácil de ler e testar. As máscaras brilham quando existe um formato compacto já acordado ou quando receber e enviar o conjunto de posições é parte do requisito. Não comprima dados automaticamente se isso só deixar a tela mais difícil de entender e não atender a nenhuma necessidade do formato.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>União numérica não é decisão lógica</h3>
+<p>Os símbolos duplicados representam uma operação lógica e não combinam inteiros.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var escolha = 1 || 4;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 19-25 : Int should be Bool
+Main.hx:3: characters 19-25 : Int should be Bool</pre>
+<p>Para combinar os pesos, use a barra simples do segundo passo. Para combinar perguntas, transforme os dois lados em valores lógicos.</p>
+<h3>Um deslocamento não usa posição fracionária</h3>
+<p>O bit só se move entre posições inteiras; meio lugar não identifica uma posição.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var escolha = 1 &lt;&lt; 1.5;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 24-27 : Float should be Int</pre>
+<p>Escolha um número inteiro de posições e confira no primeiro passo o significado de cada distância.</p>
+<h3>Uma máscara precisa ter nome declarado</h3>
+<p>O nome de áudio está escrito sem nenhuma declaração anterior nesta unidade.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 1 | mascaraAudio;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 22-34 : Unknown identifier : mascaraAudio</pre>
+<p>Declare uma constante ou variável com o peso acordado antes de usá-la. Não troque o nome por um número ao acaso.</p>
+<p>Se a compilação passa e o resultado sai errado, escreva a tabela das posições antes de alterar operadores. Use uma linha para o estado original, outra para a máscara e outra para o resultado esperado. Observe a primeira coluna em que a implementação discordou. Uma coluna alterada sem ser pedida sugere máscara errada. Uma coluna pedida que mudou pela segunda vez pode indicar alternância no lugar de união. A tabela diagnostica esses defeitos que o sistema de tipos não tem como adivinhar.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Do requisito para a verificação</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Calcule</th><th scope="col">Interprete</th></tr></thead><tbody><tr><td>Áudio ligado?</td><td>Interseção com seu único peso.</td><td>Diferente de zero indica presença.</td></tr><tr><td>Todas as opções ligadas?</td><td>Interseção com o pedido.</td><td>Igual ao pedido significa conjunto completo.</td></tr><tr><td>A intenção é só ligar?</td><td>União.</td><td>Não use alternância para essa ordem.</td></tr></tbody></table></div>
+<h3>Experimente: Preserve o contraste</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 5">
+<p class="try-task"><strong>Missão:</strong> Desligue somente áudio, cujo peso é dois. A configuração final deve preservar as outras lâmpadas.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 7;
+    trace(estado &amp; ~4);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = 7;
+    trace(estado &amp; ~2);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A máscara deve especificar o que você remove, não tudo que deseja preservar.</p>
+</details>
+<p>Precisar da máscara que contém todas as opções conhecidas não significa poder aceitar qualquer inteiro sem validação. Quem receber dados de fora pode reservar posições futuras ou rejeitar bits desconhecidos. Essa é uma decisão do formato. Nesta aula usamos entradas pequenas e controladas para manter o foco nas operações. Em um arquivo de preferências, documente a legenda e o que fazer com uma posição que versões antigas do programa não compreendem.</p>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete com o operador que liga os bits de duas máscaras.</p>
+<div class="ex-code">var ambas = texto <input aria-label="Complete com o operador que liga os bits de duas máscaras." data-answer="|"> audio;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">A máscara combinada deu cinco. Usando os pesos um, dois e quatro, quais estão ligados?</p><label><input type="radio" name="revisao-bits"> Um e quatro.</label>
+<label><input type="radio" name="revisao-bits"> Um e dois.</label>
+<label><input type="radio" name="revisao-bits"> Só o peso cinco, reservado como nova posição.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Cinco é a soma dos pesos quatro e um. Dois não participa desse padrão. Uma opção independente precisa receber um peso próprio.</p>
+</details>
+<h3>O pedido duplicado</h3>
+<p>Um controle envia a ordem de ligar áudio duas vezes. Qual operação impede um segundo efeito?</p>
+<details><summary>Comparar o raciocínio</summary><p>A união com a mesma máscara mantém ligado o bit que já estava ligado. A alternância o apagaria na segunda chamada.</p>
+</details>
+<h3>A luz extra</h3>
+<p>Alguém decidiu usar três como peso de uma quarta lâmpada. Por que não funciona?</p>
+<details><summary>Comparar o raciocínio</summary><p>Três já representa dois bits existentes, de pesos um e dois. A próxima opção independente precisa de uma posição que ainda não esteja reservada.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma máscara dá significado a posições de um inteiro. Use a operação que corresponde ao pedido: ligar, consultar, desligar ou alternar não são a mesma coisa.</p>
+<p>Se uma máscara parece um número sem significado, dê nomes às posições e desenhe três colunas. Os nomes ligam a operação matemática ao efeito que a pessoa pediu no painel.</p>
+<p>Na hora de explicar a solução, fale em lâmpadas antes de falar em símbolos. A pessoa quer ligar, consultar, desligar ou inverter? Ela exige uma opção, alguma delas ou o conjunto completo? Só depois escolha a operação e traduza o resultado aritmético para a decisão que a interface precisa apresentar.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/expression-operators.html">Operadores no manual Haxe</a>, <a href="https://haxe.org/manual/types-numeric-types.html">Números inteiros e limites</a>.</p>
+<p>A seguir veremos como ler anúncios de uma versão do compilador sem atribuir a ela resultados que só medimos na versão estável.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

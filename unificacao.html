@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entender a unificação de tipos | Guia Haxe</title>
+<meta name="description" content="Siga o valor e o destino em atribuições, chamadas, retornos e estruturas. Descubra por que a compatibilidade em Haxe tem direção.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Entender a unificação de tipos</h1><p class="lead">O balcão de informes precisa apenas do nome da oficina. A gráfica precisa do nome e das vagas. Uma ficha detalhada pode atender ao balcão; será que qualquer ficha do balcão também serve à gráfica?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Unificação é a verificação de compatibilidade que Haxe faz entre tipos. Uma forma prática de começar é perguntar: “este valor, com o tipo que o compilador conhece aqui, pode ocupar aquele destino?”. O sentido da seta importa. Admitir a ida não prova que a volta também será aceita.</p>
+<p>Coloque em uma folha duas colunas: o que chega e o que o destino exige. Se chega uma ficha completa e o funcionário só precisa ler o nome, há informação suficiente. Se chega uma ficha que só promete o nome e a gráfica precisa de uma contagem obrigatória, a promessa do valor não basta. Não é necessário que o compilador compare os papéis que estão fisicamente sobre a mesa. Ele verifica o que as declarações e expressões permitem saber naquele ponto do programa.</p>
+<p>Essa pergunta também aparece fora das fichas. Uma variável que recebe uma atribuição, um parâmetro que recebe um argumento e uma função que precisa devolver um resultado têm expectativas de tipo. Você já encontrou a unificação muitas vezes ao ver um diagnóstico dizendo que apareceu texto onde se esperava inteiro. Nesta aula vamos dar nome ao processo sem exigir que você decore a teoria inteira. Em cada exemplo, desenhe uma seta da informação oferecida para o lugar que a recebe e tente prever o que o código poderá fazer com o valor depois da entrega.</p>
+</section>
+<section id="passo-1"><h2>1. Conferir a direção com uma contagem e uma medida</h2>
+<p>O depósito recebeu duas unidades inteiras de fita. A coluna de comprimento aceita partes de unidade. Entregar uma contagem inteira como ponto inicial de uma medida é permitido neste caso. Faça a anotação do tipo de cada coluna e observe que a fita só ganha uma fração depois da chegada. A aceitação dessa primeira entrega não responde, por si só, se qualquer medida poderia voltar à coluna inteira.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var inteiras:Int = 2;
+    var medida:Float = inteiras;
+    medida = medida + 0.5;
+    Sys.println(inteiras);
+    Sys.println(medida);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>inteiras:Int</code></dt><dd>Descreve o tipo do valor de origem nesta primeira entrega. Indica uma contagem que não promete guardar partes de unidade.</dd>
+<dt><code>medida:Float</code></dt><dd>O destino declara que o programa poderá trabalhar com uma medida fracionária depois da atribuição.</dd>
+<dt><code>= inteiras</code></dt><dd>A atribuição exige que o valor oferecido seja compatível com o destino. A seta a desenhar vai da direita para a esquerda.</dd>
+<dt><code>medida + 0.5</code></dt><dd>Depois da entrega o nome medida segue o seu contrato. A conta posterior não é uma prova de que qualquer Float possa ser entregue de volta a um Int.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+2.5</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>O inteiro dois cabe no tipo que admite a medida e a atribuição passou. Depois da soma, a medida está em dois e meio, enquanto a contagem original ainda vale dois. Isso separa duas ideias: a compatibilidade permitiu a atribuição e a atribuição de um valor não criou uma ligação que atualiza os dois nomes. A operação inversa, entregar uma variável Float a um destino Int, precisa ser analisada em seu próprio sentido. Veremos a recusa real na seção de erros, sem supor que o tipo mude pelo aspecto de um número impresso.</p>
+</section>
+<section id="passo-2"><h2>2. Entregar uma ficha detalhada a um leitor da parte comum</h2>
+<p>A ficha de oficina garante nome e vagas. O balcão de informes tem um contrato menor que só pede nome. Vamos atribuir uma variável já declarada como completa a uma variável de tipo básico e chamar a função de informes com a completa. As duas leituras deixam visível o que a parte comum consegue usar sem pedir uma reconstrução do cadastro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function titulo(f:Basica):String {
+    return f.nome;
+  }
+  static function main() {
+    var inteira:Completa = {nome: &quot;Luz&quot;, vagas: 5};
+    var vista:Basica = inteira;
+    Sys.println(vista.nome);
+    Sys.println(titulo(inteira));
+    Sys.println(inteira.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz
+Luz
+5</pre>
+<p>O destino básico recebeu um valor que oferece todos os seus campos exigidos. A variável inteira continua disponível com sua declaração detalhada e conserva a informação de vagas. Não interprete a visão básica como uma ordem para apagar o campo do valor original. A diferença está no contrato que cada trecho usa para justificar seus acessos. A função titulo não teria motivo nem permissão dada por seu parâmetro básico para presumir que qualquer entrada futura também terá vagas.</p>
+</section>
+<section id="passo-3"><h2>3. Observar a verificação na fronteira de uma chamada</h2>
+<p>Ao calcular a porção de fita, a escola tem uma função que recebe uma medida e devolve a metade. Vamos chamá-la uma vez com uma contagem inteira e outra com uma medida fracionária. O ponto importante é reconhecer onde a mesma pergunta de compatibilidade aparece, mesmo sem uma linha escrita exatamente como “variável igual a valor”.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function metade(metros:Float):Float {
+    return metros / 2;
+  }
+  static function main() {
+    var bobinas:Int = 6;
+    var fita:Float = 3.5;
+    Sys.println(metade(bobinas));
+    Sys.println(metade(fita));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+1.75</pre>
+<p>Em cada chamada, o argumento precisa servir ao parâmetro metros. Depois o valor produzido pela divisão precisa servir ao tipo de retorno anunciado. A primeira saída se escreve sem parte decimal no terminal, mas isso não muda a assinatura da função. Se alguém disser que o primeiro retorno é obrigatoriamente Int só porque viu três no visor, aponte para a divisão e para a promessa de Float. A apresentação de um valor e a informação de tipo usada na verificação não são a mesma coisa.</p>
+<h3>Experimente: usar a medida que recebeu a fração</h3>
+<p>A atribuição não é uma ligação permanente entre dois nomes. A missão usa uma diferença observável entre origem e destino para verificar que você sabe em qual coluna a atualização aconteceu.</p>
+<div class="tryhaxe" data-goal="3.5"><p class="try-task"><strong>Missão:</strong> O valor inteiro de abertura foi aceito pela coluna Float e a coluna ganhou meio metro. Mude a última consulta para mostrar 3.5, sem alterar a declaração nem escrever o resultado pronto.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var abertura:Int = 3;
+    var metros:Float = abertura;
+    metros = metros + 0.5;
+    Sys.println(abertura);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var abertura:Int = 3;
+    var metros:Float = abertura;
+    metros = metros + 0.5;
+    Sys.println(metros);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Qual nome continua com a contagem inicial e qual representa a medida depois da soma?</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3.5</pre>
+<p>O valor da origem não precisou mudar para que o destino pudesse representar três metros e meio. A saída corrigida consulta a informação que a pergunta solicitou.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Fornecer um destino comum a uma coleção de medidas</h2>
+<p>A planilha mistura leituras que coincidem com números inteiros e outras que precisam de fração. Ela não deve perder a parte fracionária só porque a primeira leitura foi um inteiro. Anote explicitamente que a coleção é de medidas e veja como cada elemento é verificado contra essa expectativa. Aqui a unidade de todos os valores é a mesma, e o que varia é a presença ou não de uma parte fracionária.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var medidas:Array&lt;Float&gt; = [2, 2.5, 3];
+    for (m in medidas) {
+      Sys.println(m + 0.25);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2.25
+2.75
+3.25</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O programa não escolheu uma lista livre de regras. Cada elemento precisa ser compatível com o tipo esperado da coleção, e o laço pode trabalhar com medidas em todas as voltas. Em outros contextos sem uma anotação explícita o compilador pode inferir um tipo comum a partir dos elementos e do contexto. Não transforme este único exemplo numa regra de que qualquer mistura de tipos sempre será aceita. A expectativa explícita mostra qual contrato está sendo testado e por que a unidade adicionada em cada volta faz sentido.</p>
+<h3>Experimente: consultar cada informação pela visão adequada</h3>
+<p>Duas consultas de tipos diferentes podem ser válidas no mesmo programa quando feitas nas referências adequadas. Evite criar uma conversão adicional apenas para satisfazer a disposição do relatório.</p>
+<div class="tryhaxe" data-goal="Som&#10;4"><p class="try-task"><strong>Missão:</strong> Mostre o nome a partir da visão básica e a quantidade por meio da ficha detalhada. Mantenha a atribuição entre os tipos e ajuste a segunda impressão para a meta Som e 4.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var ficha:Completa = {nome: &quot;Som&quot;, vagas: 4};
+    var vista:Basica = ficha;
+    Sys.println(vista.nome);
+    Sys.println(ficha.nome);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var ficha:Completa = {nome: &quot;Som&quot;, vagas: 4};
+    var vista:Basica = ficha;
+    Sys.println(vista.nome);
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A segunda consulta deve usar a declaração que garante vagas, sem pedir esse campo à visão básica.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som
+Som</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som
+4</pre>
+<p>O relatório não precisou devolver uma visão básica ao tipo detalhado. A origem ainda estava disponível para as informações que só seu contrato garante.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Reconhecer compatibilidade entre uma classe mais específica e sua base</h2>
+<p>Agora o cadastro tem placas e uma espécie de placa colorida. O leitor genérico foi anunciado para receber uma placa. Uma placa colorida também cumpre esse contrato. A relação é descrita por herança, diferente da comparação de campos do segundo passo. Nos dois casos podemos aplicar a mesma pergunta prática: o valor oferecido garante pelo menos o que o leitor precisa?</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Placa {
+  public var nome:String;
+  public function new(n:String) { nome = n; }
+}
+class PlacaColorida extends Placa {
+  public var cor:String;
+  public function new(n:String, c:String) {
+    super(n);
+    cor = c;
+  }
+}
+class Main {
+  static function nomeDe(p:Placa):String {
+    return p.nome;
+  }
+  static function main() {
+    var especial = new PlacaColorida(&quot;Saida&quot;, &quot;azul&quot;);
+    var comum:Placa = especial;
+    Sys.println(nomeDe(especial));
+    Sys.println(comum.nome);
+    Sys.println(especial.cor);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Saida
+Saida
+azul</pre>
+<p>Tanto a variável comum quanto o parâmetro da função conhecem a placa pelo contrato de base. A variável especial conserva o tipo mais específico, por isso a última consulta pode acessar a cor. Uma placa de base criada isoladamente não precisa oferecer cor, então não há uma passagem automática garantida no sentido contrário. Evite explicar todos os casos dizendo que Haxe só compara se nomes de tipos são idênticos. Os exemplos mostraram compatibilidades numéricas, estruturais e por herança, cada qual com regras próprias.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Se um erro parecer abstrato, substitua temporariamente a palavra unificação por uma pergunta sobre duas colunas concretas. Na atribuição, qual é a origem e qual é o destino? Na chamada, qual é o argumento e qual tipo foi anunciado pelo parâmetro? No retorno, o que a expressão oferece e o que a função prometeu entregar?</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: localizar a verificação de compatibilidade</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Uma variável recebe um valor.</td><td><code>var medida:Float = contagem;</code></td><td>Compare o tipo da expressão da direita com o que o nome da esquerda promete aceitar. Analise a volta separadamente.</td></tr>
+<tr><td>Uma função é chamada.</td><td><code>metade(valor)</code></td><td>Pergunte se o valor de cada posição cabe no parâmetro correspondente, ainda que não apareçam dois-pontos na linha da chamada.</td></tr>
+<tr><td>Uma função devolve uma expressão.</td><td><code>return resultado;</code></td><td>Compare o tipo produzido pela expressão com o retorno prometido pela definição, não com a aparência esperada da linha impressa.</td></tr>
+<tr><td>Uma estrutura é entregue a uma visão menor.</td><td><code>var vista:Basica = inteira;</code></td><td>Quando a origem já garante os campos exigidos pelo destino. Não presuma que um destino menor garante os campos que só a origem detalhada conhece.</td></tr>
+<tr><td>Uma coleção de medidas é construída.</td><td><code>var xs:Array&lt;Float&gt; = [...]</code></td><td>Quando o contexto torna explícita a expectativa comum que cada elemento deve satisfazer.</td></tr>
+</tbody></table></div>
+<p>Unificação não é uma receita universal de conversão. Se o serviço recebe uma palavra e precisa de um número válido, talvez seja necessário interpretar a entrada e tratar falhas dessa interpretação. Escrever apenas que o destino é inteiro não cria esse processamento. Da mesma forma, exigir uma ficha mais detalhada não inventa uma contagem ausente. Procure a origem real da informação em vez de pedir ao compilador que adivinhe os dados do balcão.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Leia os dois lados de cada diagnóstico. Em muitas mensagens em inglês a primeira parte descreve o que foi oferecido e a parte depois de should be descreve o que era esperado. Se o erro mencionar um campo em outra linha, use esse detalhe para localizar a garantia que falta. O objetivo é consertar o contrato ou a origem real, não apenas trocar palavras até o compilador parar de reclamar.</p>
+<h3>Presumi que toda medida cabe de volta numa contagem</h3>
+<p>A medida foi escrita com um número que poderia parecer inteiro no visor. A variável, porém, foi declarada Float e o destino exige Int.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var medida:Float = 2;
+    var itens:Int = medida;
+    Sys.println(itens);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-28 : Float should be Int</pre>
+<p>O tipo de origem admite frações. A atribuição contrária à do primeiro passo não é aceita como garantia geral. Se o segundo nome continua representando uma medida, a correção certa é manter o tipo adequado. Se o problema realmente exige objetos inteiros, defina antes uma regra explícita para tratar medidas fracionárias. Não descarte dados apenas para fazer a atribuição passar.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var medida:Float = 2;
+    var outraMedida:Float = medida;
+    Sys.println(outraMedida);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+</details>
+<h3>Entreguei uma visão básica a quem exige a ficha detalhada</h3>
+<p>O valor inicial até foi criado com vagas, mas o nome vista está anotado como Basica. A pergunta agora é o que essa variável garante no ponto da segunda entrega.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var completa:Completa = {nome: &quot;Som&quot;, vagas: 4};
+    var vista:Basica = completa;
+    var deVolta:Completa = vista;
+    Sys.println(deVolta.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 5-34 : Basica should be Completa
+Main.hx:7: characters 5-34 : ... { nome : String } has no field vagas</pre>
+<p>Usar a visão básica basta para consultar o nome. Ela não é prova suficiente para uma nova variável que exige vagas. Neste arquivo a origem completa ainda está disponível; consulte-a no trabalho que depende do detalhe. Em outro fluxo, preserve o contrato detalhado desde a entrada ou forneça dados válidos para formar uma ficha completa. Não use uma conversão cega para esconder a garantia ausente.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var completa:Completa = {nome: &quot;Som&quot;, vagas: 4};
+    var vista:Basica = completa;
+    Sys.println(vista.nome);
+    Sys.println(completa.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som
+4</pre>
+</details>
+<h3>Passei um número onde o parâmetro exige uma etiqueta de texto</h3>
+<p>A função monta a legenda de uma sala. A pessoa tem o número sete e tenta fornecê-lo diretamente a uma posição que exige a grafia da etiqueta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function legenda(s:String):String {
+    return &quot;Sala &quot; + s;
+  }
+  static function main() {
+    Sys.println(legenda(7));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 25-26 : Int should be String
+Main.hx:6: characters 25-26 : ... For function argument &#39;s&#39;</pre>
+<p>A fronteira da chamada é onde o compilador procurou compatibilidade. A função não prometeu interpretar um inteiro nem descobrir se a escola usa um zero inicial. A correção fornece a etiqueta real combinada. Caso a origem fosse de fato um número e a grafia tivesse de ser calculada, escreva uma etapa de formatação explícita com a regra da escola, em vez de esperar que a anotação faça essa escolha.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function legenda(s:String):String {
+    return &quot;Sala &quot; + s;
+  }
+  static function main() {
+    Sys.println(legenda(&quot;07&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sala 07</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A atribuição da ficha detalhada à visão básica é legítima. Por si só, ela não escreve um relatório sobre os tipos que acabaram de ser verificados.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var inteira:Completa = {nome: &quot;Arte&quot;, vagas: 2};
+    var vista:Basica = inteira;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Um programa aceito pode fazer todas as verificações necessárias e terminar sem saída. Para conferir a parte do contrato que o balcão usa, imprima o nome por meio da visão básica. Tentar imprimir um campo não garantido por essa visão mudaria o experimento para um caso de incompatibilidade; não demonstraria que a atribuição original estava errada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">typedef Basica = {nome:String};
+typedef Completa = {nome:String, vagas:Int};
+class Main {
+  static function main() {
+    var inteira:Completa = {nome: &quot;Arte&quot;, vagas: 2};
+    var vista:Basica = inteira;
+    Sys.println(vista.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Arte</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Leia estas entradas enquanto reconstrói a seta entre a origem e o destino. A palavra compatível não é sinônimo de idêntico nem de convertível sem nenhuma decisão humana.</p>
+<dl><dt>Origem</dt><dd>Expressão e tipo que estão oferecendo um valor naquele ponto. Pode ser uma variável, um argumento, uma expressão devolvida ou um item escrito numa coleção.</dd>
+<dt>Destino</dt><dd>Contrato que precisa aceitar o valor. Pode ser uma anotação de variável, um parâmetro, o retorno prometido ou o tipo esperado dos elementos.</dd>
+<dt>Direção</dt><dd>A questão é se a origem pode ocupar aquele destino. A aceitação em um sentido não garante aceitação em qualquer sentido inverso.</dd>
+<dt>Visão conhecida</dt><dd>Parte do tipo disponível para justificar as operações naquele trecho. O objeto pode possuir detalhes concretos que uma referência de tipo mais geral não promete a todo chamador.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual tipo aceita diretamente a contagem inteira e também conserva uma fração nesta coluna?</p><div class="ex-code">var medida:<input aria-label="Tipo de medida fracionária" data-answer="Float"> = 2;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Se uma ficha que promete nome e vagas pode ser usada onde só nome é exigido, o que isso prova sobre a volta?</p>
+<label><input type="radio" name="revisao-unificacao"> Que toda variável que só promete nome também garante vagas.</label>
+<label><input type="radio" name="revisao-unificacao"> Que a volta precisa de sua própria verificação e pode ser recusada.</label>
+<label><input type="radio" name="revisao-unificacao"> Que as vagas foram apagadas de todos os objetos.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>As garantias conhecidas dos dois destinos são diferentes. Um contrato menor não oferece automaticamente tudo o que o maior exige.</p>
+<p>Use a imagem da recepção e da gráfica. Atender ao serviço que pede menos documentos não transforma o comprovante de atendimento na documentação completa de todos os serviços.</p>
+</details>
+<h3>Siga a seta sem olhar a aparência da saída</h3>
+<p>Uma pessoa vê o número dois no terminal e conclui que a variável só pode ser Int. Outra vê uma placa colorida entregue ao leitor de Placa e conclui que qualquer placa terá cor. Quais informações deveriam ser verificadas antes de aceitar essas conclusões? Explique uma experiência pequena que desfaça cada engano.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Para o número, examine a declaração e a expressão que produziu o valor. Uma medida Float com valor inteiro também pode aparecer sem casas no terminal; a atribuição inversa ao destino Int testa a garantia em questão. Para a placa, consulte o contrato da classe de base e o da específica. O leitor de base só exige o que toda placa fornece, enquanto a cor pertence à classe mais específica. As duas deduções confundiram aparência ou exemplo concreto com garantia geral.</p>
+</details>
+<h3>Experimente: fornecer à gráfica a etiqueta que conserva o zero</h3>
+<p>Duas strings podem ser igualmente compatíveis com o parâmetro e mesmo assim somente uma contém a grafia exigida. O exercício separa verificação de tipo da fidelidade dos dados à porta real.</p>
+<div class="tryhaxe" data-goal="Porta 07"><p class="try-task"><strong>Missão:</strong> A função exige um texto de identificação. A escola usa a etiqueta 07. Ajuste o argumento textual da chamada, não a função, para que apareça Porta 07.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function placa(s:String):String {
+    return &quot;Porta &quot; + s;
+  }
+  static function main() {
+    Sys.println(placa(&quot;7&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function placa(s:String):String {
+    return &quot;Porta &quot; + s;
+  }
+  static function main() {
+    Sys.println(placa(&quot;07&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O zero faz parte da grafia que deve chegar ao destino de texto. A meta não é uma contagem inteira.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Porta 7</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Porta 07</pre>
+<p>A solução respeita o contrato do parâmetro e também o formato do dado. Uma resposta com apenas o algarismo sete continuaria sendo texto válido, mas não seria a etiqueta pedida.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Unificação pergunta se um tipo pode atender ao destino que o programa exige; a pergunta tem direção e depende do contexto.</p>
+<p>Ao ler um diagnóstico, escreva o tipo oferecido em uma ponta da seta e o exigido na outra. Em seguida pergunte se pretende conservar uma medida, preservar um campo ou produzir outra representação. Essa decisão ajuda a escolher entre corrigir a origem, corrigir o destino ou escrever uma transformação explícita sem prometer uma compatibilidade que não existe.</p>
+<p>A próxima aula usa funções anônimas como valores que podem ser guardados e passados a outro trabalho.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-unification.html">Manual do Haxe: unificação de tipos</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,364 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Controlar o acesso com public e private | Guia Haxe</title><meta name="description" content="Um cartão de refeições deve recusar cargas negativas. Se qualquer parte do programa puder trocar o saldo diretamente, como garantir que todas as cargas passem pela verificação?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Controlar o acesso com public e private</h1><p class="lead">Um cartão de refeições deve recusar cargas negativas. Se qualquer parte do programa puder trocar o saldo diretamente, como garantir que todas as cargas passem pela verificação?</p></header><p>Você vai separar os pedidos que o cartão aceita dos detalhes usados para atendê-los. Também vai distinguir privacidade em uma classe de proteção de dados pessoais. Aqui estamos falando do que o compilador aceita no código, não de esconder informações de alguém que controla o computador.</p><section><h2 id="ideia">A ideia</h2><p>No balcão, a tela precisa de duas operações: carregar unidades e consultar o que sobrou. Quem escreve a tela não precisa decidir como o saldo é guardado. A classe do cartão fornece dois métodos públicos para atender aos pedidos. Dentro dela, um campo privado conserva as unidades. O código do balcão usa os métodos; a regra para aceitar a carga fica num lugar só.</p>
+<p>Um campo público faz parte do que o restante do programa pode pedir diretamente. Um campo privado tem acesso restrito. Nos exemplos a seguir, a classe que declara o campo consegue usá-lo, mas a função de entrada que está fora dela não consegue. Colocar as duas classes no mesmo arquivo não transforma uma na outra. Observe quem tenta fazer a consulta antes de decidir se ela é permitida.</p>
+<p>O benefício aparece quando você muda uma regra. Se o limite de carga passar a ser diferente, há um ponto claro para revisar. Se o saldo pudesse ser escrito por qualquer tela, uma delas poderia ignorar a regra mesmo sem perceber. Privado também não garante, sozinho, que o cálculo está certo. A condição dentro do método ainda precisa ser testada.</p><p>Para reproduzir um terminal, salve o exemplo completo em <strong>Main.hx</strong>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section><section><h2 id="passo-1">1. Encaminhar a carga pelo método público</h2><p>Comece com o cartão vazio. A primeira chamada oferece cinco unidades. A segunda oferece menos duas. Antes de fazer a conta, leia o corpo do método: ele só soma quando a entrada é maior que zero. Não trate toda chamada como um aumento nem desconte automaticamente a entrada negativa.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    c.carregar(5);
+    c.carregar(-2);
+    Sys.println(c.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre><dl class="anatomy"><dt><code>private var unidades</code></dt><dd>O saldo fica neste campo. A função de entrada não o escreve diretamente; quem implementa o cartão decide quando modificá-lo.</dd><dt><code>public function carregar</code></dt><dd>Aceita um pedido com um inteiro. Para saber se ele tem efeito, leia a condição no corpo, não apenas o nome do método.</dd><dt><code>public function consultar</code></dt><dd>Devolve o inteiro atual. O método não imprime por conta própria. A chamada a partir da impressão torna a resposta visível.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre><p>A consulta pública mostra cinco. O método de consulta lê o campo sem entregar a quem chamou a possibilidade de atribuir outro número diretamente a ele. O método de carga tem outra responsabilidade: recebe um valor e decide se muda o campo. Separe a pergunta “quanto há?” do pedido “aceite esta carga”.</p><h3>Agora mude uma coisa</h3><p>Troque somente o sinal da segunda oferta. A tela continua chamando o mesmo método e não ganhou acesso ao campo interno. Faça as contas usando a condição da classe, não uma suposição sobre o nome do método. Se as duas ofertas forem aceitas, ambas devem participar do saldo final.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    c.carregar(5);
+    c.carregar(2);
+    Sys.println(c.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre><p>A saída passou a sete pela regra já existente. Nenhuma linha da implementação precisou mudar. Essa é uma maneira simples de conferir uma regra pública: use o mesmo caminho que a tela usa, dê entradas dos dois lados da condição e observe a resposta que a classe permite consultar.</p></section><section><h2 id="passo-2">2. Mostrar o estado sem permitir uma escrita direta</h2><p>O armário começa fechado. A classe oferece uma ação para abrir e uma pergunta para saber se está fechado. Veja qual delas devolve um valor lógico. Antes da ação, faça a primeira consulta. Repita depois e explique por que o terminal usa duas palavras diferentes em inglês.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    Sys.println(a.estaFechado());
+    a.abrir();
+    Sys.println(a.estaFechado());
+  }
+}
+
+class Armario {
+  private var fechado:Bool = true;
+  public function new() {}
+  public function abrir():Void { fechado = false; }
+  public function estaFechado():Bool { return fechado; }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>Verdadeiro na primeira linha corresponde a “está fechado”. Falso na segunda corresponde a “não está fechado”. A pergunta precisa ser lida com sua negação correta. O programa não declarou que houve falha ao abrir; ele informou que a condição perguntada deixou de ser verdadeira.</p><h3>Agora mude uma coisa</h3><p>Na variação, deixe a primeira consulta no armário original. Crie outro armário e abra esse outro. A consulta final continua usando a variável inicial. Se o campo privado fosse um único campo para a classe inteira, abrir qualquer um alteraria a resposta dos dois.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    Sys.println(a.estaFechado());
+    var outro = new Armario();
+    outro.abrir();
+    Sys.println(a.estaFechado());
+  }
+}
+
+class Armario {
+  private var fechado:Bool = true;
+  public function new() {}
+  public function abrir():Void { fechado = false; }
+  public function estaFechado():Bool { return fechado; }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true</pre><p>As duas linhas ficam verdadeiras porque quem recebeu a ação foi outro objeto. A palavra que restringe o acesso não torna o estado compartilhado. Decida separadamente qual objeto guarda o dado e quais operações de fora podem observá-lo.</p><div class="tryhaxe" data-goal="false"><p class="try-task"><strong>Experimente: Abrir antes de consultar.</strong> Faça o armário responder falso à pergunta sobre estar fechado. Use a ação pública no próprio armário, sem modificar o valor inicial da classe.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    Sys.println(a.estaFechado());
+  }
+}
+
+class Armario {
+  private var fechado:Bool = true;
+  public function new() {}
+  public function abrir():Void { fechado = false; }
+  public function estaFechado():Bool { return fechado; }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    a.abrir();
+    Sys.println(a.estaFechado());
+  }
+}
+
+class Armario {
+  private var fechado:Bool = true;
+  public function new() {}
+  public function abrir():Void { fechado = false; }
+  public function estaFechado():Bool { return fechado; }
+}</pre></div><details><summary>Uma pista</summary><p>Identifique a linha entre a criação e a consulta. É ali que a ação precisa ocorrer.</p></details></section><section><h2 id="passo-3">3. Manter um cuidado de apresentação dentro da classe</h2><p>A impressora de etiquetas precisa remover espaços das pontas e colocar o texto entre colchetes. Há um método público para produzir a etiqueta completa e um método interno para cuidar dos espaços. Siga a chamada interna antes de contar os caracteres que aparecem no terminal.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta();
+    Sys.println(e.imprimir(&quot;  chá  &quot;));
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  private function limpar(s:String):String { return StringTools.trim(s); }
+  public function imprimir(s:String):String { return &quot;[&quot; + limpar(s) + &quot;]&quot;; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[chá]</pre><p>A entrada continha espaços nas extremidades. O resultado não contém esses espaços e conserva a palavra acentuada entre colchetes. O método que prepara o texto não precisa ser público só porque outro método o chama. Os dois pertencem à mesma classe. Quem usa a impressora pode receber a etiqueta pronta sem saber o nome dessa etapa interna.</p><h3>Agora mude uma coisa</h3><p>Agora use uma entrada com duas palavras e um espaço entre elas. Além dos espaços das pontas, pergunte se o espaço central deve desaparecer. A função usada para aparar trata as extremidades; ela não recebeu uma ordem para juntar palavras separadas.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta();
+    Sys.println(e.imprimir(&quot;  chá preto  &quot;));
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  private function limpar(s:String):String { return StringTools.trim(s); }
+  public function imprimir(s:String):String { return &quot;[&quot; + limpar(s) + &quot;]&quot;; }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[chá preto]</pre><p>O texto que aparece dentro dos colchetes conserva o espaço entre as palavras. Isso é uma consequência da operação específica escolhida para a preparação. O modificador privado não corrige nem elimina espaços: ele controla por onde a operação pode ser solicitada.</p></section><section><h2 id="passo-4">4. Comparar dois objetos dentro da classe que os declara</h2><p>Duas fichas receberam o mesmo código e uma terceira recebeu outro. O método de comparação precisa conferir o código desta ficha e o da ficha recebida como argumento. Procure no programa qual código é lido depois do ponto. Embora o objeto seja outro, esse trecho também foi escrito dentro da classe que declara o campo.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(4);
+    var b = new Ficha(4);
+    var c = new Ficha(6);
+    Sys.println(a.igualA(b));
+    Sys.println(a.igualA(c));
+  }
+}
+
+class Ficha {
+  private var codigo:Int;
+  public function new(codigo:Int) { this.codigo = codigo; }
+  public function igualA(outra:Ficha):Bool { return codigo == outra.codigo; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>A primeira comparação dá verdadeiro e a segunda dá falso. O acesso privado não significa que o código da classe só pode ler o objeto chamado “este”. Neste exemplo ele pode ler o mesmo campo em outra ficha. Isso não dá à função de entrada o direito de imprimir diretamente aquele código. Ela só obtém o resultado lógico da pergunta.</p><h3>Agora mude uma coisa</h3><p>Na segunda variável, use a primeira ficha em vez de construir outra com o mesmo inteiro. Antes de rodar, pergunte se o método compara o fato de serem o mesmo objeto ou se compara o conteúdo do campo. A diferença é importante mesmo quando a saída não muda.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Ficha(4);
+    var b = a;
+    var c = new Ficha(6);
+    Sys.println(a.igualA(b));
+    Sys.println(a.igualA(c));
+  }
+}
+
+class Ficha {
+  private var codigo:Int;
+  public function new(codigo:Int) { this.codigo = codigo; }
+  public function igualA(outra:Ficha):Bool { return codigo == outra.codigo; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>O primeiro resultado continuou verdadeiro e o segundo falso. Antes e depois da troca, os inteiros da primeira comparação eram iguais. Esta saída não comprova que os dois objetos iniciais eram o mesmo. Ela comprova apenas o critério aplicado pelo corpo do método.</p></section><section><h2 id="passo-5">5. Ler a visibilidade quando o modificador foi omitido</h2><p>A porção de alimento tem um peso e um método público que o informa. A declaração do campo de peso aparece sem a palavra de visibilidade. Neste campo de classe Haxe usa acesso privado por padrão. A consulta escrita dentro da classe continua permitida. A impressão na entrada passa pelo método público.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Porcao();
+    Sys.println(p.peso());
+  }
+}
+
+class Porcao {
+  var gramas:Int = 80;
+  public function new() {}
+  public function peso():Int { return gramas; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+80</pre><p>O peso aparece como oitenta. Se você apenas visse o número no terminal, não saberia se o campo era público. O caminho que precisou estar disponível foi a chamada feita na entrada. O método pôde consultar o campo porque seu corpo está na própria classe.</p><h3>Agora mude uma coisa</h3><p>Torne explícita na declaração a palavra que indica o acesso privado e não mude mais nada. O teste compara duas grafias de uma declaração equivalente neste contexto. Procure alguma mudança de comportamento no resultado antes de imaginar que a palavra adicional criou outro espaço de memória.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Porcao();
+    Sys.println(p.peso());
+  }
+}
+
+class Porcao {
+  private var gramas:Int = 80;
+  public function new() {}
+  public function peso():Int { return gramas; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+80</pre><p>A mesma porção devolveu o mesmo peso. Explicitar o modificador pode ajudar o leitor que está começando, embora não mude essa saída. Não estenda a observação por conta própria a todo elemento possível da linguagem; aqui foi ensaiado um campo ordinário de classe.</p><div class="tryhaxe" data-goal="5"><p class="try-task"><strong>Experimente: Carregar cinco unidades.</strong> O cartão já recebeu duas. Acrescente a carga necessária para a consulta mostrar cinco, sem mudar o campo interno nem a condição de aceitação.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    c.carregar(2);
+    Sys.println(c.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    c.carregar(2);
+    c.carregar(3);
+    Sys.println(c.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre></div><details><summary>Uma pista</summary><p>A operação recebe a quantidade adicional. Ela não substitui o saldo pelo número fornecido.</p></details></section><section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha uma operação de acordo com o que alguém precisa pedir, não com o desejo de expor todos os detalhes. Uma consulta pode devolver um número. Uma ação pode aplicar uma condição. Uma etapa auxiliar pode ficar restrita à classe que organiza a tarefa. Revise os nomes em voz alta: quem chama a impressão de etiqueta espera a etiqueta completa, não metade de uma sequência de preparo.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Preciso apenas conhecer o estado atual</td><td>Oferecer uma consulta pública</td><td>O código externo obtém uma resposta sem atribuir diretamente ao campo consultado.</td></tr><tr><td>Só alguns valores devem mudar o estado</td><td>Oferecer uma ação pública e guardar o campo como privado</td><td>A decisão de aceitar ou não a entrada pode ficar dentro da operação.</td></tr><tr><td>Um detalhe só ajuda a própria implementação</td><td>Manter o método auxiliar privado</td><td>Quem chama a operação principal não fica dependente do passo intermediário.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Experimente manter a entrada num arquivo e a classe do cartão em outro. O código externo continua pedindo carga e consulta. Separar os textos por arquivo facilita localizar a regra de saldo, mas o que define a restrição do campo é a sua declaração, não a distância entre os dois textos.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    c.carregar(5);
+    c.carregar(-2);
+    Sys.println(c.consultar());
+  }
+}</pre></details><details><summary>Cartao.hx</summary><pre class="file" data-exemplo="mult" data-file="Cartao.hx">class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre><p>Compare a primeira execução desta aula com a versão separada. Ambas aceitaram cinco e recusaram o negativo. Se depois mudar a condição na classe isolada, repita os testes com os mesmos argumentos para distinguir uma alteração da regra de uma simples reorganização.</p></section><section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Tentar consultar o saldo privado pela tela</h3><p>A tentativa menciona o campo real da classe e oferece um cartão de verdade. O nome não está errado. O problema é que a expressão foi escrita fora da classe que permite o acesso ao campo. O diagnóstico aponta o nome que não pôde ser acessado desse ponto.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    Sys.println(c.unidades);
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-27 : Cannot access private field unidades</pre><p>Use a consulta pública já prevista. No arquivo corrigido o cartão acaba de ser criado e nenhuma carga foi feita. O zero mostrado é uma resposta válida ao saldo atual, não um substituto para mensagem de erro.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    Sys.println(c.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre></details><h3>Tentar chamar a etapa privada de limpeza</h3><p>Agora o nome inacessível é de um método. Ele existe e seu argumento é um texto adequado. A chamada continua sendo recusada porque a função de entrada está pedindo diretamente a etapa interna em vez da operação pública da etiqueta.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta();
+    Sys.println(e.limpar(&quot;  chá  &quot;));
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  private function limpar(s:String):String { return StringTools.trim(s); }
+  public function imprimir(s:String):String { return &quot;[&quot; + limpar(s) + &quot;]&quot;; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-25 : Cannot access private field limpar</pre><p>A versão corrigida recebe a etiqueta completa, inclusive os colchetes. Se outra parte do aplicativo realmente precisar só do texto limpo, primeiro decida se isso deve fazer parte daquilo que a classe promete. Não abra todos os auxiliares para resolver uma única mensagem de compilação.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta();
+    Sys.println(e.imprimir(&quot;  chá  &quot;));
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  private function limpar(s:String):String { return StringTools.trim(s); }
+  public function imprimir(s:String):String { return &quot;[&quot; + limpar(s) + &quot;]&quot;; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[chá]</pre></details><h3>Construir um lote por um construtor privado</h3><p>O exemplo reserva à classe a decisão de como abrir um lote. Há um construtor, mas a entrada não tem permissão de chamá-lo diretamente. A presença de uma declaração com o nome correto não torna essa operação pública.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Lote().tamanho());
+  }
+}
+
+class Lote {
+  private function new() {}
+  public static function abrir():Lote { return new Lote(); }
+  public function tamanho():Int { return 4; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-27 : Cannot access private constructor of Lote</pre><p>A correção pede o lote ao método de classe disponibilizado para isso. Esse método chama o construtor de dentro da classe, devolve o objeto e só então a entrada consulta seu tamanho. Observe as duas ações em sequência mesmo que a expressão ocupe uma linha só.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Lote.abrir().tamanho());
+  }
+}
+
+class Lote {
+  private function new() {}
+  public static function abrir():Lote { return new Lote(); }
+  public function tamanho():Int { return 4; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details><h3>Quando não aparece nada</h3><p>Abrir o armário muda seu estado, mas a ação não contém uma instrução de saída. A execução sem linhas de texto termina normalmente. Antes de pensar que o acesso foi bloqueado, compare o silêncio com o diagnóstico explícito que aparecia nos três arquivos anteriores.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    a.abrir();
+  }
+}
+
+class Armario {
+  private var fechado:Bool = true;
+  public function new() {}
+  public function abrir():Void { fechado = false; }
+  public function estaFechado():Bool { return fechado; }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo arquivo pergunta se o armário ficou fechado e imprime a resposta. Use a pergunta pública para verificar o efeito em vez de tentar imprimir o campo privado. A resposta é falsa exatamente porque a ação aconteceu.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Armario();
+    a.abrir();
+    Sys.println(a.estaFechado());
+  }
+}
+
+class Armario {
+  private var fechado:Bool = true;
+  public function new() {}
+  public function abrir():Void { fechado = false; }
+  public function estaFechado():Bool { return fechado; }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre></section><section><h2 id="ref">Referência rápida</h2><dl><dt><code>public</code></dt><dd>Inclui o membro no que pode ser solicitado de fora nos exemplos da aula. A chamada ainda deve respeitar o tipo e os argumentos.</dd><dt><code>private</code></dt><dd>Restringe o acesso direto ao detalhe declarado. Parte do código que implementa a classe continua podendo usar esse detalhe.</dd><dt>Consulta e ação</dt><dd>Uma devolve uma resposta para o chamador; a outra pode atualizar o estado. Nenhuma precisa escrever no terminal automaticamente.</dd><dt>Construtor reservado</dt><dd>Um método público da própria classe pode decidir como criar e devolver um objeto, mesmo quando o construtor não é público.</dd></dl></section><section><h2 id="ex">Exercícios</h2><h3>Teste cargas aceitas e recusadas</h3><p>Comece cada ensaio com um cartão novo e uma carga inicial de quatro. Mude apenas a segunda oferta. Não carregue todas as linhas no mesmo cartão, pois a tabela foi construída com execuções independentes. Marque primeiro quais entradas satisfazem a condição estrita e só depois calcule o saldo.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cartao();
+    c.carregar(4);
+    c.carregar(-3);
+    Sys.println(c.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td><code>-3</code></td><td><code>4</code></td><td>Uma oferta negativa é recusada. O cartão não fica negativo e também não desconta três do saldo inicial.</td></tr><tr><td><code>0</code></td><td><code>4</code></td><td>Zero não é maior que zero. O saldo permanece igual ao do ensaio anterior, embora as duas ofertas tenham valores diferentes.</td></tr><tr><td><code>1</code></td><td><code>5</code></td><td>A menor carga positiva desta tabela aumenta o saldo só em uma unidade. Este caso verifica o limite próximo da recusa.</td></tr><tr><td><code>2</code></td><td><code>6</code></td><td>Uma segunda carga de duas unidades é aceita. Some ao saldo inicial, não ao resultado da linha anterior.</td></tr><tr><td><code>6</code></td><td><code>10</code></td><td>O inteiro seis corresponde à oferta, e não ao saldo desejado. A impressão resulta da adição ao carregamento anterior.</td></tr><tr><td><code>10</code></td><td><code>14</code></td><td>Uma oferta maior também passa pela mesma condição. O programa não define limite superior neste método; o teste usa dez, não um valor arbitrariamente grande.</td></tr></tbody></table></div><p>Procure duas ofertas diferentes com a mesma saída. A saída sozinha não identifica o valor que foi oferecido. Ela mostra o estado que restou depois da verificação. Para testar a regra, vale combinar esse resultado com o valor de entrada e o saldo inicial conhecido.</p><div class="exercise"><p>Complete o modificador que restringe este campo.</p><div class="ex-code"><input aria-label="Complete a instrução" data-answer="private"> var unidades:Int = 0;</div></div><div class="mc" data-answer="2"><p class="mc-q">A entrada pode chamar um método privado apenas porque está no mesmo arquivo?</p><label><input type="radio" name="q-visibilidade">Sim, todo arquivo dá acesso a seus métodos.</label><label><input type="radio" name="q-visibilidade">Não, isso não transforma a entrada em código da classe que o declara.</label><label><input type="radio" name="q-visibilidade">Sim, se chamar depois de criar o objeto.</label></div><details><summary>Conferir o raciocínio</summary><p>A etiqueta e a entrada já apareciam juntas no arquivo que produziu o diagnóstico. O que precisou mudar foi a operação solicitada de fora, não o lugar do texto no arquivo.</p></details><h3>Manter dois cartões sem misturar saldos</h3><p>A primeira carga vai para um cartão e a segunda para outro. Identifique o objeto antes do ponto em cada chamada. Verifique se o saldo de um deles inclui a carga entregue ao vizinho.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Cartao();
+    var b = new Cartao();
+    a.carregar(3);
+    b.carregar(7);
+    Sys.println(a.consultar());
+    Sys.println(b.consultar());
+  }
+}
+
+class Cartao {
+  private var unidades:Int = 0;
+  public function new() {}
+  public function carregar(n:Int):Void { if (n &gt; 0) unidades += n; }
+  public function consultar():Int { return unidades; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+7</pre><p>As duas consultas recuperam valores independentes. O campo privado não é um total global; ele pertence ao objeto que recebeu a carga. Para produzir um total dos dois seria preciso reunir explicitamente as respostas.</p><div class="tryhaxe" data-goal="[pão]"><p class="try-task"><strong>Experimente: Imprimir uma etiqueta pronta.</strong> Use a impressora para mostrar a palavra pão entre colchetes. Forneça o texto com espaços nas pontas e peça a operação pública que prepara a etiqueta inteira.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta();
+    Sys.println(&quot;pão&quot;);
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  private function limpar(s:String):String { return StringTools.trim(s); }
+  public function imprimir(s:String):String { return &quot;[&quot; + limpar(s) + &quot;]&quot;; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var e = new Etiqueta();
+    Sys.println(e.imprimir(&quot; pão &quot;));
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  private function limpar(s:String):String { return StringTools.trim(s); }
+  public function imprimir(s:String):String { return &quot;[&quot; + limpar(s) + &quot;]&quot;; }
+}</pre></div><details><summary>Uma pista</summary><p>A saída já é um texto pronto devolvido pelo método público; não monte os colchetes à mão na entrada.</p></details><p>Considere uma tela que precisa apenas de “saldo suficiente?”. Antes de expor o campo, escreva quais informações bastam para a tela funcionar. Às vezes uma pergunta pública com resultado lógico atende ao uso e mantém a decisão no código que conhece a regra.</p></section><section><h2 id="resumo">Resumo</h2><p>Exponha o pedido que outras partes do código precisam fazer. Guarde os detalhes que pertencem à implementação. Em cada erro, identifique o membro, quem o declarou e quem tentou acessá-lo. Isso distingue um nome inexistente de um nome real cujo acesso não é permitido.</p><p>A seguir, uma classe passa a aproveitar dados e operações de outra. Mantenha separadas as perguntas sobre aquilo que a classe oferece e sobre qual objeto está recebendo cada chamada.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

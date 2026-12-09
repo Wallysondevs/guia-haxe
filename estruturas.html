@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criar estruturas anônimas para agrupar dados | Guia Haxe</title>
+<meta name="description" content="Modele fichas com campos nomeados em Haxe, consulte e atualize valores, passe uma forma a funções e observe erros estruturais do compilador.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Criar estruturas anônimas para agrupar dados</h1><p class="lead">Um bilhete de oficina tem um nome e uma quantidade de vagas. Guardar os dois em variáveis soltas facilita passar o nome de uma oficina ao lado das vagas de outra. Como transportar uma ficha inteira de uma vez?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma estrutura anônima reúne valores em campos com nome. Anônima não significa que os campos sejam secretos ou que a variável não possa ter nome. Significa que não precisamos declarar previamente uma classe ou um novo tipo nomeado para fabricar aquela ficha.</p>
+<p>Pegue um cartão e desenhe duas caixas com as legendas nome e vagas. Dentro delas escreva Cordas e cinco. A primeira legenda continua se chamando nome mesmo quando a oficina muda para Coral, e a segunda continua se chamando vagas quando a quantidade diminui. No programa, o nome de cada campo indica o papel da informação; o valor ao lado é o que aquela ficha registra naquele instante. Uma coleção de números identifica itens por posição. Uma ficha deste tipo identifica informações por nomes diferentes, inclusive quando seus tipos não são iguais.</p>
+<p>A estrutura é uma alternativa útil quando o programa precisa manter juntos poucos dados com papéis claros. Não é preciso criar um formulário universal para qualquer informação possível. O compilador ainda conhece os campos acessíveis e os tipos que eles guardam. Isso é uma vantagem para quem está começando: uma letra esquecida no nome do campo pode ser descoberta ao compilar, em vez de virar uma divergência invisível entre duas listas. Nesta aula, siga a ficha do preenchimento à leitura e procure o momento em que uma alteração também se torna visível a quem compartilha a mesma ficha.</p>
+</section>
+<section id="passo-1"><h2>1. Preencher uma ficha com duas espécies de informação</h2>
+<p>A equipe oferece a oficina Cordas com cinco lugares. Em vez de duas folhas independentes, vamos escrever os dados no mesmo valor. Leia as chaves como as bordas da ficha e a vírgula como o separador entre campos. Faça uma previsão para cada impressão antes de olhar a saída: a primeira consulta deve entregar texto e a segunda uma quantidade inteira.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var oficina = {nome: &quot;Cordas&quot;, vagas: 5};
+    Sys.println(oficina.nome);
+    Sys.println(oficina.vagas);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>{nome: &quot;Cordas&quot;, vagas: 5}</code></dt><dd>Expressão que cria uma ficha com dois campos e já fornece seus valores iniciais. As chaves aqui delimitam uma estrutura com pares de campo e valor.</dd>
+<dt><code>nome: &quot;Cordas&quot;</code></dt><dd>À esquerda está a identificação do campo; à direita, o texto que essa oficina registra. Não são duas maneiras de escrever a mesma coisa.</dd>
+<dt><code>vagas: 5</code></dt><dd>O segundo campo guarda uma quantidade inteira e pode participar de uma subtração quando alguém se inscreve.</dd>
+<dt><code>oficina.nome</code></dt><dd>O ponto seleciona um campo conhecido da estrutura. A consulta lê seu conteúdo naquela hora e não remove o campo.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Cordas
+5</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>A parte antes do ponto escolhe a ficha que será consultada. A parte depois do ponto escolhe o campo daquela ficha. Não há uma regra de que o primeiro campo escrito na fonte precise ser lido primeiro; o programa pediu nome e depois vagas. O compilador consegue reconhecer os tipos a partir dos valores usados na criação. Por isso podemos imprimir os dois campos com um mesmo nome de estrutura sem misturar o texto do nome com o número que ainda participará das contas de inscrição.</p>
+</section>
+<section id="passo-2"><h2>2. Alterar o campo que representa uma contagem</h2>
+<p>Duas pessoas se inscreveram na oficina de pintura. O bilhete precisa preservar o nome e atualizar apenas os lugares disponíveis. Para conferir o efeito, guarde a quantidade da abertura em uma variável inteira e depois altere o campo da ficha. Não copie a ficha inteira neste passo. As duas quantidades servirão a momentos diferentes do relatório.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Pintura&quot;, vagas: 6};
+    var abertura = ficha.vagas;
+    ficha.vagas = ficha.vagas - 2;
+    Sys.println(ficha.nome);
+    Sys.println(abertura);
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Pintura
+6
+4</pre>
+<p>O lado direito da atribuição lê seis da ficha e calcula quatro. O lado esquerdo devolve esse número somente ao campo vagas. O nome Pintura continua intacto. A quantidade em abertura é um inteiro que já foi lido; ela não segue as atualizações futuras do campo. Se o professor pergunta quantos lugares existiam antes das inscrições, consulte essa cópia histórica. Se pergunta se ainda pode inscrever mais alguém, consulte o campo atualizado. O fato de os dois terem origem na mesma ficha não os torna a mesma informação para sempre.</p>
+</section>
+<section id="passo-3"><h2>3. Dizer que forma uma função precisa receber</h2>
+<p>A gráfica precisa montar um cartão para qualquer oficina que apresente nome e vagas. Em vez de obrigar cada chamada a fornecer duas posições separadas e confiar na memória da equipe, podemos anunciar o formato esperado do único parâmetro. No tipo da função os campos são seguidos de tipos; ao construir uma ficha, são seguidos de valores concretos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function cartao(f:{nome:String, vagas:Int}):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    var roda = {nome: &quot;Rodas&quot;, vagas: 3};
+    var coral = {vagas: 8, nome: &quot;Coral&quot;};
+    Sys.println(cartao(roda));
+    Sys.println(cartao(coral));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Rodas / 3
+Coral / 8</pre>
+<p>Os campos da segunda ficha foram escritos em outra ordem, mas o cartão saiu na ordem definida pela função. A função consulta os nomes, não as posições na linha de origem. Ela não precisa adivinhar o significado de um três ou de um oito recebido isoladamente. A anotação do parâmetro indica o que precisa estar disponível para ela. Uma ficha que esqueça vagas ou ofereça naquele campo uma palavra onde se espera um número não cumpre o contrato do cartão, ainda que os outros campos estejam corretos.</p>
+<h3>Experimente: anunciar a quantidade, não o nome</h3>
+<p>A gráfica quer a quantidade para imprimir uma faixa de disponibilidade. A palavra Sol é um dado válido da ficha, mas não responde à pergunta pedida nesta parte do relatório.</p>
+<div class="tryhaxe" data-goal="8"><p class="try-task"><strong>Missão:</strong> A ficha já contém Sol e oito vagas. Altere apenas a consulta para o relatório mostrar 8; não escreva o número diretamente na impressão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Sol&quot;, vagas: 8};
+    Sys.println(ficha.nome);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Sol&quot;, vagas: 8};
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O que muda é o campo depois do ponto. Não troque a identificação da ficha.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sol</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+<p>A solução não precisa mudar a estrutura, apenas a parte consultada. Outro cadastro com outra quantidade continuaria funcionando com a mesma instrução.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Organizar uma parte interna sem espalhar nomes pela ficha</h2>
+<p>O local da oficina agora inclui sala e andar. Poderíamos juntar muitas palavras no mesmo nível, mas sala e andar formam um pequeno endereço com sentido próprio. Vamos guardar esse endereço como um campo cujo valor também é uma estrutura. Leia o caminho da consulta da esquerda para a direita. Cada ponto atravessa uma etapa definida pelo formulário.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var ficha = {
+      nome: &quot;Luz&quot;,
+      local: {sala: &quot;Azul&quot;, andar: 2}
+    };
+    Sys.println(ficha.nome);
+    Sys.println(ficha.local.sala);
+    ficha.local.andar = 3;
+    Sys.println(ficha.local.andar);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz
+Azul
+3</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>Ao consultar a sala, o programa primeiro encontra o campo local e depois pede o campo sala do local. Não procura uma sala diretamente ao lado de nome. A atribuição ao andar segue a mesma trilha e não troca a ficha inteira. Essa organização é útil quando parte da informação tem significado de unidade, como um endereço ou um ponto no mapa. Se uma ficha só contém um nome e uma quantidade, criar vários níveis extras sem necessidade dificultaria o acesso e não tornaria o modelo mais correto.</p>
+<h3>Experimente: registrar a inscrição sem apagar o dado histórico</h3>
+<p>Identifique na folha duas colunas: vagas na abertura e vagas depois da inscrição. A primeira só deve receber uma cópia antes da mudança; a segunda é a informação que continua evoluindo.</p>
+<div class="tryhaxe" data-goal="6&#10;5"><p class="try-task"><strong>Missão:</strong> A oficina tinha seis vagas e recebeu uma inscrição. Mantenha a cópia da abertura e registre a retirada de uma vaga no campo correto antes das duas impressões. A meta é 6 e depois 5.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Som&quot;, vagas: 6};
+    var antes = ficha.vagas;
+    Sys.println(antes);
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Som&quot;, vagas: 6};
+    var antes = ficha.vagas;
+    ficha.vagas = ficha.vagas - 1;
+    Sys.println(antes);
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A cópia histórica já está fora da ficha. Atualize apenas o campo que descreve a disponibilidade atual.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+6</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+5</pre>
+<p>A saída em duas linhas verifica ao mesmo tempo a preservação histórica e a alteração recente. Uma única impressão não confirmaria as duas coisas.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Distinguir um segundo nome da criação de outra ficha</h2>
+<p>Dois balcões precisam consultar o cadastro oficial da mesma oficina. Se uma pessoa der outro nome ao mesmo valor de estrutura, a mudança feita por um balcão será visível no outro. Uma planilha de ensaio, por outro lado, precisa ser uma ficha nova. Vamos montar as duas situações no mesmo arquivo e usar um campo inteiro de vagas para observar a diferença.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var oficial = {nome: &quot;Coral&quot;, vagas: 4};
+    var outroNome = oficial;
+    var ensaio = {nome: oficial.nome, vagas: oficial.vagas};
+    outroNome.vagas = 2;
+    ensaio.vagas = 9;
+    Sys.println(oficial.vagas);
+    Sys.println(ensaio.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+9</pre>
+<p>O segundo nome levou à mesma ficha oficial; por isso o valor dois apareceu quando o programa consultou oficial. A expressão com chaves na terceira linha fabricou outra ficha usando o nome e a quantidade que valiam naquele instante. Mudar as vagas imaginárias para nove não alterou a ficha oficial. O experimento criou campos simples. Se um campo contivesse outra estrutura, copiar apenas a referência daquele campo não criaria automaticamente outra estrutura interna. Pergunte qual parte precisa ficar realmente independente antes de chamar uma operação de cópia.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Quatro variáveis soltas, uma sequência de posições, uma ficha com campos e uma classe não são enfeites intercambiáveis. Escolha pela pergunta que precisa fazer e pela forma como os dados devem viajar. Se nome e vagas descrevem a mesma oficina, a ficha permite entregá-los como uma unidade sem esconder que cada um tem um papel diferente.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a forma de reunir as informações</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Ler uma informação individual de uma oficina.</td><td><code>ficha.vagas</code></td><td>Quando o campo tem um papel nomeado e não depende de sua posição na escrita da ficha.</td></tr>
+<tr><td>Enviar a oficina inteira à gráfica.</td><td>Um parâmetro com os campos necessários.</td><td>Quando o trabalho do outro lado precisa de partes da mesma ficha e a anotação pode comunicar esse contrato.</td></tr>
+<tr><td>Reunir sala e andar no endereço.</td><td><code>ficha.local.sala</code></td><td>Quando um campo composto representa uma unidade reconhecível e seus componentes pertencem a essa unidade.</td></tr>
+<tr><td>Conservar uma quantidade anterior.</td><td><code>var antes = ficha.vagas;</code></td><td>Quando basta guardar o inteiro antigo. Dar outro nome à ficha inteira não congela seus campos.</td></tr>
+<tr><td>Reutilizar a mesma descrição de formato em muitos lugares.</td><td>Dar um nome ao tipo em uma declaração própria.</td><td>Quando repetir os campos do contrato cria risco de divergência; a aula seguinte apresenta typedef para esse caso.</td></tr>
+</tbody></table></div>
+<p>Se as oficinas forem muitas, é possível ter uma lista de fichas. Nesse caso a lista responde qual oficina está em determinada posição, e a ficha responde qual é o nome ou a quantidade daquela oficina. As duas escolhas trabalham em níveis diferentes e não precisam competir. Antes de aumentar a complexidade do cadastro, identifique se sua nova pergunta mudou o número de oficinas, os campos de cada uma ou os dois.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Uma mensagem sobre campo inexistente aponta para o caminho usado com o ponto. Uma mensagem de tipo pode indicar que o campo existe, mas a informação oferecida não cabe nele. Uma mensagem sobre o formato esperado da função pode indicar que a ficha foi criada sem todos os campos necessários. Comece comparando os nomes antes de mover dados pela escola inteira.</p>
+<h3>Pedi um campo que não foi declarado nessa ficha</h3>
+<p>A equipe guardou nome e vagas. O nome local do campo que contém a quantidade não é saldo. Veja o que acontece quando a consulta inventa essa outra grafia.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    Sys.println(ficha.saldo);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-28 : { vagas : Int, nome : String } has no field saldo</pre>
+<p>O compilador conhece a forma da estrutura e informa que a consulta não corresponde a um campo disponível. Se saldo fosse uma informação nova, seria preciso modelá-la de verdade. Neste caso é apenas outro nome que a pessoa imaginou para a mesma quantidade. Corrigir a consulta preserva o cadastro já combinado com a gráfica.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>O campo existe, mas tentei trocar o número por uma palavra</h3>
+<p>As vagas eram uma contagem inteira. A pessoa escreveu lotada como se o campo numérico fosse o espaço de uma placa destinada ao público.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    ficha.vagas = &quot;lotada&quot;;
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-27 : String should be Int</pre>
+<p>A mensagem identifica texto onde se esperava um inteiro. A escola deste exemplo usa zero para representar nenhuma vaga disponível e pode escolher uma mensagem de apresentação em outra parte do programa. Não mude a natureza do campo simplesmente para caber uma frase da placa, pois os cálculos seguintes precisam continuar podendo usar a contagem.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Luz&quot;, vagas: 4};
+    ficha.vagas = 0;
+    Sys.println(ficha.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+</details>
+<h3>A gráfica recebeu uma ficha incompleta</h3>
+<p>A função do cartão anuncia que usa nome e vagas. A chamada passa uma ficha com o nome, mas sem a contagem exigida naquele contrato.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function cartao(f:{nome:String, vagas:Int}):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    var parcial = {nome: &quot;Coral&quot;};
+    Sys.println(cartao(parcial));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 24-31 : { nome : String } should be { vagas : Int, nome : String }
+Main.hx:7: characters 24-31 : ... { nome : String } has no field vagas
+Main.hx:7: characters 24-31 : ... For function argument &#39;f&#39;</pre>
+<p>O diagnóstico compara a estrutura recebida com a forma requerida e identifica o campo ausente. Se a impressão precisa da quantidade, forneça a medição real. Caso a escola pretenda imprimir fichas pendentes sem medição, será necessário planejar uma apresentação própria para elas; omitir um campo obrigatório na chamada atual não autoriza o programa a inventar uma contagem.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function cartao(f:{nome:String, vagas:Int}):String {
+    return f.nome + &quot; / &quot; + f.vagas;
+  }
+  static function main() {
+    var completa = {nome: &quot;Coral&quot;, vagas: 2};
+    Sys.println(cartao(completa));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Coral / 2</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A ficha é criada e atualizada, mas nenhuma linha pede a apresentação. A execução termina sem diagnóstico e sem texto depois do comando.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Som&quot;, vagas: 3};
+    ficha.vagas = 2;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Uma estrutura organiza informações dentro do programa; ela não monta por conta própria um relatório com todos os campos. Escolha o que deve aparecer e em qual ordem. A impressão corrigida mostra que o nome permaneceu Som enquanto o campo de vagas foi atualizado, algo que a simples ausência de erro não demonstraria para quem está esperando o bilhete.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var ficha = {nome: &quot;Som&quot;, vagas: 3};
+    ficha.vagas = 2;
+    Sys.println(ficha.nome + &quot;: &quot; + ficha.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som: 2</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Descreva uma ficha com três frases curtas: quais campos existem, que valores eles aceitam e quem deve conseguir observar suas mudanças.</p>
+<dl><dt>Campo</dt><dd>Parte nomeada de uma estrutura. O identificador do campo descreve seu papel e o valor correspondente registra o dado atual daquela ficha.</dd>
+<dt>Tipo estrutural</dt><dd>Descrição dos campos e tipos exigidos de um valor. Uma função pode declarar a forma que exige sem pedir uma classe nova para cada ficha.</dd>
+<dt>Caminho de acesso</dt><dd>Sequência de consultas com ponto, como chegar à sala através do campo local. Cada passo precisa existir no valor que se encontrou no passo anterior.</dd>
+<dt>Compartilhamento</dt><dd>Dois nomes podem indicar a mesma ficha. Para um ensaio independente, considere quais campos devem ser copiados para um valor novo.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome do campo que entrega a contagem nesta declaração: var f = {nome: &quot;Roda&quot;, vagas: 3}.</p><div class="ex-code">f.<input aria-label="Campo de contagem" data-answer="vagas"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Que mudança cria uma ficha independente para ensaio quando os dados são um texto e um inteiro como no quinto passo?</p>
+<label><input type="radio" name="revisao-estruturas"> Dar apenas outro nome ao mesmo valor.</label>
+<label><input type="radio" name="revisao-estruturas"> Construir outra estrutura com seus campos inicializados pelos valores da primeira.</label>
+<label><input type="radio" name="revisao-estruturas"> Apenas imprimir as vagas antes de começar.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A expressão com chaves fabrica outra ficha. A atribuição de um nome a outro pode manter os dois ligados à mesma estrutura.</p>
+<p>Se a resposta não estiver clara, faça no papel dois cartões físicos e duas etiquetas de nome. Um segundo rótulo colado ao primeiro cartão não se transforma em outro cartão para rascunho.</p>
+</details>
+<h3>Escolha o que viajará até a gráfica</h3>
+<p>A escola deseja imprimir o nome e as vagas de uma oficina, mas não deve expor uma observação interna da organização no recibo. O cadastro contém os três campos. Como você montaria a mensagem do relatório? Em que o tipo do parâmetro da função e os campos escolhidos na impressão participam de tarefas diferentes?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A função pode dizer que precisa de nome e vagas para seu trabalho e montar explicitamente o texto apenas com esses campos. A seleção dos campos na impressão controla o que aparece no recibo; a descrição de tipo documenta o que o código da função precisa poder consultar. Não é necessário imprimir uma representação automática de toda a ficha para demonstrar que ela existe.</p>
+</details>
+<h3>Experimente: conferir o endereço específico da oficina</h3>
+<p>Conserve os dois significados separados. A cor da sala e o nome da oficina são textos e por isso uma troca entre os dois pode compilar sem produzir o relatório correto.</p>
+<div class="tryhaxe" data-goal="Azul&#10;Coral"><p class="try-task"><strong>Missão:</strong> O cadastro tem nome da oficina e uma sala dentro do campo local. Mude a primeira consulta para mostrar a sala e mantenha a segunda mostrando o nome da oficina. A saída deve ser Azul e depois Coral.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var f = {nome: &quot;Coral&quot;, local: {sala: &quot;Azul&quot;}};
+    Sys.println(f.nome);
+    Sys.println(f.nome);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var f = {nome: &quot;Coral&quot;, local: {sala: &quot;Azul&quot;}};
+    Sys.println(f.local.sala);
+    Sys.println(f.nome);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O nome da sala não está no primeiro nível; siga os dois pontos do caminho de acesso.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Coral
+Coral</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Azul
+Coral</pre>
+<p>Uma consulta correta precisa seguir o caminho até o campo certo. O tipo String nas duas impressões não basta para o compilador detectar uma escolha de campo que responde a outra pergunta.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma estrutura anônima junta valores de papéis diferentes sob campos nomeados. Ela continua verificada pelo compilador mesmo sem uma classe própria.</p>
+<p>Ao revisar um cadastro, percorra cada caminho de acesso do nome da ficha até o campo final. Confira se a atualização deve alcançar a mesma ficha usada por outros leitores ou apenas uma cópia de ensaio. Essas duas perguntas tornam o formulário útil tanto para transportar dados quanto para manter clara a origem das alterações.</p>
+<p>A próxima aula usa typedef para dar um nome reutilizável a um formato de ficha que já entendemos.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/types-anonymous-structure.html">Manual do Haxe: estruturas anônimas</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

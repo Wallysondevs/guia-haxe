@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encontrar padrões de texto com EReg | Guia Haxe</title>
+<meta name="description" content="Faça perguntas sobre o formato de uma etiqueta, capture partes, localize um trecho e compare substituições simples e globais.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Encontrar padrões de texto com EReg</h1><p class="lead">A feira numera etiquetas como L-04. Uma busca por esse exemplo pronto não reconheceria L-17. Uma expressão regular descreve o desenho que várias etiquetas podem seguir. A regra também precisa dizer se quer reconhecer o campo inteiro ou só encontrar um trecho dentro de uma frase.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>A bancada recebe recados curtos, nomes de corredores e números de caixa. Vamos trabalhar com etiquetas inventadas, compostas apenas de letras maiúsculas sem acentos, um hífen e dois algarismos. É uma regra pequena o bastante para testar no papel. Não é uma regra geral para validar documentos, nomes de pessoas ou caracteres de todos os idiomas.</p>
+<p>EReg é o tipo de expressão regular de Haxe. Uma expressão regular descreve um padrão que será aplicado sobre uma string. As duas coisas não são iguais. Em uma delas escolhemos quais formas procurar; na outra lemos o material recebido. Um padrão pode responder somente verdadeiro ou falso, guardar partes de uma ocorrência ou ajudar a produzir outro texto. Primeiro escolha a pergunta concreta. Só então escolha quais sinais do padrão a tornam precisa.</p>
+<p>Vamos usar a grafia que começa por til e barra. A barra que fecha a expressão marca o fim do padrão e pode ser seguida por opções, como a busca global usada na substituição mais adiante. Os colchetes, os parênteses e os números entre chaves dentro das barras têm funções próprias. Não aparecem como caracteres obrigatórios na etiqueta, a menos que o padrão peça isso. Para acompanhar os exemplos, desenhe quatro casas: a letra, o hífen e os dois algarismos. Coloque uma etiqueta aceita e duas recusadas ao lado.</p>
+</section>
+<section id="passo-1"><h2>1. Reconhecer a etiqueta inteira</h2>
+<p>Um leitor só aceita uma letra de A até Z, um hífen e exatamente dois algarismos de zero a nove. A busca deve começar no início da entrada e alcançar seu fim. No programa usamos strings simples sem quebras de linha. Compare a primeira etiqueta com a segunda e com a frase mais longa da terceira tentativa antes de conferir as três respostas.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var etiqueta = ~/^[A-Z]-[0-9]{2}$/;
+    Sys.println(etiqueta.match(&quot;L-04&quot;));
+    Sys.println(etiqueta.match(&quot;L-4&quot;));
+    Sys.println(etiqueta.match(&quot;antes L-04&quot;));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>~/.../</code></dt><dd>Delimita um valor de expressão regular no código Haxe. O material entre as barras descreve o padrão, não a string que será testada.</dd>
+<dt><code>^[A-Z]</code></dt><dd>Neste conjunto de entradas de uma linha, começa no início e exige uma das letras ASCII maiúsculas de A a Z. Não representa todo o alfabeto Unicode.</dd>
+<dt><code>[0-9]{2}$</code></dt><dd>Exige exatamente dois algarismos no trecho final. As chaves contam repetições do elemento imediatamente anterior.</dd>
+<dt><code>match(...)</code></dt><dd>Aplica a expressão à string recebida e devolve um valor lógico. Recuperar a ocorrência ou suas partes pressupõe que o teste encontrou algo.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+false</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>O primeiro verdadeiro vem de uma entrada que cabe exatamente no molde. A segunda tem só um algarismo, apesar de começar de forma parecida. A terceira contém a etiqueta certa, mas inclui material antes dela. O circunflexo e o cifrão demarcam os extremos neste padrão para linhas simples, portanto encontrar uma ocorrência no meio não responde ao requisito. Se amanhã o padrão da feira aceitar duas letras ou três dígitos, altere a especificação e os testes juntos. Ampliar um quantificador sem decidir quem pode entrar costuma esconder um requisito em vez de implementá-lo.</p>
+</section>
+<section id="passo-2"><h2>2. Buscar um trecho quando o campo inteiro não interessa</h2>
+<p>Um fiscal agora recebe uma frase livre e deseja encontrar duas posições numéricas contíguas. O molde muda porque a pergunta mudou. Não exigimos o começo nem o fim da frase. A primeira tentativa mostra o resultado lógico, e a segunda busca imprime o trecho encontrado somente depois de confirmar uma correspondência. Novamente há uma diferença entre encontrar e mostrar.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var par = ~/[0-9]{2}/;
+    Sys.println(par.match(&quot;caixa sem número&quot;));
+    if (par.match(&quot;caixa 04 pronta&quot;)) Sys.println(par.matched(0));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+04</pre>
+<p>A posição zero de matched designa a correspondência inteira, não o primeiro algarismo e não a posição dela na frase. Neste caso é a string formada por zero e quatro. Por ser texto, o zero à esquerda não desaparece. A consulta está dentro da condição de sucesso. Evite tentar recuperar partes depois de uma busca malsucedida ou contar com o estado deixado por uma chamada anterior. Quando a entrada vier de várias linhas ou tiver requisitos mais ricos, crie exemplos para esses casos antes de reaproveitar a regra curta.</p>
+</section>
+<section id="passo-3"><h2>3. Dar fronteiras a partes que serão usadas separadamente</h2>
+<p>O setor quer imprimir a letra do corredor e depois a numeração, preservando o zero da esquerda. Parênteses no padrão demarcam grupos de captura. O primeiro grupo desta expressão é a letra; o segundo é o par de algarismos. Não há um grupo para o hífen, embora ele continue obrigatório no formato. Leia as três consultas como perguntas diferentes sobre a mesma ocorrência confirmada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var selo = ~/^([A-Z])-([0-9]{2})$/;
+    if (selo.match(&quot;Q-07&quot;)) {
+      Sys.println(selo.matched(0));
+      Sys.println(selo.matched(1));
+      Sys.println(selo.matched(2));
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Q-07
+Q
+07</pre>
+<p>O grupo zero representa a ocorrência inteira. A numeração dos grupos escritos começa em um, na ordem dos parênteses que capturam. Escrever dois como argumento de matched não pede dois caracteres: pede o grupo de índice dois. Neste desenho ele por acaso contém dois caracteres porque seu padrão interno exigiu essa quantidade. A diferença aparece se a letra inicial da etiqueta mudar ou se a contagem de dígitos for ampliada. Preserve as partes como texto enquanto forem códigos de identificação. Transformá-las em número só faz sentido se alguma regra realmente precisar calcular com elas.</p>
+<h3>Experimente: Rejeitar uma letra extra no começo</h3>
+<p>O primeiro texto deve continuar válido. Um conserto que faça toda busca falhar pareceria rejeitar a letra extra, mas também estragaria a entrada que já estava correta.</p>
+<div class="tryhaxe" data-goal="true&#10;false"><p class="try-task"><strong>Missão:</strong> O leitor deve aceitar somente uma etiqueta inteira com uma letra e dois números. A tentativa atual aceita uma letra antes da etiqueta. Acrescente a restrição necessária ao padrão sem alterar os dois textos de teste.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var r = ~/[A-Z]-[0-9]{2}$/;
+    Sys.println(r.match(&quot;Q-18&quot;));
+    Sys.println(r.match(&quot;XQ-18&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var r = ~/^[A-Z]-[0-9]{2}$/;
+    Sys.println(r.match(&quot;Q-18&quot;));
+    Sys.println(r.match(&quot;XQ-18&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Compare a fronteira da direita, que já está presente, com a da esquerda, que ainda não foi marcada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>O primeiro teste protege a etiqueta legítima e o segundo revela que o prefixo extra já não passa. As duas linhas juntas especificam melhor a mudança que uma única recusa.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Trocar um separador ou todos eles</h2>
+<p>O catálogo antigo separa as palavras da rota com hífen; um relatório interno prefere dois pontos. A mesma entrada será enviada a duas expressões. Uma usa a substituição comum e a outra traz a opção global depois da barra final. A última impressão mostra a entrada original para conferir se alguma das operações reescreveu a variável sem uma atribuição.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var rota = &quot;a-b-c&quot;;
+    Sys.println(~/-/.replace(rota,&quot;:&quot;));
+    Sys.println(~/-/g.replace(rota,&quot;:&quot;));
+    Sys.println(rota);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+a:b-c
+a:b:c
+a-b-c</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>Na primeira linha apenas a ocorrência inicial foi substituída. Na seguinte o pedido global alcançou os dois separadores. A terceira preservou os hífens, pois as operações devolveram novos textos. Não confunda global com ignorar maiúsculas nem com exigir que a entrada inteira seja uma correspondência. Essas são decisões diferentes. Aqui os separadores são simples e literais; se o trabalho fosse só juntar ou separar por um único delimitador fixo, operações comuns de String também poderiam ser uma alternativa mais explícita.</p>
+<h3>Experimente: Emitir a numeração mantendo o zero inicial</h3>
+<p>Você já conhece a forma do cartão e a localização dos parênteses. A edição pedida não muda a regra de aceitação; só escolhe qual parte do sucesso será mostrada.</p>
+<div class="tryhaxe" data-goal="04"><p class="try-task"><strong>Missão:</strong> A etiqueta já é reconhecida. Troque o índice consultado para que o leitor receba o código numérico completo e não a letra do corredor. Não transforme o código em inteiro.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var r = ~/^([A-Z])-([0-9]{2})$/;
+    if (r.match(&quot;L-04&quot;)) Sys.println(r.matched(1));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var r = ~/^([A-Z])-([0-9]{2})$/;
+    if (r.match(&quot;L-04&quot;)) Sys.println(r.matched(2));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O grupo zero é a ocorrência inteira. Marque os dois grupos entre parênteses e localize em qual deles ficam os algarismos.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+L</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+04</pre>
+<p>O zero permanece visível porque o programa recuperou caracteres, não um valor numérico. Isso é desejável para um identificador cuja grafia faz parte do significado.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Descobrir onde começa e quanto ocupa o trecho</h2>
+<p>Para realçar o par numérico em um cartão, não basta saber que há correspondência. Precisamos da posição de início e do comprimento. O método matchedPos devolve esses dois dados depois de uma busca bem-sucedida. O exemplo usa só caracteres simples do alfabeto latino, hífen e algarismos, para que o exercício de contar posições seja direto.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var par = ~/[0-9]{2}/;
+    if (par.match(&quot;L-04-x&quot;)) {
+      var lugar = par.matchedPos();
+      Sys.println(lugar.pos);
+      Sys.println(lugar.len);
+      Sys.println(par.matched(0));
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+2
+04</pre>
+<p>A letra L ocupa a posição zero e o hífen seguinte a posição um. Assim o par encontrado começa na posição dois e ocupa dois caracteres deste texto de exemplo. Posição e comprimento são quantidades diferentes, mesmo que neste cartão coincidam. Para não se enganar, desenhe outro cartão com uma letra extra antes dos algarismos: o início muda, mas o tamanho do par não. Com texto Unicode e caracteres compostos, não suponha que uma unidade contada por qualquer alvo seja necessariamente uma letra visual percebida pelo usuário.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Decida se procura um texto literal, um padrão de formato ou várias partes de uma ocorrência. Para verificar se a palavra feira aparece literalmente, uma operação comum de String pode explicar melhor a intenção. Para distinguir letra, separador e dígitos, a expressão regular evita escrever várias comparações dispersas. Para cálculos sobre os dígitos encontrados, ainda há uma etapa posterior de interpretação numérica que o padrão não executa sozinho.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: busca simples, formato, grupos e substituição</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Uma palavra fixa precisa ser localizada.</td><td>Usar uma busca literal de String, se ela atender a regra.</td><td>O conteúdo procurado não muda de forma, e os símbolos especiais de uma expressão regular seriam distração.</td></tr>
+<tr><td>Uma etiqueta inteira segue um desenho com variação.</td><td>Ancorar o padrão e delimitar os grupos de caracteres.</td><td>Qualquer prefixo ou sufixo inesperado deve fazer a entrada ser recusada nos casos de uma linha atendidos.</td></tr>
+<tr><td>O trecho reconhecido tem partes que serão usadas depois.</td><td>Criar grupos e consultá-los após uma busca confirmada.</td><td>O código de corredor e a numeração têm destinos diferentes e o zero inicial precisa ser preservado.</td></tr>
+<tr><td>O texto publicado deve ter separadores transformados.</td><td>Escolher substituição simples ou global conforme o requisito.</td><td>O primeiro separador apenas, ou todos os separadores, são políticas diferentes que devem ser testadas com mais de uma ocorrência.</td></tr>
+</tbody></table></div>
+<p>Um bom conjunto de teste inclui um caso vizinho que parece válido mas não é. Se a regra pede dois algarismos, faça tentativas com um e com três. Se a regra aceita só maiúsculas, coloque uma minúscula. Se a tarefa é procurar no meio da frase, inclua material antes e depois. Isso explica mais sobre o alcance da expressão do que uma lista longa de etiquetas que obedecem todas exatamente ao molde.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Um padrão que não encontra uma etiqueta é uma resposta normal da busca, não necessariamente um erro do compilador. Já os próximos três arquivos nem chegam a fazer a busca do jeito solicitado. Verifique o tipo de cada argumento, a presença do texto de entrada e o nome do método. O quarto programa é válido e ilustra o silêncio que surge quando um resultado lógico não é apresentado.</p>
+<h3>Usar texto no lugar do índice de captura</h3>
+<p>Os dígitos de uma etiqueta são texto, mas o número que escolhe um grupo é um índice inteiro. Misturar as duas ideias faz o compilador recusar a chamada, ainda que a expressão tenha reconhecido o formato se escrita na versão correta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var r = ~/^([A-Z])-([0-9]{2})$/;
+    if (r.match(&quot;L-04&quot;)) Sys.println(r.matched(&quot;1&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 48-51 : String should be Int
+Main.hx:4: characters 48-51 : ... For function argument &#39;n&#39;</pre>
+<p>Entregue o índice como inteiro. O argumento seleciona uma posição na lista conceitual de grupos, não procura um grupo cujo nome seria a string um. A resposta devolvida por esse grupo é que continua sendo texto e, neste caso, corresponde à letra do corredor.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var r = ~/^([A-Z])-([0-9]{2})$/;
+    if (r.match(&quot;L-04&quot;)) Sys.println(r.matched(1));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+L</pre>
+</details>
+<h3>Esquecer o material que será examinado</h3>
+<p>A expressão já sabe o que procura, mas não contém por si só a frase em que deverá procurar. Chamar match sem argumento deixa em aberto justamente o material de teste. A mensagem de diagnóstico identifica a posição ausente como uma string.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var r = ~/u/;
+    Sys.println(r.match());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-26 : Not enough arguments, expected s:String</pre>
+<p>Passe o texto de entrada. O padrão do exemplo é apenas a letra u; a palavra uva contém esse trecho e por isso a consulta correta devolve verdadeiro. Se o requisito fosse reconhecer a palavra inteira, isso seria uma alteração adicional na especificação, não a correção necessária desta chamada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var r = ~/u/;
+    Sys.println(r.match(&quot;uva&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<h3>Inventar um nome de método na língua da explicação</h3>
+<p>Em português dizemos que a expressão encontra uma ocorrência. A API, entretanto, não disponibiliza um método chamado encontra. Como o compilador já reconheceu o tipo EReg, não precisamos procurar uma nova biblioteca para entender a mensagem.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var r = ~/u/;
+    Sys.println(r.encontra(&quot;uva&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-27 : EReg has no field encontra</pre>
+<p>Use o nome documentado para consultar a presença de uma ocorrência. Dar nomes em português às nossas variáveis ajuda a leitura, mas o identificador do método público da biblioteca precisa manter a grafia declarada. Verificar se a ocorrência existe é diferente de recuperar a própria ocorrência.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var r = ~/u/;
+    Sys.println(r.match(&quot;uva&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<h3>Executar a busca e guardar o resultado sem mostrar</h3>
+<p>O padrão encontra o trecho e o retorno lógico é atribuído a uma variável. A busca não possui uma obrigação de escrever no terminal. A ausência de linhas, sozinha, não informa se a busca deu verdadeiro ou falso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var r = ~/u/;
+    var existe = r.match(&quot;uva&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Para observar o resultado, imprima a variável lógica. Isso distingue uma ocorrência confirmada de uma busca sem correspondência. Se sua interface devesse mostrar apenas casos encontrados, um if em torno da impressão teria outro propósito e poderia justificar um silêncio intencional.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var r = ~/u/;
+    var existe = r.match(&quot;uva&quot;);
+    Sys.println(existe);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Uma leitura útil começa por identificar a pergunta principal: reconhecer uma entrada, procurar um trecho, extrair partes ou produzir uma cópia modificada?</p>
+<dl><dt>Âncoras</dt><dd>Nos exemplos de uma linha, ajudam a exigir início e fim da entrada. Sem elas, conseguir uma ocorrência interna pode bastar para a busca.</dd>
+<dt>Grupo zero e grupos escritos</dt><dd>O índice zero representa a ocorrência inteira; os grupos delimitados por parênteses são numerados a partir de um. Leia-os só depois de confirmar o sucesso.</dd>
+<dt>Posição e comprimento</dt><dd>O início informa onde começa a ocorrência; o comprimento informa quanto ela ocupa. Esses dois dados não são os índices dos grupos.</dd>
+<dt>Substituição global</dt><dd>A opção g na substituição pode aplicar a troca às várias ocorrências. Ela não transforma sozinha a busca em uma validação da entrada inteira.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome do método que recupera o conteúdo do grupo após a busca bem-sucedida.</p><div class="ex-code">padrao.<input aria-label="Método de captura" data-answer="matched">(1)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual afirmação descreve melhor o índice zero de matched?</p>
+<label><input type="radio" name="revisao-ereg"> É sempre a primeira posição da string testada.</label>
+<label><input type="radio" name="revisao-ereg"> É o conteúdo da ocorrência inteira da última busca bem-sucedida que estamos consultando.</label>
+<label><input type="radio" name="revisao-ereg"> É a indicação de que nenhum grupo foi encontrado.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O índice escolhe qual conteúdo da correspondência ler. Para descobrir o início dentro da string, a ferramenta apropriada é a consulta de posição, não o índice de captura.</p>
+<p>Essa diferença é fácil de perder quando a ocorrência começa na primeira posição e tem apenas um caractere. Verifique também uma ocorrência no meio de uma frase.</p>
+</details>
+<h3>Monte a fronteira da etiqueta no papel</h3>
+<p>Considere uma regra para uma letra maiúscula, um hífen e dois algarismos em uma única linha completa. Proponha uma entrada válida, uma inválida pela quantidade de algarismos e uma inválida por conter texto extra. Para a entrada válida, diga o que seriam os grupos zero, um e dois quando a letra e os dígitos estão em parênteses separados.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Uma entrada como P-03 atende ao desenho. P-3 falta um algarismo; lote P-03 contém uma etiqueta interna, mas não é apenas uma etiqueta. No caso válido, o grupo zero guarda P-03, o primeiro guarda P e o segundo guarda 03. A contagem e o hífen não são números a somar: pertencem ao formato que a regra deve reconhecer. Uma busca não ancorada responderia a outra pergunta sobre a frase longa.</p>
+</details>
+<h3>Experimente: Trocar todos os separadores da rota</h3>
+<p>Teste sempre com pelo menos duas ocorrências quando o requisito diz todos. Com apenas um hífen, as duas políticas de substituição pareceriam equivalentes.</p>
+<div class="tryhaxe" data-goal="n/s/l"><p class="try-task"><strong>Missão:</strong> O relatório precisa transformar os dois hífens em barras. Preserve a frase e a chamada replace. Ajuste a forma de aplicação da expressão para produzir a rota completa.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var separador = ~/-/;
+    Sys.println(separador.replace(&quot;n-s-l&quot;,&quot;/&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var separador = ~/-/g;
+    Sys.println(separador.replace(&quot;n-s-l&quot;,&quot;/&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O padrão já reconhece o caractere certo. A diferença entre trocar só o primeiro e trocar todos é uma opção após a barra final.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+n/s-l</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+n/s/l</pre>
+<p>O separador do meio e o do fim do primeiro trecho são tratados na mesma operação global. A string de origem não precisa de uma edição manual para cada ocorrência.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>EReg descreve o desenho e a string oferece o material. Um resultado lógico, um grupo capturado, uma posição e uma substituição são resultados distintos.</p>
+<p>Escolha se precisa reconhecer a entrada inteira ou localizar um trecho. Faça a recuperação de grupos depender do sucesso da busca e preserve os caracteres quando eles identificam rótulos. Para confirmar o alcance de uma opção, escolha entradas em que duas interpretações dariam respostas diferentes. Assim o teste explica o formato que a equipe espera, em vez de apenas repetir um exemplo bonito.</p>
+<p>A próxima aula trata de texto com uma gramática pronta para representar dados: JSON.</p>
+<p>Para consultar: <a href="https://api.haxe.org/EReg.html">API Haxe 4.3.7: EReg</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

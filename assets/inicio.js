@@ -7,7 +7,7 @@
   const itens=NIVEIS.flatMap(n=>n.grupos.flatMap(g=>g.itens)),total=itens.length;
   const liberadas=itens.filter(([arquivo])=>disponiveis.has(arquivo)).length;
   const tag=(nome,texto)=>{const e=document.createElement(nome);if(texto!=null)e.textContent=texto;return e;};
-  progresso.replaceChildren(tag('strong',liberadas+' de '+total+' entradas já podem ser abertas.'),document.createTextNode(' A contagem inclui esta abertura; as demais entradas continuam no planejamento.'));
+  progresso.replaceChildren(tag('strong',liberadas+' de '+total+' entradas já podem ser abertas.'),document.createTextNode(liberadas===total?' A contagem inclui esta abertura. Todos os links do currículo já estão disponíveis.':' A contagem inclui esta abertura; as demais entradas continuam no planejamento.'));
   for(const nivel of NIVEIS){
     const previstas=nivel.grupos.flatMap(g=>g.itens),prontas=previstas.filter(([a])=>disponiveis.has(a));
     const d=tag('details'),t=tag('summary',nivel.nome+' ('+prontas.length+'/'+previstas.length+')');

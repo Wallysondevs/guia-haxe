@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jogo de coleta: do desenho ao laço de animação | Guia Haxe</title>
+<meta name="description" content="Construa Horta de Cristal, um jogo pequeno para navegador. Leve o quadrado laranja até três cristais verdes. A parede interrompe o passo. Voltar ao mesmo lugar não vale outro ponto."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · PROJETOS · OFICINA 5</p><h1>Jogo de coleta: do desenho ao laço de animação</h1><p class="lead">Construa Horta de Cristal, um jogo pequeno para navegador. Leve o quadrado laranja até três cristais verdes. A parede interrompe o passo. Voltar ao mesmo lugar não vale outro ponto.</p></header>
+<p>Você vai produzir arquivos locais, sem baixar biblioteca. Haxe gera o JavaScript do jogo. O navegador fornece a tela de desenho, os eventos de teclado e o relógio da animação. Rodar o comando de compilação sozinho não abre a janela e não joga uma partida.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#plano">O plano</a></li><li><a href="#v1">Versão 1: desenhar e abrir a tela</a></li><li><a href="#v2">Versão 2: provar o movimento sem a janela</a></li><li><a href="#v3">Versão 3: ligar teclado, desenho e placar</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#continuar">Ideias para continuar</a></li><li><a href="#missao">Missão final: não contar de novo</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="plano"><h2>O plano</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Regras</dt><dd>Motor guarda as coordenadas inteiras, os cristais restantes e o placar.</dd><dt>Entrada</dt><dd>Uma seta ou botão vira um pedido para mover uma casa.</dd><dt>Desenho</dt><dd>Cada quadro transforma casas em pixels e interpola o marcador.</dd><dt>Aceite</dt><dd>Coletar os três cristais uma vez, bloquear bordas e parede e conseguir começar outra partida.</dd></dl>
+<h3>Saiba o que conferir com os olhos</h3>
+<p>O tabuleiro tem seis colunas e quatro linhas. As coordenadas começam em zero no canto superior esquerdo. O primeiro cristal fica imediatamente à direita do início. Há uma parede na terceira coluna da segunda linha. Esses pontos fixos permitem contar passos, conferir a cor do jogador e detectar um reinício incompleto.</p>
+<p>Use uma pasta nova. Guarde os arquivos com os nomes indicados e letras maiúsculas em Main.hx e Motor.hx. Depois da primeira execução, troque somente os arquivos de fonte mostrados na versão seguinte. Rode outra vez o comando de compilação quando editar Haxe.</p>
+</section>
+<section id="v1"><h2>Versão 1: desenhar e abrir a tela</h2>
+<h3>Dois arquivos e um quadrado</h3>
+<p>Salve o pequeno documento e o Haxe abaixo. Compile e abra index.html no navegador, por exemplo a partir do gerenciador de arquivos. O script é carregado depois do canvas: o elemento já existe quando Main procura por ele.</p>
+<div class="ensaio" data-caso="desenho">
+<p><strong>Arquivo: <code>index.html</code></strong></p>
+<pre class="file" data-file="index.html" id="desenho-index-html">&lt;!doctype html&gt;&lt;html lang=&quot;pt-BR&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Primeiro desenho&lt;/title&gt;
+&lt;canvas id=&quot;jogo&quot; width=&quot;192&quot; height=&quot;128&quot;&gt;Tabuleiro do exercício.&lt;/canvas&gt;
+&lt;script src=&quot;jogo.js&quot;&gt;&lt;/script&gt;&lt;/html&gt;</pre>
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="desenho-main-hx">import js.Browser;
+import js.html.CanvasElement;
+class Main {
+  static function main() {
+    var tela:CanvasElement = cast Browser.document.getElementById(&quot;jogo&quot;);
+    var g = tela.getContext2d();
+    g.fillStyle = &quot;#10253a&quot;; g.fillRect(0, 0, 192, 128);
+    g.fillStyle = &quot;#ffa62b&quot;; g.fillRect(6, 6, 20, 20);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main -js jogo.js" data-estado="0">ana@notebook:~$ haxe -main Main -js jogo.js</pre>
+<pre class="term" data-comando="@chromium desenho" data-estado="0">Chromium: abrir index.html e medir o canvas
+superfície: 192 × 128
+pixel do jogador: 255,166,43,255
+pixel de fundo: 16,37,58,255</pre>
+</div>
+<p>No terminal a compilação bem-sucedida é silenciosa. A segunda parte da transcrição não é um comando para digitar: registra medidas de uma abertura real no Chromium. Na sua janela, confira se aparece um quadrado laranja em um fundo escuro. As quatro componentes medidas são vermelho, verde, azul e opacidade.</p>
+</section>
+<section id="v2"><h2>Versão 2: provar o movimento sem a janela</h2>
+<h3>Os pontos não vêm da tinta</h3>
+<p>Crie Motor.hx e use temporariamente este Main.hx de terminal. O motor se recusa a mover se a partida terminou, se a direção não descreve um único passo, se a nova posição sai do mapa ou se a casa é a parede.</p>
+<div class="ensaio" data-caso="regra">
+<p><strong>Arquivo: <code>Motor.hx</code></strong></p>
+<pre class="file" data-file="Motor.hx" id="regra-motor-hx">class Motor {
+  public var x(default, null):Int = 0;
+  public var y(default, null):Int = 0;
+  public var pontos(default, null):Int = 0;
+  public var cristais(default, null):Array&lt;{x:Int,y:Int}&gt;;
+  public function new() {
+    cristais = [{x:1,y:0}, {x:3,y:0}, {x:3,y:2}];
+  }
+  public static function parede(x:Int, y:Int):Bool return x == 2 &amp;&amp; y == 1;
+  public function venceu():Bool return cristais.length == 0;
+  public function mover(dx:Int, dy:Int):Bool {
+    if (venceu() || Std.int(Math.abs(dx) + Math.abs(dy)) != 1) return false;
+    var nx = x + dx, ny = y + dy;
+    if (nx &lt; 0 || ny &lt; 0 || nx &gt;= 6 || ny &gt;= 4 || parede(nx, ny)) return false;
+    x = nx; y = ny;
+    for (i in 0...cristais.length) {
+      var c = cristais[i];
+      if (c.x == x &amp;&amp; c.y == y) { cristais.splice(i, 1); pontos++; break; }
+    }
+    return true;
+  }
+}</pre>
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="regra-main-hx">class Main {
+  static function main() {
+    var m = new Motor();
+    function tentar(dx:Int, dy:Int) {
+      var ok = m.mover(dx, dy);
+      Sys.println(ok + &quot; -&gt; &quot; + m.x + &quot;,&quot; + m.y + &quot; | &quot; + m.pontos);
+    }
+    tentar(-1, 0); tentar(1, 0); tentar(-1, 0); tentar(1, 0);
+    tentar(1, 0); tentar(0, 1);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+false -&gt; 0,0 | 0
+true -&gt; 1,0 | 1
+true -&gt; 0,0 | 1
+true -&gt; 1,0 | 1
+true -&gt; 2,0 | 1
+false -&gt; 2,0 | 1</pre>
+</div>
+<p>Leia a terceira e a quarta linhas juntas. O personagem saiu da casa do primeiro cristal e voltou. A entrada foi aceita outra vez; o placar não mudou. Isso acontece porque a coleção perde apenas o cristal encontrado. A última tentativa bate na parede e nem sequer altera as coordenadas.</p>
+<h3>Experimente: proteja a borda direita</h3>
+<div class="tryhaxe" data-goal="bloqueia">
+<p class="try-task"><strong>Missão:</strong> A sala mede seis colunas com índices de zero a cinco. Conserte o limite sem aumentar a sala. Esta caixa trata só a regra de posição, não abre um canvas.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var largura = 6;
+    var destino = 6;
+    var cabe = destino &gt;= 0 &amp;&amp; destino &lt;= largura;
+    Sys.println(cabe ? &quot;anda&quot; : &quot;bloqueia&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var largura = 6;
+    var destino = 6;
+    var cabe = destino &gt;= 0 &amp;&amp; destino &lt; largura;
+    Sys.println(cabe ? &quot;anda&quot; : &quot;bloqueia&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A quantidade de casas é um a mais que o último índice válido.</p></details>
+</section>
+<section id="v3"><h2>Versão 3: ligar teclado, desenho e placar</h2>
+<h3>A versão que dá para jogar</h3>
+<p>Mantenha Motor.hx da versão anterior. Salve o Main.hx de navegador e o novo index.html. Abaixo está a entrega inteira; os links de reutilização apontam para o código que não mudou. Compile na pasta dos três arquivos e abra, ou recarregue, o documento index.html.</p>
+<div class="ensaio" data-caso="entrega">
+<p data-reuso="regra-motor-hx"><a href="#regra-motor-hx">Reutilize Motor.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="entrega-main-hx">import js.Browser;
+import js.html.CanvasElement;
+
+class Main {
+  static var mundo = new Motor();
+  static var tela:CanvasElement;
+  static var fila:Array&lt;{dx:Int,dy:Int}&gt; = [];
+  static var deX = 0;
+  static var deY = 0;
+  static var inicio = -1000.0;
+  static inline var lado = 32;
+  static inline var duracao = 85.0;
+
+  static function estado() {
+    var texto = &quot;Cristais: &quot; + mundo.pontos + &quot;/3 | posição &quot; + mundo.x + &quot;,&quot; + mundo.y;
+    if (mundo.venceu()) texto += &quot; | vitória!&quot;;
+    Browser.document.getElementById(&quot;estado&quot;).textContent = texto;
+  }
+  static function pedir(dx:Int, dy:Int) {
+    if (!mundo.venceu() &amp;&amp; fila.length &lt; 4) fila.push({dx:dx,dy:dy});
+  }
+  static function reiniciar() {
+    mundo = new Motor(); fila = []; deX = 0; deY = 0; inicio = -1000;
+    estado(); tela.focus();
+  }
+  static function quadro(t:Float):Void {
+    if (t - inicio &gt;= duracao &amp;&amp; fila.length &gt; 0) {
+      var d = fila.shift();
+      var x = mundo.x, y = mundo.y;
+      if (mundo.mover(d.dx, d.dy)) { deX = x; deY = y; inicio = t; estado(); }
+    }
+    var f = Math.max(0, Math.min(1, (t - inicio) / duracao));
+    var g = tela.getContext2d();
+    g.fillStyle = &quot;#10253a&quot;; g.fillRect(0, 0, tela.width, tela.height);
+    for (y in 0...4) for (x in 0...6) {
+      g.fillStyle = Motor.parede(x, y) ? &quot;#738196&quot; : &quot;#18384d&quot;;
+      g.fillRect(x * lado + 1, y * lado + 1, lado - 2, lado - 2);
+    }
+    for (c in mundo.cristais) {
+      g.fillStyle = &quot;#54eac2&quot;;
+      g.fillRect(c.x * lado + 10, c.y * lado + 10, 12, 12);
+    }
+    g.fillStyle = &quot;#ffa62b&quot;;
+    g.fillRect(Math.round((deX + (mundo.x - deX) * f) * lado) + 6,
+      Math.round((deY + (mundo.y - deY) * f) * lado) + 6, 20, 20);
+    Browser.window.requestAnimationFrame(quadro);
+  }
+  static function main() {
+    tela = cast Browser.document.getElementById(&quot;jogo&quot;);
+    tela.addEventListener(&quot;keydown&quot;, (e:js.html.KeyboardEvent) -&gt; {
+      switch (e.key) {
+        case &quot;ArrowLeft&quot;:  if (!e.repeat) pedir(-1,0);
+        case &quot;ArrowRight&quot;: if (!e.repeat) pedir(1,0);
+        case &quot;ArrowUp&quot;:    if (!e.repeat) pedir(0,-1);
+        case &quot;ArrowDown&quot;:  if (!e.repeat) pedir(0,1);
+        default: return;
+      }
+      e.preventDefault();
+    });
+    var ids = [&quot;esquerda&quot;, &quot;direita&quot;, &quot;cima&quot;, &quot;baixo&quot;];
+    var dirs = [{dx:-1,dy:0},{dx:1,dy:0},{dx:0,dy:-1},{dx:0,dy:1}];
+    for (i in 0...ids.length) {
+      var d = dirs[i];
+      Browser.document.getElementById(ids[i]).onclick = _ -&gt; {
+        pedir(d.dx, d.dy); tela.focus();
+      };
+    }
+    Browser.document.getElementById(&quot;reiniciar&quot;).onclick = _ -&gt; reiniciar();
+    estado(); tela.focus(); Browser.window.requestAnimationFrame(quadro);
+  }
+}</pre>
+<p><strong>Arquivo: <code>index.html</code></strong></p>
+<pre class="file" data-file="index.html" id="entrega-index-html">&lt;!doctype html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Horta de Cristal&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; }
+  canvas { width: 100%; height: auto; image-rendering: pixelated; background: #10253a; }
+  button { margin: .2rem; min-width: 2.8rem; min-height: 2.8rem; }
+  :focus-visible { outline: 3px solid #ad5010; }
+&lt;/style&gt;
+&lt;h1&gt;Horta de Cristal&lt;/h1&gt;
+&lt;p&gt;Use as setas para pegar três cristais. Cada toque anda uma casa.
+O bloco cinza é uma parede. Você também pode usar os botões.&lt;/p&gt;
+&lt;canvas id=&quot;jogo&quot; width=&quot;192&quot; height=&quot;128&quot; tabindex=&quot;0&quot; aria-label=&quot;Tabuleiro de seis colunas e quatro linhas&quot;&gt;
+O estado do jogo também aparece no texto abaixo.&lt;/canvas&gt;
+&lt;p id=&quot;estado&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+&lt;div aria-label=&quot;Controles&quot;&gt;
+&lt;button id=&quot;esquerda&quot;&gt;Esquerda&lt;/button&gt;&lt;button id=&quot;direita&quot;&gt;Direita&lt;/button&gt;
+&lt;button id=&quot;cima&quot;&gt;Cima&lt;/button&gt;&lt;button id=&quot;baixo&quot;&gt;Baixo&lt;/button&gt;
+&lt;button id=&quot;reiniciar&quot;&gt;Reiniciar&lt;/button&gt;&lt;/div&gt;
+&lt;script src=&quot;jogo.js&quot;&gt;&lt;/script&gt;&lt;/html&gt;</pre>
+<pre class="term" data-comando="haxe -main Main -js jogo.js" data-estado="0">ana@notebook:~$ haxe -main Main -js jogo.js</pre>
+<pre class="term" data-comando="@chromium jogo" data-estado="0">Chromium: jogar com as setas e os botões em index.html
+início: Cristais: 0/3 | posição 0,0
+borda: Cristais: 0/3 | posição 0,0
+primeiro: Cristais: 1/3 | posição 1,0
+volta: Cristais: 1/3 | posição 1,0
+parede: Cristais: 1/3 | posição 2,0
+fim: Cristais: 3/3 | posição 3,2 | vitória!
+pixel do jogador: 255,166,43,255
+reinício: Cristais: 0/3 | posição 0,0
+botão Direita: Cristais: 1/3 | posição 1,0</pre>
+</div>
+<p>Para repetir o caminho de vitória em uma partida limpa, pressione Direita três vezes, depois Baixo duas vezes. O roteiro registrado acima faz desvios extras para testar a borda, o retorno a um cristal já coletado e a parede. Após a vitória, as teclas não gastam pontos. Reiniciar deve recolocar todos os cristais e zerar o texto.</p>
+<h3>Leia uma ação do começo ao fim</h3>
+<p>Uma seta com foco no tabuleiro acrescenta uma direção à fila. O navegador chama quadro levando um instante em milissegundos. Quando a animação anterior terminou, o quadro retira um pedido. O motor decide se há movimento. A posição lógica muda de uma vez, mas o quadrado atravessa os pixels intermediários durante 85 milissegundos.</p>
+<p>A fila guarda até quatro pedidos. Isso permite receber o próximo toque sem confundir um jogo de passos com uma corrida contínua. A repetição automática do teclado é ignorada: solte e pressione a tecla para pedir outro passo. Os botões enviam os mesmos pedidos e devolvem o foco ao tabuleiro.</p>
+<p>O texto de estado muda quando a posição lógica muda, não sessenta vezes por segundo. Isso evita que a região de leitura assistida repita a mesma mensagem a cada desenho. Use Tab para chegar aos botões se não quiser usar as setas. O texto diz a posição e o placar mesmo sem diferenciar as três cores.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>O compilador de terminal não oferece o canvas</h3>
+<p>Agora que Main usa js.Browser, não execute a versão visual com o interpretador. O comando abaixo reproduz o erro de combinar a fonte da janela com o alvo errado.</p>
+<div class="ensaio" data-caso="alvo">
+<p data-reuso="regra-motor-hx"><a href="#regra-motor-hx">Reutilize Motor.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-main-hx"><a href="#entrega-main-hx">Reutilize Main.hx mostrado acima</a>; seu conteúdo não mudou.</p>
+<p data-reuso="entrega-index-html"><a href="#entrega-index-html">Reutilize index.html mostrado acima</a>; seu conteúdo não mudou.</p>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 8-18 : You cannot access the js package while targeting eval (for js.Browser)</pre>
+</div>
+<p>Troque o alvo para -js jogo.js e abra o documento HTML. O motor isolado funciona no interpretador porque não importa nada do navegador. Por isso foi possível verificar a segunda versão sem criar uma janela.</p>
+<h3>Abriu a página, mas não anda</h3>
+<p>Um quadrado parado na primeira versão é o resultado esperado. Na última, verifique se o título diz Horta de Cristal, se o placar aparece e se o arquivo gerado está na mesma pasta do HTML. Se o tabuleiro recebe foco mas a seta falha, teste o botão Direita. Se ele funciona, confira o foco e não mantenha a tecla pressionada.</p>
+<p>Se o personagem bater num obstáculo e o placar não mudar, compare as coordenadas com o mapa. Uma tentativa recusada não é um erro de desenho. Um defeito seria o personagem atravessar a parede ou ganhar pontos sem sair dela.</p>
+</section>
+<section id="continuar"><h2>Ideias para continuar</h2>
+<h3>Faça uma mudança que tenha teste</h3>
+<p>Acrescente um quarto cristal numa casa livre e atualize os textos que hoje mostram três. Antes de mexer no desenho, leve uma instância do motor pelas quatro posições e prove que o jogo só termina depois da última. Liste também o que precisa mudar na fala inicial, na meta e no texto de reinício.</p>
+<p>Para criar outra parede, altere Motor.parede, que é consultado tanto na decisão quanto na cor da casa. Se duplicar as coordenadas em dois arquivos, a tela pode mostrar uma passagem livre onde a regra bloqueia o movimento.</p>
+</section>
+<section id="missao"><h2>Missão final: não contar de novo</h2>
+<h3>Some apenas quando há cristal na casa</h3>
+<div class="tryhaxe" data-goal="placar 2">
+<p class="try-task"><strong>Missão:</strong> A sequência representa três visitas. Só a primeira e a terceira encontram um cristal. Corrija a condição que soma pontos. A caixa testa a contagem; o jogo visual foi executado no navegador acima.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var pontos = 0;
+    for (tem in [true, false, true]) if (!tem) pontos++;
+    Sys.println(&quot;placar &quot; + pontos);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var pontos = 0;
+    for (tem in [true, false, true]) if (tem) pontos++;
+    Sys.println(&quot;placar &quot; + pontos);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Uma visita sem cristal ainda pode ser um movimento válido; não rende ponto.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Como diferenciar um defeito de regra de um defeito de desenho?</h3>
+<details><summary>Conferir a resposta</summary><p>Teste primeiro o Motor com uma sequência conhecida. Se as coordenadas e o placar estiverem certos, examine a tradução em pixels e os eventos da tela.</p></details>
+<h3>2. O que acontece ao tentar sair pela esquerda antes do primeiro movimento?</h3>
+<details><summary>Conferir a resposta</summary><p>A posição continua 0,0 e o placar continua zero. A tentativa não consome um cristal.</p></details>
+<h3>3. Por que reiniciar substitui o mundo inteiro?</h3>
+<details><summary>Conferir a resposta</summary><p>Assim voltam juntos os cristais, a posição e o placar. A fila também é limpa para que um pedido da partida antiga não atravesse o reinício.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>Horta de Cristal tem regras independentes da janela, controles por seta e por botão, transição animada, resultado e reinício. O teste do navegador não verificou só a palavra vitória: acionou controles reais, leu o placar e mediu um pixel do personagem.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="dom.html">Elementos e eventos no navegador</a>, <a href="alvo-js.html">Alvo JavaScript</a>, <a href="array-metodos.html">Alterar uma coleção</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

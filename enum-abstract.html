@@ -1,0 +1,387 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enum abstract: escolher nomes para códigos simples | Guia Haxe</title><meta name="description" content="O cadastro recebe códigos como dez e vinte para setores. A tela quer trabalhar com os nomes papel e pano. Como representar essas opções sem espalhar números difíceis de interpretar por todo o programa?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Enum abstract: escolher nomes para códigos simples</h1><p class="lead">O cadastro recebe códigos como dez e vinte para setores. A tela quer trabalhar com os nomes papel e pano. Como representar essas opções sem espalhar números difíceis de interpretar por todo o programa?</p></header><p>Você vai dar nomes a valores de representação inteiros ou textuais, usar esses nomes em uma escolha e testar uma função que recusa códigos desconhecidos. Também vai distinguir esse formato da enumeração que pode carregar argumentos diferentes em cada alternativa.</p>
+<section><h2 id="ideia">A ideia</h2><p>A porta de um armário pode estar aberta ou fechada. A mensagem apresentada à pessoa usa palavras. O sistema interno pode representar essas duas opções pelos inteiros um e zero. Se todo trecho do programa repetir os números, quem estiver lendo precisará lembrar qual deles abre a porta. Nomes de alternativas deixam a decisão visível no ponto de uso.</p><p>Um enum abstract associa alternativas nomeadas a valores de um tipo de representação. Nos exemplos, algumas opções usam inteiro e outras usam texto. A declaração também pode permitir uma conversão de saída se o programa precisa fornecer a representação a outro componente. A possibilidade de entregar um código para fora não obriga a aceitar de volta qualquer código recebido de fora.</p><p>Compare com o pedido estudado na aula da enumeração comum. Lá uma alternativa podia carregar uma quantidade variável de caixas e outra podia carregar um motivo próprio. Aqui a alternativa de setor chamada papel corresponde sempre ao código definido para papel. Se você precisa guardar um motivo diferente em cada cancelamento, não confunda essa necessidade com simplesmente dar nome a duas ou três constantes de um protocolo.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Nomear dois estados da porta</h2><p>Localize os números associados a fechada e aberta, sem usá-los ainda na entrada. A variável da porta começa com a primeira alternativa e depois recebe a segunda. A apresentação pergunta qual alternativa está ativa. Procure no método de texto a correspondência que produz cada palavra, em vez de esperar que o número guardado já seja uma mensagem pronta.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var porta:Porta = Fechada;
+    Sys.println(porta.texto());
+    porta = Aberta;
+    Sys.println(porta.texto());
+  }
+}
+
+enum abstract Porta(Int) {
+  var Fechada = 0;
+  var Aberta = 1;
+  public function texto():String {
+    return switch (cast this:Porta) {
+      case Fechada: &quot;fechada&quot;;
+      case Aberta: &quot;aberta&quot;;
+    };
+  }
+}</pre><dl class="anatomy"><dt><code>enum abstract Porta(Int)</code></dt><dd>Dá nome ao conjunto usado na aplicação e escolhe inteiro para representar os valores deste exemplo.</dd><dt><code>var Fechada = 0</code></dt><dd>Associa uma opção identificável no código à sua representação. O programa principal pode usar o nome da opção em vez de repetir zero.</dd><dt><code>porta.texto()</code></dt><dd>Pede a apresentação que a própria declaração oferece. A palavra exibida é produzida pelo método, não por uma impressão automática da representação.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fechada
+aberta</pre><p>As duas consultas mostram fechada e aberta nessa ordem. Dentro do método do abstract, o valor de representação aparece como inteiro. A expressão que o trata como porta permite escolher pelos nomes declarados. Essa escrita interna não é uma validação de qualquer inteiro vindo de fora. Na entrada foram usados os próprios valores nomeados do tipo.</p><h3>Agora mude uma coisa</h3><p>Na segunda atribuição, escolha novamente a alternativa fechada. Não mude os números da declaração nem a função de apresentação. Antes de conferir o resultado, responda se uma nova atribuição necessariamente representa uma mudança de estado.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var porta:Porta = Fechada;
+    Sys.println(porta.texto());
+    porta = Fechada;
+    Sys.println(porta.texto());
+  }
+}
+
+enum abstract Porta(Int) {
+  var Fechada = 0;
+  var Aberta = 1;
+  public function texto():String {
+    return switch (cast this:Porta) {
+      case Fechada: &quot;fechada&quot;;
+      case Aberta: &quot;aberta&quot;;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fechada
+fechada</pre><p>A palavra fechada aparece duas vezes. Houve uma segunda atribuição, mas o valor escolhido continuou o mesmo. Um sistema que precise contar aberturas reais não deve deduzir que toda atribuição é uma abertura. Ele deve conferir a transição que sua regra exige.</p></section>
+<section><h2 id="passo-2">2. Fornecer um código textual a outro componente</h2><p>As filas comum e prioritária usam letras distintas no protocolo desta demonstração. Observe no cabeçalho qual sentido de conversão foi permitido. A entrada escolhe a fila pelo nome e atribui esse valor a uma variável de texto para enviá-lo ao terminal.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Fila = Prioritaria;
+    var codigo:String = f;
+    Sys.println(codigo);
+  }
+}
+
+enum abstract Fila(String) to String {
+  var Normal = &quot;N&quot;;
+  var Prioritaria = &quot;P&quot;;
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+P</pre><p>A letra da fila prioritária aparece sozinha. O texto de saída é exatamente a representação escolhida na declaração. A palavra usada para o nome da alternativa não precisa ser igual ao código entregue ao componente externo. Essa diferença é útil quando a interface humana e o protocolo têm vocabulários diferentes.</p><h3>Agora mude uma coisa</h3><p>Mantenha o destino como texto e troque a fila escolhida para normal. Procure a letra associada à nova alternativa. Não troque os dois códigos na declaração para conseguir a saída: isso alteraria o contrato de todas as chamadas, não apenas a escolha desta entrada.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Fila = Normal;
+    var codigo:String = f;
+    Sys.println(codigo);
+  }
+}
+
+enum abstract Fila(String) to String {
+  var Normal = &quot;N&quot;;
+  var Prioritaria = &quot;P&quot;;
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+N</pre><p>A letra muda para a da fila normal. O teste confere a direção de saída. Não conclua pelo sucesso dessa atribuição que uma letra qualquer oferecida pelo teclado poderia entrar automaticamente no tipo de fila. O programa não declarou essa passagem geral de entrada.</p><div class="tryhaxe" data-goal="aberta"><p class="try-task"><strong>Experimente: Apresentar a porta aberta.</strong> Escolha a alternativa aberta e deixe o método da porta fornecer o texto. Não escreva a mensagem pronta na impressão.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Porta = Fechada;
+    Sys.println(p.texto());
+  }
+}
+
+enum abstract Porta(Int) {
+  var Fechada = 0;
+  var Aberta = 1;
+  public function texto():String {
+    return switch (cast this:Porta) {
+      case Fechada: &quot;fechada&quot;;
+      case Aberta: &quot;aberta&quot;;
+    };
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Porta = Aberta;
+    Sys.println(p.texto());
+  }
+}
+
+enum abstract Porta(Int) {
+  var Fechada = 0;
+  var Aberta = 1;
+  public function texto():String {
+    return switch (cast this:Porta) {
+      case Fechada: &quot;fechada&quot;;
+      case Aberta: &quot;aberta&quot;;
+    };
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A escolha inicial está fechada; o reparo é na alternativa guardada na entrada.</p></details></section>
+<section><h2 id="passo-3">3. Cobrir as opções de uma lâmpada por nome</h2><p>A lâmpada tem duas alternativas fixas. O relatório mapeia cada uma para um texto e não precisa comparar inteiros soltos. A entrada começa com a lâmpada acesa. Antes de executar, indique qual caso deve ser usado e onde o texto da alternativa apagada permanece disponível para outra situação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var estado:Luz = Acesa;
+    var texto = switch estado { case Acesa: &quot;ligada&quot;; case Apagada: &quot;desligada&quot;; };
+    Sys.println(texto);
+  }
+}
+
+enum abstract Luz(Int) {
+  var Acesa = 1;
+  var Apagada = 0;
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ligada</pre><p>A palavra ligada corresponde à alternativa acesa. O compilador conhece os nomes usados na escolha. Se uma expressão que precisa de texto deixar um deles sem resposta, isso poderá produzir o diagnóstico de cobertura que será visto nos erros desta aula.</p><h3>Agora mude uma coisa</h3><p>Atribua agora a opção apagada mantida na própria declaração. Não substitua o primeiro caso por outro texto. A mudança desejada está no estado de entrada, não no modo como a aplicação apresenta todas as lâmpadas acesas.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var estado:Luz = Apagada;
+    var texto = switch estado { case Acesa: &quot;ligada&quot;; case Apagada: &quot;desligada&quot;; };
+    Sys.println(texto);
+  }
+}
+
+enum abstract Luz(Int) {
+  var Acesa = 1;
+  var Apagada = 0;
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+desligada</pre><p>O resultado passa para desligada. O relatório ficou pronto para os dois estados com o mesmo código. Diferencie esse funcionamento da criação de um texto fixo na entrada: aqui a mensagem foi selecionada a partir do valor de uma variável tipada.</p></section>
+<section><h2 id="passo-4">4. Extrair a representação de dois setores conhecidos</h2><p>Um setor pode fornecer seu código inteiro quando o restante do programa precisa dele. O arquivo seleciona papel e pano em duas variáveis. Para cada um, guarda a representação em uma variável inteira e imprime o resultado. A função de busca também existe, mas não é usada para a saída nesta experiência.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Setor = Papel;
+    var n:Int = p;
+    Sys.println(n);
+    var t:Setor = Pano;
+    var m:Int = t;
+    Sys.println(m);
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+20</pre><p>Dez e vinte representam setores diferentes. Os números não foram escolhidos pela ordem dos nomes no arquivo: aparecem explicitamente nas declarações. Alterar esses números pode quebrar uma integração que já entende o protocolo antigo, mesmo que os nomes visíveis no código continuem os mesmos.</p><h3>Agora mude uma coisa</h3><p>Faça as duas variáveis receberem papel. Mantenha as duas atribuições para inteiro e as duas impressões. Preveja se uma segunda consulta do mesmo setor deveria avançar para o próximo código, como se fosse um contador.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Setor = Papel;
+    var n:Int = p;
+    Sys.println(n);
+    var t:Setor = Papel;
+    var m:Int = t;
+    Sys.println(m);
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+10</pre><p>As duas leituras mostram dez. Converter para a representação inteira não incrementa nada neste programa. A opção identifica um código definido, não uma sequência que distribui um número novo a cada consulta.</p></section>
+<section><h2 id="passo-5">5. Validar códigos que chegam de fora</h2><p>A função de busca recebe um inteiro e devolve um setor conhecido ou a ausência de setor. Ela trata dez e vinte e deixa os demais códigos sem correspondência. A entrada verifica se houve ausência antes de pedir a representação do resultado. Essa verificação é diferente de forçar qualquer inteiro a ser interpretado como setor.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Setor.buscar(20);
+    if (s == null) Sys.println(&quot;fora&quot;);
+    else { var codigo:Int = s; Sys.println(codigo); }
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+20</pre><p>Com vinte a função encontra pano e o programa mostra o código reconhecido. O ramo de ausência não foi usado, mas é importante para a próxima entrada. Observe que uma passagem segura para dentro foi desenhada como função com decisão explícita, não como uma autorização irrestrita no cabeçalho do tipo.</p><h3>Agora mude uma coisa</h3><p>Troque o número de busca por dezessete e mantenha o restante. Ele está entre dez e vinte. Pergunte se a função aceita uma faixa inteira ou apenas os números exatos que aparecem como casos de sua escolha.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Setor.buscar(17);
+    if (s == null) Sys.println(&quot;fora&quot;);
+    else { var codigo:Int = s; Sys.println(codigo); }
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fora</pre><p>A palavra fora confirma a segunda possibilidade. O fato de um inteiro estar entre dois códigos válidos não lhe atribui um setor intermediário. Quando os valores são códigos de catálogo, a regra costuma ser de correspondência exata, salvo se o protocolo disser outra coisa.</p><div class="tryhaxe" data-goal="P"><p class="try-task"><strong>Experimente: Obter o código prioritário.</strong> Forneça a fila prioritária à variável e preserve a atribuição de saída para texto. A meta é mostrar a letra P.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Fila = Normal;
+    var s:String = f;
+    Sys.println(s);
+  }
+}
+
+enum abstract Fila(String) to String {
+  var Normal = &quot;N&quot;;
+  var Prioritaria = &quot;P&quot;;
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Fila = Prioritaria;
+    var s:String = f;
+    Sys.println(s);
+  }
+}
+
+enum abstract Fila(String) to String {
+  var Normal = &quot;N&quot;;
+  var Prioritaria = &quot;P&quot;;
+}</pre></div><details><summary>Uma pista</summary><p>A representação da fila já está na definição. Não altere os códigos declarados para resolver o exercício.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha o formato de acordo com o que precisa acompanhar cada opção. Se todas são códigos fixos de um tipo simples, um enum abstract oferece nomes e uma representação clara. Se uma opção precisa receber dados diferentes a cada construção, considere a enumeração com argumentos. Se o dado chega sem validação de fora, tome uma decisão explícita sobre códigos desconhecidos antes de usá-los como opções do sistema.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Representar letras de um protocolo com nomes legíveis</td><td>Declarar um enum abstract de texto</td><td>A entrada pode escolher por nome e o código externo pode receber a letra prevista na declaração.</td></tr><tr><td>Receber um código que pode ser inválido</td><td>Usar uma busca com um resultado de ausência</td><td>O programa distingue reconhecimento de tentativa desconhecida sem inventar uma opção válida.</td></tr><tr><td>Uma alternativa transporta dados específicos e variáveis</td><td>Escolher uma enumeração comum com parâmetros</td><td>Um simples código fixo por opção não acomoda por si só um número de caixas ou um motivo particular.</td></tr></tbody></table></div><h3>Separar o tipo de porta do relatório de entrada</h3><p>Faça um arquivo apenas para a porta e suas duas opções. Em outro, mantenha a escolha inicial, a segunda atribuição e as impressões. Isso ajuda quem lê a encontrar primeiro a definição da representação e depois o fluxo de uso.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var porta:Porta = Fechada;
+    Sys.println(porta.texto());
+    porta = Aberta;
+    Sys.println(porta.texto());
+  }
+}</pre><p><strong>Porta.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Porta.hx">enum abstract Porta(Int) {
+  var Fechada = 0;
+  var Aberta = 1;
+  public function texto():String {
+    return switch (cast this:Porta) {
+      case Fechada: &quot;fechada&quot;;
+      case Aberta: &quot;aberta&quot;;
+    };
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fechada
+aberta</pre><p>O resultado da versão modular é o mesmo do primeiro passo. Os nomes continuam resolvidos no contexto do tipo de porta. Não copie a declaração de alternativas para dentro da entrada ao separar os arquivos; a ideia é ter uma definição única para esses códigos.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Passar um inteiro cru para uma luz sem entrada implícita</h3><p>A lâmpada usa uma representação inteira. Mesmo assim, o tipo não declarou que recebe automaticamente o inteiro um. O compilador diferencia o tipo de origem do tipo esperado. O fato de um ser o código da opção certa não concede a autorização ausente.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var luz:Luz = 1;
+    Sys.println(luz == Acesa);
+  }
+}
+
+enum abstract Luz(Int) {
+  var Acesa = 1;
+  var Apagada = 0;
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-21 : Int should be Luz</pre><p>Na correção a entrada fornece a opção nomeada e confirma que é a luz acesa. Se o inteiro vier de uma fonte externa, use uma validação como a busca de setor. Não use uma conversão forçada como substituto de conferir se o código é conhecido.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var luz:Luz = Acesa;
+    Sys.println(luz == Acesa);
+  }
+}
+
+enum abstract Luz(Int) {
+  var Acesa = 1;
+  var Apagada = 0;
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre></details><h3>Esquecer a alternativa apagada no texto</h3><p>A escolha do exemplo tenta produzir uma mensagem apenas para a luz acesa. A entrada usada está de fato acesa, mas a expressão foi escrita para um tipo com outra alternativa possível. A mensagem identifica o caso que faltou cobrir.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var luz:Luz = Acesa;
+    var ret = switch luz { case Acesa: &quot;ligada&quot;; };
+    Sys.println(ret);
+  }
+}
+
+enum abstract Luz(Int) {
+  var Acesa = 1;
+  var Apagada = 0;
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 22-25 : Unmatched patterns: Apagada</pre><p>A versão corrigida inclui o texto da alternativa apagada. Ela continua imprimindo ligada para a entrada fornecida. Completar a cobertura não implica mudar a resposta das entradas que já eram tratadas corretamente.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var estado:Luz = Acesa;
+    var texto = switch estado { case Acesa: &quot;ligada&quot;; case Apagada: &quot;desligada&quot;; };
+    Sys.println(texto);
+  }
+}
+
+enum abstract Luz(Int) {
+  var Acesa = 1;
+  var Apagada = 0;
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ligada</pre></details><h3>Inventar uma opção que a chamada não possui</h3><p>O tipo de chamada declara pendente e enviada. A entrada tenta usar cancelada como se fosse uma alternativa disponível. Este não é um erro numérico; é um pedido por uma opção que não pertence à declaração. O compilador nomeia tanto a tentativa quanto o tipo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var x:Chamada = Cancelada;
+  }
+}
+
+enum abstract Chamada(Int) {
+  var Pendente = 1;
+  var Enviada = 2;
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 21-30 : Identifier &#x27;Cancelada&#x27; is not part of Chamada</pre><p>Use a alternativa existente que realmente corresponde ao caso ou, se houver requisito para cancelamento, reveja a declaração e seus consumidores. A correção da bancada escolhe enviada e testa essa escolha. Ela não afirma que enviada represente cancelada em um sistema real.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var x:Chamada = Enviada;
+    Sys.println(x == Enviada);
+  }
+}
+
+enum abstract Chamada(Int) {
+  var Pendente = 1;
+  var Enviada = 2;
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre></details><h3>Quando não aparece nada</h3><p>Uma fila normal foi escolhida e seu código foi convertido em texto, mas a variável não foi impressa. O retorno ao prompt sem diagnóstico não cria uma opção vazia. Compare o arquivo com os que falharam na compilação: aqui as atribuições são válidas e o programa simplesmente não pediu exibição.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Fila = Normal;
+    var codigo:String = f;
+  }
+}
+
+enum abstract Fila(String) to String {
+  var Normal = &quot;N&quot;;
+  var Prioritaria = &quot;P&quot;;
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O arquivo seguinte imprime o código que já havia sido recuperado. Ele mostra a letra da fila normal e permite verificar a representação sem imprimir um número escrito à mão ou chamar uma busca que não participa desse fluxo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Fila = Normal;
+    var codigo:String = f;
+    Sys.println(codigo);
+  }
+}
+
+enum abstract Fila(String) to String {
+  var Normal = &quot;N&quot;;
+  var Prioritaria = &quot;P&quot;;
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+N</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Nome da alternativa</dt><dd>Use o nome definido para o tipo quando o programa já sabe qual opção pretende selecionar.</dd><dt>Representação simples</dt><dd>Um inteiro ou texto pode atender a um protocolo sem obrigar o restante da aplicação a repetir os códigos literais.</dd><dt>Conversão de saída</dt><dd>A autorização para fornecer a representação não equivale a aceitar automaticamente toda entrada da mesma representação.</dd><dt>Busca de código externo</dt><dd>Verifique as correspondências declaradas e indique o caso que não foi encontrado. Trate essa ausência antes de usar o setor.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Testar os dois códigos e seus vizinhos</h3><p>A tabela executa seis buscas independentes. Em cada uma, o único valor alterado é o inteiro oferecido à função. Alguns estão imediatamente antes ou depois de um código conhecido. Faça primeiro a previsão supondo correspondência exata e confira se a palavra de ausência aparece apenas nos casos que ficaram sem setor.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Setor.buscar(0);
+    if (s == null) Sys.println(&quot;fora&quot;);
+    else { var codigo:Int = s; Sys.println(codigo); }
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fora</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>fora</code></td><td>Zero não corresponde a nenhum dos dois setores, mesmo sendo uma representação possível de outro tipo como a porta fechada.</td></tr><tr><td>9</td><td><code>fora</code></td><td>Nove antecede o primeiro código conhecido. Estar perto não atende à escolha de correspondência exata da busca.</td></tr><tr><td>10</td><td><code>10</code></td><td>Dez é reconhecido como papel. A impressão obtém novamente a representação do setor que foi localizado.</td></tr><tr><td>11</td><td><code>fora</code></td><td>Onze já não identifica papel. O teste não aceitou uma sequência contínua começando em dez.</td></tr><tr><td>20</td><td><code>20</code></td><td>Vinte encontra pano. Compare o resultado com a segunda conversão direta do quarto passo.</td></tr><tr><td>21</td><td><code>fora</code></td><td>Vinte e um volta ao caso sem correspondência. O programa não cria automaticamente outro setor depois de pano.</td></tr></tbody></table></div><p>Compare nove, dez e onze. Essa sequência é mais útil do que testar só dois códigos válidos, porque revela uma implementação errada que aceitasse uma faixa sem querer. Faça a mesma comparação entre vinte e seu vizinho superior.</p><div class="exercise"><p>Complete o segundo termo da declaração que associa alternativas a um inteiro.</p><div class="ex-code">enum <input aria-label="Complete a instrução" data-answer="abstract"> Luz(Int)</div></div><div class="mc" data-answer="2"><p class="mc-q">A fila pode fornecer uma letra para fora. Isso, sozinho, prova que uma letra digitada qualquer é uma fila válida?</p><label><input type="radio" name="q-enum-abstract"> Sim, toda representação aceita entrada e saída.</label><label><input type="radio" name="q-enum-abstract"> Não, uma entrada desconhecida precisa de uma regra própria de validação.</label><label><input type="radio" name="q-enum-abstract"> Sim, desde que o texto tenha um único caractere.</label></div><details><summary>Conferir o raciocínio</summary><p>O passo de saída declarou uma direção. O passo da busca mostrou outra decisão de projeto: reconhecer explicitamente códigos que podem vir de fora e indicar o que acontece nos demais casos.</p></details><h3>Investigar um código próximo ao conhecido</h3><p>A bancada recebe onze. Antes de olhar a resposta, identifique as duas alternativas registradas no setor e o destino para qualquer outro inteiro. Não troque o argumento por dez só para obter uma impressão numérica. Queremos que o caso inválido seja visível.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Setor.buscar(11);
+    if (s == null) Sys.println(&quot;fora&quot;);
+    else { var codigo:Int = s; Sys.println(codigo); }
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fora</pre><p>A resposta fora vem do caminho de ausência que a entrada trata. O programa não tentou transformar onze diretamente em papel ou pano. Esse resultado esperado também é um teste bem-sucedido do cadastro.</p><div class="tryhaxe" data-goal="10"><p class="try-task"><strong>Experimente: Reconhecer o setor de papel.</strong> O inicial oferece um código desconhecido. Troque a entrada da busca para produzir dez como código reconhecido.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Setor.buscar(11);
+    if (s == null) Sys.println(&quot;fora&quot;);
+    else { var codigo:Int = s; Sys.println(codigo); }
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Setor.buscar(10);
+    if (s == null) Sys.println(&quot;fora&quot;);
+    else { var codigo:Int = s; Sys.println(codigo); }
+  }
+}
+
+enum abstract Setor(Int) to Int {
+  var Papel = 10;
+  var Pano = 20;
+  public static function buscar(codigo:Int):Null&lt;Setor&gt; {
+    return switch codigo { case 10: Papel; case 20: Pano; default: null; };
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A função devolve ausência para onze. Consulte a correspondência definida para papel.</p></details><p>Para revisar um protocolo novo, liste os códigos documentados e pelo menos dois vizinhos sem significado. Decida qual mensagem, retorno ou ação o programa deve produzir quando receber um deles. Só depois escolha se uma conversão de entrada irrestrita serviria ou contrariaria o requisito.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Dê nomes aos códigos para tornar suas decisões legíveis. Use conversões de saída quando forem parte do contrato e trate entradas desconhecidas de forma explícita. Cobrir as alternativas por nome permite que o compilador também mostre decisões que ficaram em aberto.</p><p>Na próxima aula, os metadados acrescentam informações a declarações. A diferença entre um nome reconhecido pelo compilador e um dado disponível em execução continuará importante, mas será estudada com outro mecanismo.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

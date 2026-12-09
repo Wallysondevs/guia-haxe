@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escrever no terminal com Sys.println | Guia Haxe</title>
+<meta name="description" content="Produza linhas exatas no terminal com Sys.println, compare com Sys.print e separe texto literal, valor calculado e linha vazia."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Escrever no terminal com Sys.println</h1><p class="lead">Um recibo pede duas linhas limpas: o nome do produto e o total. Como escrevê-las sem acrescentar o arquivo e o número da linha?</p></header>
+<p>Para um programa de terminal, <code>Sys.println</code> escreve um valor seguido de uma quebra de linha. Aqui a forma da saída faz parte do resultado: uma linha a mais ou um espaço faltando muda o recibo. Todas as saídas desta aula foram medidas com <code>--interp</code>.</p>
+<h2>Escrever o rótulo e o valor</h2>
+<p>Copie este recibo curto. A primeira chamada tem texto entre aspas. A segunda tem uma conta sem aspas. Antes de rodar, decida se a segunda linha mostrará os símbolos da conta ou o resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Cadernos&quot;);
+    Sys.println(2 * 4);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Cadernos
+8</pre>
+<p>Cadernos foi escrito sem as aspas; a multiplicação foi calculada e resultou em 8. Cada chamada avançou para a linha seguinte. O programa terminou com código 0; não foi acrescentado prefixo de posição.</p>
+<h2>Anatomia: leia por partes</h2>
+<dl class="anatomy"><dt>Sys</dt><dd>É a classe que reúne recursos do sistema em alvos que os oferecem. Nesta aula usamos o terminal com --interp.</dd>
+<dt>.</dt><dd>O ponto liga o nome da classe ao recurso que você quer chamar. Não é um sinal para imprimir.</dd>
+<dt>println</dt><dd>Leia como “imprima uma linha”: escreve o valor e em seguida termina a linha.</dd>
+<dt>(2 * 4);</dt><dd>Os parênteses contêm o argumento. A expressão vale 8; o ponto e vírgula encerra a instrução no arquivo.</dd>
+</dl>
+<h2>Experimente: imprimir o total, não a conta escrita</h2>
+<div class="tryhaxe" data-goal="Total&#10;12">
+<p class="try-task"><strong>Missão:</strong> O rótulo Total está correto. Altere somente o argumento da segunda chamada: imprima o resultado de três pacotes com quatro canetas, <code>12</code>, abaixo de <code>Total</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Total&quot;);
+    Sys.println(&quot;3 * 4&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Total&quot;);
+    Sys.println(3 * 4);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Ao tirar as aspas de 3 * 4 você entrega à função o resultado da multiplicação.</p>
+</details>
+<h2>Escrever um rótulo e continuar na mesma linha</h2>
+<p>Às vezes o formato exigido é <code>Sala: 7</code>, e não duas linhas. Compare as duas chamadas: só a segunda termina a linha. Repare no espaço que faz parte do texto Sala: .</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.print(&quot;Sala: &quot;);
+    Sys.println(7);
+    Sys.println(&quot;Entrada livre&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Sala: 7
+Entrada livre</pre>
+<p>Sys.print deixou o ponto de escrita depois do espaço; Sys.println(7) completou a linha e avançou. A terceira instrução começou na linha seguinte. Sem o espaço dentro das aspas, o resultado juntaria o número aos dois-pontos.</p>
+<div class="table-wrap"><table class="ref"><caption>Escolher pelo efeito desejado</caption><thead><tr><th scope="col">Quero…</th><th scope="col">Recurso</th><th scope="col">O que observar</th></tr></thead><tbody><tr><td>uma linha completa por item</td><td>Sys.println</td><td>não acrescente outra quebra à mão</td></tr><tr><td>montar uma linha por partes</td><td>Sys.print e, no fim, Sys.println</td><td>espaços pertencem ao texto</td></tr><tr><td>inspecionar a origem no código</td><td>trace</td><td>a informação de depuração não faz parte de um recibo</td></tr></tbody></table></div>
+<h2>Experimente: montar a etiqueta sem quebrá-la no meio</h2>
+<div class="tryhaxe" data-goal="Caixa 4">
+<p class="try-task"><strong>Missão:</strong> A etiqueta deve ocupar uma única linha: <code>Caixa 4</code>. Preserve os dois argumentos e o espaço depois de Caixa. Mude a função da primeira chamada para que só a segunda termine a linha.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Caixa &quot;);
+    Sys.println(4);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.print(&quot;Caixa &quot;);
+    Sys.println(4);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A diferença está no final dos nomes print e println.</p>
+</details>
+<h2>Erro comum: chamar println sem informar o que escrever</h2>
+<p>O objetivo era colocar uma linha em branco entre dois avisos. Veja o que acontece se você omitir o argumento da chamada do meio.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Antes&quot;);
+    Sys.println();
+    Sys.println(&quot;Depois&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-18 : Not enough arguments, expected v:Dynamic</pre>
+<p>Na API usada aqui, println requer um argumento. A execução falhou com código 1 antes de imprimir os avisos. Para indicar que a linha deve ter zero caracteres antes da quebra, passe uma string vazia: duas aspas seguidas.</p>
+<h2>Fazer a linha em branco de propósito</h2>
+<p>Agora a chamada do meio recebe texto de comprimento zero. O conteúdo vazio e a quebra são coisas diferentes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Antes&quot;);
+    Sys.println(&quot;&quot;);
+    Sys.println(&quot;Depois&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Antes
+
+Depois</pre>
+<p>O laboratório registrou uma linha vazia entre Antes e Depois. Essa diferença pode passar despercebida a olho nu, mas não para quem compara a saída do programa linha por linha.</p>
+<aside class="note"><strong>Saída de terminal, não uma página web.</strong> Sys não é a API de escrita do navegador JavaScript comum. Esta aula roda em eval; para depurar um programa destinado ao navegador use um recurso compatível com esse alvo.</aside>
+<h2 id="exercicios">Verifique o que aprendeu</h2>
+<div class="exercise"><p>Complete o recurso que termina a linha.</p>
+<div class="ex-code">Sys.<input aria-label="Complete o recurso que termina a linha." data-answer="println">(&quot;Fim&quot;);</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O programa deve imprimir Sala: 7 na mesma linha. Qual sequência é adequada?</p><label><input type="radio" name="revisao-sys-println"> Sys.println(&quot;Sala: &quot;); depois Sys.println(7).</label>
+<label><input type="radio" name="revisao-sys-println"> Sys.print(&quot;Sala: &quot;); depois Sys.println(7).</label>
+<label><input type="radio" name="revisao-sys-println"> trace(&quot;Sala&quot;); depois Sys.println(7).</label>
+</div>
+<details><summary>Conferir a explicação</summary><p>A primeira chamada precisa deixar o ponto de escrita na mesma linha; a segunda escreve o número e avança.</p>
+</details>
+<h2 id="resumo">Resumo</h2><p>Entregue o valor a Sys.println para fechar a linha. Use Sys.print quando ainda faltarem partes na linha atual. Explique qual das chamadas colocou o espaço de Sala: 7 e qual colocou a quebra.</p>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/v/4.3.7/Sys.html">Sys na API do Haxe 4.3.7</a>, <a href="https://haxe.org/manual/debugging-trace-log.html">Rastreamento e registro</a>.</p>
+<p>Na próxima aula você vai acrescentar observações ao arquivo sem colocá-las na saída do terminal.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

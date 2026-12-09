@@ -1,0 +1,221 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passar argumentos a parâmetros | Guia Haxe</title><meta name="description" content="A gráfica imprime etiquetas com um nome e uma quantidade. Figo recebe três unidades; uva recebe uma. Como chamar a mesma tarefa duas vezes com informações diferentes sem criar uma função para cada fruta?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Passar argumentos a parâmetros</h1><p class="lead">A gráfica imprime etiquetas com um nome e uma quantidade. Figo recebe três unidades; uva recebe uma. Como chamar a mesma tarefa duas vezes com informações diferentes sem criar uma função para cada fruta?</p></header>
+<p>O parâmetro é o nome que a função usa para receber um dado. O argumento é o valor ou a expressão que você fornece na chamada. Você vai conferir a ordem, os tipos e o que acontece ao passar um inteiro guardado em outra variável.</p>
+<section><h2 id="ideia">A ideia</h2><p>A ordem de serviço da gráfica tem dois campos. No primeiro entra o nome do produto. No segundo, quantas unidades devem constar na etiqueta. A instrução para montar a linha é sempre a mesma, mas os dados mudam a cada produto. Em vez de escrever uma função para figo e outra para uva, declare uma tarefa que receba dois dados. Assim o procedimento de impressão pode ser corrigido em um único lugar.</p>
+<p>A declaração dá nomes aos campos que a função usará durante a execução. A chamada fornece os valores concretos. Não é preciso que o nome usado por quem chama seja idêntico ao nome interno. O que precisa corresponder é o papel de cada posição e o tipo de valor permitido nela. Ao acompanhar uma chamada, escreva na esquerda os nomes da declaração e, na direita, os valores enviados naquela ocasião. Faça um registro novo para a chamada seguinte.</p></section>
+<section><h2 id="passo-1">1. Ligar os dados da chamada aos nomes da função</h2><p>A declaração possui dois lugares: primeiro o nome da fruta, depois a quantidade. Cada chamada fornece dois argumentos nessa mesma ordem. Compare as duas fichas enviadas à gráfica; as instruções internas da função não mudam de uma etiqueta para a outra.</p><p>Observe o par de parênteses da declaração. Ele não contém os dados do primeiro pedido: contém nomes e tipos para descrever o formato de qualquer pedido aceito. Já os parênteses da chamada contêm um texto e um inteiro concretos. O nome da fruta vai para a primeira posição porque a definição espera o nome do produto ali. A quantidade vai para a segunda. Leia as posições antes de olhar para o texto do terminal.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function etiquetar(nome:String, quantidade:Int):Void {
+    Sys.println(nome + &quot;: &quot; + quantidade);
+  }
+  static function main() {
+    etiquetar(&quot;figo&quot;, 3);
+    etiquetar(&quot;uva&quot;, 1);
+  }
+}</pre><dl class="anatomy"><dt>nome:String</dt><dd>Primeiro parâmetro. Ele recebe o texto fornecido como primeiro argumento nesta chamada.</dd><dt>quantidade:Int</dt><dd>Segundo parâmetro. Recebe o inteiro que informa quantas unidades vão para a etiqueta.</dd><dt>etiquetar(&quot;figo&quot;, 3)</dt><dd>Fornece um texto e depois um inteiro. Os nomes internos representam esses dados durante a execução da chamada.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+figo: 3
+uva: 1</pre><p>A primeira linha descreve figo com três unidades e a segunda descreve uva com uma. Não foi necessário renomear os parâmetros. Em cada chamada eles recebem os valores daquela ficha.</p><p>Quando a segunda chamada acontece, a função não continua imprimindo figo porque foi essa a primeira fruta da sessão. Ela recebe a nova palavra uva e o novo número um. A tarefa de montar a etiqueta é a mesma. Se as duas etiquetas saírem com o mesmo produto, confira se o corpo consulta o parâmetro ou se alguém deixou ali um texto fixo. Esse é um defeito de uso dos dados, não necessariamente da ordem das chamadas.</p></section>
+<section><h2 id="passo-2">2. Detectar uma troca de posição entre dois textos</h2><p>O trajeto precisa informar de onde a pessoa sai e para onde vai. Tanto a origem quanto o destino são palavras. As duas chamadas usam exatamente os mesmos lugares, mas em ordem inversa. O compilador aceita as duas: cada posição realmente recebeu o tipo texto. Quem precisa descobrir qual trajeto o passageiro pediu é a pessoa que lê os papéis da declaração.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function rota(de:String, para:String):Void {
+    Sys.println(de + &quot; -&gt; &quot; + para);
+  }
+  static function main() {
+    rota(&quot;pátio&quot;, &quot;sala&quot;);
+    rota(&quot;sala&quot;, &quot;pátio&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pátio -&gt; sala
+sala -&gt; pátio</pre><p>O primeiro resultado leva do pátio à sala; o segundo faz a volta. Trocar os argumentos muda a orientação sem produzir erro de tipo. Bons nomes de parâmetros tornam a troca mais fácil de perceber. Em uma chamada com dois nomes pouco claros, confira qual valor a função imprime antes da seta e qual vem depois. Se usar os mesmos lugares como origem e destino em todos os testes, o defeito de inversão ficará invisível.</p><div class="tryhaxe" data-goal="azul -&gt; verde"><p class="try-task"><strong>Experimente: Corrigir a direção do trajeto.</strong> A origem deve ser azul e o destino verde. Sem editar a função, corrija a chamada para obter <code>azul -&gt; verde</code>. Os dois dados são textos, mas têm papéis diferentes.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function par(origem:String, destino:String):Void {
+    Sys.println(origem + &quot; -&gt; &quot; + destino);
+  }
+  static function main() {
+    par(&quot;verde&quot;, &quot;azul&quot;);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function par(origem:String, destino:String):Void {
+    Sys.println(origem + &quot; -&gt; &quot; + destino);
+  }
+  static function main() {
+    par(&quot;azul&quot;, &quot;verde&quot;);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Veja qual parâmetro a função escreve antes da seta: o primeiro argumento deve representar esse lugar.</p></details></section>
+<section><h2 id="passo-3">3. Passar um inteiro sem alterar a variável de origem</h2><p>O estoque tem quatro canecas. Uma função calcula quanto haveria com uma unidade de reserva. A entrada mostra o resultado que voltou e depois consulta de novo a variável original. Faça uma previsão separada para essas duas impressões.</p><p>Leia o nome da variável da entrada e o nome do parâmetro usado dentro da função. Não são a mesma variável só porque os dois representam uma quantidade de canecas naquele atendimento. A chamada fornece o inteiro quatro. A função acrescenta uma unidade ao seu parâmetro local e devolve o novo inteiro. Você vai observar tanto o que volta da função quanto o que ficou guardado na entrada.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function comReserva(quantidade:Int):Int {
+    quantidade += 1;
+    return quantidade;
+  }
+  static function main() {
+    var canecas = 4;
+    Sys.println(comReserva(canecas));
+    Sys.println(canecas);
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+4</pre><p>A função calcula cinco usando o inteiro recebido. A variável de origem continua em quatro. Passar esse inteiro não transforma o parâmetro em outro nome para atualizar automaticamente a variável do chamador.</p><p>Ver cinco numa linha e quatro na outra não é contradição. A primeira linha mostra uma previsão com reserva; a segunda consulta a quantidade original guardada pelo chamador. Se a intenção fosse atualizar o estoque original, a entrada teria de decidir o que fazer com o resultado devolvido. Este exemplo usa um inteiro. Não tire dele uma conclusão geral sobre como alterações no conteúdo de objetos ou listas se comportam; esses dados são tratados em aulas posteriores.</p></section>
+<section><h2 id="passo-4">4. Passar uma conta como argumento</h2><p>Uma compra tem três unidades registradas e uma unidade adicional para amostra. Cada uma vale quatro. Queremos calcular o custo do conjunto com a amostra sem trocar a quantidade registrada. Na primeira posição da chamada aparece uma soma. Na segunda, o preço. Descubra qual valor a função recebe para a quantidade e qual continua guardado na variável da entrada depois da consulta.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function total(q:Int, p:Int):Int { return q * p; }
+  static function main() {
+    var unidades = 3;
+    var preco = 4;
+    Sys.println(total(unidades + 1, preco));
+    Sys.println(unidades);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+16
+3</pre><p>O total é dezesseis porque a função recebeu quatro unidades a quatro cada. Na impressão seguinte continuam aparecendo as três unidades registradas. Calcular uma expressão para fornecer um argumento não equivale a reatribuir o total ao nome usado naquela expressão. Para conferir uma chamada em que há contas, avalie primeiro cada argumento no papel. Só então ligue os valores concretos às posições da função.</p></section>
+<section><h2 id="passo-5">5. Conferir se a ordem muda um cálculo numérico</h2><p>Uma função calcula a diferença entre uma quantidade anterior e uma posterior. Ela recebe dois inteiros. A primeira chamada envia nove e quatro; a outra envia quatro e nove. Como os dois tipos são iguais, o compilador não pode escolher qual representa antes e qual representa depois. Use o significado dos parâmetros para prever o sinal de cada resultado.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function diferenca(antes:Int, depois:Int):Int { return antes - depois; }
+  static function main() {
+    var valor = diferenca(9, 4);
+    Sys.println(valor);
+    Sys.println(diferenca(4, 9));
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+-5</pre><p>Na primeira conta há redução de cinco unidades. Na segunda, a mesma expressão produz menos cinco porque a ordem foi invertida. A subtração deixa o defeito claro. Uma multiplicação de dois números, por outro lado, poderia coincidir ao trocar os argumentos e não revelar a troca. Escolha dados e operações que permitam observar as diferenças de papel. Um código que passou por uma única conta não está automaticamente correto para qualquer chamada.</p><div class="tryhaxe" data-goal="12&#10;4"><p class="try-task"><strong>Experimente: Calcular o total de quatro caixas.</strong> Cada caixa tem três unidades. Use esse dado na chamada para imprimir <code>12</code> e depois <code>4</code>, sem alterar a variável original da quantidade de caixas.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function total(lotes:Int, porLote:Int):Int {
+    return lotes * porLote;
+  }
+  static function main() {
+    var caixas = 4;
+    Sys.println(total(caixas, 1));
+    Sys.println(caixas);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function total(lotes:Int, porLote:Int):Int {
+    return lotes * porLote;
+  }
+  static function main() {
+    var caixas = 4;
+    Sys.println(total(caixas, 3));
+    Sys.println(caixas);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O primeiro argumento informa quantos lotes existem; o segundo informa quantas unidades há em cada lote.</p></details>
+<h3>Testar a função de saldo com duas entradas inteiras</h3><p>A bancada envia primeiro o total e depois as unidades retiradas. A função devolve a diferença na ordem da declaração. O primeiro arquivo está completo. Nas outras cinco execuções mudam apenas os dois argumentos da chamada. Diga em cada caso quantas unidades existiam e quantas foram retiradas antes de calcular a resposta. Um resultado negativo também pode revelar uma regra de estoque ainda não validada.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function restam(total:Int, retiradas:Int):Int { return total - retiradas; }
+  static function main() {
+    Sys.println(restam(0, 0));
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Total, retiradas</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0, 0</code></td><td><code>0</code></td><td>Com os dois argumentos iguais a zero, o saldo é zero. A inversão das posições produziria o mesmo número. Use este caso para conferir a abertura vazia, mas não para provar que a ordem foi entendida.</td></tr>
+<tr><td>2.</td><td><code>5, 0</code></td><td><code>5</code></td><td>Existem cinco e não há retirada. O cálculo deve conservar cinco. Uma chamada invertida daria saldo negativo e exporia o uso incorreto do primeiro e do segundo campos.</td></tr>
+<tr><td>3.</td><td><code>5, 2</code></td><td><code>3</code></td><td>Retirar duas de cinco deixa três. O par é pequeno e tem valores diferentes, portanto você consegue verificar o sentido da subtração sem depender do texto que acompanha a saída.</td></tr>
+<tr><td>4.</td><td><code>2, 5</code></td><td><code>-3</code></td><td>A retirada de cinco supera o total dois. O inteiro negativo informa a diferença matemática. Isso não autoriza uma operação de estoque real: se o serviço proibir retiradas excessivas, deve verificá-las antes de confirmar.</td></tr>
+<tr><td>5.</td><td><code>4, 4</code></td><td><code>0</code></td><td>Retirar exatamente o que existe produz zero. O caso é importante para o limite do estoque, mas não distingue a ordem dos argumentos porque os dois têm o mesmo valor.</td></tr>
+<tr><td>6.</td><td><code>9, 3</code></td><td><code>6</code></td><td>O total e a retirada são diferentes e positivos. Calcule a diferença e confira se a função manteve a convenção anterior menos posterior, não a convenção inversa.</td></tr></tbody></table></div><p>A tabela separa três perguntas: os tipos das entradas são permitidos, os papéis das posições estão corretos e a operação é aceitável pela regra de negócio? Um par de inteiros atende à primeira pergunta mesmo se estiver invertido. Uma retirada excessiva pode respeitar a ordem e ainda ser proibida pela loja. Cada verificação responde a um tipo diferente de engano.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Um argumento pode ser um literal escrito na hora, o valor consultado de uma variável ou o resultado de uma expressão. As três formas podem fornecer o mesmo inteiro para a função em determinada chamada. A diferença está na origem do valor e no que torna o arquivo legível. Se a quantidade já veio de uma ficha e tem um nome claro, use esse nome. Se a transformação precisar de explicação, considere calcular primeiro um valor intermediário.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Enviar um dado conhecido</td><td>Coloque o valor na posição correspondente.</td><td>O tipo e o papel devem combinar com o parâmetro.</td></tr><tr><td>Usar uma quantidade já guardada</td><td>Passe o nome da variável como argumento.</td><td>O valor daquela consulta fornece a entrada para a chamada.</td></tr><tr><td>Fornecer um resultado calculado na hora</td><td>Use uma expressão como argumento.</td><td>A função recebe o valor calculado, não a fórmula escrita no arquivo.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Omitir um argumento obrigatório</h3><p>A função da etiqueta exige nome e quantidade, mas a chamada fornece apenas o texto. Leia o final da mensagem com atenção: ele identifica qual dado ainda estava sendo esperado.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function etiquetar(nome:String, quantidade:Int):Void {
+    Sys.println(nome + &quot;: &quot; + quantidade);
+  }
+  static function main() {
+    etiquetar(&quot;uva&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 5-21 : Not enough arguments, expected quantidade:Int</pre><p>“Not enough arguments” indica que faltou o parâmetro da quantidade, do tipo inteiro. Forneça a quantidade real da etiqueta na segunda posição. Esta aula trabalha com parâmetros obrigatórios; tornar algum deles opcional é uma decisão diferente, que vem depois.</p><p>A mensagem aponta para a quantidade esperada porque a chamada já forneceu o primeiro argumento de texto. Não corrija a ausência repetindo qualquer valor no fim da lista. Procure quantas unidades constam no pedido. Uma etiqueta com quantidade inventada continuaria errada no balcão, mesmo que o compilador passasse a aceitar o arquivo.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function etiquetar(nome:String, quantidade:Int):Void {
+    Sys.println(nome + &quot;: &quot; + quantidade);
+  }
+  static function main() {
+    etiquetar(&quot;uva&quot;, 2);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva: 2</pre></details>
+<h3>Enviar a quantidade no lugar do nome</h3><p>A declaração espera primeiro um texto e depois um inteiro. A chamada inverte esses dois campos. O compilador consegue detectar esta troca porque os tipos são diferentes. Encontre qual posição ele estava tentando preencher ao encontrar o primeiro inteiro.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function etiqueta(nome:String, q:Int):Void { Sys.println(nome + &quot;: &quot; + q); }
+  static function main() {
+    etiqueta(3, &quot;uva&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 14-15 : Int should be String
+Main.hx:4: characters 14-15 : ... For function argument 'nome'</pre><p>O diagnóstico diz que se esperava texto e informa o parâmetro associado. Troque as entradas para conservar tanto seus valores quanto seus papéis. Converter o três em texto só para satisfazer o primeiro parâmetro ainda deixaria a etiqueta com um nome de produto errado. A correção deve produzir uma ficha que uma pessoa realmente reconheceria como uva com três unidades.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function etiqueta(nome:String, q:Int):Void { Sys.println(nome + &quot;: &quot; + q); }
+  static function main() {
+    etiqueta(&quot;uva&quot;, 3);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva: 3</pre></details>
+<h3>Fornecer um argumento a mais</h3><p>A função de dobrar precisa de um número e só declarou uma posição. A chamada oferece dois. O compilador não tem uma regra automática para aproveitar o último nem para ignorá-lo silenciosamente. Observe que a falha não é sobre o tipo dos números; ambos poderiam ser inteiros válidos separadamente.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function dobro(n:Int):Int { return n * 2; }
+  static function main() {
+    dobro(2, 3);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 14-15 : Too many arguments</pre><p>O diagnóstico informa excesso de argumentos. Confira o contrato da tarefa. Se você precisa do dobro de dois, faça a chamada com dois e use o inteiro devolvido, como no arquivo corrigido. Se precisa multiplicar valores arbitrários, a tarefa é outra e deveria ser declarada com dois parâmetros. Apagar um dado necessário apenas para o programa compilar não atende o pedido original.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function dobro(n:Int):Int { return n * 2; }
+  static function main() {
+    Sys.println(dobro(2));
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details>
+<h3>E quando não aparece nada?</h3><p>A função recebe o argumento três e devolve seu dobro. A entrada faz a chamada sem guardar nem imprimir o resultado. O compilador consegue executar a chamada corretamente mesmo que o terminal não mostre nenhum número. Silêncio não significa que um argumento ficou faltando.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function dobro(n:Int):Int { return n * 2; }
+  static function main() {
+    dobro(3);
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Para conferir o que voltou, entregue o resultado à impressão. Mantenha o mesmo argumento; assim a diferença entre os dois arquivos é a observação, não o cálculo solicitado. Uma função que recebe dados, calcula e devolve um valor não precisa imprimir por conta própria para ser útil.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function dobro(n:Int):Int { return n * 2; }
+  static function main() {
+    Sys.println(dobro(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Parâmetro</dt><dd>Nome na declaração que representa uma entrada recebida pela função. Seu papel e seu tipo ajudam a interpretar cada chamada.</dd><dt>Argumento</dt><dd>Valor ou expressão enviado em uma chamada concreta. Pode vir de um literal, de uma variável ou de outra conta.</dd><dt>Quantidade de argumentos</dt><dd>Número de posições preenchidas. Nesta aula todas as posições declaradas são obrigatórias, independentemente de os tipos enviados estarem certos.</dd><dt>Ordem e significado</dt><dd>Cada posição liga um argumento a um parâmetro. Quando os tipos coincidem, uma troca pode ser aceita pelo compilador e ainda representar um pedido invertido.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Qual sinal separa dois argumentos na chamada?</p><div class="ex-code">etiquetar(&quot;figo&quot;<input aria-label="Complete a instrução" data-answer=","> 3);</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Na declaração de uma função, o nome que recebe um valor fornecido na chamada é o quê?</p><label><input type="radio" name="q-parametros"> Um parâmetro.</label><label><input type="radio" name="q-parametros"> A saída do terminal.</label><label><input type="radio" name="q-parametros"> Um arquivo separado.</label></div><details><summary>Conferir a explicação</summary><p>O parâmetro pertence à declaração. O dado que você fornece na chamada é o argumento.</p></details>
+<h3>Separar os dados de entrada do texto devolvido</h3><p>Uma função recebe o nome de uma mesa e uma quantidade e monta uma linha de texto. A entrada pede essa linha e só depois a envia ao terminal. Identifique os dois dados fornecidos e o valor único que volta. A quantidade de argumentos não determina quantas linhas serão escritas.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function linha(nome:String, q:Int):String { return nome + &quot;: &quot; + q; }
+  static function main() {
+    Sys.println(linha(&quot;mesa&quot;, 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa: 2</pre><p>O resultado descreve mesa com duas unidades. A impressão pertence à entrada; a função de apoio só monta o texto. Se amanhã uma tela quiser o mesmo rótulo sem usar o terminal, poderá chamar a função e usar o valor devolvido. Isso explica por que, ao ler uma assinatura, você deve perguntar separadamente o que entra, o que volta e onde aparecem os efeitos visíveis.</p>
+<div class="tryhaxe" data-goal="7&#10;11"><p class="try-task"><strong>Experimente: Preservar o saldo de abertura e a ordem da retirada.</strong> A abertura é onze e houve saída de quatro. Corrija a ordem dos argumentos da chamada, sem editar a função de saldo nem a variável original. As duas linhas precisam mostrar <code>7</code> e <code>11</code>.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function restam(total:Int, retiradas:Int):Int { return total - retiradas; }
+  static function main() {
+    var inicio = 11;
+    var saida = 4;
+    Sys.println(restam(saida, inicio));
+    Sys.println(inicio);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function restam(total:Int, retiradas:Int):Int { return total - retiradas; }
+  static function main() {
+    var inicio = 11;
+    var saida = 4;
+    Sys.println(restam(inicio, saida));
+    Sys.println(inicio);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Veja qual parâmetro a subtração usa à esquerda. Ele representa o total disponível antes da retirada, não o documento da saída.</p></details><p>Justifique por que escolher quatro e quatro tornaria esse teste pior. A diferença seria zero mesmo com os campos invertidos. Usar valores diferentes permite revelar o sentido da subtração; consultar a abertura depois confirma que a função não reescreveu o inteiro do chamador. São duas verificações diferentes concentradas em um exemplo que dá para calcular à mão.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Confira quantos valores a função pede, a ordem dos seus papéis e o tipo de cada um. Dois argumentos do mesmo tipo ainda podem estar invertidos e produzir um resultado válido, porém errado.</p><p>Ao revisar uma chamada, leia a declaração antes de tentar adivinhar o resultado pelo nome da tarefa. Conte os campos, confira a ordem e escreva o tipo e a unidade de cada um. Depois siga o uso do resultado. Essa sequência detecta tanto os erros que o compilador denuncia quanto os enganos de papel que ele não consegue distinguir.</p><p>Na próxima aula, os parâmetros opcionais mudam a regra sobre quais argumentos podem faltar.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

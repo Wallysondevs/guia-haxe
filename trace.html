@@ -3,9 +3,15 @@
 <title>Mostrar valores com trace | Guia Haxe</title>
 <meta name="description" content="Leia nome de arquivo, número da linha e valor em trace; compare texto e expressão e corrija um diagnóstico real."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Mostrar valores com trace</h1><p class="lead">Dois avisos escrevem o mesmo número. Como descobrir qual linha do programa enviou cada aviso?</p></header>
-<p><code>trace</code> é um registro de diagnóstico: ajuda quem está construindo o programa a enxergar o que ele fez. No Haxe 4.3.7 executado com <code>--interp</code>, a forma padrão mostra a posição no fonte junto do valor. Não é preciso decorar o número da linha; aprenda a lê-lo na saída.</p>
-<h2>O valor é o mesmo; a origem não</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Mostrar valores com trace</h1><p class="lead">Dois avisos escrevem o mesmo número. Como descobrir qual linha do programa enviou cada aviso?</p></header><p><code>trace</code> é um registro de diagnóstico: ajuda quem está construindo o programa a enxergar o que ele fez. No Haxe 4.3.7 executado com <code>--interp</code>, a forma padrão mostra a posição no fonte junto do valor. Não é preciso decorar o número da linha; aprenda a lê-lo na saída.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um museu conta cinco ingressos na entrada. Ao fechar a caixa aparecem dois registros com o número cinco. Um foi feito pela pessoa que contou as vendas. Outro foi feito na hora de fechar o envelope. Olhar só o número não permite descobrir qual etapa ocorreu. Um rastro de execução é uma forma de deixar uma anotação no momento em que o programa passa por certo ponto. A anotação pode informar o valor observado e o lugar do fonte em que a observação foi pedida.</p>
+<p>Não confunda esse bilhete de investigação com o ingresso que o público recebe. Quem compra normalmente quer um comprovante limpo. Quem investiga uma falha precisa saber de qual parte do programa veio um número inesperado. Nesta aula trabalhamos para a segunda pessoa. Aprenderemos a separar a origem do registro do conteúdo que foi observado e a usar os dois para responder uma pergunta. Na próxima aula veremos uma forma apropriada para a saída destinada diretamente ao público.</p>
+<p>Reserve uma folha com três colunas: momento que você queria observar, origem indicada pelo Haxe e valor que apareceu. Preencha a primeira antes de executar. Se deixar para escolher sua pergunta depois de olhar a resposta, ficará fácil justificar quase qualquer número. A previsão torna o rastro útil: mostra se você observou a etapa certa, se viu o valor esperado e qual linha merece ser relida quando as duas coisas não combinam.</p>
+</section>
+<section id="passo-1"><h2>1. Separar a origem do valor</h2>
+<p>Use o arquivo sem retirar linhas no primeiro teste. O objetivo não é decorar números de linha, mas aprender a encontrar o ponto a que eles se referem. Na transcrição há duas espécies de pontuação parecidas. Uma separa o nome do arquivo da linha; a outra separa a posição do dado. Leia primeiro a parte final para saber o que foi observado. Depois leia a parte inicial para descobrir onde procurar o pedido de observação.</p>
+<h3>O valor é o mesmo; a origem não</h3>
 <p>Copie o arquivo inteiro, inclusive as quebras de linha mostradas. Antes de rodar, procure as duas chamadas. A primeira calcula uma quantidade; a segunda informa um número pronto.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -17,13 +23,17 @@
 Main.hx:3: 5
 Main.hx:4: 5</pre>
 <p>Os dois valores são cinco. A primeira ocorrência veio da linha 3; a segunda, da 4. O prefixo é produzido pelo rastreamento padrão deste alvo. O processo terminou com código 0; não são duas mensagens de erro.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>trace</dt><dd>Pede um registro para inspeção. Diferentemente de uma mensagem de interface, esse registro inclui contexto de origem no modo usado aqui.</dd>
 <dt>(2 + 3)</dt><dd>O argumento é a expressão a observar. O Haxe calcula a soma antes de mostrar seu valor.</dd>
 <dt>Main.hx:3:</dt><dd>Leia como arquivo Main.hx, linha 3. Se inserir linhas antes da chamada, a posição poderá mudar.</dd>
 <dt>5</dt><dd>É o valor observado; não inclui os dois-pontos, o nome do arquivo nem o número da linha.</dd>
 </dl>
-<h2>Experimente: mostrar a soma em vez da conta escrita</h2>
+<p>Se dois rastros têm o mesmo valor, não conclua que a mesma instrução foi repetida. O exemplo já dá uma prova contrária: há duas chamadas em lugares distintos. Também não conclua que números diferentes exigem linhas diferentes; uma mesma chamada pode ser executada mais de uma vez com valores diferentes em programas maiores. O número de linha identifica um ponto do fonte, não conta quantas vezes alguém passou por ali. Guarde essa diferença para o exemplo da marca reutilizada.</p>
+</section>
+<section id="passo-2"><h2>2. Descobrir o que a chamada realmente observou</h2>
+<p>Imagine que o caixa deixou um bilhete escrito “dois mais três”. Você consegue ler o bilhete sem descobrir se ele somou. No fonte há uma diferença parecida entre mandar observar os caracteres de uma frase e mandar observar o resultado de uma expressão. A chamada exibe o que recebe. Não lhe cabe adivinhar que o desenho de uma operação, dentro de um texto, deveria ter sido tratado como matemática.</p>
+<h3>Experimente: mostrar a soma em vez da conta escrita</h3>
 <div class="tryhaxe" data-goal="Main.hx:3: 10">
 <p class="try-task"><strong>Missão:</strong> O rastro atual mostra o texto 4 + 6. Sem acrescentar ou remover linhas, transforme esse texto em expressão para que o valor seja <code>10</code> na linha 3. A meta inclui o prefixo real do rastreamento.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -39,7 +49,33 @@ Main.hx:4: 5</pre>
 </div>
 <details><summary>Uma pista</summary><p>Dentro de aspas o sinal + é só um caractere. Retire as aspas ao redor da conta, não os parênteses de trace.</p>
 </details>
-<h2>Uma quebra de linha muda a localização, não o cálculo</h2>
+<h3>A frase e o resultado ficam lado a lado</h3>
+<p>Registre as duas intenções num mesmo programa. Na previsão da primeira linha, mantenha os espaços e o sinal que estão entre as aspas. Na segunda, faça a conta antes de escrever.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;2 + 3&quot;);
+    trace(2 + 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 2 + 3
+Main.hx:4: 5</pre>
+<p>Neste alvo, o texto observado saiu sem as aspas delimitadoras. Os caracteres da conta ficaram visíveis na primeira linha; o número resultante apareceu na segunda. Os prefixos indicam que não foram duas versões da mesma chamada.</p>
+<h3>Dar sentido a um número no próprio registro</h3>
+<p>Agora o objetivo é que outra pessoa saiba o que significa o número. Os parênteses internos agrupam a soma antes de juntar seu resultado ao rótulo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Ingressos: &quot; + (2 + 3));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: Ingressos: 5</pre>
+<p>A posição automática diz onde procurar. A palavra Ingressos, escrita por você, diz o que estava sendo contado. Um rótulo útil acrescenta informação de negócio, não repete o nome do arquivo.</p>
+<p>Antes de acrescentar um rótulo a todos os números, pergunte se a pessoa realmente precisa dele. Para comparar dois valores no papel, a posição de origem talvez baste. Para ler uma transcrição sem ter o arquivo aberto, uma palavra curta pode poupar uma busca. Em ambos os casos, mantenha a operação que quer observar dentro do registro ou observe o nome que a guarda. Mostrar uma resposta esperada já pronta não testa o caminho que produziu o número real.</p>
+</section>
+<section id="passo-3"><h2>3. Mover a chamada e reencontrá-la</h2>
+<p>Programas mudam de aparência com frequência. Você pode acrescentar uma explicação antes de uma conta, separar duas partes com uma linha em branco ou mover uma observação para depois de outra etapa. Algumas dessas mudanças só alteram a posição indicada. Outras mudam também o valor observado. Vamos fazer primeiro uma mudança que não altera o cálculo, para ver a parte do registro que depende da organização do arquivo.</p>
+<h3>Uma quebra de linha muda a localização, não o cálculo</h3>
 <p>O código abaixo tem uma linha vazia antes da chamada. Execute o programa e compare o prefixo com o primeiro exemplo.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -50,7 +86,11 @@ Main.hx:4: 5</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: 5</pre>
 <p>O cinco não mudou de valor. Foi a chamada que passou à linha quatro. Não acrescente o nome do arquivo manualmente ao texto: isso duplicaria informação e ficaria incorreto depois de editar o arquivo.</p>
-<h2>Experimente: saber se a segunda etapa foi atingida</h2>
+<p>Ao comparar com a saída de outra pessoa, olhe primeiro o conteúdo e depois a posição. Se ambos obtiveram cinco e um arquivo ganhou uma linha em branco no começo, a diferença de origem tem uma explicação direta. Isso não autoriza a descartar qualquer diferença de posição: talvez a pessoa esteja comparando registros de duas chamadas distintas que por acaso resultaram no mesmo número. Abra o arquivo que produziu cada transcrição e confira a chamada de fato. O registro é um mapa para aquele fonte, não uma etiqueta eterna da operação.</p>
+</section>
+<section id="passo-4"><h2>4. Seguir o percurso entre dois marcos</h2>
+<p>Na bilheteria você quer saber se o programa chegou ao fechamento. Um registro que mostra o saldo ajuda a verificar a conta, mas sozinho talvez não prove que o fechamento foi atingido. Dê nomes distintos aos momentos que você quer comparar e escolha onde colocá-los. Um marco antes de uma operação fala sobre a chegada até ali. Outro depois ajuda a mostrar que o caminho prosseguiu. Tente construir as duas perguntas antes de escolher o texto dos rastros.</p>
+<h3>Experimente: saber se a segunda etapa foi atingida</h3>
 <div class="tryhaxe" data-goal="Main.hx:3: Inicio&#10;Main.hx:4: Fim">
 <p class="try-task"><strong>Missão:</strong> As duas chamadas estão em posições diferentes, mas dizem Inicio. Altere apenas o texto da segunda para <code>Fim</code>. A saída esperada é <code>Main.hx:3: Inicio</code> e <code>Main.hx:4: Fim</code>.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -68,7 +108,46 @@ Main.hx:4: 5</pre>
 </div>
 <details><summary>Uma pista</summary><p>Um rótulo curto de etapa ajuda a distinguir duas passagens pelo programa. Mantenha as duas chamadas nas mesmas linhas.</p>
 </details>
-<h2>Erro comum: o recado virou nome de variável</h2>
+<h3>Uma mesma posição pode ser usada duas vezes</h3>
+<p>Não é preciso dominar funções com parâmetros para ler este teste. A entrada chama duas vezes o mesmo trecho chamado marcar. Em cada chamada entrega um número; o trecho registra o número recebido.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function marcar(valor:Int) {
+    trace(valor);
+  }
+  static function main() {
+    marcar(2);
+    marcar(5);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 2
+Main.hx:3: 5</pre>
+<p>Os valores mudaram mas a posição se repetiu. Ela aponta para a linha que contém trace, não para as duas linhas que pediram o serviço da função. A ordem de saída conserva a ordem das chamadas neste programa.</p>
+<p>Acrescente à sua folha uma pequena distinção: “onde foi feita a observação” e “quem pediu que aquela parte trabalhasse”. As respostas podem coincidir num primeiro programa de uma linha, mas o exemplo da marca usada duas vezes mostra por que não são a mesma coisa. Quando falta contexto, combine o valor com um rótulo sobre a fase em que o caixa se encontra. Não invente o número de linha por conta própria para tentar representar quem chamou.</p>
+</section>
+<section id="passo-5"><h2>5. Decidir quais rastros devem ficar</h2>
+<p>Os registros ajudaram a encontrar uma diferença. Agora a pergunta é o que precisa ficar visível para continuar investigando e o que precisa ficar no documento do público. Se misturar as duas coisas sem pensar, o ingresso impresso pode receber informações do desenvolvimento. Vamos comparar, na mesma execução interpretada, uma instrução que pede um rastro e outra que pede uma mensagem comum de terminal. A ordem é intencional para que seja fácil achar cada linha.</p>
+<h3>Um diagnóstico e uma fala para o público</h3>
+<p>As duas linhas aparecerão na transcrição. Qual delas precisa da posição para ajudar quem está corrigindo o programa? Qual delas deveria continuar legível como um aviso independente?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;recontagem&quot;);
+    Sys.println(&quot;Ingresso confirmado&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: recontagem
+Ingresso confirmado</pre>
+<p>O registro veio acompanhado de origem. A impressão comum mostrou a frase sem esse prefixo. Escolher uma ou outra depende de quem vai ler e por que precisa da mensagem.</p>
+<aside class="note"><strong>O alvo faz diferença.</strong> Esta aula mede a saída padrão de trace no modo --interp. Outros alvos e configurações de registro podem formatar o mesmo valor de outra maneira; não use esse prefixo como parte de uma mensagem exigida por outro programa.</aside>
+<p>Para preparar a entrega do exercício, marque no papel as observações que usou só para conferir o percurso. Retire uma delas e execute de novo. Confira o efeito esperado na transcrição e confirme que o recado destinado ao público continua presente. Não apague uma conta importante junto com um aviso temporário sem verificar o comportamento do programa. Em exemplos pequenos é fácil saber qual linha tinha qual função; o hábito de distinguir investigação e saída final também serve quando o arquivo crescer.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Saber o número neste ponto do programa.</td><td>Registre a expressão que produz o valor.</td><td>Compare o valor observado com uma previsão feita por outro caminho.</td></tr><tr><td>Saber se uma fase foi alcançada.</td><td>Registre um marco com um texto reconhecível.</td><td>Um registro de abertura não prova que a execução chegou ao fechamento; escolha o ponto pela pergunta.</td></tr><tr><td>Saber o que significava um número ao rever a transcrição.</td><td>Adicione um rótulo curto ao valor.</td><td>O rótulo explica o significado. O prefixo continua explicando a origem e pode mudar quando o fonte é reorganizado.</td></tr><tr><td>Entregar uma linha limpa a quem usa o terminal.</td><td>Separe o aviso público do registro de investigação.</td><td>Verifique que o aviso não recebeu um nome de arquivo que só ajudaria quem está programando.</td></tr></tbody></table></div>
+<p>Faça a escolha antes de escrever a mensagem. Se a pergunta for onde uma execução passou, um texto sem sentido de negócio pode ser suficiente como marco temporário. Se a pergunta for por que o total mudou, observar apenas a palavra passei não revela o dado que precisa ser comparado. Um rastro útil é o menor que ajuda a tomar a próxima decisão. Uma tela cheia de números sem rótulo pode esconder tanto quanto uma tela sem números.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: o recado virou nome de variável</h3>
 <p>Alguém queria registrar a palavra Pronto, mas digitou sem aspas. Compare este fonte com a forma usada na missão anterior.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -79,7 +158,7 @@ Main.hx:4: 5</pre>
 Main.hx:3: characters 11-17 : Unknown identifier : Pronto
 Main.hx:3: characters 11-17 : ... For function argument &#x27;v&#x27;</pre>
 <p>Sem aspas, Pronto não é um texto literal. O compilador procura o nome e não encontra uma declaração correspondente; o processo termina com código 1 antes de emitir um rastro com o recado. Se quiser escrever uma palavra fixa, coloque-a entre aspas.</p>
-<h2>Conferir se o rastro voltou</h2>
+<h3>Conferir se o rastro voltou</h3>
 <p>Depois do ajuste, use a mesma classe e o mesmo comando. Agora a mensagem do programa é diferente de um diagnóstico do compilador.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -89,17 +168,64 @@ Main.hx:3: characters 11-17 : ... For function argument &#x27;v&#x27;</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: Pronto</pre>
 <p>Pronto é o conteúdo pedido pelo seu programa. Em vez de decorar a pontuação de um erro, compare o arquivo citado, o ponto de origem e o código de saída.</p>
-<aside class="note"><strong>O alvo faz diferença.</strong> Esta aula mede a saída padrão de trace no modo --interp. Outros alvos e configurações de registro podem formatar o mesmo valor de outra maneira; não use esse prefixo como parte de uma mensagem exigida por outro programa.</aside>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<h3>A expressão do rastro não é uma conta válida</h3>
+<p>As aspas aqui estão corretas para escrever a palavra cinco. O problema está em querer subtrair um inteiro dessa palavra. Pergunte se queria registrar uma frase ou fazer aritmética.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;cinco&quot; - 1);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 11-18 : String should be Int
+Main.hx:3: characters 11-18 : ... For function argument &#x27;v&#x27;</pre>
+<p>Se a intenção for quantidade, use um número na expressão; se for frase, não peça a subtração. Um rastro não suspende as regras das expressões que entrega ao compilador. O programa é verificado antes de começar.</p>
+<h3>O texto foi escrito mas a chamada não terminou</h3>
+<p>A frase tem aspas dos dois lados. Agora siga os parênteses: o caractere que iniciou a entrega de um valor precisa ter um parceiro antes de encerrar a instrução.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Fechou&quot;;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 19-20 : Expected , or )</pre>
+<p>Feche o parêntese antes do ponto e vírgula. O exemplo que registrou a palavra Pronto mostra a mesma estrutura corrigida. Não mude os números de linha para tentar corrigir um erro de pontuação.</p>
+<h3>Só há rastro numa função que não foi chamada</h3>
+<p>O arquivo contém a palavra trace e compila sem erro. Siga a porta de entrada antes de prever que o marco apareceu.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function conferir() {
+    trace(&quot;Passei&quot;);
+  }
+  static function main() {
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A entrada não chamou conferir; não havia outro rastro em seu caminho. A presença da chamada no papel não prova a passagem por ela. Coloque uma observação no caminho executado para distinguir as duas coisas.</p>
+<p>Se o programa não mostrou nada, antes de mover rastros verifique se houve erro de compilação. Um erro de escrita na última linha pode impedir que a primeira seja alcançada. Se houve apenas uma execução silenciosa, leia o caminho desde a entrada e confira a presença de uma chamada naquele percurso. Se houve registro mas o prefixo mudou, compare as versões salvas do arquivo. Esses sinais contam histórias diferentes e seria desperdício aplicar a mesma correção a todos.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O número perto do nome do arquivo é o valor contado?</td><td>Separe a posição antes de ler o conteúdo final.</td><td>Use a posição para localizar a chamada no fonte que produziu esta execução.</td></tr><tr><td>Dois valores iguais vieram do mesmo lugar?</td><td>Compare os prefixos e depois confira a ordem das chamadas.</td><td>Valores iguais podem aparecer em linhas distintas. Uma mesma linha também pode registrar valores diferentes.</td></tr><tr><td>Por que apareceram os sinais de uma operação?</td><td>Confira se a expressão estava entre aspas.</td><td>Uma frase que desenha uma conta não faz a operação.</td></tr><tr><td>Posso transformar um rastro em recibo limpando o prefixo manualmente?</td><td>Reveja a escolha da instrução e de seu público.</td><td>Uma impressão comum serve melhor para o aviso; o prefixo automático é útil porque acompanha o fonte.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete a chamada de rastreamento.</p>
 <div class="ex-code"><input aria-label="Complete a chamada de rastreamento." data-answer="trace">(&quot;cheguei&quot;);</div></div>
 <div class="mc" data-answer="2"><p class="mc-q">Duas chamadas mostram 5, uma em Main.hx:3 e outra em Main.hx:4. O que os prefixos distinguem?</p><label><input type="radio" name="revisao-trace"> A versão da linguagem.</label>
 <label><input type="radio" name="revisao-trace"> A origem de cada registro no arquivo.</label>
 <label><input type="radio" name="revisao-trace"> A quantidade de vezes que se somou o valor.</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>O número junto ao nome de arquivo identifica a linha da chamada; o 5 depois do segundo sinal de dois-pontos é o valor.</p>
+</div><details><summary>Por que essa resposta?</summary><p>O número junto ao nome de arquivo identifica a linha da chamada; o 5 depois do segundo sinal de dois-pontos é o valor.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Use trace para examinar um valor junto de sua origem. Um texto entre aspas é mostrado como texto; uma expressão é calculada. Antes de retirar um rastro, explique o que ele revelou sobre a ordem de execução.</p>
+<h3>A origem mudou e o saldo não</h3>
+<p>Você e uma colega veem o mesmo valor final. A origem dela aponta uma linha depois da sua. Em que situação os dois arquivos poderiam executar a mesma conta corretamente? O que impediria usar essa explicação sem olhar os fontes?</p>
+<details><summary>Comparar o raciocínio</summary><p>Uma linha em branco antes da chamada desloca a origem e não muda o cálculo. Mas duas chamadas diferentes podem produzir o mesmo valor. Confira o conteúdo da chamada apontada por cada arquivo e a versão que a pessoa salvou antes de decidir que os resultados são equivalentes.</p>
+</details>
+<h3>O marco certo para a pergunta certa</h3>
+<p>A entrada foi registrada, mas o total do caixa parece errado. Uma colega quer acrescentar mais duas palavras dizendo que o trabalho começou. Proponha uma observação que realmente ajude a localizar o momento da mudança.</p>
+<details><summary>Comparar o raciocínio</summary><p>Localize a operação que altera o total e observe o valor imediatamente antes e depois dela. Use nomes de fase que permitam distinguir os momentos. Mais frases sobre a entrada confirmariam a passagem pelo começo, mas deixariam sem resposta a pergunta sobre quando o número mudou.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use trace para examinar um valor junto de sua origem. Um texto entre aspas é mostrado como texto; uma expressão é calculada. Antes de retirar um rastro, explique o que ele revelou sobre a ordem de execução.</p>
+<p>Você já consegue usar um registro como evidência: escolher a pergunta, prever o que deveria acontecer, observar o valor no ponto correspondente e retornar ao fonte indicado. Conserve a diferença entre essa evidência e o texto que a pessoa usuária precisa receber. A próxima aula vai escrever esse texto como um recibo, sem depender da posição no arquivo.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/debugging-trace-log.html">Rastreamento e registro</a>, <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>.</p>
 <p>Na aula seguinte, use Sys.println para escrever apenas a saída destinada ao leitor do terminal.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -3,55 +3,103 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Números inteiros: Int | Guia Haxe</title>
 <meta name="description" content="Guarde contagens, zero e saldos negativos em Int. Leia exemplos testados e reconheça quando texto ou fração não cabe no tipo.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
-<h1>Números inteiros: Int</h1>
-<p class="lead">Sobram sete cadernos em uma caixa e três saem para a sala. Não faz sentido entregar meio caderno nessa contagem. Como deixar isso claro ao compilador?</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p><h1>Números inteiros: Int</h1><p class="lead">Sobram sete cadernos em uma caixa e três saem para a sala. Não faz sentido entregar meio caderno nessa contagem. Como deixar isso claro ao compilador?</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Int é o tipo dos números inteiros. Ele serve para contagens e para diferenças sem parte fracionária: quatro itens, zero itens ou um saldo de menos dois. Usaremos números pequenos para concentrar a atenção no tipo.</p>
-<h2 id="exemplo-1">Registre um estoque inteiro</h2>
+<p>Um almoxarifado anota quantos cadernos entram e quantos saem. Você consegue entregar um caderno ou dois; entregar meio caderno não seria o mesmo item. O tipo inteiro descreve essa escolha no programa. Compare com a pergunta “qual é a massa da caixa?”. Para essa pergunta, meio quilo pode ser exatamente a resposta. A caixa é a mesma; o tipo depende da pergunta, não do objeto que estava em cima da balança.</p>
+<p>Coloque quatro títulos numa folha: quantidade inicial, entregas, quantidade restante e diferença para o pedido. Todos podem ser números inteiros. Não são, entretanto, quatro nomes para a mesma coisa. Uma diferença negativa pode ser útil; uma prateleira com uma quantidade física negativa não faz sentido. Vamos usar o compilador para vigiar o tipo e depois usar o significado dos nomes para vigiar as contas. São duas verificações diferentes.</p>
+</section>
+<section id="passo-1"><h2>1. Contar objetos que não serão fracionados</h2>
+<p>Imagine sete cadernos empilhados. Retire três e cubra o que sobrou com um pano. Uma pessoa que ouviu os dois números pode prever o que vai aparecer ao levantar o pano. Escreva a previsão antes de rodar; depois procure no arquivo a linha que representa a retirada. Não comece pelos sinais, comece pelo que aconteceu na caixa.</p>
 <p>Crie o arquivo abaixo. O mesmo nome guarda duas contagens em momentos diferentes; a impressão só ocorre depois da retirada.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     var cadernos:Int = 7;
     cadernos = cadernos - 3;
     Sys.println(cadernos);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>var cadernos</code></dt><dd>Cria um nome que pode receber uma contagem atualizada.</dd>
+<dl class="anatomy"><dt><code>var cadernos</code></dt><dd>Cria um nome que pode receber uma contagem atualizada.</dd>
 <dt><code>:Int</code></dt><dd>Declara que o nome guarda um inteiro. A inicial é maiúscula.</dd>
 <dt><code>7</code></dt><dd>Literal inteiro: o número aparece diretamente, sem aspas.</dd>
-<dt><code>cadernos - 3</code></dt><dd>Consulta o número e subtrai três; a atribuição guarda o resultado.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>cadernos - 3</code></dt><dd>Consulta o número e subtrai três; a atribuição guarda o resultado.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 4</pre>
 <p>O programa começou com sete unidades, retirou três e imprimiu quatro. A anotação Int fica no código para o compilador: o terminal mostra o valor, não o nome do tipo.</p>
-<aside class="note"><strong>Dígitos entre aspas são texto.</strong> <code>&quot;007&quot;</code> pode ser a etiqueta de uma gaveta; <code>7</code> é uma quantidade. Se o zero à esquerda é parte do identificador, não o trate como contagem.</aside>
-<h2 id="pratica-1">Experimente: conte as páginas restantes</h2>
-<div class="tryhaxe" data-goal="9">
-<p class="try-task"><strong>Missão:</strong> Mantenha a quantidade inicial e desconte as três páginas já lidas antes da impressão. A meta é imprimir 9 como inteiro.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>O lado direito da atribuição lê sete, que ainda é o valor de cadernos naquele instante. Subtrai três e só então entrega o novo resultado ao mesmo nome. A linha de impressão lê o nome depois da alteração. O terminal não mostra a quantidade retirada nem a original, porque nenhuma dessas duas foi solicitada na impressão. Se alguém perguntar onde estão os três cadernos, a resposta pertence ao registro de entregas. A saída deste pequeno programa informa somente o saldo.</p>
+</section>
+<section id="passo-2"><h2>2. Manter o total e identificar uma unidade por vez</h2>
+<p>Há quatro pacotes com seis envelopes em cada e dois envelopes fora dos pacotes. Alguém soma quatro com dois e anuncia seis envelopes. A soma está certa como operação entre numerais, mas o primeiro quatro conta pacotes, não envelopes. Escreva ao lado de cada número o nome da unidade. Primeiro transforme a quantidade de pacotes em quantidade de envelopes; só então acrescente os soltos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var pacotes:Int = 4;
+    var porPacote:Int = 6;
+    var soltos:Int = 2;
+    var embalados = pacotes * porPacote;
+    Sys.println(embalados);
+    Sys.println(embalados + soltos);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+24
+26</pre>
+<p>Quatro grupos iguais com seis objetos dão vinte e quatro objetos. A primeira linha do terminal é uma parada de conferência: se já estiver errada, não faz sentido investigar os soltos. A segunda soma duas quantidades da mesma unidade e produz vinte e seis. O tipo inteiro não distingue envelopes de pacotes automaticamente. Nomes como por pacote e soltos fazem essa parte do trabalho para a pessoa que lê. Multiplicar no primeiro passo não é uma regra para decorar: é a tradução de uma quantidade repetida em cada pacote.</p>
+</section>
+<section id="passo-3"><h2>3. Registrar entradas e saídas sem perder o ponto de partida</h2>
+<p>A escola quer conferir o estoque depois de duas movimentações. Vieram cinco folhas de uma sala e duas foram entregues a outra. Não apague a anotação da abertura: se o fechamento der errado, o começo conhecido ajuda a localizar o desvio. Neste arquivo o programa imprime o ponto de partida, a mudança líquida e o fechamento, nessa ordem.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var abertura:Int = 8;
+    var entradas:Int = 5;
+    var saidas:Int = 2;
+    var mudanca:Int = entradas - saidas;
+    Sys.println(abertura);
+    Sys.println(mudanca);
+    Sys.println(abertura + mudanca);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+3
+11</pre>
+<p>Entraram cinco e saíram duas. Isso não significa que sobraram três folhas na escola inteira. Três é apenas quanto a caixa cresceu em relação ao começo. Ao somar esse aumento às oito folhas da abertura, obtemos o total final. Tente ler as linhas como títulos de coluna em vez de ler só os algarismos. Se a pessoa responsável entregar apenas o número três ao professor, ele não saberá se pode distribuir onze folhas ou apenas três. O mesmo tipo serve para a variação e para o total; explicitar a diferença evita o engano.</p>
+<h3>Experimente: conte as páginas restantes</h3>
+<p>A pequena retirada desta missão deve ser registrada no nome que já guarda as páginas. Observe em que instante o programa pede a impressão. Uma alteração feita depois dela não mudaria a linha já escrita.</p>
+<div class="tryhaxe" data-goal="9"><p class="try-task"><strong>Missão:</strong> Mantenha a quantidade inicial e desconte as três páginas já lidas antes da impressão. A meta é imprimir 9 como inteiro.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var paginas:Int = 12;
     Sys.println(paginas);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var paginas:Int = 12;
     paginas = paginas - 3;
     Sys.println(paginas);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>A diferença deve voltar para o mesmo nome; só depois a impressão a verá.</p></details>
-<h2 id="exemplo-2">Zero não é a mesma coisa que um saldo negativo</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A diferença deve voltar para o mesmo nome; só depois a impressão a verá.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>A quantidade da abertura é parte da história da missão e não deve ser trocada por nove na declaração. A solução registra a retirada, o que permite conferir a origem do saldo.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Ler o zero e um saldo abaixo de zero</h2>
+<p>Agora a folha de estoque compara disponibilidade com compromissos. Se o estoque e a encomenda empatarem, o balanço dá zero. Se houver mais pedidos que objetos disponíveis, a diferença indica quantos itens faltam. Nenhum caderno invisível apareceu na prateleira. Mudamos o significado do número: estamos registrando uma diferença em relação a um compromisso.</p>
 <p>Nesta planilha, saldo mede a diferença entre o que existe e o que foi prometido. O resultado pode ficar abaixo de zero sem deixar de ser inteiro.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     var saldo:Int = 0;
     Sys.println(saldo);
@@ -59,88 +107,247 @@
     Sys.println(saldo);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 0
 -2</pre>
 <p>A primeira linha indica equilíbrio; na segunda, faltam duas unidades para atender à promessa. Diferente de uma contagem física de cadernos, essa diferença pode ser negativa. Int não exige que o número seja positivo.</p>
-<div class="table-wrap"><table class="ref"><caption>Decida pela pergunta que o dado responde</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>Quantos estojos há na gaveta?</td><td><code>Int</code></td><td>A resposta é uma quantidade inteira.</td></tr>
-<tr><td>Qual é a variação desde ontem?</td><td><code>Int</code></td><td>Zero e diferenças negativas também cabem.</td></tr>
-<tr><td>Qual é o código impresso na gaveta?</td><td><code>String</code></td><td>Os caracteres do rótulo podem começar com zero.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: encontre o saldo</h2>
-<div class="tryhaxe" data-goal="-3">
-<p class="try-task"><strong>Missão:</strong> Há duas unidades e cinco reservas. Troque a soma por uma subtração para mostrar o saldo disponível menos reservado. A única saída deve ser -3.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>A primeira impressão representa equilíbrio e a segunda representa falta. O sinal de menos faz parte da informação; apagá-lo só para deixar o relatório mais bonito transforma falta em sobra. Para testar sua leitura, diga o que significa dois em cada uma das frases “há dois cadernos na caixa”, “faltam dois cadernos para o pedido” e “a diferença entre estoque e pedido é menos dois”. A segunda e a terceira podem descrever a mesma situação, mas adotam convenções distintas para apresentar a falta.</p>
+<h3>Experimente: encontre o saldo</h3>
+<p>Desenhe duas peças numa pilha e faça cinco marcas de reserva. As três marcas sem peça mostram o tamanho da falta. Agora escolha a ordem da subtração que comunica falta com um sinal negativo.</p>
+<div class="tryhaxe" data-goal="-3"><p class="try-task"><strong>Missão:</strong> Há duas unidades e cinco reservas. Troque a soma por uma subtração para mostrar o saldo disponível menos reservado. A única saída deve ser -3.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var itens:Int = 2;
     var reservas:Int = 5;
     Sys.println(itens + reservas);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var itens:Int = 2;
     var reservas:Int = 5;
     Sys.println(itens - reservas);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>O lado esquerdo deve ser a quantidade existente, não o número de reservas.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O lado esquerdo deve ser a quantidade existente, não o número de reservas.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+-3</pre>
+<p>Inverter a ordem da subtração seria uma forma de medir a falta como número positivo. A meta adotou a convenção estoque menos reservas, por isso o sinal precisa ser mantido.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Formar conjuntos completos e contar as peças avulsas</h2>
+<p>O material será embalado em caixas de quatro. A coordenação não quer saber quanto cada pessoa receberia se tudo fosse divisível. Ela quer saber quantos itens não fecharam uma caixa. O resto da divisão entre duas quantidades inteiras responde a essa pergunta. Compare a contagem com um desenho de onze círculos separados em grupos de quatro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var itens:Int = 11;
+    var porCaixa:Int = 4;
+    var soltos:Int = itens % porCaixa;
+    var emCaixas:Int = itens - soltos;
+    Sys.println(soltos);
+    Sys.println(emCaixas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+8</pre>
+<p>Formam-se dois grupos de quatro e sobram três círculos. Subtraindo os três do total, obtemos oito objetos efetivamente embalados. Oito não é o número de caixas. Conte os grupos no desenho para ver por quê. A primeira impressão é uma contagem de itens avulsos; a segunda continua em itens, mas só os que entraram em caixas completas. Se os dois resultados somados não devolverem o total de onze, houve uma perda ou contagem dupla em algum lugar. Essa conferência detecta erros que o tipo não poderia detectar sozinho.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Leia as perguntas da primeira coluna como se fossem feitas no balcão. Um número escrito numa ficha pode identificar o armário, indicar a quantidade de objetos ou representar uma medida. Quem precisa somar estoque quer uma coisa. Quem precisa localizar a porta com a placa exata quer outra. Não deixe a aparência do papel decidir o tipo por você.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: Decida pela pergunta que o dado responde</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Quantos estojos há na gaveta?</td><td><code>Int</code></td><td>A resposta é uma quantidade inteira.</td></tr>
+<tr><td>Qual é a variação desde ontem?</td><td><code>Int</code></td><td>Zero e diferenças negativas também cabem.</td></tr>
+<tr><td>Qual é o código impresso na gaveta?</td><td><code>String</code></td><td>Os caracteres do rótulo podem começar com zero.</td></tr>
+<tr><td>A caixa é identificada por 004.</td><td><code>var etiqueta:String = &quot;004&quot;;</code></td><td>Quando os zeros identificam a etiqueta e não devem desaparecer. Não some etiquetas para contar caixas.</td></tr>
+<tr><td>Há objetos que não completam mais um pacote.</td><td><code>var soltos:Int = itens % porCaixa;</code></td><td>Quando a resposta procurada é uma quantidade de itens avulsos. O tamanho do pacote, neste cálculo, é positivo.</td></tr>
+</tbody></table></div>
+<p>Para decidir entre uma contagem e uma medida, experimente acrescentar mentalmente metade da unidade. Meia hora de aula é uma duração plausível; meio aluno presente não é uma contagem de pessoas. Se o problema mudar de pessoas para duplas incompletas, mude também os nomes. Um tipo correto continua podendo responder à pergunta errada.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Quando uma contagem parece estranha, verifique primeiro se o arquivo foi aceito. Uma mensagem com o nome do arquivo aponta para o código; uma saída normal com o valor errado aponta muitas vezes para o significado da conta. A seguir, compare o pedido original com a unidade que cada nome representa.</p>
 <h3>Escrevi uma quantidade como se fosse uma etiqueta</h3>
 <p>Leia atentamente o lado direito da declaração. Os dígitos parecem um número, mas estão entre aspas.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     var pecas:Int = &quot;12&quot;;
     Sys.println(pecas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-26 : String should be Int</pre>
 <p>O diagnóstico distingue String de Int. Corrija a origem do dado: neste exemplo você controla o literal e pode escrever 12 sem aspas.</p>
+<p>Se a mesma caixa também precisa conservar uma etiqueta com dois dígitos, use um nome de texto para a etiqueta e outro numérico para a quantidade. Um conserto que elimina as aspas é bom para fazer contas, mas pode ser ruim para preservar um código escrito.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     var pecas:Int = 12;
     Sys.println(pecas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 12</pre>
 </details>
 <h3>A medida precisava de meia unidade</h3>
 <p>Uma peça pode pesar 2,5 unidades, mas isso já não é uma contagem de peças inteiras.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     var peso:Int = 2.5;
     Sys.println(peso);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-24 : Float should be Int</pre>
 <p>O compilador recebeu um Float onde se prometeu Int. Não descarte a fração para silenciar a mensagem: sendo uma medida, use Float.</p>
+<p>A mensagem não pede que você jogue fora a fração. Ela ajuda a notar que a escolha inicial do tipo foi estreita demais para a medida real. Volte à pergunta da balança antes de escolher uma correção.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     var peso:Float = 2.5;
     Sys.println(peso);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 2.5</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>A divisão foi escrita como se produzisse sempre um inteiro</h3>
+<p>Oito cadernos serão divididos igualmente entre duas turmas. Até quando a conta fecha, o tipo produzido pelo operador de divisão merece atenção.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var porTurma:Int = 8 / 2;
+    Sys.println(porTurma);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-30 : Float should be Int</pre>
+<p>O compilador não está discutindo a tabuada. Ele informa que o tipo do resultado da expressão de divisão é fracionário, enquanto o nome à esquerda exige um inteiro. Quando a pergunta admite uma média, deixe o resultado como medida. Para distribuir objetos indivisíveis, decida também como lidar com sobras: declarar a média inteira por vontade própria não resolve a distribuição.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var porTurma:Float = 8 / 2;
+    Sys.println(porTurma);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>Somei pedidos como se fossem entregas</h3>
+<p>Há cinco cadernos disponíveis, mas quatro já foram reservados. O programa aceita somar os dois inteiros. Leia o saldo como se fosse uma promessa ao próximo visitante.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var estoque:Int = 5;
+    var reservados:Int = 4;
+    Sys.println(estoque + reservados);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre>
+<p>Uma reserva diminui a parte que você ainda pode oferecer. As duas operações são válidas para números inteiros, por isso não espere uma mensagem de tipo. Volte à mesa: cubra quatro dos cinco cadernos com um papel escrito reservado. Agora conte os descobertos. É essa quantidade que a última impressão deve representar.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var estoque:Int = 5;
+    var reservados:Int = 4;
+    Sys.println(estoque - reservados);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A contagem pode mudar corretamente sem que seja produzido um relatório. O próximo terminal termina logo após o comando. Não há linha com zero escondida ali.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var blocos:Int = 4;
+    blocos = blocos - 4;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Não imprimir nada e imprimir a quantidade zero são situações diferentes. No primeiro arquivo a caixa ficou vazia, mas ninguém pediu a impressão do estoque atualizado. No segundo há uma linha de resposta, e o algarismo zero confirma uma contagem feita. Guarde essa diferença antes de tratar um campo em branco como se fosse um dado medido.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var blocos:Int = 4;
+    blocos = blocos - 4;
+    Sys.println(blocos);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Use estas quatro perguntas para revisar uma coluna do estoque antes de conectá-la a outras contas.</p>
+<dl><dt>Quantidade</dt><dd>Quantos objetos completos há? Identifique o objeto contado. Dois pacotes e dois cadernos usam inteiros, mas não representam a mesma coisa.</dd>
+<dt>Diferença</dt><dd>Quanto falta ou sobra em relação a um pedido? Escolha uma ordem de subtração e deixe claro o significado de um resultado negativo.</dd>
+<dt>Unidade</dt><dd>Uma linha fala em itens, caixas ou itens por caixa? Escreva isso na sua folha de acompanhamento antes de escolher a operação.</dd>
+<dt>Resto</dt><dd>Quantos objetos não couberam nos grupos completos? Use o tamanho positivo do grupo como divisor e não leia o resultado como número de caixas.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Indique o tipo para uma contagem inteira de caixas.</p><div class="ex-code">var caixas:<input aria-label="Tipo inteiro em Haxe" data-answer="Int"> = 6;</div></div>
 <div class="mc" data-answer="3"><p class="mc-q">Qual destes valores, como escrito, é um literal Int?</p>
 <label><input type="radio" name="revisao-int"> <code>&quot;8&quot;</code></label>
 <label><input type="radio" name="revisao-int"> <code>8.5</code></label>
 <label><input type="radio" name="revisao-int"> <code>-8</code></label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>O valor negativo é inteiro (o sinal de menos é aplicado ao literal 8). As aspas criam texto e 8.5 tem parte fracionária.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>O valor negativo é inteiro (o sinal de menos é aplicado ao literal 8). As aspas criam texto e 8.5 tem parte fracionária.</p>
+<p>Tente substituir os números por nomes de objetos na sua justificativa. Assim fica mais fácil descobrir quando você está falando de uma etiqueta e quando realmente está falando de uma quantidade.</p>
+</details>
+<h3>Confira um inventário sem executar nada</h3>
+<p>Na abertura havia nove cadernos. Cinco estavam reservados e a escola recebeu três novos. Uma pessoa diz que agora pode oferecer dezessete cadernos: somou todos os números escritos na ficha. Outra diz que só pode oferecer sete. Explique qual delas está contando a parte disponível. Identifique também o total físico que estaria na prateleira antes de entregar qualquer reserva.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Depois da entrega da escola há doze cadernos físicos. Cinco já têm destino e não estão livres para novos pedidos. Restam sete para oferecer. A soma que chegou a dezessete contou como entrada justamente os cadernos que deveriam ser separados. Todos os números cabem no tipo inteiro. Descobrir o erro exigiu interpretar as colunas, não mudar o tipo do programa.</p>
+</details>
+<h3>Experimente: separar os itens para transporte</h3>
+<p>Você vai preparar um relatório de embalagem. Uma linha responde ao balcão que entrega itens soltos; a outra responde a quem transporta só os que já estão em grupos completos.</p>
+<div class="tryhaxe" data-goal="2&#10;12"><p class="try-task"><strong>Missão:</strong> Há catorze envelopes em grupos de quatro. Corrija o cálculo de avulsos e mantenha o cálculo de embalados a partir dele. A saída deve indicar 2 envelopes avulsos e 12 embalados, um número por linha.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var envelopes:Int = 14;
+    var grupo:Int = 4;
+    var avulsos = envelopes - grupo;
+    Sys.println(avulsos);
+    Sys.println(envelopes - avulsos);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var envelopes:Int = 14;
+    var grupo:Int = 4;
+    var avulsos = envelopes % grupo;
+    Sys.println(avulsos);
+    Sys.println(envelopes - avulsos);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O que sobra depois dos grupos completos se obtém com o resto, não subtraindo um único grupo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+4</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+12</pre>
+<p>O total pode ser recomposto com as duas linhas. Esse pequeno teste funciona sem conhecer o nome das variáveis, desde que você saiba a unidade de cada resultado.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Escolha Int para contagens inteiras e diferenças que podem ser negativas. Explique por que um código de armário e a quantidade de armários podem precisar de tipos diferentes, mesmo quando ambos parecem feitos de dígitos.</p>
+<p>Uma contagem só é útil quando alguém sabe o que foi contado e em relação a quê. No fechamento do estoque, informe se o número representa objetos que existem, objetos já prometidos ou diferença para um compromisso. Procure uma conferência independente, como somar embalados e avulsos para recuperar o total. Isso transforma um algarismo isolado em uma informação que outra pessoa pode conferir.</p>
 <p>Na próxima aula, Float permite representar uma medição com parte fracionária.</p>
 <p>Para consultar: <a href="https://api.haxe.org/Int.html">API oficial: Int</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

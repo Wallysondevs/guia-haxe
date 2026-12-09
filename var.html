@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Declarar variáveis com var | Guia Haxe</title>
+<meta name="description" content="Declare e atualize uma variável em Haxe 4.3.7. Acompanhe as vagas de uma oficina, preveja a saída e corrija erros reais do compilador.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head>
+<body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Declarar variáveis com <code>var</code></h1>
+<p class="lead">Uma oficina de desenho abre oito vagas. Três pessoas se inscrevem. Como fazer o programa mostrar primeiro as vagas da abertura e depois as que restaram, sem trocar o nome da informação?</p></header>
+<p>Chame essa informação de <code>vagas</code>. O nome permanece; o valor que ele representa pode mudar. Em um programa, um nome que guarda um valor assim é uma <strong>variável</strong>. Nesta aula você vai criar uma, trocar seu valor e guardar uma cópia de um número antes que ele mude.</p>
+
+<h2 id="primeira">Da inscrição ao número de vagas</h2>
+<p>Abra um arquivo chamado <strong>Main.hx</strong> e copie o programa inteiro. O nome do arquivo corresponde ao da classe <code>Main</code>. A execução começa em <code>main()</code>. Antes de rodar, tente dizer qual das duas linhas do terminal mostrará o número menor.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 8;
+    Sys.println(vagas);
+    vagas = vagas - 3;
+    Sys.println(vagas);
+  }
+}</pre>
+<dl class="anatomy">
+<dt>var</dt><dd>Declara a variável: apresenta um nome novo ao compilador. Não repita essa palavra só para mudar o valor depois.</dd>
+<dt>vagas</dt><dd>É o nome que escolhemos. Ao ler <code>vagas</code>, sem aspas, o programa consulta seu valor naquele instante.</dd>
+<dt>=</dt><dd>Significa “atribua”: primeiro obtenha o valor à direita, depois guarde-o no nome à esquerda. Aqui não é uma pergunta sobre igualdade.</dd>
+<dt>8;</dt><dd>O número inteiro <code>8</code> é o primeiro valor. O ponto e vírgula termina a instrução: ele não faz parte do número.</dd>
+</dl>
+<p>Abra o terminal na pasta de <code>Main.hx</code> e rode o comando abaixo. <code>haxe</code> chama o compilador; <code>-main Main</code> escolhe a classe de entrada; <code>--interp</code> pede para executar ali mesmo, sem gerar um aplicativo separado. A parte antes do comando é só o prompt do terminal.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8
+5</pre>
+<p>A primeira chamada a <code>Sys.println</code> escreve <code>8</code>. Na atribuição <code>vagas = vagas - 3</code>, o lado direito ainda lê o valor antigo: oito menos três dá cinco. Só então <code>vagas</code> passa a valer cinco. A segunda chamada imprime esse novo valor. O processo terminou com código <strong>0</strong> (sucesso).</p>
+<aside class="note"><strong>Atribuir não imprime.</strong> É <code>Sys.println</code> que escreve no terminal. Se seu programa só declarar ou alterar a variável, ele pode terminar normalmente sem mostrar o número. Para conferir o valor, coloque <code>Sys.println(vagas);</code> logo depois da linha que você quer investigar.</aside>
+
+<h2 id="pratica1">Experimente: entregar as fichas</h2>
+<div class="tryhaxe" data-goal="7">
+<p class="try-task"><strong>Missão:</strong> A mesa começou com <strong>12 fichas</strong> e entregou <strong>5</strong>. Crie uma linha entre a declaração e a impressão para descontar as fichas entregues. Mantenha o valor inicial e a chamada a <code>Sys.println</code>. A única linha de saída deve ser <code>7</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fichas = 12;
+    Sys.println(fichas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fichas = 12;
+    fichas = fichas - 5;
+    Sys.println(fichas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A declaração já existe. Escreva <code>fichas</code> dos dois lados do sinal de atribuição e use a subtração do lado direito.</p></details>
+
+<h2 id="guardar">Como preservar o número da abertura?</h2>
+<p>Imagine que alguém pergunte, no fim das inscrições, quantas vagas havia no início. Alterar <code>vagas</code> não mantém um histórico. Antes de atualizar o número, dê um segundo nome a uma cópia do valor inteiro. Troque o arquivo por este programa e rode o mesmo comando:</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 8;
+    var naAbertura = vagas;
+    vagas = 5;
+    Sys.println(naAbertura);
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8
+5</pre>
+<p>Quando <code>var naAbertura = vagas;</code> é executada, <code>vagas</code> vale oito. O programa copia esse inteiro para <code>naAbertura</code>. Mudar <code>vagas</code> para cinco depois não altera o número já copiado. Os números saíram na mesma ordem do primeiro exemplo, mas por outro motivo: aqui as duas impressões ocorreram <em>depois</em> da atualização.</p>
+<div class="table-wrap"><table class="ref"><caption>Escolha a linha conforme o que você precisa lembrar</caption>
+<thead><tr><th scope="col">Situação</th><th scope="col">Linha</th><th scope="col">Por quê?</th></tr></thead>
+<tbody><tr><td>É a primeira contagem.</td><td><code>var vagas = 8;</code></td><td>Ainda não existe um nome para consultar.</td></tr>
+<tr><td>Já existe uma contagem; sobraram cinco lugares.</td><td><code>vagas = 5;</code></td><td>O mesmo nome passa a guardar o novo número.</td></tr>
+<tr><td>Você quer comparar o início com o fim.</td><td><code>var naAbertura = vagas;</code></td><td>Guarde o inteiro anterior em outra variável antes de atualizar.</td></tr></tbody></table></div>
+
+<h2 id="pratica2">Experimente: imprimir antes e depois</h2>
+<div class="tryhaxe" data-goal="6&#10;2">
+<p class="try-task"><strong>Missão:</strong> O programa abaixo guardou uma cópia do número de lugares livres, mas imprime o valor atual duas vezes. Altere <em>só a primeira impressão</em>: as duas linhas devem mostrar <code>6</code> e <code>2</code>, nessa ordem, sem escrever esses números diretamente nas chamadas.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var livres = 6;
+    var antes = livres;
+    livres = 2;
+    Sys.println(livres);
+    Sys.println(livres);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var livres = 6;
+    var antes = livres;
+    livres = 2;
+    Sys.println(antes);
+    Sys.println(livres);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Qual nome recebeu a cópia antes de a variável <code>livres</code> mudar? Leia esse nome na primeira impressão.</p></details>
+
+<h2 id="erros">Quando o resultado não é o esperado</h2>
+<h3>1. Apareceu a palavra “vagas”, não o número</h3>
+<p>Com aspas você escreveu um texto; sem aspas você se referiu à variável. A diferença não provoca erro de compilação. Ela só fica evidente na saída deste arquivo:</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 8;
+    Sys.println(&quot;vagas&quot;);
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+vagas
+8</pre>
+<p>Se a sua intenção era mostrar o número, use a segunda forma: <code>Sys.println(vagas)</code>.</p>
+
+<h3>2. Escrevi o nome ligeiramente diferente</h3>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 8;
+    Sys.println(vaga);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-21 : Unknown identifier : vaga
+Main.hx:4: characters 17-21 : ... For function argument 'v'</pre>
+<p><code>Unknown identifier</code> quer dizer “nome desconhecido”. A primeira linha do diagnóstico aponta para a linha 4 de <code>Main.hx</code>. O programa declarou <code>vagas</code>, no plural, e tentou ler <code>vaga</code>. Corrija para <code>Sys.println(vagas);</code>. A linha seguinte do diagnóstico dá contexto: a falha aconteceu no argumento da função. O processo saiu com código <strong>1</strong> e não imprimiu o número.</p>
+
+<h3>3. Dei um nome, mas esqueci de guardar algo nele</h3>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas:Int;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-22 : Local variable vagas used without being initialized</pre>
+<p><code>:Int</code> diz que o valor será um inteiro; não escolhe um número por você. A mensagem diz que a variável local foi usada sem ter recebido um valor. Para consertar, insira <code>vagas = 8;</code> imediatamente antes de <code>Sys.println(vagas);</code>. Rodando o arquivo corrigido, o laboratório mostrou:</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+
+<h3>4. Tentei trocar um número por texto</h3>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 8;
+    vagas = &quot;cinco&quot;;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-20 : String should be Int</pre>
+<p>A atribuição inicial guardou <code>8</code>; com isso o compilador reconheceu <code>vagas</code> como um inteiro (<code>Int</code>). A mensagem diz que encontrou texto (<code>String</code>) onde esperava um inteiro. Para guardar a quantidade, use <code>vagas = 5;</code>, sem aspas. <code>var</code> deixa trocar o <em>valor</em>; não torna o nome compatível com qualquer tipo.</p>
+<p>Os comandos, saídas e diagnósticos acima foram conferidos com Haxe 4.3.7 no alvo <code>--interp</code>. Se mover ou reindentar as linhas, a posição informada no erro pode mudar.</p>
+
+<h2 id="exercicios">Verifique o que aprendeu</h2>
+<div class="exercise"><p>Complete a linha para <strong>apresentar um novo nome</strong> e guardar o número de participantes.</p>
+<div class="ex-code"><input aria-label="Palavra que declara uma variável" data-answer="var"> participantes = 4;</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">A variável <code>lugares</code> vale 4. Qual linha faz o mesmo nome passar a valer 3?</p>
+<label><input type="radio" name="revisao-var"> <code>Sys.println(lugares);</code></label>
+<label><input type="radio" name="revisao-var"> <code>var anterior = lugares;</code></label>
+<label><input type="radio" name="revisao-var"> <code>lugares = lugares - 1;</code></label></div>
+<details><summary>Por que a terceira opção?</summary><p>Ela primeiro lê quatro à direita, subtrai um e guarda três à esquerda. A primeira só imprime; a segunda guarda uma cópia em outro nome.</p></details>
+
+<h2 id="resumo">Resumo</h2>
+<p>Declare com <code>var nome = valor;</code>. Depois, escreva <code>nome = outroValor;</code> para atualizar e use o nome sem aspas para consultar. Explique a alguém por que <code>naAbertura</code> ainda valia oito depois que <code>vagas</code> passou a valer cinco. Se conseguir prever as duas saídas sem rodar o programa, você já está lendo as atribuições na ordem certa.</p>
+<p>Na sequência do percurso, <strong>final</strong> responde à pergunta inversa: como impedir que um nome receba outro valor?</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

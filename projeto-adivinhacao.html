@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: jogo de adivinhação | Guia Haxe</title>
+<meta name="description" content="Construa um jogo por versões: dicas, entradas inválidas, limite de tentativas, segredo controlado e placar de várias rodadas."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PROJETOS · OFICINA 2</p><h1>Projeto: jogo de adivinhação</h1><p class="lead">O computador guarda um número de um a vinte. Você tem cinco palpites válidos. Se tentar um número pequeno demais, recebe a pista maior; se tentar um grande demais, a pista menor. Vamos fazer um jogo que também saiba quando parar.</p></header><p>Antes de experimentar a sorte, faremos partidas com segredo conhecido. Isso permite conferir a direção das dicas, ver se a quinta tentativa ainda vale e repetir uma falha sem depender de sorte. No fim haverá também um modo para uma partida comum com segredo sorteado.</p>
+<section id="plano"><h2>O plano</h2>
+<p>Nosso jogo cresce como uma partida de papel. Primeiro julgaremos um palpite conhecido. Depois guardaremos o segredo enquanto chegam vários palpites e daremos pistas. Só então contaremos tentativas, introduziremos o sorteio e ligaremos o teclado ao placar. Nenhuma mudança de sorte deve tornar uma falha impossível de reproduzir.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>Segredo</dt><dd>Um inteiro de um a vinte que não muda enquanto a rodada está aberta.</dd>
+<dt>Tentativa válida</dt><dd>Uma entrada inteira dentro da faixa. Uma letra ou número fora dela não gasta uma tentativa.</dd>
+<dt>Placar</dt><dd>Somente vitórias e pontos de rodadas terminadas entram no total da sessão.</dd>
+</dl>
+</section>
+<section id="versao-1"><h2>Versão 1: confira um palpite</h2>
+<h3>Comece com um acerto que cabe no papel</h3>
+<p>O segredo e o palpite são conhecidos. Essa primeira versão ainda não tem teclado nem sorteio.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var segredo = 7;
+    var palpite = 7;
+    Sys.println(palpite == segredo ? &quot;acertou&quot; : &quot;tente outra&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+acertou</pre>
+<p>Uma comparação responde se os valores são iguais. Ela não diz se um erro ficou acima ou abaixo do segredo.</p>
+</section>
+<section id="versao-2"><h2>Versão 2: repita e dê pistas</h2>
+<h3>Observe um erro de cada lado</h3>
+<p>Leia as palavras do ponto de vista de quem joga. A pista maior quer dizer que o segredo é maior do que o palpite anterior.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var segredo = 7;
+    for (n in [3,9,7]) {
+      if (n == segredo) { Sys.println(&quot;acertou&quot;); break; }
+      Sys.println(n &lt; segredo ? &quot;maior&quot; : &quot;menor&quot;);
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+maior
+menor
+acertou</pre>
+<p>O primeiro palpite vale três e o segundo vale nove. Trocar a direção das pistas seria claramente visível nesse roteiro.</p>
+<h3>Experimente: Conserte a dica</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: maior">
+<p class="try-task"><strong>Missão:</strong> Esta caixa portátil usa dados fixos, sem teclado ou sorteio. O palpite é pequeno demais; a pista deve orientar a subir.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var segredo = 7;
+    var n = 3;
+    trace(n &lt; segredo ? &quot;menor&quot; : &quot;maior&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var segredo = 7;
+    var n = 3;
+    trace(n &lt; segredo ? &quot;maior&quot; : &quot;menor&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Compare o palpite com o segredo, mas escreva a direção para o próximo palpite da pessoa.</p>
+</details>
+</section>
+<section id="versao-3"><h2>Versão 3: conte sem gastar entradas inválidas</h2>
+<h3>Conte uma tentativa no momento certo</h3>
+<p>A lista já traz palpites numéricos válidos. Incrementamos antes de julgar para que o primeiro acerto conte como uma tentativa.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var segredo = 8;
+    var usadas = 0;
+    for (n in [2,8,9]) {
+      usadas++;
+      if (n == segredo) break;
+    }
+    Sys.println(&quot;usadas: &quot; + usadas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+usadas: 2</pre>
+<p>O nove aparece na lista, mas nunca foi jogado depois do acerto. O total não é o comprimento da lista.</p>
+<h3>Um palpite não deve aceitar um sufixo escondido</h3>
+<p>A conversão simples pode aceitar um prefixo numérico de uma palavra maior. Isolamos esse problema antes de escrever a validação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.parseInt(&quot;7x&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>O fato de a conversão devolver sete não torna o texto inteiro uma entrada válida. O programa final verificará a forma completa e o intervalo.</p>
+</section>
+<section id="versao-4"><h2>Versão 4: sorteio para jogar, segredo controlado para testar</h2>
+<h3>Teste o contrato, não procure adivinhar o sorteio</h3>
+<p>O limite superior fornecido ao sorteio não está incluído. Somar um leva o resultado à faixa de um a vinte. O valor observado pode variar, então o programa verifica apenas a propriedade prometida.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 1 + Std.random(20);
+    Sys.println(n &gt;= 1 &amp;&amp; n &lt;= 20);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>Este ensaio não produz nem promete uma sequência repetível de sorteios. Nas missões e testes fixamos o segredo explicitamente.</p>
+<h3>Dois ensaios repetíveis com a mesma entrada</h3>
+<p>Aqui o programa usa um segredo conhecido. Observe as duas execuções iguais sem interferir no gerador de números aleatórios.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 7;
+    Sys.println(n == 7 ? &quot;conhecido&quot; : &quot;inesperado&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+conhecido
+ana@notebook:~$ haxe -main Main --interp
+conhecido</pre>
+<p>Controlar o dado de entrada é diferente de descobrir uma semente específica de um gerador que poderia mudar entre plataformas.</p>
+</section>
+<section id="versao-5"><h2>Versão 5: jogue no terminal e feche o placar</h2>
+<h3>Jogue duas rodadas conhecidas e some o placar</h3>
+<p>Salve Main.hx e Jogo.hx na mesma pasta. Sem argumentos, haxe --run Main inicia uma rodada sorteada; digite um palpite por linha. O comando do quadro fornece segredos fixos por argumento e as jogadas por entrada padrão, para que você possa comparar o resultado exatamente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var segredos:Array&lt;Int&gt; = [];
+    for (a in Sys.args()) {
+      var n = Jogo.numero(a);
+      if (n == null) { Sys.println(&quot;segredo deve estar entre 1 e 20&quot;); return; }
+      segredos.push(n);
+    }
+    if (segredos.length == 0) segredos.push(1 + Std.random(20));
+    var vitorias = 0;
+    var total = 0;
+    var sessaoEncerrada = false;
+    for (i in 0...segredos.length) {
+      var j = new Jogo(segredos[i]);
+      Sys.println(&quot;rodada &quot; + (i + 1) + &quot;: 1 a 20; 5 palpites&quot;);
+      while (!j.terminou) {
+        var texto:String;
+        try { texto = StringTools.trim(Sys.stdin().readLine()); }
+        catch (_:haxe.io.Eof) { sessaoEncerrada = true; break; }
+        if (texto == &quot;sair&quot;) { sessaoEncerrada = true; break; }
+        Sys.println(j.palpite(texto));
+      }
+      if (sessaoEncerrada) { Sys.println(&quot;sessao encerrada&quot;); break; }
+      if (j.venceu) vitorias++;
+      total += j.pontos;
+    }
+    Sys.println(&quot;placar: &quot; + vitorias + &quot; vitoria(s), &quot; + total + &quot; ponto(s)&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Jogo.hx">class Jogo {
+  public final segredo:Int;
+  public var usadas(default, null):Int = 0;
+  public var terminou(default, null):Bool = false;
+  public var venceu(default, null):Bool = false;
+  public var pontos(default, null):Int = 0;
+  public function new(segredo:Int) {
+    if (segredo &lt; 1 || segredo &gt; 20) throw &quot;segredo fora da faixa&quot;;
+    this.segredo = segredo;
+  }
+  public static function numero(s:String):Null&lt;Int&gt; {
+    var t = StringTools.trim(s);
+    if (!~/^[0-9]{1,2}$/.match(t)) return null;
+    var n = Std.parseInt(t);
+    return (n != null &amp;&amp; n &gt;= 1 &amp;&amp; n &lt;= 20) ? n : null;
+  }
+  public function palpite(s:String):String {
+    if (terminou) return &quot;rodada encerrada&quot;;
+    var n = numero(s);
+    if (n == null) return &quot;use inteiro de 1 a 20&quot;;
+    usadas++;
+    if (n == segredo) {
+      terminou = true; venceu = true; pontos = 6 - usadas;
+      return &quot;acertou | pontos: &quot; + pontos;
+    }
+    if (usadas &gt;= 5) { terminou = true; return &quot;acabou | segredo: &quot; + segredo; }
+    return n &lt; segredo ? &quot;maior&quot; : &quot;menor&quot;;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ printf &#x27;3\n7\n9\n&#x27; | haxe --run Main 7 9
+rodada 1: 1 a 20; 5 palpites
+maior
+acertou | pontos: 4
+rodada 2: 1 a 20; 5 palpites
+acertou | pontos: 5
+placar: 2 vitoria(s), 9 ponto(s)</pre>
+<p>O primeiro acerto usa duas tentativas e vale quatro; o segundo usa uma e vale cinco. O placar não conta cada dica como uma rodada.</p>
+<h3>Veja derrota, entrada inválida e encerramento pelo fluxo</h3>
+<p>O núcleo é o mesmo da versão final. As sessões abaixo cobrem três bordas diferentes. Um palpite fora da faixa não é uma sexta chance escondida nem gera pontuação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var segredos:Array&lt;Int&gt; = [];
+    for (a in Sys.args()) {
+      var n = Jogo.numero(a);
+      if (n == null) { Sys.println(&quot;segredo deve estar entre 1 e 20&quot;); return; }
+      segredos.push(n);
+    }
+    if (segredos.length == 0) segredos.push(1 + Std.random(20));
+    var vitorias = 0;
+    var total = 0;
+    var sessaoEncerrada = false;
+    for (i in 0...segredos.length) {
+      var j = new Jogo(segredos[i]);
+      Sys.println(&quot;rodada &quot; + (i + 1) + &quot;: 1 a 20; 5 palpites&quot;);
+      while (!j.terminou) {
+        var texto:String;
+        try { texto = StringTools.trim(Sys.stdin().readLine()); }
+        catch (_:haxe.io.Eof) { sessaoEncerrada = true; break; }
+        if (texto == &quot;sair&quot;) { sessaoEncerrada = true; break; }
+        Sys.println(j.palpite(texto));
+      }
+      if (sessaoEncerrada) { Sys.println(&quot;sessao encerrada&quot;); break; }
+      if (j.venceu) vitorias++;
+      total += j.pontos;
+    }
+    Sys.println(&quot;placar: &quot; + vitorias + &quot; vitoria(s), &quot; + total + &quot; ponto(s)&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Jogo.hx">class Jogo {
+  public final segredo:Int;
+  public var usadas(default, null):Int = 0;
+  public var terminou(default, null):Bool = false;
+  public var venceu(default, null):Bool = false;
+  public var pontos(default, null):Int = 0;
+  public function new(segredo:Int) {
+    if (segredo &lt; 1 || segredo &gt; 20) throw &quot;segredo fora da faixa&quot;;
+    this.segredo = segredo;
+  }
+  public static function numero(s:String):Null&lt;Int&gt; {
+    var t = StringTools.trim(s);
+    if (!~/^[0-9]{1,2}$/.match(t)) return null;
+    var n = Std.parseInt(t);
+    return (n != null &amp;&amp; n &gt;= 1 &amp;&amp; n &lt;= 20) ? n : null;
+  }
+  public function palpite(s:String):String {
+    if (terminou) return &quot;rodada encerrada&quot;;
+    var n = numero(s);
+    if (n == null) return &quot;use inteiro de 1 a 20&quot;;
+    usadas++;
+    if (n == segredo) {
+      terminou = true; venceu = true; pontos = 6 - usadas;
+      return &quot;acertou | pontos: &quot; + pontos;
+    }
+    if (usadas &gt;= 5) { terminou = true; return &quot;acabou | segredo: &quot; + segredo; }
+    return n &lt; segredo ? &quot;maior&quot; : &quot;menor&quot;;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ printf &#x27;letra\n0\n1\n1\n1\n1\n1\n&#x27; | haxe --run Main 20
+rodada 1: 1 a 20; 5 palpites
+use inteiro de 1 a 20
+use inteiro de 1 a 20
+maior
+maior
+maior
+maior
+acabou | segredo: 20
+placar: 0 vitoria(s), 0 ponto(s)
+ana@notebook:~$ haxe --run Main 7 &lt;/dev/null
+rodada 1: 1 a 20; 5 palpites
+sessao encerrada
+placar: 0 vitoria(s), 0 ponto(s)
+ana@notebook:~$ printf &#x27;sair\n&#x27; | haxe --run Main 7
+rodada 1: 1 a 20; 5 palpites
+sessao encerrada
+placar: 0 vitoria(s), 0 ponto(s)</pre>
+<p>O fluxo encerrado e a palavra sair terminam sem inventar vitória ou derrota na rodada interrompida. Veja que o segredo só é revelado na derrota completa.</p>
+</section>
+<section id="testes"><h2>Teste as regras e o acerto na última tentativa</h2>
+<h3>Sete verificações sem sorte e sem teclado</h3>
+<p>Neste ensaio use a classe principal de teste em vez da classe de diálogo. A classe Jogo continua exatamente a da versão final. Testamos o quinto palpite, inclusive quando é justamente o acerto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function exige(ok:Bool, nome:String) {
+    if (!ok) throw &quot;falhou: &quot; + nome;
+  }
+  static function main() {
+    var j = new Jogo(7);
+    exige(j.palpite(&quot;7x&quot;) == &quot;use inteiro de 1 a 20&quot; &amp;&amp; j.usadas == 0, &quot;invalido&quot;);
+    exige(j.palpite(&quot;3&quot;) == &quot;maior&quot;, &quot;dica para cima&quot;);
+    exige(j.palpite(&quot;9&quot;) == &quot;menor&quot;, &quot;dica para baixo&quot;);
+    exige(j.palpite(&quot;7&quot;) == &quot;acertou | pontos: 3&quot; &amp;&amp; j.venceu, &quot;acerto&quot;);
+    exige(j.palpite(&quot;6&quot;) == &quot;rodada encerrada&quot; &amp;&amp; j.usadas == 3, &quot;parou&quot;);
+    var fim = new Jogo(20);
+    for (_ in 0...5) fim.palpite(&quot;1&quot;);
+    exige(fim.terminou &amp;&amp; !fim.venceu &amp;&amp; fim.pontos == 0, &quot;limite&quot;);
+    var ultima = new Jogo(2);
+    for (_ in 0...4) ultima.palpite(&quot;1&quot;);
+    exige(ultima.palpite(&quot;2&quot;) == &quot;acertou | pontos: 1&quot;, &quot;quinta valida&quot;);
+    Sys.println(&quot;7 regras passaram&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Jogo.hx">class Jogo {
+  public final segredo:Int;
+  public var usadas(default, null):Int = 0;
+  public var terminou(default, null):Bool = false;
+  public var venceu(default, null):Bool = false;
+  public var pontos(default, null):Int = 0;
+  public function new(segredo:Int) {
+    if (segredo &lt; 1 || segredo &gt; 20) throw &quot;segredo fora da faixa&quot;;
+    this.segredo = segredo;
+  }
+  public static function numero(s:String):Null&lt;Int&gt; {
+    var t = StringTools.trim(s);
+    if (!~/^[0-9]{1,2}$/.match(t)) return null;
+    var n = Std.parseInt(t);
+    return (n != null &amp;&amp; n &gt;= 1 &amp;&amp; n &lt;= 20) ? n : null;
+  }
+  public function palpite(s:String):String {
+    if (terminou) return &quot;rodada encerrada&quot;;
+    var n = numero(s);
+    if (n == null) return &quot;use inteiro de 1 a 20&quot;;
+    usadas++;
+    if (n == segredo) {
+      terminou = true; venceu = true; pontos = 6 - usadas;
+      return &quot;acertou | pontos: &quot; + pontos;
+    }
+    if (usadas &gt;= 5) { terminou = true; return &quot;acabou | segredo: &quot; + segredo; }
+    return n &lt; segredo ? &quot;maior&quot; : &quot;menor&quot;;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+7 regras passaram</pre>
+<p>As verificações comparam tanto a mensagem quanto os estados relevantes, como tentativas usadas e vitória. Uma rodada encerrada não volta a consumir palpites.</p>
+<h3>Faça uma pista invertida ser descoberta</h3>
+<p>Esta variante tem o defeito proposital de trocar as duas palavras das pistas. A saída abaixo vem de uma execução real do teste; a filtragem seleciona o nome da regra e o código do processo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function exige(ok:Bool, nome:String) {
+    if (!ok) throw &quot;falhou: &quot; + nome;
+  }
+  static function main() {
+    var j = new Jogo(7);
+    exige(j.palpite(&quot;7x&quot;) == &quot;use inteiro de 1 a 20&quot; &amp;&amp; j.usadas == 0, &quot;invalido&quot;);
+    exige(j.palpite(&quot;3&quot;) == &quot;maior&quot;, &quot;dica para cima&quot;);
+    exige(j.palpite(&quot;9&quot;) == &quot;menor&quot;, &quot;dica para baixo&quot;);
+    exige(j.palpite(&quot;7&quot;) == &quot;acertou | pontos: 3&quot; &amp;&amp; j.venceu, &quot;acerto&quot;);
+    exige(j.palpite(&quot;6&quot;) == &quot;rodada encerrada&quot; &amp;&amp; j.usadas == 3, &quot;parou&quot;);
+    var fim = new Jogo(20);
+    for (_ in 0...5) fim.palpite(&quot;1&quot;);
+    exige(fim.terminou &amp;&amp; !fim.venceu &amp;&amp; fim.pontos == 0, &quot;limite&quot;);
+    var ultima = new Jogo(2);
+    for (_ in 0...4) ultima.palpite(&quot;1&quot;);
+    exige(ultima.palpite(&quot;2&quot;) == &quot;acertou | pontos: 1&quot;, &quot;quinta valida&quot;);
+    Sys.println(&quot;7 regras passaram&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Jogo.hx">class Jogo {
+  public final segredo:Int;
+  public var usadas(default, null):Int = 0;
+  public var terminou(default, null):Bool = false;
+  public var venceu(default, null):Bool = false;
+  public var pontos(default, null):Int = 0;
+  public function new(segredo:Int) {
+    if (segredo &lt; 1 || segredo &gt; 20) throw &quot;segredo fora da faixa&quot;;
+    this.segredo = segredo;
+  }
+  public static function numero(s:String):Null&lt;Int&gt; {
+    var t = StringTools.trim(s);
+    if (!~/^[0-9]{1,2}$/.match(t)) return null;
+    var n = Std.parseInt(t);
+    return (n != null &amp;&amp; n &gt;= 1 &amp;&amp; n &lt;= 20) ? n : null;
+  }
+  public function palpite(s:String):String {
+    if (terminou) return &quot;rodada encerrada&quot;;
+    var n = numero(s);
+    if (n == null) return &quot;use inteiro de 1 a 20&quot;;
+    usadas++;
+    if (n == segredo) {
+      terminou = true; venceu = true; pontos = 6 - usadas;
+      return &quot;acertou | pontos: &quot; + pontos;
+    }
+    if (usadas &gt;= 5) { terminou = true; return &quot;acabou | segredo: &quot; + segredo; }
+    return n &lt; segredo ? &quot;menor&quot; : &quot;maior&quot;;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp &gt;saida.txt 2&gt;erro.txt; codigo=$?; grep -o &#x27;falhou: dica para cima&#x27; erro.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+falhou: dica para cima
+processo: 1</pre>
+<p>É uma falha de execução esperada na variante incorreta; a versão correta é a do teste anterior. Não altere o texto esperado para esconder a troca.</p>
+</section>
+<section id="continuar"><h2>Ideias para continuar</h2>
+<p>Você pode criar uma dificuldade com intervalo maior, mantendo a escolha de segredo separada da regra de uma rodada. Antes de trocar os limites, escreva exemplos de pontuação para a primeira e para a última tentativa. Numa expansão com placar persistente, diferencie total da sessão de recorde entre aberturas; a oficina atual não grava arquivos.</p>
+<h3>Experimente: Missão final: preserve o ponto da última chance</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 1">
+<p class="try-task"><strong>Missão:</strong> A caixa recebe uma última tentativa bem-sucedida. Corrija a pontuação para que cinco tentativas válidas gastas ainda valham um ponto.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var usadas = 5;
+    trace(5 - usadas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var usadas = 5;
+    trace(6 - usadas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O primeiro acerto rende cinco pontos e o quinto rende um. Confira as pontas da mesma fórmula.</p>
+</details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Quantas tentativas válidas o jogador pode usar por rodada?</p>
+<div class="ex-code">limite = <input aria-label="Quantas tentativas válidas o jogador pode usar por rodada?" data-answer="5">;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Na quinta tentativa válida o jogador acertou. O que deve acontecer?</p><label><input type="radio" name="revisao-projeto-adivinhacao"> Vitória com um ponto; o acerto deve ser avaliado antes da derrota por limite.</label>
+<label><input type="radio" name="revisao-projeto-adivinhacao"> Derrota automática porque o contador atingiu cinco.</label>
+<label><input type="radio" name="revisao-projeto-adivinhacao"> Uma sexta tentativa, sem conferir a resposta.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A quinta tentativa está dentro do limite. Somente um erro no último palpite deve encerrar como derrota.</p>
+</details>
+<h3>Erro sem desconto</h3>
+<p>Descreva uma partida com uma entrada inválida e depois um acerto imediato. Quantas tentativas e quantos pontos aparecem?</p>
+<details><summary>Comparar o raciocínio</summary><p>A entrada inválida não é tentativa. O primeiro palpite válido acerta, portanto usa uma tentativa e rende cinco pontos.</p>
+</details>
+<h3>Dividir o intervalo</h3>
+<p>Se você sabe que o segredo está entre um e vinte e recebeu uma dica maior depois de dez, qual parte continua possível?</p>
+<details><summary>Comparar o raciocínio</summary><p>Apenas onze a vinte continua possível. Essa inferência orienta a pessoa, não muda o segredo nem o placar interno.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O jogo separa a regra da rodada da leitura do teclado. Assim o mesmo comportamento serve para jogar, para uma demonstração controlada e para a bateria de comparações.</p>
+<p>Uma partida reproduzível é o melhor lugar para investigar uma dica trocada, um placar que gasta entradas inválidas ou um último acerto perdido. Deixe o sorteio para jogar, não para esconder a causa de um defeito.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/Std.html">Std.random e Std.parseInt</a>, <a href="https://api.haxe.org/Sys.html">Sys.stdin e argumentos do processo</a>, <a href="https://api.haxe.org/haxe/io/Eof.html">Fim de entrada, haxe.io.Eof</a>.</p>
+<p>Na oficina seguinte, as escolhas de entrada, de estado e de persistência serão aplicadas a uma lista de tarefas.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

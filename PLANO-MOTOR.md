@@ -2,6 +2,8 @@
 
 **Proposta da Fundação. Não há motor entregue nesta fase.** A fonte de verdade das aulas continua sendo o Haxe 4.3.7 real. O site final deve funcionar como arquivos estáticos, sem serviço de compilação, sem CDN e sem enviar o código do aluno a terceiros.
 
+**Resultado posterior à Fundação:** a prova do compilador oficial passou no navegador, sem hscript. Veja [o relatório do motor](MOTOR.md), com cronologia, comandos, limites e medições. O plano aprovado abaixo fica preservado como registro.
+
 ## Primeira opção: compilador oficial no navegador
 
 Após a aprovação, iniciar um relógio de **três horas** para a prova, registrando início, revisões e resultado. Não contar a Fundação nesse prazo.

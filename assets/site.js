@@ -858,6 +858,11 @@ var NIVEIS = [
   document.querySelectorAll('.tryhaxe').forEach(function(box){
     if (!box.querySelector('.try-head')) box.prepend(el('p',{class:'try-head'},'Experimente'));
   });
+  if (document.querySelector('.tryhaxe')) {
+    const css = document.createElement('link'); css.rel='stylesheet';css.href='assets/motor/editor.css';document.head.append(css);
+    const editor = import('./motor/editor.js');
+    window.HaxeGuia = { rodar: async (...args) => (await editor).rodar(...args), testarPagina: async () => (await editor).testarPagina() };
+  }
   /* ---------- Exercícios de completar ----------
      <div class="exercise"><div class="ex-code">ls <input data-answer="-a|-A"> ~</div></div> */
   /* "|" separa respostas alternativas; "\|" é uma barra vertical dentro da resposta (ex.: int\|string). */

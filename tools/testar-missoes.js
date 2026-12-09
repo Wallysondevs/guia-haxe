@@ -22,7 +22,7 @@ async function testar(lista,backend) {
   if(!Object.keys(c.solucao).length){falhas++;continue;}
   const sol=await backend.rodar({arquivos:c.solucao,stdin:c.stdin});
   const atinge=r=>r.exit===0 && normal(r.saida)===normal(c.goal);
-  if(atinge(ini)||!atinge(sol)) falhas++;
+  if(ini.exit!==0||atinge(ini)||!atinge(sol)) falhas++;
  }
  return {nCaixas,falhas};
 }
@@ -33,7 +33,7 @@ if(require.main===module)(async()=>{
  const lista=todas?catalogo():args.filter(s=>!s.startsWith("--")); if(!lista.length)throw Error("uso: node tools/testar-missoes.js [--nativo] pagina.html | --todas");
  let total=0, erros=0, paginas=0;
  let backend=nativo?require("./lab-nativo.js"):null;
- for(const file of lista) {
+ try { for(const file of lista) {
   if(!/^[a-z][a-z0-9-]*\.html$/.test(file)||!fs.existsSync(path.join(raiz,file))){console.error("PENDENTE:",file);erros++;continue;}
   const html=fs.readFileSync(path.join(raiz,file),"utf8");
   require("./profundidade").avisar(file,html);
@@ -42,5 +42,6 @@ if(require.main===module)(async()=>{
   if(!backend){const mod=path.join(__dirname,"motor-node.mjs");if(!fs.existsSync(mod))throw Error("adaptador do editor ainda não está disponível; use --nativo para o laboratório");backend=await import(mod);}
   const result=await testar(boxes,backend);total+=result.nCaixas;erros+=result.falhas;if(result.falhas)console.error(file+":",result.falhas,"FALHA");
  }
+ } finally { if(backend?.fechar) await backend.fechar(); }
  console.log(paginas,"página(s);",total,"caixa(s);",erros,"FALHA/PENDENTE");process.exitCode=erros?1:0;
 })().catch(e=>{console.error(e.message);process.exitCode=2;});

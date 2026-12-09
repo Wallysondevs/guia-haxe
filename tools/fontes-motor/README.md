@@ -24,6 +24,13 @@ python3 tools/fontes-motor/reconstruir.py ensaio-motor/haxe-4.3.7 ensaio-motor/a
 sha256sum ensaio-motor/artefatos/compilador.js assets/motor/compilador.js
 ```
 
+Para também conferir a versão de transporte estático (mesmo JS, bytes comprimidos), use:
+
+```sh
+gzip -nc -6 ensaio-motor/artefatos/compilador.js > ensaio-motor/artefatos/compilador.js.gz
+cmp ensaio-motor/artefatos/compilador.js.gz assets/motor/compilador.js.gz
+```
+
 O script **não** baixa pacotes, não altera a instalação nativa do Haxe e recusa uma pasta de saída já ocupada. A instalação opam escolhida deve estar no PATH. A reconstrução a partir do arquivo de fontes, em outra árvore limpa, produziu o mesmo SHA-256 do pacote usado nos testes: `e9a0457618d143e849315aa19a28827bbadda2988a8e2571e3e0760debbdbfd4`. A std inclui 2.626 arquivos Haxe no sistema virtual, inclusive o complemento do guia.
 
 Para investigar a cadeia consulte a [compilação separada do js_of_ocaml 5.9.1](https://ocsigen.org/js_of_ocaml/5.9.1/manual/separate-compilation). Mantivemos unidades OCaml separadas e reduzimos o aninhamento do JavaScript gerado; a primeira variante monolítica compilava no laboratório mas não carregava nos Workers do Chromium padrão. O site usa a versão que passou no navegador, não a que apenas gerou um arquivo.

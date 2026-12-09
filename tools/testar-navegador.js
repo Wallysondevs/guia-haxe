@@ -10,12 +10,12 @@ if (argv[0] !== "--isolado") {
 argv.shift();
 if(root!=="/guia" || lab!=="/opt/lab" || os.hostname()!=="notebook")throw Error("Execute pelo lançador isolado.");
 const pages=all?catalogo():argv.filter(x=>!x.startsWith("--"));
-const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".wasm":"application/wasm",".svg":"image/svg+xml"};
+const mime={".gz":"application/gzip",".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".wasm":"application/wasm",".svg":"image/svg+xml"};
 function server(){
  return http.createServer((req,res)=>{
    try{
      let rel=decodeURIComponent(new URL(req.url,"http://localhost").pathname).slice(1)||"index.html";
-     if(!/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|js|css|wasm|svg)$/.test(rel)) {res.writeHead(404).end();return;}
+     if(!/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(html|js|js\.gz|css|wasm|svg)$/.test(rel)) {res.writeHead(404).end();return;}
      const p=fs.realpathSync(path.join(root,rel));if(!p.startsWith(root+path.sep))throw Error();
      res.writeHead(200,{"Content-Type":mime[path.extname(p)]});fs.createReadStream(p).pipe(res);
    }catch(_){res.writeHead(404).end();}

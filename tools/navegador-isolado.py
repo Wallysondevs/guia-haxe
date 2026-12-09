@@ -16,7 +16,10 @@ cmd=['bwrap','--unshare-all','--die-with-parent','--new-session','--hostname','n
 for p in sorted(R.glob('*.html')):
     if not p.is_symlink():
         cmd+=['--ro-bind',str(p),'/guia/'+p.name]
+harness=len(sys.argv)>1 and sys.argv[1]=='--motor-stdio'
+programa='motor-harness.cjs' if harness else 'testar-navegador.js'
+argumentos=[] if harness else ['--isolado',*sys.argv[1:]]
 cmd+=['--setenv','HOME','/home/ana','--setenv','HAXE_LAB','/opt/lab','--setenv','TMPDIR','/tmp',
       '--setenv','XDG_CACHE_HOME','/tmp','--setenv','PATH','/opt/node/bin:/usr/bin:/bin','--setenv','LANG','C.UTF-8',
-      '--chdir','/guia','--','/opt/node/bin/node','/guia/tools/testar-navegador.js','--isolado',*sys.argv[1:]]
+      '--chdir','/guia','--','/opt/node/bin/node','/guia/tools/'+programa,*argumentos]
 os.execvp('bwrap',cmd)

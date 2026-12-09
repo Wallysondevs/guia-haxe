@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calcular e escolher limites com Math | Guia Haxe</title>
+<meta name="description" content="Compare arredondamentos, limite uma medida, calcule uma diagonal e reconheça resultados não finitos com a biblioteca padrão.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Calcular e escolher limites com Math</h1><p class="lead">Uma tábua mede duas unidades e um pedaço. A loja vende peças inteiras. Quantas peças comprar? A resposta não depende só do número: depende da regra do pedido. Math oferece ferramentas diferentes para arredondar, comparar e calcular sem esconder essa escolha.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine uma oficina que monta pequenos tabuleiros. Ela compra peças inteiras, movimenta marcadores para a esquerda e para a direita e precisa medir uma diagonal. A mesma quantidade fracionária pode significar uma compra que precisa cobrir todo o vão ou uma estimativa aproximada. Antes de digitar a função, descreva qual decisão a oficina quer tomar.</p>
+<p>Math é uma classe da biblioteca padrão. Suas operações desta aula são estáticas: você escreve o nome da classe, um ponto, o nome da função e os argumentos entre parênteses. Não é preciso instalar uma biblioteca, construir um objeto de cálculo nem preparar uma conta na calculadora. O valor retornado pode ser guardado, usado em outra expressão ou mostrado. Fazer a conta não imprime automaticamente o resultado.</p>
+<p>Separe medida e decisão. Se uma régua indica dois e quatro décimos, essa medida não se torna falsa apenas porque a compra será de três peças. Primeiro mantenha a medida original. Depois produza uma decisão com um nome que diga seu papel, como quantidade a comprar ou estimativa para o relatório. Assim você pode comparar políticas diferentes com a mesma entrada sem perder a informação de partida. Todos os exemplos usam números escolhidos, sem relógio, sorteio ou dados externos.</p>
+</section>
+<section id="passo-1"><h2>1. Escolher o vizinho de uma medida positiva</h2>
+<p>Coloque no papel os inteiros dois e três e marque dois e quatro décimos entre eles. As três primeiras consultas recebem exatamente essa medida. Uma pede o inteiro no chão, outra o inteiro no teto e a terceira pede uma aproximação ao inteiro mais próximo. A última consulta usa dois e seis décimos para revelar uma mudança que os dois primeiros pedidos não explicam sozinhos.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var medida = 2.4;
+    Sys.println(Math.floor(medida));
+    Sys.println(Math.ceil(medida));
+    Sys.println(Math.round(medida));
+    Sys.println(Math.round(2.6));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>Math</code></dt><dd>Nome do conjunto de operações matemáticas da biblioteca padrão. O M maiúsculo pertence ao nome do tipo; nada precisa ser construído com new.</dd>
+<dt><code>medida = 2.4</code></dt><dd>Um valor fracionário escrito com ponto no código. A variável conserva a entrada original para comparar políticas sob as mesmas condições.</dd>
+<dt><code>floor, ceil e round</code></dt><dd>Três decisões sobre a vizinhança inteira de um valor. Não escolha o nome pela aparência de um único exemplo no qual as respostas coincidem.</dd>
+<dt><code>Sys.println</code></dt><dd>Mostra o retorno de cada conta. Contar as linhas e seguir sua ordem ajuda a relacionar as funções aos resultados.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+3
+2
+3</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>Floor escolhe o maior inteiro que não ultrapassa a medida; ceil escolhe o menor que não fica abaixo dela. Round escolhe uma aproximação ao inteiro mais próximo. Na compra de peças que precisam cobrir todo um comprimento positivo, descartar a sobra pode deixar um pedaço descoberto. Em um relatório aproximado, comprar peças não está em questão e a regra pode ser outra. As respostas da tela são números sem unidade escrita: cabe ao programa preservar no nome da variável ou na mensagem o que cada número representa.</p>
+</section>
+<section id="passo-2"><h2>2. Ler números negativos na reta, sem cortar a parte decimal por hábito</h2>
+<p>Marque menos dois, menos um e zero, nessa ordem. Depois posicione menos um e seis décimos entre os dois primeiros. Quando a direção importa, para baixo significa em direção aos números menores, não simplesmente apagar os caracteres depois do ponto. O último teste observa um empate no alvo usado pela aula.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var x = -1.6;
+    Sys.println(Math.floor(x));
+    Sys.println(Math.ceil(x));
+    Sys.println(Math.round(x));
+    Sys.println(Math.round(-1.5));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+-2
+-1
+-2
+-1</pre>
+<p>O chão de um deslocamento negativo pode ficar mais longe de zero, e não mais perto. O teto ainda fica à direita na reta. O resultado observado para menos um e meio também mostra por que não é prudente supor que toda regra de arredondamento manda um empate para longe de zero. Se o exercício exige uma convenção específica para empates, escreva essa exigência e inclua um caso de fronteira no teste. Testar apenas entradas positivas inteiras não distingue essas políticas: todas poderiam produzir a mesma resposta nesses casos fáceis.</p>
+</section>
+<section id="passo-3"><h2>3. Encaixar um pedido entre dois limites</h2>
+<p>O marcador do tabuleiro deve ficar entre zero e dez. Um pedido de treze não cria casas extras. Um pedido negativo não deve cair antes do início. Vamos impor as duas barreiras uma após a outra. A primeira operação escolhe o maior entre o pedido e o limite inferior. A segunda escolhe o menor entre esse resultado e o limite superior.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var ideal = 13;
+    var naoNegativo = Math.max(0,ideal);
+    var limitado = Math.min(10,naoNegativo);
+    Sys.println(limitado);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10</pre>
+<p>Para a entrada treze, a barreira inferior não precisa agir e a superior traz o resultado para dez. Para uma entrada como quatro, nenhuma barreira altera o número. Para uma entrada negativa, a primeira troca o valor por zero e a segunda conserva esse zero. O código supõe que os limites foram dados na ordem correta. Se eles viessem de configurações de usuário, validar qual é o menor e qual é o maior seria outra tarefa, e não algo que os nomes das variáveis resolvem automaticamente.</p>
+<h3>Experimente: Comprar peças que cubram todo o vão</h3>
+<p>A palavra cobrir é a pista do pedido. Uma estimativa que fique mais perto no papel ainda pode ser uma compra insuficiente se ela parar antes da medida.</p>
+<div class="tryhaxe" data-goal="3"><p class="try-task"><strong>Missão:</strong> O vão mede duas unidades e uma fração. Troque a operação usada para que a quantidade inteira comprada cubra todo o vão, sem mudar a medida nem escrever uma resposta fixa.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var comprimento = 2.4;
+    Sys.println(Math.floor(comprimento));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var comprimento = 2.4;
+    Sys.println(Math.ceil(comprimento));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Desenhe duas peças e depois três. Qual inteiro é o primeiro que não deixa uma parte descoberta?</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>A fração continua presente na medida. A diferença vem da decisão aplicada depois, não de uma alteração nos dados que a régua forneceu.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Calcular uma diagonal com números verificáveis</h2>
+<p>Um desenho avança três casas na horizontal e quatro na vertical. O comprimento da linha reta entre os extremos não é sete; sete seria a distância de um percurso que faz as duas pernas separadamente. Em um triângulo retângulo, somamos os quadrados dessas duas medidas e tiramos a raiz quadrada. O programa mostra primeiro o total dos quadrados para que você consiga verificar o cálculo intermediário.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var ladoA = 3;
+    var ladoB = 4;
+    var soma = ladoA * ladoA + ladoB * ladoB;
+    Sys.println(soma);
+    Sys.println(Math.sqrt(soma));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+25
+5</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>Três vezes três fornece nove, e quatro vezes quatro fornece dezesseis. Os dois valores totalizam vinte e cinco. A raiz quadrada não negativa é cinco porque cinco multiplicado por ele mesmo devolve vinte e cinco. A função trabalha com medida de ponto flutuante mesmo quando a impressão parece um inteiro sem casas decimais. Não conclua pelo desenho da saída que toda diagonal será inteira. Escolhemos este par conhecido para conferir o método por conta própria antes de testar medidas que teriam uma aproximação mais longa.</p>
+<h3>Experimente: Testar o lado inferior do trilho</h3>
+<p>Testar o limite superior não prova que o inferior funciona. Escolha uma entrada situada do outro lado do intervalo e antecipe em qual etapa ocorre a correção.</p>
+<div class="tryhaxe" data-goal="0"><p class="try-task"><strong>Missão:</strong> A proteção entre zero e dez já existe. Envie um pedido negativo para exercitar a barreira inferior. Não altere os limites nem substitua o cálculo por uma impressão constante.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var ideal = 6;
+    var naoNegativo = Math.max(0,ideal);
+    var limitado = Math.min(10,naoNegativo);
+    Sys.println(limitado);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var ideal = -3;
+    var naoNegativo = Math.max(0,ideal);
+    var limitado = Math.min(10,naoNegativo);
+    Sys.println(limitado);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A missão pede um caso de teste que obrigue a primeira barreira a alterar o pedido recebido.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>A nova entrada passou pela mesma implementação e parou em zero. Um caso interior comum teria dado pouca informação sobre a barreira inferior.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Verificar se o resultado representa uma medida utilizável</h2>
+<p>Nem todo cálculo com números de ponto flutuante produz uma medida finita. A raiz de um número negativo não tem resultado real nas regras usadas aqui. A classe também oferece uma constante para infinito positivo. Em vez de comparar a grafia de mensagens especiais entre computadores, o programa faz perguntas objetivas ao resultado e mostra respostas lógicas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var ruim = Math.sqrt(-1);
+    Sys.println(Math.isNaN(ruim));
+    Sys.println(Math.isFinite(Math.POSITIVE_INFINITY));
+    Sys.println(Math.isFinite(5));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+true</pre>
+<p>O primeiro verdadeiro identifica um resultado inválido nesse cálculo real. O falso da linha seguinte diz que infinito não é finito, e o último verdadeiro confirma uma medida comum. Essas perguntas não consertam uma entrada ruim; elas permitem que a interface escolha uma mensagem ou impeça outra conta inadequada. Se o domínio já proíbe comprimentos negativos, também é válido rejeitar o pedido antes de tirar a raiz. O ponto é distinguir a política de validação da ferramenta que apenas observa a categoria de um resultado.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Use uma frase que inclua a consequência de escolher o lado errado. Comprar pouco deixa um vão; arredondar uma estimativa para cima em todas as linhas pode distorcer um relatório. Uma barreira de posição limita o domínio independentemente de quão perto o pedido estava do limite. Reconhecer resultados não finitos é uma verificação da validade do cálculo, não uma quarta forma de arredondamento.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a política para o cálculo</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>É preciso cobertura inteira para uma medida positiva.</td><td>Escolher o inteiro que alcança a medida por cima.</td><td>Comprar a fração não é possível e parar no inteiro inferior deixaria parte do requisito sem atendimento.</td></tr>
+<tr><td>O relatório pede o inteiro mais próximo.</td><td>Arredondar pela proximidade e testar empates relevantes.</td><td>Uma estimativa serve, mas existe uma convenção que precisa ficar clara para entradas de fronteira.</td></tr>
+<tr><td>A medida deve permanecer num intervalo permitido.</td><td>Aplicar a barreira inferior e a superior.</td><td>O dado fora da faixa deve ser ajustado ao limite, e não recusado ou arredondado sem considerar a faixa.</td></tr>
+<tr><td>A conta pode sair do domínio real ou produzir infinito.</td><td>Validar a entrada e, quando adequado, verificar o resultado.</td><td>Um valor especial não pode seguir para a interface como se fosse uma medida normal.</td></tr>
+</tbody></table></div>
+<p>Um controle gráfico pode parar no fim do trilho sem aviso, mas uma quantidade em um pedido de compra talvez precise de uma mensagem pedindo correção. Os limites matemáticos são os mesmos; a experiência oferecida é que muda. Não transforme automaticamente uma função útil de máximo e mínimo na política de todos os campos numéricos do seu projeto.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Ao investigar uma conta, separe três dúvidas: a função existe, recebeu o número certo de argumentos e recebeu argumentos com tipos adequados? As respostas vêm antes de discutir se o arredondamento escolhido faz sentido para a oficina. Os diagnósticos abaixo são reais. O último caso não tem diagnóstico porque realizar uma conta em silêncio continua sendo um programa válido.</p>
+<h3>Entregar texto em uma função que pede número</h3>
+<p>A palavra entre aspas desenha um algarismo, mas ainda é uma string. A operação de raiz espera uma quantidade numérica. O compilador não deve adivinhar como interpretar uma possível entrada de formulário apenas porque o exemplo usou um algarismo fácil.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(Math.sqrt(&quot;9&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 27-30 : String should be Float
+Main.hx:3: characters 27-30 : ... For function argument &#39;v&#39;</pre>
+<p>Se o valor é conhecido no próprio código, entregue o literal numérico. Se ele viesse de uma caixa de texto, seria necessário fazer uma leitura numérica apropriada e tratar entradas inválidas antes de calcular. Tirar as aspas de uma constante e analisar texto de uma pessoa são tarefas diferentes.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    Sys.println(Math.sqrt(9));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Perguntar pelo maior sem fornecer os dois candidatos</h3>
+<p>A palavra maior expressa uma comparação. A função precisa saber quais são as duas quantidades concorrentes. Uma única entrada não diz se o programador pretende compará-la ao limite de cima, ao de baixo ou a uma medida observada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    Sys.println(Math.max(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-28 : Not enough arguments, expected b:Float</pre>
+<p>Forneça os dois valores exigidos pela assinatura. A correção escolhe sete como segundo candidato porque esse é o requisito do nosso exemplo. Em um programa maior, não invente um segundo argumento só para o código compilar; confirme de onde deve vir a referência de comparação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    Sys.println(Math.max(3,7));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+</details>
+<h3>Escrever o nome da operação como se a API traduzisse os identificadores</h3>
+<p>A explicação em português fala de raiz, mas a API oferece um nome específico em seu código. A classe Math existe; é o campo pedido dentro dela que não foi encontrado. Não se trata de uma falha do pacote ou de uma biblioteca faltando.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    Sys.println(Math.raiz(9));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 22-26 : Class&lt;Math&gt; has no field raiz</pre>
+<p>Confira a grafia da operação na referência do tipo. Em nosso código podemos escolher nomes de variáveis em português, mas os nomes públicos definidos pela biblioteca devem ser usados como foram declarados. A função correta recebe a mesma quantidade e não exige instalar nenhum complemento.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    Sys.println(Math.sqrt(9));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Calcular e deixar o resultado dentro da oficina</h3>
+<p>A medida é válida e o arredondamento termina. O programa não prometeu escrever nada no terminal, porém, então nenhuma linha marca o fim da conta. Verifique se a ausência de saída realmente vem de uma expressão errada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var pecas = Math.ceil(2.4);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O nome pecas já recebeu o resultado inteiro. Acrescente uma impressão depois do cálculo, preservando o valor de entrada. Em uma aplicação gráfica o destino poderia ser uma etiqueta na tela; o importante é tornar a decisão observável no lugar que o requisito especificou.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var pecas = Math.ceil(2.4);
+    Sys.println(pecas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Em vez de decorar resultados soltos, associe cada operação à pergunta que ela responde e ao tipo de decisão que o chamador precisa tomar.</p>
+<dl><dt>Chão e teto</dt><dd>Escolhem vizinhos segundo sua posição na reta. A direção continua a mesma quando a entrada é negativa; não significa simplesmente remover caracteres.</dd>
+<dt>Maior e menor</dt><dd>Escolhem entre duas quantidades explicitamente informadas. Combiná-las pode impor um intervalo, se essa for a política adequada ao domínio.</dd>
+<dt>Raiz quadrada</dt><dd>Calcula a raiz não negativa de uma entrada adequada. Medidas negativas pedem uma verificação ou tratamento conforme o problema modelado.</dd>
+<dt>Teste de finitude</dt><dd>Distingue resultados que podem seguir como medidas finitas. Não deve ser confundido com formatar o número para exibição.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a operação que devolve o teto de uma medida.</p><div class="ex-code">Math.<input aria-label="Nome da função de teto" data-answer="ceil">(2.4)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual comparação distingue melhor chão de simples corte em direção a zero?</p>
+<label><input type="radio" name="revisao-math"> Testar uma medida negativa não inteira.</label>
+<label><input type="radio" name="revisao-math"> Testar apenas o inteiro zero.</label>
+<label><input type="radio" name="revisao-math"> Mudar o nome da variável e conservar só entradas inteiras.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>Uma medida negativa fracionária tem chão mais à esquerda na reta. Cortar a parte decimal em direção a zero pode escolher o vizinho do outro lado.</p>
+<p>Para que um teste seja informativo, escolha uma entrada em que duas hipóteses diferentes prevejam resultados diferentes. Medir a mesma coisa duas vezes com o mesmo caso não cria essa distinção.</p>
+</details>
+<h3>Especifique o ajuste de um marcador</h3>
+<p>Um tabuleiro aceita posições inteiras de zero a dez. O controle envia cinco, quinze ou menos dois. Descreva o resultado esperado em cada caso e diga por que o requisito de ajustar é diferente de simplesmente exibir uma mensagem de valor inválido. Em seguida escolha uma entrada que verifique se um extremo já permitido permanece intacto.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A posição cinco fica como estava; quinze se torna dez e menos dois chega a zero. Uma entrada como dez verifica que o marcador pode parar exatamente no extremo sem ser empurrado de volta. Rejeitar o pedido seria uma política diferente: o programa poderia manter a posição anterior e mostrar uma mensagem. Uma boa especificação informa qual comportamento o usuário percebe, não apenas os nomes das funções matemáticas empregadas.</p>
+</details>
+<h3>Experimente: Medir a diagonal e não o total dos quadrados</h3>
+<p>A quantidade intermediária e o comprimento não têm o mesmo significado. Identifique qual deles a tela precisa mostrar antes de editar a linha final.</p>
+<div class="tryhaxe" data-goal="10"><p class="try-task"><strong>Missão:</strong> O programa já calculou o quadrado da distância com lados seis e oito. Transforme esse total no comprimento da diagonal para a impressão, conservando os lados e o cálculo intermediário.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var quadrado = 6*6 + 8*8;
+    Sys.println(quadrado);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var quadrado = 6*6 + 8*8;
+    Sys.println(Math.sqrt(quadrado));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Procure a operação que desfaz o quadrado para uma medida não negativa. Não mude os lados para obter a resposta desejada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+100</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10</pre>
+<p>O cálculo já havia produzido cem como quadrado. A nova operação devolve o comprimento correspondente e a impressão passa a responder à pergunta correta.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Math faz a conta solicitada. Quem escolhe se o problema pede teto, chão, aproximação, limite ou validação é o autor do programa.</p>
+<p>Mantenha a medida original separada da decisão e teste casos que distingam políticas concorrentes. Quando houver negativos, desenhe a reta; quando houver intervalos, teste um valor de cada lado e um valor interior. Para comparar resultados de ponto flutuante, pergunte pelo significado da medida e não apenas pela aparência dos caracteres impressos.</p>
+<p>Na próxima aula passamos de padrões numéricos para a procura de padrões em texto com EReg.</p>
+<p>Para consultar: <a href="https://api.haxe.org/Math.html">API Haxe 4.3.7: Math</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

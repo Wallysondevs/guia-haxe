@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mostrar valores com trace | Guia Haxe</title>
+<meta name="description" content="Leia nome de arquivo, número da linha e valor em trace; compare texto e expressão e corrija um diagnóstico real."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Mostrar valores com trace</h1><p class="lead">Dois avisos escrevem o mesmo número. Como descobrir qual linha do programa enviou cada aviso?</p></header>
+<p><code>trace</code> é um registro de diagnóstico: ajuda quem está construindo o programa a enxergar o que ele fez. No Haxe 4.3.7 executado com <code>--interp</code>, a forma padrão mostra a posição no fonte junto do valor. Não é preciso decorar o número da linha; aprenda a lê-lo na saída.</p>
+<h2>O valor é o mesmo; a origem não</h2>
+<p>Copie o arquivo inteiro, inclusive as quebras de linha mostradas. Antes de rodar, procure as duas chamadas. A primeira calcula uma quantidade; a segunda informa um número pronto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(2 + 3);
+    trace(5);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 5
+Main.hx:4: 5</pre>
+<p>Os dois valores são cinco. A primeira ocorrência veio da linha 3; a segunda, da 4. O prefixo é produzido pelo rastreamento padrão deste alvo. O processo terminou com código 0; não são duas mensagens de erro.</p>
+<h2>Anatomia: leia por partes</h2>
+<dl class="anatomy"><dt>trace</dt><dd>Pede um registro para inspeção. Diferentemente de uma mensagem de interface, esse registro inclui contexto de origem no modo usado aqui.</dd>
+<dt>(2 + 3)</dt><dd>O argumento é a expressão a observar. O Haxe calcula a soma antes de mostrar seu valor.</dd>
+<dt>Main.hx:3:</dt><dd>Leia como arquivo Main.hx, linha 3. Se inserir linhas antes da chamada, a posição poderá mudar.</dd>
+<dt>5</dt><dd>É o valor observado; não inclui os dois-pontos, o nome do arquivo nem o número da linha.</dd>
+</dl>
+<h2>Experimente: mostrar a soma em vez da conta escrita</h2>
+<div class="tryhaxe" data-goal="Main.hx:3: 10">
+<p class="try-task"><strong>Missão:</strong> O rastro atual mostra o texto 4 + 6. Sem acrescentar ou remover linhas, transforme esse texto em expressão para que o valor seja <code>10</code> na linha 3. A meta inclui o prefixo real do rastreamento.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;4 + 6&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    trace(4 + 6);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Dentro de aspas o sinal + é só um caractere. Retire as aspas ao redor da conta, não os parênteses de trace.</p>
+</details>
+<h2>Uma quebra de linha muda a localização, não o cálculo</h2>
+<p>O código abaixo tem uma linha vazia antes da chamada. Execute o programa e compare o prefixo com o primeiro exemplo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+    trace(2 + 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: 5</pre>
+<p>O cinco não mudou de valor. Foi a chamada que passou à linha quatro. Não acrescente o nome do arquivo manualmente ao texto: isso duplicaria informação e ficaria incorreto depois de editar o arquivo.</p>
+<h2>Experimente: saber se a segunda etapa foi atingida</h2>
+<div class="tryhaxe" data-goal="Main.hx:3: Inicio&#10;Main.hx:4: Fim">
+<p class="try-task"><strong>Missão:</strong> As duas chamadas estão em posições diferentes, mas dizem Inicio. Altere apenas o texto da segunda para <code>Fim</code>. A saída esperada é <code>Main.hx:3: Inicio</code> e <code>Main.hx:4: Fim</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Inicio&quot;);
+    trace(&quot;Inicio&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Inicio&quot;);
+    trace(&quot;Fim&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Um rótulo curto de etapa ajuda a distinguir duas passagens pelo programa. Mantenha as duas chamadas nas mesmas linhas.</p>
+</details>
+<h2>Erro comum: o recado virou nome de variável</h2>
+<p>Alguém queria registrar a palavra Pronto, mas digitou sem aspas. Compare este fonte com a forma usada na missão anterior.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(Pronto);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 11-17 : Unknown identifier : Pronto
+Main.hx:3: characters 11-17 : ... For function argument &#x27;v&#x27;</pre>
+<p>Sem aspas, Pronto não é um texto literal. O compilador procura o nome e não encontra uma declaração correspondente; o processo termina com código 1 antes de emitir um rastro com o recado. Se quiser escrever uma palavra fixa, coloque-a entre aspas.</p>
+<h2>Conferir se o rastro voltou</h2>
+<p>Depois do ajuste, use a mesma classe e o mesmo comando. Agora a mensagem do programa é diferente de um diagnóstico do compilador.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: Pronto</pre>
+<p>Pronto é o conteúdo pedido pelo seu programa. Em vez de decorar a pontuação de um erro, compare o arquivo citado, o ponto de origem e o código de saída.</p>
+<aside class="note"><strong>O alvo faz diferença.</strong> Esta aula mede a saída padrão de trace no modo --interp. Outros alvos e configurações de registro podem formatar o mesmo valor de outra maneira; não use esse prefixo como parte de uma mensagem exigida por outro programa.</aside>
+<h2 id="exercicios">Verifique o que aprendeu</h2>
+<div class="exercise"><p>Complete a chamada de rastreamento.</p>
+<div class="ex-code"><input aria-label="Complete a chamada de rastreamento." data-answer="trace">(&quot;cheguei&quot;);</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Duas chamadas mostram 5, uma em Main.hx:3 e outra em Main.hx:4. O que os prefixos distinguem?</p><label><input type="radio" name="revisao-trace"> A versão da linguagem.</label>
+<label><input type="radio" name="revisao-trace"> A origem de cada registro no arquivo.</label>
+<label><input type="radio" name="revisao-trace"> A quantidade de vezes que se somou o valor.</label>
+</div>
+<details><summary>Conferir a explicação</summary><p>O número junto ao nome de arquivo identifica a linha da chamada; o 5 depois do segundo sinal de dois-pontos é o valor.</p>
+</details>
+<h2 id="resumo">Resumo</h2><p>Use trace para examinar um valor junto de sua origem. Um texto entre aspas é mostrado como texto; uma expressão é calculada. Antes de retirar um rastro, explique o que ele revelou sobre a ordem de execução.</p>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/debugging-trace-log.html">Rastreamento e registro</a>, <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>.</p>
+<p>Na aula seguinte, use Sys.println para escrever apenas a saída destinada ao leitor do terminal.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construir um iterador | Guia Haxe</title>
+<meta name="description" content="Construa um cursor com hasNext e next, percorra com for e crie um novo percurso quando quiser começar de novo."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · SEQUÊNCIAS</p><h1>Construir um iterador</h1><p class="lead">Uma cartela da feira libera os bilhetes de quatro até seis. Se você perguntar duas vezes se ainda há bilhetes, descarta um bilhete sem querer? E se pedir o próximo, quem lembra onde parou?</p></header><p>Um iterador representa o estado de um percurso. Ele consegue responder se há próximo elemento e, quando houver, entregá-lo avançando a posição. Vamos começar com os números dos bilhetes para conseguir conferir à mão o primeiro, o último e a situação em que não há nenhum.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Na feira de artes há uma cartela numerada. Uma pessoa segura a cartela e põe uma presilha no bilhete que será entregue a seguir. Olhar se a presilha já chegou ao fim não deve arrancar papel. Entregar um bilhete, por outro lado, precisa mudar a posição da presilha, para que o mesmo número não seja entregue de novo. Um iterador traduz essa conversa em duas operações separadas. O estado que ele guarda descreve onde o percurso está agora.</p>
+<p>É fácil confundir a cartela inteira com a presilha que mostra sua posição. A cartela descreve todos os bilhetes disponíveis para essa experiência. O cursor, outro nome que usaremos para o iterador do exemplo, descreve uma passagem específica pela sequência. Duas pessoas podem precisar de duas passagens independentes pelas mesmas informações. Se colocarem a mão na mesma presilha, cada movimento de uma afetará o que a outra verá depois.</p>
+<p>Para acompanhar os testes, desenhe os números quatro, cinco e seis em espaços separados. Escreva sete fora da cartela, como limite que não será entregue. Mantenha a ponta do lápis sobre o próximo número. Quando o código perguntar pela disponibilidade, não mexa o lápis. Quando pedir um bilhete, leia o número sob a ponta e avance um espaço. Essa brincadeira reproduz todo o contrato do primeiro cursor.</p>
+</section>
+<section id="passo-1"><h2>1. Separar a consulta da entrega</h2>
+<p>A classe do primeiro exemplo guarda o número atual e o limite exclusivo. Exclusivo quer dizer que o limite serve para parar, não para formar o último bilhete entregue. Antes de rodar, confira por que a pergunta usa menor que e não menor ou igual. As duas primeiras chamadas da entrada fazem a mesma pergunta em sequência. Elas devem concordar sem consumir nada da cartela.</p>
+<h3>Consultar duas vezes antes de retirar</h3>
+<p>Na primeira retirada já sabemos que havia um bilhete porque acabamos de verificar o cursor. Para a segunda, o exemplo conhece a cartela e ainda tem bilhetes. Em uma leitura que não conhece o tamanho, verifique antes de cada retirada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    Sys.println(c.hasNext());
+    Sys.println(c.hasNext());
+    Sys.println(c.next());
+    Sys.println(c.next());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+true
+4
+5</pre>
+<p>As consultas repetidas não fizeram o quatro desaparecer. Cada chamada de entrega, por sua vez, respondeu com o atual e avançou. O operador de incremento usado depois do nome devolve o valor anterior para esta resposta.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>atual</dt><dd>Mantém a posição desta leitura. Não é uma soma dos bilhetes entregues e não precisa existir num contador global da feira.</dd>
+<dt>limite</dt><dd>Marca a primeira posição que não pertence à sequência. Com início quatro e limite sete, as posições aceitas vão até seis.</dd>
+<dt>hasNext():Bool</dt><dd>Responde se há elemento disponível. A resposta precisa ser lógica e, neste contrato, uma consulta não deve mover a presilha.</dd>
+<dt>next():Int</dt><dd>Entrega o elemento da vez e muda o estado para a leitura seguinte. Use essa operação quando a consulta disser que há valor disponível.</dd>
+</dl>
+<p>Um teste com uma só consulta e uma só retirada talvez não denuncie uma implementação defeituosa que avance na pergunta. Por isso fizemos duas perguntas antes de observar o primeiro número. Essa sequência revela que as responsabilidades estão separadas. A interface precisa fazer sentido para qualquer consumidor que tome a precaução de perguntar mais de uma vez.</p>
+</section>
+<section id="passo-2"><h2>2. Percorrer tudo respeitando o fim</h2>
+<p>Quem distribui uma cartela real não quer decorar quantos bilhetes ainda restam. Pode perguntar enquanto houver próximo e retirar exatamente um por vez. Num programa, o laço while expressa esse acordo claramente. A pergunta fica na condição e a entrega no corpo. Não chame a entrega outra vez só para imprimir um número que já foi recebido; guarde a resposta quando ela precisar ser usada em mais de um lugar.</p>
+<h3>Usar o protocolo inteiro com while</h3>
+<p>A última impressão é uma consulta depois do laço, não um novo bilhete. Faça o desenho da presilha para prever o momento em que a condição muda de valor.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    while (c.hasNext()) {
+      var bilhete = c.next();
+      Sys.println(bilhete);
+    }
+    Sys.println(c.hasNext());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+4
+5
+6
+false</pre>
+<p>O sete não foi entregue. Quando a posição chegou ao limite, a consulta impediu uma nova retirada. O próximo elemento só é prometido quando existe; não usamos a resposta de uma retirada depois do fim.</p>
+<h3>Uma cartela sem bilhetes é válida</h3>
+<p>Início e limite coincidem nesta cartela. O que deve aparecer entre a resposta da consulta e o aviso de fechamento?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(5, 5);
+    Sys.println(c.hasNext());
+    for (n in c) Sys.println(n);
+    Sys.println(&quot;Fechada&quot;);
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+Fechada</pre>
+<p>O laço não produziu nenhum número. Não há necessidade de inventar um bilhete zero para sinalizar o fim, pois a consulta já representa essa informação. Isso permite que zero seja um número legítimo em outra cartela.</p>
+<h3>Experimente: não incluir o número de fechamento</h3>
+<div class="tryhaxe" data-goal="4&#10;5&#10;6">
+<p class="try-task"><strong>Missão:</strong> A regra entregue pela gráfica inclui o limite por engano. Faça com que o cursor de quatro até o limite sete entregue apenas quatro, cinco e seis. Corrija a comparação em hasNext, sem filtrar a saída na entrada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    for (n in c) Sys.println(n);
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt;= limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    for (n in c) Sys.println(n);
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O valor de limite é o primeiro que fica fora, não o último que entra. A decisão precisa ser correta para todos os consumidores desse cursor.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Deixar o laço for conduzir o cursor</h2>
+<p>O protocolo não depende de o consumidor escrever as duas chamadas à mão. O laço for consegue trabalhar com um objeto que apresenta a forma de iterador exigida por Haxe. Ele pede os valores conforme avança. Isso deixa o corpo livre para a tarefa da feira, como imprimir uma etiqueta ou acumular uma contagem. O cursor continua guardando a posição; o laço não precisa conhecer os nomes internos do seu estado.</p>
+<h3>Produzir etiquetas sem expor a presilha</h3>
+<p>Observe que a entrada não usa diretamente os campos privados do cursor. O protocolo de consulta e entrega é suficiente para o consumidor.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    for (numero in c) Sys.println(&quot;Bilhete &quot; + numero);
+    Sys.println(c.hasNext());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Bilhete 4
+Bilhete 5
+Bilhete 6
+false</pre>
+<p>A sequência foi a mesma do percurso manual. Ao final, esse cursor estava consumido. O for ajuda a conduzir o percurso; ele não transforma um cursor já usado numa cartela nova automaticamente.</p>
+<h3>Retirar um bilhete e continuar pelo laço</h3>
+<p>Primeiro separe um bilhete no balcão. Depois entregue o mesmo cursor à fila. Anote de onde o laço deve começar, sem voltar a ponta do lápis para a margem esquerda.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    if (c.hasNext()) Sys.println(&quot;Balcao: &quot; + c.next());
+    for (n in c) Sys.println(&quot;Fila: &quot; + n);
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Balcao: 4
+Fila: 5
+Fila: 6</pre>
+<p>O laço começou no cinco porque o quatro já tinha sido consumido. Misturar leitura manual e for pode ser correto quando a intenção é continuar; será um erro se a fila deveria receber todos os números desde o início.</p>
+<p>Um jeito de revisar esse código é procurar cada chamada que realmente move o cursor, inclusive as que o laço faz em seu nome. Se o primeiro bilhete está faltando no relatório, confira se alguém fez uma retirada de teste antes de iniciar a passagem oficial. Uma consulta inofensiva não deveria consumir; uma chamada de entrega para espiar já terá mudado a posição.</p>
+</section>
+<section id="passo-4"><h2>4. Oferecer percursos independentes pela mesma fonte</h2>
+<p>A equipe de auditoria quer contar os bilhetes sem alterar a leitura em andamento na entrada da feira. Reutilizar exatamente o mesmo cursor não atende ao pedido. Vamos declarar uma cartela que sabe os limites e oferece um método chamado iterator. Toda vez que o método é chamado neste modelo, ele constrói um cursor novo. Assim a fonte conserva a descrição da sequência e cada leitor ganha sua própria presilha.</p>
+<h3>A mesma cartela cria dois leitores</h3>
+<p>Esta cartela conhecida tem três elementos em cada leitor. Desenhe duas presilhas nos mesmos números. Cada chamada a iterator deu origem a um estado novo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lote = new Cartela(4, 7);
+    var a = lote.iterator();
+    var b = lote.iterator();
+    Sys.println(a.next());
+    Sys.println(a.next());
+    Sys.println(b.next());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}
+
+class Cartela {
+  var inicio:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    this.inicio = inicio;
+    this.limite = limite;
+  }
+  public function iterator():Iterator&lt;Int&gt; {
+    return new Cursor(inicio, limite);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+4
+5
+4</pre>
+<p>O leitor de auditoria ainda estava no quatro quando o outro já tinha avançado até o cinco. O tipo do retorno declara um iterador de inteiros; o consumidor não precisa conhecer os detalhes da classe Cursor para pedir o próximo bilhete.</p>
+<h3>Usar duas passagens completas pela fonte</h3>
+<p>Agora os laços recebem a cartela, não um cursor guardado da primeira passagem. O método de produção de leitores faz a diferença entre esta experiência e a anterior.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lote = new Cartela(2, 4);
+    for (n in lote) Sys.println(&quot;A&quot; + n);
+    for (n in lote) Sys.println(&quot;B&quot; + n);
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}
+
+class Cartela {
+  var inicio:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    this.inicio = inicio;
+    this.limite = limite;
+  }
+  public function iterator():Iterator&lt;Int&gt; {
+    return new Cursor(inicio, limite);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A2
+A3
+B2
+B3</pre>
+<p>Ambas as passagens começaram no dois. Essa independência é uma escolha da implementação mostrada: iterator constrói um cursor. Não tome o nome do método como garantia de que toda fonte possível possa ser repetida sem custo ou sem limite.</p>
+<p>Quando escrever uma função que precisa de duas passagens, deixe claro qual espécie de entrada espera. Receber uma fonte que pode criar novas leituras é diferente de receber uma leitura única já em andamento. Se o consumidor só necessita de uma passagem, talvez baste o cursor. Se ele solicita reinício, precisa de uma política para produzir um novo estado ou guardar os dados.</p>
+</section>
+<section id="passo-5"><h2>5. Testar continuidade, reinício e fronteira</h2>
+<p>A gráfica pediu confirmação de que nenhum bilhete será repetido ou perdido num lote normal. Um teste só com a primeira retirada não cobre o fim. Um teste somente com uma cartela vazia não verifica o avanço. Monte três casos pequenos: vazio, um único bilhete e vários. Acrescente uma leitura repartida entre duas pessoas se o seu sistema permitir continuação. Cada caso deve testar uma propriedade que os outros não revelariam.</p>
+<h3>Uma única retirada muda a disponibilidade</h3>
+<p>Esta é a menor cartela capaz de mostrar as duas respostas da consulta em volta de uma entrega válida. Mova a presilha uma única vez.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(9, 10);
+    Sys.println(c.hasNext());
+    Sys.println(c.next());
+    Sys.println(c.hasNext());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+9
+false</pre>
+<p>A mudança para falso aconteceu logo depois do nove. Em uma cartela de um elemento é fácil detectar o erro de incluir o limite ou o erro de começar uma posição depois da correta.</p>
+<h3>Experimente: dar uma presilha própria ao auditor</h3>
+<div class="tryhaxe" data-goal="4&#10;4">
+<p class="try-task"><strong>Missão:</strong> A segunda pessoa precisa conferir o primeiro bilhete sem consumir a entrada do primeiro leitor. O programa entrega o mesmo cursor aos dois. Faça outra chamada à fonte no ponto de preparar auditor.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var lote = new Cartela(4, 7);
+    var entrada = lote.iterator();
+    var auditor = entrada;
+    Sys.println(entrada.next());
+    Sys.println(auditor.next());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}
+
+class Cartela {
+  var inicio:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    this.inicio = inicio;
+    this.limite = limite;
+  }
+  public function iterator():Iterator&lt;Int&gt; {
+    return new Cursor(inicio, limite);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var lote = new Cartela(4, 7);
+    var entrada = lote.iterator();
+    var auditor = lote.iterator();
+    Sys.println(entrada.next());
+    Sys.println(auditor.next());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}
+
+class Cartela {
+  var inicio:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    this.inicio = inicio;
+    this.limite = limite;
+  }
+  public function iterator():Iterator&lt;Int&gt; {
+    return new Cursor(inicio, limite);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Mudar o nome de uma referência não constrói outra posição. Quem sabe preparar um novo cursor é a cartela.</p>
+</details>
+<p>Não prometa um valor especial para chamadas feitas depois de o cursor dizer que acabou, a menos que sua própria classe documente e implemente uma regra adicional. Nosso next é uma operação pequena que pressupõe elemento disponível. A maneira portável de usar o protocolo é respeitar a pergunta de disponibilidade. Um teste que faz uma retirada depois do fim estaria testando outra promessa, que não foi feita aqui.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Aprender ou controlar diretamente cada retirada.</td><td>Conduza o cursor com consulta e entrega.</td><td>Perguntar duas vezes não deve consumir um bilhete; pedir o próximo altera o estado.</td></tr><tr><td>Processar uma passagem inteira com pouco código no consumidor.</td><td>Use for sobre o cursor ou sobre a fonte adequada.</td><td>Verifique se o objeto fornecido já tinha sido parcialmente consumido.</td></tr><tr><td>Continuar depois de uma retirada manual.</td><td>Entregue o mesmo cursor ao próximo trecho.</td><td>O novo consumidor começa onde a presilha estava, não necessariamente no primeiro número.</td></tr><tr><td>Fazer outra passagem independente.</td><td>Peça outro cursor à fonte que sabe iniciar o percurso.</td><td>As duas posições precisam ser distintas mesmo quando a descrição da sequência é a mesma.</td></tr></tbody></table></div>
+<p>Uma sequência já pronta pode ser representada por um array, mas aqui os números são produzidos conforme o cursor avança. O modelo não exige montar antes uma lista com todos os bilhetes. Isso é útil para entender o que exatamente se move durante a leitura. Não significa que iteradores sejam sempre melhores que arrays; para consultar o quinto item diretamente ou guardar resultados, sua necessidade é outra.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Tentar percorrer uma quantidade como se fosse um cursor</h3>
+<p>Três pode representar o tamanho da cartela, mas não fornece as operações de leitura nem uma fonte com método de criar iterador.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in 3) Sys.println(n);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 15-16 : Int has no field iterator</pre>
+<p>Forneça um intervalo adequado ou construa o cursor que guarda início e limite. A quantidade de itens não informa por si só qual é o primeiro número nem como obter cada valor.</p>
+<h3>A consulta retorna inteiro em vez de lógico</h3>
+<p>Os nomes dos dois métodos parecem certos, mas o contrato exige uma resposta verdadeira ou falsa para disponibilidade. O valor um não é o tipo Bool da assinatura.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c:Iterator&lt;Int&gt; = new Ruim();
+    Sys.println(c.hasNext());
+  }
+}
+class Ruim {
+  public function new() {}
+  public function hasNext():Int { return 1; }
+  public function next():Int { return 4; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-38 : error: Int should be Bool
+Main.hx:3: characters 5-38 : ... have: { hasNext: (...) -&gt; Int }
+Main.hx:3: characters 5-38 : ... want: { hasNext: (...) -&gt; Bool }</pre>
+<p>Faça a consulta devolver a comparação entre posição e limite, como no cursor da abertura. Retornar um número fixo não resolveria a fronteira e ainda poderia fazer o consumidor continuar para sempre.</p>
+<h3>Chamar uma operação com a grafia errada</h3>
+<p>O objeto existe e guarda uma posição inicial. A questão agora é se o nome da ação solicitada está entre os métodos que ele oferece.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Cursor(4, 7);
+    Sys.println(c.nextItem());
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-27 : Cursor has no field nextItem</pre>
+<p>Use a retirada chamada next depois de verificar a disponibilidade. Não crie um contador à parte só para contornar uma chamada que errou o nome da interface.</p>
+<h3>Uma passagem vazia sem letreiro de fechamento</h3>
+<p>O corpo contém uma impressão, mas o par de limites indica zero bilhetes. Decida se o corpo será alcançado antes de esperar um número.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in new Cursor(4, 4)) Sys.println(n);
+  }
+}
+
+class Cursor {
+  var atual:Int;
+  var limite:Int;
+  public function new(inicio:Int, limite:Int) {
+    atual = inicio;
+    this.limite = limite;
+  }
+  public function hasNext():Bool { return atual &lt; limite; }
+  public function next():Int { return atual++; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio é correto. Para distinguir esse caso de um consumidor que nunca foi chamado, faça uma consulta de disponibilidade ou coloque um aviso depois do laço. Não force uma retirada inexistente.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual é o próximo elemento?</td><td>Consulte primeiro se existe; depois peça uma única entrega.</td><td>Se precisa usar o elemento duas vezes, guarde-o para não avançar duas posições.</td></tr><tr><td>Onde o leitor parou?</td><td>No estado do cursor específico que foi conduzido.</td><td>Um nome novo ligado ao mesmo cursor continua observando sua posição.</td></tr><tr><td>Consigo percorrer de novo?</td><td>Verifique se tem uma fonte que realmente produz outro cursor.</td><td>Diferencie recomeçar do início de continuar uma leitura existente.</td></tr><tr><td>O limite é entregue?</td><td>Leia a regra de disponibilidade do percurso.</td><td>Nesta cartela o limite é exclusivo; teste vazio, unitário e vários valores.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome da consulta que não deve consumir o bilhete.</p>
+<div class="ex-code">cursor.<input aria-label="Complete o nome da consulta que não deve consumir o bilhete." data-answer="hasNext">()</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Como recomeçar um percurso que já chegou ao fim?</p><label><input type="radio" name="revisao-iteradores"> Esperar que um novo for rebobine qualquer cursor usado.</label>
+<label><input type="radio" name="revisao-iteradores"> Obter um cursor novo a partir da fonte ou construir outro com os limites iniciais.</label>
+<label><input type="radio" name="revisao-iteradores"> Chamar next repetidamente até o primeiro número voltar.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O cursor guarda a posição e não promete reinício automático. Uma fonte iterável pode oferecer outro cursor com estado independente para uma nova passagem.</p>
+</details>
+<h3>O primeiro número sumiu</h3>
+<p>Um relatório deveria começar no quatro e começa no cinco. Antes do laço outra pessoa pediu o próximo bilhete só para verificar se a cartela estava instalada. O que aconteceu e qual seria a observação sem consumo?</p>
+<details><summary>Comparar o raciocínio</summary><p>O pedido de próximo retirou o quatro e avançou o estado. O laço recebeu a mesma leitura já em andamento. Para verificar disponibilidade sem consumir, use a consulta; para simular uma retirada e ainda preservar o relatório completo, prepare outro cursor independente.</p>
+</details>
+<h3>A auditoria se misturou à fila</h3>
+<p>Duas pessoas recebem variáveis diferentes, mas ao alternarem as retiradas veem quatro e cinco em vez de quatro e quatro. O nome das variáveis basta para provar que os percursos são separados?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não. Os nomes podem apontar para o mesmo cursor. Confira quantas vezes a fonte construiu um leitor novo e observe os dois primeiros resultados com estados separados. O desenho de duas presilhas precisa corresponder a dois objetos efetivamente criados.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O iterador guarda a posição e segue um contrato: consultar a disponibilidade e consumir o próximo valor. O iterável pode oferecer um iterador novo. Escolha a representação conforme precise continuar uma leitura ou começar outra.</p>
+<p>Pense sempre no que guarda a posição. O valor entregue já saiu daquela leitura; a fonte pode ou não saber montar uma nova. Com o limite bem definido e as consultas separadas das retiradas, você consegue transformar o percurso numa lista de resultados sem perder elementos na próxima aula.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/lf-iterators.html">Iteradores no manual Haxe</a>, <a href="https://haxe.org/manual/expression-for.html">A expressão for</a>.</p>
+<p>A aula seguinte usa percursos para construir arrays por compreensão. O novo array guarda resultados; o cursor desta aula guarda a posição de leitura.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O que o editor Haxe consegue executar? | Guia Haxe</title>
+<meta name="description" content="Compare o editor do guia com o laboratório Haxe: compilação real, alvo JavaScript, entrada e saída, limites e casos verificados.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside class="sidebar" id="sidebar" aria-label="Índice de aulas"></aside>
+<main id="conteudo" class="content">
+<header><p class="eyebrow">HAXE 4.3.7 · REFERÊNCIA</p><h1>O que o editor consegue executar?</h1>
+<p class="lead">O inventário de uma loja somou dez itens no editor. Isso prova que a conta está certa para aqueles dados. Prova também que o programa consegue abrir o arquivo de estoque? Não: são duas perguntas, e só a primeira foi testada.</p></header>
+<p>Use esta página para escolher onde verificar um resultado. O botão <strong>Executar</strong> compila o texto que está na sua caixa, inclusive as mudanças que você fez. O laboratório executa o Haxe instalado. Às vezes os dois caminhos dão a mesma resposta; em outros casos, a diferença diz exatamente o que ainda falta testar.</p>
+
+<section id="percurso"><h2>Da tecla ao resultado</h2>
+<p>O editor deste guia usa uma adaptação do <a href="https://github.com/HaxeFoundation/haxe/tree/4.3.7">compilador oficial Haxe 4.3.7</a>. Ele verifica o programa e gera JavaScript dentro de um <em>worker</em>, um espaço de trabalho separado da página. Se essa etapa falhar, você recebe o diagnóstico do compilador. Se der certo, outro worker, novo, executa o JavaScript gerado. Não há tabela de respostas prontas nem compilador remoto.</p>
+<dl class="anatomy">
+<dt>Fontes</dt><dd><code>Main.hx</code> é a entrada. Se a caixa mostrar outro arquivo, os dois seguem juntos para o compilador. Só esses arquivos e a biblioteca padrão empacotada estão disponíveis.</dd>
+<dt>Alvo</dt><dd>É o ambiente para o qual o Haxe prepara o resultado. Aqui é JavaScript; <code>haxe -main Main --interp</code> usa o avaliador do laboratório. Mudar o alvo não muda o texto que você escreveu, mas pode mudar quais recursos ele solicita.</dd>
+<dt>Saída e diagnóstico</dt><dd>Um programa pode imprimir uma linha e terminar normalmente. Um erro de tipo acontece <em>antes</em> da execução. Um erro durante a execução pode vir depois de alguma saída. A interface mostra o texto e indica se o programa terminou com sucesso.</dd>
+</dl>
+<p>A primeira execução carrega o compilador que acompanha o site. Não envia o texto da caixa nem sua entrada a um serviço. O programa não recebe o DOM do guia, o armazenamento da página ou acesso à rede. Cada execução começa de novo: a alteração feita em uma variável na tentativa anterior não serve de entrada para a próxima.</p></section>
+
+<section id="comparacao"><h2>Uma conta que dá o mesmo resultado</h2>
+<p>Abra três caixas no inventário: uma guarda duas peças, outra três, outra cinco. Antes de executar, faça a soma no papel. Depois mude só o último número. O objetivo é distinguir um resultado calculado de uma saída que você apenas reconheceu.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [2, 3, 5];
+    var total = 0;
+    for (n in caixas) total += n;
+    Sys.println(&quot;Itens: &quot; + total);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Itens: 10</pre>
+<p>Com o mesmo texto, o editor também imprimiu <samp>Itens: 10</samp>. O laço usou apenas valores que o próprio programa criou. Se trocasse a lista fixa por dados de um arquivo, a conta continuaria possível; seria a maneira de obter a lista que precisaria ser verificada no alvo de destino.</p></section>
+
+<section id="matriz"><h2>O que foi conferido</h2>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Caso</th><th scope="col">No editor do guia</th><th scope="col">O que verificar depois</th></tr></thead><tbody>
+<tr><th scope="row">Cálculo e tipos</th><td>Uma expressão editada mudou de 26 para 28. Atribuir texto a <code>Int</code> gerou um erro de tipo.</td><td>Teste também as entradas-limite do seu problema. Um único exemplo correto não prova todos os casos.</td></tr>
+<tr><th scope="row">Módulos</th><td>O compilador encontrou <code>loja/Total.hx</code> fornecido na mesma caixa e usou seu método.</td><td>No projeto, conserve a correspondência entre pasta, pacote e nome do arquivo.</td></tr>
+<tr><th scope="row">Entrada e saída</th><td>O complemento do guia oferece <code>Sys.print</code>, <code>Sys.println</code>, entrada fornecida pela missão, saída normal, saída de erro e status de término.</td><td>No terminal real, stdin também pode vir do teclado ou de outro programa. O worker não abre um terminal nem espera você digitar durante o laço.</td></tr>
+<tr><th scope="row">Arquivos e SO</th><td>O compilador JS recusou o acesso a <code>sys.io.File</code>. <code>Sys.args()</code> não recebe argumentos de linha de comando aqui.</td><td>Teste caminhos, arquivos, criação de processos e argumentos no ambiente da aplicação. Não digite aqui um caminho pessoal esperando que a página o leia.</td></tr>
+<tr><th scope="row">DOM e desenho</th><td>O programa roda em worker, sem o documento da página. Reconhecer o tipo de uma API JavaScript não cria uma janela ou um canvas nela.</td><td>Para uma aplicação que desenha no DOM, gere o JS e abra a página de demonstração que realmente fornece o elemento esperado.</td></tr>
+<tr><th scope="row">Outros alvos</th><td>A caixa não executa Neko, HashLink, Python nem C++. Não instala pacotes haxelib. Parte das macros que precisam de bibliotecas nativas do compilador não funciona no worker.</td><td>Para validar um alvo, gere <em>e rode</em> o artefato correspondente no laboratório. Uma compilação JS não substitui esse resultado.</td></tr>
+</tbody></table></div>
+<p>O compilador preserva o verificador de tipos de Haxe; isso não transforma todas as funções do sistema em funções de navegador. A <a href="https://api.haxe.org/v/4.3.7/">API oficial 4.3.7</a> identifica os alvos de cada classe. Compare-a com o recurso real que o programa quer usar, não apenas com o nome da linguagem.</p></section>
+
+<section id="alvo"><h2>Quando duas saídas diferentes estão certas</h2>
+<p>Esta etiqueta registra para qual alvo o próprio programa foi preparado. Note que a decisão começa com <code>#if</code>, não com um <code>if</code> comum: o compilador seleciona antes da execução o trecho que vai entrar no resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    #if js
+    Sys.println(&quot;JavaScript&quot;);
+    #elseif eval
+    Sys.println(&quot;Avaliador&quot;);
+    #else
+    Sys.println(&quot;Outro alvo&quot;);
+    #end
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Avaliador</pre>
+<p>No editor a saída verificada foi <samp>JavaScript</samp>. O mesmo arquivo escolheu outro ramo, e nenhum dos dois resultados indica erro. Uma missão que peça a mesma saída nas duas ferramentas não deve ter como meta “descubra o alvo e imprima seu nome”. Já uma investigação sobre alvos <em>deve</em> guardar os dois resultados separadamente, pois essa diferença é justamente o que se quer observar.</p></section>
+
+<section id="diagnostico"><h2>Leia o diagnóstico antes de trocar de ferramenta</h2>
+<p>O primeiro caso não depende de sistema de arquivos: o código promete guardar um inteiro e tenta guardar texto. Copie-o como está se quiser observar o erro; depois decida se o dado deveria ser um número ou se a declaração é que está errada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int = &quot;sete&quot;;
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-24 : String should be Int</pre>
+<p>O editor também rejeita essa atribuição. Em sua mensagem o arquivo pode começar por <code>/aula/</code>: é uma pasta virtual do worker. Retire as aspas e use <code>7</code> se a intenção for armazenar o número sete. Executar o mesmo erro em outro computador não corrige o contrato do tipo.</p>
+<p>Agora a pergunta é se o arquivo da classe existe na pasta atual do laboratório. É uma pergunta válida sobre o sistema que efetivamente contém esse arquivo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(sys.FileSystem.exists(&quot;Main.hx&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>No alvo JS o acesso ao pacote <code>sys</code> é recusado pelo compilador. Esse diagnóstico é diferente de “o arquivo não existe”: nem chegamos a consultá-lo. Não troque a operação por <code>true</code> para a caixa ficar verde. Mantenha o exemplo íntegro e registre o resultado no laboratório. É a mesma distinção que existe entre ver um desenho da chave e ter permissão para abrir a porta.</p></section>
+
+<section id="missoes"><h2>Três verificações pequenas</h2>
+<h3>1. Entrada não é código</h3>
+<p>A missão já fornece a linha <samp>A12</samp>. O programa recebe esse texto de <code>readLine()</code>. Você vai mudar a forma de apresentá-lo, não gravar a resposta inteira no fonte. No terminal poderia fornecer a mesma linha pela entrada padrão:</p>
+<pre class="term">ana@notebook:~$ printf 'A12\n' | haxe -main Main --interp
+Pedido: A12</pre>
+<div class="tryhaxe" data-goal="Pedido: A12" data-stdin="A12&#10;"><p class="try-task">Conserve a leitura da etiqueta e imprima <samp>Pedido: A12</samp>. Não substitua a leitura por uma constante.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var etiqueta = Sys.stdin().readLine();
+    Sys.println(etiqueta);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var etiqueta = Sys.stdin().readLine();
+    Sys.println(&quot;Pedido: &quot; + etiqueta);
+  }
+}</pre>
+</div>
+<h3>2. Dois arquivos, uma execução</h3><p>O atendente lê <code>Main.hx</code> e vê uma chamada que parece correta. A divergência está na implementação importada. Abra a segunda área: a entrada continua sendo <code>Main</code>, mas a regra de cálculo vive em seu próprio pacote. Com a solução, o laboratório também devolve:</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Total: 16</pre>
+<div class="tryhaxe" data-goal="Total: 16"><p class="try-task">Corrija <code>loja/Total.hx</code> para dobrar o argumento, sem fixar o resultado em <code>Main</code>. A meta é <samp>Total: 16</samp>.</p>
+<pre class="script" data-file="Main.hx">import loja.Total;
+
+class Main {
+  static function main() {
+    Sys.println(&quot;Total: &quot; + Total.dobrar(8));
+  }
+}</pre>
+<pre class="script" data-file="loja/Total.hx">package loja;
+
+class Total {
+  public static function dobrar(n:Int):Int {
+    return n;
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">import loja.Total;
+
+class Main {
+  static function main() {
+    Sys.println(&quot;Total: &quot; + Total.dobrar(8));
+  }
+}</pre>
+<pre class="solucao" data-file="loja/Total.hx">package loja;
+
+class Total {
+  public static function dobrar(n:Int):Int {
+    return n * 2;
+  }
+}</pre>
+</div>
+<h3>3. Mensagem visível não é necessariamente saída normal</h3>
+<p>O terminal e o editor podem mostrar tanto a saída normal quanto mensagens de erro. A meta compara a saída normal e exige término bem-sucedido. Se o texto já parece correto mas a meta não foi cumprida, veja em qual canal você o escreveu.</p>
+<div class="tryhaxe" data-goal="conferida"><p class="try-task">Envie <samp>conferida</samp> para a <strong>saída normal</strong>, deixando o canal de erro para diagnósticos.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.stderr().writeString(&quot;conferida\n&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.stdout().writeString(&quot;conferida\n&quot;);
+  }
+}</pre>
+</div>
+</section>
+
+<section id="tempo"><h2>Se a execução parecer demorada</h2>
+<p>Em um ensaio local, sem acesso externo, o pacote comprimido tinha 3.180.813 bytes; aberto, 14.061.685. No Chromium do teste, o primeiro programa levou 10,73 s do pedido à resposta, e a edição seguinte, com o compilador já baixado pela aba, 10,39 s. Em janela móvel simulada de 375 px, a lista de nomes levou 10,88 s. São observações daquela máquina, não uma promessa de velocidade em um telefone. O maior custo foi compilar, não imprimir o resultado.</p>
+<p>O guia dá à compilação até 30 s e ao programa gerado até 3,5 s. Um exemplo com laço sem saída foi encerrado com status 124, sem prender a página. O limite também pode interromper trabalho legítimo em um dispositivo lento: teste primeiro uma entrada menor. Cada caixa aceita até 16 arquivos de até 100.000 caracteres e no máximo 131.072 unidades de texto na saída combinada (um emoji pode ocupar duas). Nada disso constitui uma especificação geral dos limites do Haxe.</p></section>
+
+<section id="revisao"><h2>Confira seu entendimento</h2>
+<div class="exercise"><p>O navegador deste guia gera qual alvo? Escreva o nome por extenso.</p><div class="ex-code">Alvo: <input data-answer="JavaScript|javascript" aria-label="Nome do alvo do editor"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma aplicação copia um arquivo no alvo C++. Qual resultado confirma especificamente a cópia nesse alvo?</p><label><input type="radio" name="verifica-alvo"> Uma caixa JavaScript consegue montar a mesma mensagem de sucesso.</label><label><input type="radio" name="verifica-alvo"> O binário C++ executado no laboratório copia o arquivo e o teste confere seu conteúdo.</label><label><input type="radio" name="verifica-alvo"> A documentação cita o nome da função.</label></div>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>Ao escrever seu relatório, complete a frase: “Testei este código, com esta entrada, neste alvo, e observei este resultado”. A caixa serve para muitas perguntas sobre a linguagem. O laboratório responde às perguntas que dependem de um sistema, de uma biblioteca instalada ou de outro alvo. Saber distinguir os dois evita tanto descartar um programa correto quanto aprovar um que nunca foi executado no ambiente certo.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

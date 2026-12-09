@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerar C++ com hxcpp | Guia Haxe</title>
+<meta name="description" content="Observe as etapas até um executável Linux: Haxe, C++ gerado, hxcpp, compilação nativa e execução."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · ALVOS</p><h1>Gerar C++ com hxcpp</h1><p class="lead">Um guichê quer abrir um programa pronto com um comando direto. O projeto é mantido em Haxe, mas a entrega escolhida é um executável nativo. O que existe entre a classe Main e o arquivo que o guichê realmente vai iniciar?</p></header><p>Nesta aula o alvo C++ foi compilado e executado de verdade no Linux de referência com Haxe 4.3.7, hxcpp 4.3.2 e g++ 15.2.0. As ferramentas já estavam no laboratório. Não é um roteiro para instalar compiladores no sistema nem uma promessa de que esse binário Linux roda em qualquer computador.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Pense na oficina que fabrica o painel do guichê. O desenho que a equipe mantém é escrito em Haxe. Uma etapa transforma esse desenho em fontes C++ e arquivos de apoio. Outra etapa reúne uma cadeia de ferramentas que compila e liga essas fontes para formar um executável destinado a uma plataforma. A pessoa que chega ao guichê não precisa ler os fontes para usar o resultado, mas quem mantém o projeto precisa entender as etapas para localizar o que deu errado.</p>
+<p>Gerar C++ e produzir um programa nativo não são frases equivalentes. Você pode pedir apenas os fontes gerados e parar antes do compilador de C++. Pode verificar os tipos para aquele alvo sem sequer pedir esses fontes. E pode construir tudo normalmente, obtendo ao fim um arquivo que foi de fato executado no sistema usado. Nesta aula reservaremos a palavra executado para os quadros em que a chamada ao binário aparece explicitamente.</p>
+<p>No papel desenhe quatro caixas: fonte Haxe, fontes C++, construção nativa e execução. Para cada experiência risque as caixas que ela não alcança por opção. Uma verificação que para cedo não é uma falha; pode ser exatamente o teste solicitado. O problema seria usar sua aprovação para declarar que um binário já foi distribuído ou que outro sistema operacional conseguiria abri-lo sem preparação específica.</p>
+</section>
+<section id="passo-1"><h2>1. Confirmar a cadeia de ferramentas disponível</h2>
+<p>Ao contrário de um teste que apenas roda o código no interpretador do Haxe, este caminho precisa de ferramentas para transformar a saída em código nativo. O hxcpp é uma biblioteca de destino e conjunto de construção usados nessa cadeia; não é sinônimo do compilador g++. No laboratório já havia uma instalação de usuário adequada. Vamos inspecionar as versões disponíveis antes de pedir uma construção que consome mais tempo que os exemplos de interpretação.</p>
+<h3>Identificar o compilador Haxe, hxcpp e g++</h3>
+<p>O comando do meio seleciona somente a linha da biblioteca hxcpp na lista local. Não instala nem atualiza pacote. Registre a versão do sistema usado para comparação; em outro ambiente a cadeia pode ser diferente.</p>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ haxelib list | grep &#x27;^hxcpp:&#x27;
+hxcpp: [4.3.2]
+ana@notebook:~$ g++ -dumpfullversion
+15.2.0</pre>
+<p>As três respostas não comprovam sozinhas que a ligação de um programa inteiro terminará. Elas mostram quais componentes estavam disponíveis para a construção nativa real do passo seguinte. Uma mensagem de versão não substitui iniciar o produto.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>--cpp saida</dt><dd>Escolhe o alvo e indica um diretório de saída. Neste fluxo não é um nome isolado de arquivo .cpp nem o nome do próprio executável a ser escolhido pelo usuário no terminal.</dd>
+<dt>hxcpp</dt><dd>Dá suporte ao alvo e coordena etapas da construção. O programa continua sendo mantido em Haxe; os arquivos gerados existem para preparar o produto nativo.</dd>
+<dt>g++</dt><dd>É o compilador C++ observado na cadeia deste Linux. A construção precisa também ligar o código produzido; apenas ver um arquivo fonte não comprova essa etapa.</dd>
+<dt>./saida/Main</dt><dd>É o executável Linux que este laboratório produziu para a classe de entrada destes exemplos. Use o caminho realmente criado na plataforma em que você construiu.</dd>
+</dl>
+<p>Se sua máquina só tiver Haxe instalado, não conclua que o alvo nativo está pronto apenas porque o interpretador consegue rodar uma saudação. Primeiro identifique quais ferramentas a plataforma e a versão requerem. Aqui não faremos alterações no sistema para preencher essa diferença: o ambiente já preparado permite estudar o comportamento sem transformar a página numa sequência de instalações globais.</p>
+</section>
+<section id="passo-2"><h2>2. Gerar um produto nativo e realmente abri-lo</h2>
+<p>Comece por um aviso pequeno que permita reconhecer a execução sem abrir janela nem conectar a qualquer serviço. A construção de um alvo nativo pode imprimir muitas linhas sobre arquivos e opções internas. Para que o quadro destaque a diferença entre construir e executar, o comando do laboratório guarda essa conversa num log da própria pasta de teste. A confirmação curta só aparece se o pedido de construção retornar sucesso.</p>
+<h3>Construir o guichê e abrir o executável Linux</h3>
+<p>A prioridade de construção foi reduzida no ambiente Linux de teste para compartilhar a máquina. Isso não altera a regra do guichê. O marcador de sucesso, a consulta sobre o arquivo e o aviso final vêm de três ações diferentes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Guiche pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ nice -n 10 haxe -main Main --cpp saida &gt; compilacao.log 2&gt;&amp;1 &amp;&amp; echo &quot;Construcao concluida&quot;
+Construcao concluida
+ana@notebook:~$ test -x saida/Main &amp;&amp; echo &quot;Executavel presente&quot;
+Executavel presente
+ana@notebook:~$ ./saida/Main
+Guiche pronto</pre>
+<p>A primeira confirmação veio do shell depois do sucesso do Haxe e da cadeia nativa. A segunda atesta que o arquivo pode ser marcado como executável. O anúncio Guiche pronto veio do próprio binário, iniciado na última linha. Esta última etapa é a prova que faltaria numa demonstração só de geração.</p>
+<p>Se o log for necessário para investigar uma falha em outra máquina, examine a primeira mensagem relevante da construção em vez de tratar a última frase do shell como se fosse o diagnóstico inteiro. Guardar a conversa num arquivo foi uma escolha de apresentação para um ensaio já medido. Em uma investigação real você pode deixar as mensagens aparecerem normalmente e identificar se a falha ocorreu no Haxe, na compilação C++ ou na ligação final.</p>
+</section>
+<section id="passo-3"><h2>3. Observar o estágio de fontes sem confundi-lo com o binário</h2>
+<p>Às vezes o objetivo é examinar os fontes C++ que o Haxe geraria, por exemplo para estudar a organização do produto ou a integração com outra ferramenta. Não é necessário afirmar que um executável existe para fazer essa inspeção. Neste passo usamos uma pasta separada e pedimos a modalidade que não executa a construção nativa. Como o diretório de teste começa sem binário antigo, o resultado pode ser atribuído à chamada que estamos observando.</p>
+<h3>Gerar os fontes e procurar duas evidências diferentes</h3>
+<p>Uma pergunta olha o arquivo de implementação gerado para Main; a outra procura o programa final observado antes. A opção de não compilar pertence apenas a esta experiência parcial.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Guiche pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --cpp fontes -D no-compilation
+ana@notebook:~$ test -f fontes/src/Main.cpp &amp;&amp; echo &quot;Fonte de Main presente&quot;
+Fonte de Main presente
+ana@notebook:~$ if test -x fontes/Main; then echo &quot;Ha executavel&quot;; else echo &quot;Sem executavel&quot;; fi
+Sem executavel</pre>
+<p>A página comprovou a geração de fonte e também mostrou que essa pasta nova não possuía o executável. Não entregue o arquivo Main.cpp à pessoa do guichê com a promessa de que ele já é o programa nativo que ela pode abrir diretamente.</p>
+<h3>Checar tipos do alvo sem pedir fontes ou programa</h3>
+<p>A seleção do alvo acompanha a verificação, mas o comando suprime a produção de saída. Compare a pergunta sobre a pasta com o arquivo de fonte encontrado na experiência anterior.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Guiche pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --cpp saida --no-output
+ana@notebook:~$ if test -d saida; then echo &quot;Saida presente&quot;; else echo &quot;Sem pasta de saida&quot;; fi
+Sem pasta de saida</pre>
+<p>A checagem foi aceita sem gerar aquela pasta. Temos agora três níveis que não podem ser trocados no relatório: aceitação do fonte para o alvo, geração de C++ e compilação com execução nativa.</p>
+<h3>Experimente: verificar os créditos do guichê com lógica portátil</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 12">
+<p class="try-task"><strong>Missão:</strong> O editor usa o interpretador de referência e não inicia g++. O guichê dispõe de quatro créditos por atendimento em três atendimentos. Ajuste a regra de cálculo no fonte para observar o total correto.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var atendimentos = 3;
+    trace(atendimentos + 4);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var atendimentos = 3;
+    trace(atendimentos * 4);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A caixa testa o significado da regra. A construção nativa do produto é outra prova e aparece nos quadros do laboratório.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Dar dados à execução em vez de reconstruir o guichê</h2>
+<p>Uma peça nova pode mudar a senha que o guichê precisa emitir hoje. Se a senha for dado da execução, recompilar toda a cadeia nativa a cada atendimento seria um trabalho desnecessário. Escreva o programa de forma que consulte os argumentos depois de iniciado. O arquivo abaixo é realmente construído uma vez neste quadro e o mesmo executável atende pedidos diferentes. Não confunda as opções para o Haxe com os dados para o programa final.</p>
+<h3>Uma construção nativa e três execuções do mesmo produto</h3>
+<p>A primeira execução não tem argumento e o guichê sabe explicar a falta. As seguintes recebem um texto cada uma; as aspas do shell mantêm as duas palavras da última entrada no mesmo argumento.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pedidos = Sys.args();
+    if (pedidos.length == 0) Sys.println(&quot;Informe o turno&quot;);
+    else Sys.println(&quot;Turno: &quot; + pedidos[0]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ nice -n 10 haxe -main Main --cpp saida &gt; compilacao.log 2&gt;&amp;1 &amp;&amp; echo &quot;Construcao concluida&quot;
+Construcao concluida
+ana@notebook:~$ ./saida/Main
+Informe o turno
+ana@notebook:~$ ./saida/Main Manha
+Turno: Manha
+ana@notebook:~$ ./saida/Main &quot;Segunda tarde&quot;
+Turno: Segunda tarde</pre>
+<p>O turno apareceu como dado do pedido, não como parte da versão do executável. As três execuções ocorreram depois de uma construção. Quando o que precisa mudar é a regra que interpreta os argumentos, aí sim salve o fonte e prepare outra versão nativa.</p>
+<h3>Identificar o formato gerado e executar a conta</h3>
+<p>A verificação intermediária deste Linux só identifica a marca inicial desse arquivo. Ela não é a execução da conta, nem uma validação completa de segurança ou de compatibilidade de sistemas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(7 - 2);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ nice -n 10 haxe -main Main --cpp saida &gt; compilacao.log 2&gt;&amp;1 &amp;&amp; echo &quot;Construcao concluida&quot;
+Construcao concluida
+ana@notebook:~$ python3 -c &quot;from pathlib import Path; p=Path(&#x27;saida/Main&#x27;); print(&#x27;ELF&#x27; if p.read_bytes()[:4] == b&#x27;\\x7fELF&#x27; else &#x27;Outro&#x27;)&quot;
+ELF
+ana@notebook:~$ ./saida/Main
+5</pre>
+<p>O arquivo gerado na cadeia desta aula tem formato ELF e rodou neste Linux. A resposta cinco veio da execução posterior. Não use esse resultado para prometer que o mesmo binário rodará sem alterações em Windows, macOS ou outra arquitetura.</p>
+<p>Se uma pessoa lhe pedir o executável, pergunte em qual ambiente ele será aberto antes de prometer compatibilidade. Nem uma marca de formato nem uma extensão informam, sozinhas, toda a arquitetura, as bibliotecas e as condições do sistema de destino. A experiência honesta é declarar onde houve compilação e execução. Testes de distribuição para outras plataformas precisam acontecer nessas plataformas ou em uma cadeia de destino apropriada.</p>
+</section>
+<section id="passo-5"><h2>5. Separar uma mudança de regra de uma mudança de configuração</h2>
+<p>Uma equipe pode querer apenas verificar se determinada expressão tem suporte num alvo estático. Outra precisa de um binário para o guichê. Se as duas executarem sempre toda a construção nativa, a primeira está gastando tempo sem ganhar informação para sua pergunta; se ambas fizerem só a verificação, a segunda não receberá o produto que espera. Use o estágio que atende à tarefa e reserve a prova completa para o momento em que o executável importa.</p>
+<h3>A mesma regra no interpretador e a checagem para C++</h3>
+<p>A primeira chamada observa uma conta sem produzir binário. A segunda pergunta se o fonte passa pela checagem para o destino C++. Nenhuma delas, neste quadro, abre o executável nativo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(3 + 4);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 7
+ana@notebook:~$ haxe -main Main --cpp saida --no-output</pre>
+<p>O rastro sete é resultado do interpretador, embora o arquivo tenha sido aceito na checagem C++ seguinte. A comparação evita atribuir uma saída a um produto que não chegou a ser construído nesta experiência particular.</p>
+<h3>Experimente: entregar a mensagem da regra sem maquiar o alvo</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: Guiche: pronto">
+<p class="try-task"><strong>Missão:</strong> No editor de prática, faça o recibo da caixa de referência reconhecer a palavra pronto com seu rótulo. Esta missão é portátil e não tenta verificar formato de binário; o ensaio real em Linux foi separado acima.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = &quot;pronto&quot;;
+    trace(estado);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var estado = &quot;pronto&quot;;
+    trace(&quot;Guiche: &quot; + estado);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O rótulo pertence à apresentação do guichê. Não mude a anotação do destino ou escreva o resultado de uma inspeção ELF dentro do recibo.</p>
+</details>
+<p>Monte uma ficha de entrega com quatro evidências: fonte que foi testado, ferramentas de construção observadas, caminho do binário e resposta real quando iniciado com um pedido conhecido. Se só houver fontes gerados, escreva isso claramente. Se o programa foi aberto mas não foi testado com argumentos, registre esse limite. A finalidade é permitir que outra pessoa repita a parte realmente demonstrada em vez de herdar uma promessa vaga.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Experimentar uma conta comum rapidamente.</td><td>Use o interpretador como referência portátil.</td><td>Ele não transforma a conta em um executável Linux.</td></tr><tr><td>Saber se o tipo é aceito ao selecionar C++.</td><td>Peça a verificação para o alvo sem saída quando isso bastar.</td><td>Uma verificação bem-sucedida não comprova que o compilador nativo e o ligador produzirão o binário.</td></tr><tr><td>Examinar a saída em C++ antes de construir.</td><td>Use a geração sem compilação nativa na pasta da experiência.</td><td>Confirme o arquivo fonte que surgiu e não confunda com o programa final.</td></tr><tr><td>Dar ao guichê um programa pronto nesta plataforma.</td><td>Faça a construção normal e execute o binário produzido.</td><td>Indique plataforma, dependências necessárias e um teste de comportamento real.</td></tr></tbody></table></div>
+<p>A forma mais leve não substitui a forma completa na entrega, mas pode economizar tempo na investigação. Se a questão é um nome de campo inválido no código Haxe, não há vantagem em esperar compilar toda a biblioteca nativa. Depois que os problemas de fonte estiverem resolvidos, a prova final precisa passar pelo executável que será realmente usado.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Violar o acordo de um inteiro simples para esse alvo</h3>
+<p>O destino é estático para esta regra. O campo promete uma quantidade inteira comum e a atribuição oferece ausência. O comando só faz verificação, o que basta para demonstrar o diagnóstico.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var creditos:Int = null;
+    Sys.println(creditos);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --cpp saida --no-output
+Main.hx:3: characters 24-28 : On static platforms, null can&#x27;t be used as basic type Int
+Main.hx:3: characters 24-28 : On static platforms, null can&#x27;t be used as basic type Int</pre>
+<p>Forneça um número que represente o estado real ou declare a possibilidade de falta com Null&lt;Int&gt; e trate essa possibilidade. Não troque o compilador nativo para corrigir uma incompatibilidade que o Haxe já identificou antes.</p>
+<h3>Pedem um tipo de entrada que não existe</h3>
+<p>Neste diretório o arquivo declara Main. A palavra Guiche foi usada por engano como nome de classe no comando. A saída da construção pode se chamar saida sem que isso mude a entrada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Guiche pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Guiche --cpp saida --no-output
+Type not found : Guiche</pre>
+<p>Indique Main para este programa ou crie conscientemente outra classe com seu arquivo. Percorrer o diretório de objetos nativos não resolve uma classe ausente no fonte.</p>
+<h3>Misturar uma API exclusiva de JavaScript com o projeto nativo</h3>
+<p>A expressão seria uma tentativa de consultar uma página em outro ambiente. O guichê C++ não recebeu o pacote específico de navegador do alvo JavaScript.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(js.Browser.document.title);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --cpp saida --no-output
+Main.hx:3: characters 11-21 : You cannot access the js package while targeting cpp (for js.Browser)</pre>
+<p>Mantenha o cálculo comum num trecho portátil e escolha uma interface compatível com o destino. Nesta aula basta a saída de terminal dos exemplos que chegaram ao executável real.</p>
+<h3>Executar o binário que não pede uma saída</h3>
+<p>A construção tem uma confirmação produzida pelo shell, mas a execução seguinte corresponde a uma função de entrada vazia. Compare as duas fontes de texto antes de interpretar o quadro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ nice -n 10 haxe -main Main --cpp saida &gt; compilacao.log 2&gt;&amp;1 &amp;&amp; echo &quot;Construcao concluida&quot;
+Construcao concluida
+ana@notebook:~$ ./saida/Main</pre>
+<p>O executável foi iniciado e terminou sem recado. A confirmação da construção não pode ser usada como se viesse do programa. Se o guichê deveria escrever uma linha, confira o caminho ativo do fonte e reconstrua a versão nova.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual etapa chegou a terminar?</td><td>Identifique se houve verificação, geração de fontes, construção nativa e execução.</td><td>Relate somente as caixas que seu teste realmente percorreu.</td></tr><tr><td>Quem recebeu o dado da sessão?</td><td>Os argumentos depois do binário são do programa já construído.</td><td>Mudá-los não exige recompilar a regra que apenas os lê.</td></tr><tr><td>Os fontes C++ já são um executável?</td><td>Confira a presença do binário e uma execução real.</td><td>A modalidade sem compilação foi feita para parar antes do produto nativo.</td></tr><tr><td>Esse binário roda em qualquer lugar?</td><td>Identifique a plataforma em que ele foi produzido e testado.</td><td>Um executável funcional aqui não é promessa de compatibilidade entre sistemas ou arquiteturas.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a opção que pede o diretório de saída do alvo C++.</p>
+<div class="ex-code">haxe -main Main --<input aria-label="Complete a opção que pede o diretório de saída do alvo C++." data-answer="cpp"> saida</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Foram geradas fontes com no-compilation em uma pasta nova. Qual afirmação ainda precisa de outra prova?</p><label><input type="radio" name="revisao-alvo-cpp"> Que a pasta possui os fontes gerados que o teste localizou.</label>
+<label><input type="radio" name="revisao-alvo-cpp"> Que um executável novo foi compilado, ligado e rodado com sucesso.</label>
+<label><input type="radio" name="revisao-alvo-cpp"> Que o arquivo Haxe foi lido para gerar C++.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A geração de C++ pode terminar antes da construção nativa. Para comprovar o programa final, faça a construção normal e execute o binário correspondente.</p>
+</details>
+<h3>Duas pastas do mesmo projeto</h3>
+<p>A pasta de trabalho de um colega contém Main.cpp, mas ele não encontra um programa para abrir. Ele garante que usou a opção para não fazer compilação nativa. Qual conclusão é coerente e qual prova ainda falta para entregar ao guichê?</p>
+<details><summary>Comparar o raciocínio</summary><p>O resultado observado corresponde à geração de fontes. Para obter o executável, é preciso realizar a construção nativa com a cadeia disponível e depois iniciar o produto na plataforma adequada. A existência do arquivo C++ isolado não comprova essas últimas etapas.</p>
+</details>
+<h3>O turno mudou na bilheteria</h3>
+<p>A pessoa do guichê quer trocar manhã por tarde no exemplo que recebe argumentos. Outra pessoa sugere compilar o projeto inteiro novamente. Quando essa sugestão seria necessária e quando não seria?</p>
+<details><summary>Comparar o raciocínio</summary><p>Para mudar apenas o dado entregue ao executável, inicie o mesmo produto com o turno novo. Para alterar a lógica que valida ou formata o turno, edite o fonte e construa novamente. O teste deve demonstrar que você abriu a versão correspondente à regra que pretende entregar.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Haxe prepara o destino, hxcpp coordena a construção nativa e a cadeia C++ produz o executável. Diferencie verificar tipos, gerar fontes e realmente compilar e executar na plataforma de entrega.</p>
+<p>O valor pedagógico do alvo C++ está em ver a cadeia completa sem pular etapas no relato. Um arquivo de texto intermediário, um executável e uma resposta do programa são evidências diferentes; aqui as três foram observadas e identificadas com suas respectivas ferramentas.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/target-cpp-getting-started.html">Começar com Haxe/C++</a>, <a href="https://haxe.org/manual/target-cpp-build-environment.html">Ambiente de construção hxcpp</a>, <a href="https://haxe.org/manual/target-cpp.html">O alvo C++</a>.</p>
+<p>Na próxima aula o resultado volta a ser bytecode, dessa vez para a VM Neko. O fato de os dois programas terem sido produzidos a partir de Haxe não torna os arquivos intercambiáveis.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

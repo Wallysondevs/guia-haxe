@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: metadados frequentes | Guia Haxe</title><meta name="description" content="Consulta prática a metadados de compilação e de execução, com avisos, construção por campos, encaminhamento e uma prova de DCE em JavaScript."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: metadados frequentes</h1><p class="lead">Um metadado anota uma declaração. Para saber se ele terá algum efeito, descubra quem lê essa anotação, onde ela foi colocada e qual fase observa a consequência. Uma palavra depois de @ não cria sozinha um recurso novo.</p></header>
 <p>A versão de referência é Haxe 4.3.7. Nos exemplos, um aviso é identificado separadamente de uma falha. Uma mudança na saída JavaScript é medida no produto gerado, sem afirmar que todos os outros alvos usarão a mesma grafia interna. As fontes completas permitem repetir as comparações alterando apenas a anotação observada.</p>
-<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#indice">Índice por intenção</a></li><li><a href="#aviso">Avisar sem impedir a compilação</a></li><li><a href="#construcao">Construção por campos e encaminhamento</a></li><li><a href="#eliminacao">Comparar presença no produto JS</a></li><li><a href="#rotulo">Recuperar um metadado da aplicação</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#indice">Índice por intenção</a></li><li><a href="#aviso">Avisar sem impedir a compilação</a></li><li><a href="#construcao">Construção por campos e encaminhamento</a></li><li><a href="#eliminacao">Comparar presença no produto JS</a></li><li><a href="#rotulo">Recuperar um metadado da aplicação</a></li><li><a href="#decisoes">Escolher e investigar uma anotação</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
 <section id="indice"><h2>Índice por intenção</h2>
 <p>A grafia parecida não significa que todas as anotações estejam disponíveis por reflexão durante a execução. Comece pela tabela e acompanhe a prova ligada à finalidade que você precisa entender.</p>
 <div class="table-wrap"><table class="ref"><caption>Pergunta, anotação e leitor</caption><thead><tr><th scope="col">Intenção</th><th scope="col">Grafia no exemplo</th><th scope="col">Quem observa</th></tr></thead><tbody>
@@ -141,6 +141,100 @@ class Main {
 <pre class="term" data-exemplo="somentecompilacao" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
 false</pre>
 <p>A consulta é a do mapa disponível em execução. O resultado não afirma que toda regra de compilação será ignorada por todas as ferramentas.</p>
+</section>
+<section id="decisoes"><h2>Escolher uma anotação e investigar o primeiro sintoma</h2>
+<p>Imagine uma pequena exposição com fichas de peças. O título de uma ficha pode faltar enquanto a equipe revisa o acervo. A unidade da largura, por sua vez, precisa aparecer na etiqueta impressa. E uma legenda interna só deve estar disponível quando o programa for compilado com uma opção da exposição. As três necessidades parecem pedir “uma marca na ficha”, mas nascem em momentos diferentes. A primeira pede verificação do tipo, a segunda pede dados que continuem disponíveis em execução, e a terceira impõe uma condição ao uso de uma operação.</p>
+<p>Antes de procurar um nome na lista de metadados, escreva a pergunta da pessoa que receberá o resultado. Ela quer que o compilador recuse uma operação perigosa? Quer ver um aviso durante uma migração? Ou quer consultar uma palavra enquanto a ficha está aberta? Essa frase diz onde procurar evidência. Você não deve esperar encontrar uma mensagem no terminal do aplicativo se a anotação só interessa durante a compilação. Também não basta compilar sem erros para provar que uma legenda pode ser recuperada em execução.</p>
+<h3>Se o dado pode faltar, faça o compilador exigir a verificação</h3>
+<p>A exposição ainda não descobriu o nome de quem fez uma peça. A função de abreviar recebe, de propósito, um texto que pode estar ausente. A marca de segurança de nulos ativa a análise na classe que contém a função. Nesse contrato, pedir o trecho inicial do nome sem conferir se ele existe é uma operação que merece ser recusada. O programa abaixo foi compilado com a análise estrita da versão usada no guia; a presença de duas chamadas no ponto de entrada não transforma o diagnóstico em uma falha ocorrida durante a segunda chamada.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-nulo-sem-guarda">@:nullSafety(Strict)
+class Main {
+  static function abreviar(nome:Null&lt;String&gt;):String {
+    return nome.substr(0, 1);
+  }
+  static function main() {
+    Sys.println(abreviar(null));
+    Sys.println(abreviar(&quot;Bia&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-nulo-sem-guarda" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 12-23 : Null safety: Cannot access &quot;substr&quot; of a nullable value.</pre>
+<p>Procure primeiro a linha em que a função usa o nome, não a linha da segunda peça. A recusa aconteceu antes de o programa imprimir qualquer abreviação. Isso significa que acrescentar uma impressão depois da operação não vai revelar qual nome estava faltando. O problema é anterior: o contrato da entrada permite a ausência, mas a operação exige um texto disponível. Podemos mudar o contrato ou tratar a ausência. Como há fichas realmente incompletas na exposição, vamos manter o contrato e tratar o caso.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-nulo-com-guarda">@:nullSafety(Strict)
+class Main {
+  static function abreviar(nome:Null&lt;String&gt;):String {
+    if (nome == null) return &quot;sem autoria&quot;;
+    return nome.substr(0, 1);
+  }
+  static function main() {
+    Sys.println(abreviar(null));
+    Sys.println(abreviar(&quot;Bia&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-nulo-com-guarda" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+sem autoria
+B</pre>
+<p>A primeira chamada agora entra no caminho que escreve a informação ainda desconhecida. A segunda só usa o nome depois de passar pela verificação e devolve uma letra. Não substituímos toda ausência pela cadeia vazia. Uma autoria não identificada e um nome que acabou de ser apagado podem ter sentidos diferentes no cadastro. Se o enunciado pedir distinguir os dois, a anotação ajuda a detectar o risco, mas a escolha da mensagem continua sendo uma decisão do programa.</p>
+<p>Quando o nome vier de uma propriedade que outra função consegue alterar, leia com atenção qual valor foi testado. Em muitos desenhos faz sentido guardar uma leitura em uma variável local, verificar essa leitura e usar o mesmo valor. Não conte com uma segunda chamada a uma função externa para devolver o mesmo nome que a primeira. Uma boa comparação de manutenção usa uma ficha sem autoria e outra com um nome que começa por uma letra conhecida. Assim um avanço indevido ou uma mensagem de falta fora de hora ficam visíveis.</p>
+<h3>Se a operação depende de uma opção, compare as duas compilações</h3>
+<p>Na ficha da vitrine, o setor pede uma operação que só pode ser chamada quando o projeto declara que tem o recurso de exibição. Usaremos um sinal chamado <code>mostra</code>, escolhido apenas para a aula. A anotação fica na função cuja disponibilidade é condicional. O pequeno programa cliente tenta usar essa função. Ele permanece idêntico nos dois quadros: a única diferença é a opção passada ao compilador. Isso permite separar um efeito da configuração de um erro causado por editar a fonte entre dois testes.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-requisito-sem">class Painel {
+  @:require(mostra, &quot;Habilite mostra para esta ficha&quot;)
+  public static function legenda():String return &quot;vitrine&quot;;
+}
+class Main {
+  static function main() {
+    Sys.println(Painel.legenda());
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-requisito-sem" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 24-31 : Habilite mostra para esta ficha
+Main.hx:7: characters 24-31 : ... For function argument &#x27;v&#x27;</pre>
+<p>Sem a opção, a análise acusa o acesso. A frase que explica como habilitar o recurso foi escrita na declaração. Ela não quer dizer que a ferramenta instalou alguma biblioteca nem que uma preferência da máquina foi modificada. É informação para a pessoa que está preparando o aplicativo. Antes de acrescentar um sinal só para silenciar o diagnóstico, descubra se aquele modo deveria realmente estar disponível naquele produto.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-requisito-com">class Painel {
+  @:require(mostra, &quot;Habilite mostra para esta ficha&quot;)
+  public static function legenda():String return &quot;vitrine&quot;;
+}
+class Main {
+  static function main() {
+    Sys.println(Painel.legenda());
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-requisito-com" data-comando="haxe -D mostra -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -D mostra -main Main --interp
+vitrine</pre>
+<p>Na segunda compilação acrescentamos o sinal e o cliente alcançou a mesma operação. O texto vitrine é saída da função, não uma confirmação genérica do próprio compilador. Se a intenção fosse escolher entre exibição e uma alternativa simples, o cliente precisaria de um caminho que não chamasse a operação indisponível. Se a intenção fosse verificar quem tem permissão para abrir uma ficha, seria preciso conferir a autorização no momento apropriado. Um sinal de compilação não representa a identidade de uma pessoa e não substitui essa verificação.</p>
+<p>Esse par de casos é bom para registros de manutenção. Copie a opção, a declaração marcada e a chamada que falhou. Dizer apenas “o botão não funciona” pode sugerir um problema na interface. Dizer que a chamada foi recusada sem um sinal e aceita com ele localiza uma diferença precisa. Se o comando não consegue sequer construir o programa, clicar no botão de novo não muda a condição que produziu o erro.</p>
+<h3>Se o programa lê o rótulo, procure na declaração certa</h3>
+<p>Uma aula pode mostrar somente o rótulo da classe e deixar uma dúvida importante: onde foi parar a unidade que estava escrita sobre um campo? Nesta pequena ficha existem três etiquetas personalizadas. Uma descreve a classe inteira. Outra descreve a largura de cada peça. A terceira descreve um dado do setor guardado na própria classe. Não pediremos à biblioteca uma lista em uma ordem particular; procuraremos nomes conhecidos em cada grupo. Isso evita confundir a posição na resposta com o significado do rótulo.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ref-rotulos-em-tres-lugares">@grupo(&quot;oficina&quot;)
+class Ficha {
+  @unidade(&quot;cm&quot;) public var largura:Int = 8;
+  @origem(&quot;balcao&quot;) public static var setor:String = &quot;A&quot;;
+  public function new() {}
+}
+class Main {
+  static function main() {
+    var tipo = haxe.rtti.Meta.getType(Ficha);
+    var campos = haxe.rtti.Meta.getFields(Ficha);
+    var estaticos = haxe.rtti.Meta.getStatics(Ficha);
+    Sys.println(Reflect.field(tipo, &quot;grupo&quot;)[0]);
+    Sys.println(Reflect.field(Reflect.field(campos, &quot;largura&quot;), &quot;unidade&quot;)[0]);
+    Sys.println(Reflect.field(Reflect.field(estaticos, &quot;setor&quot;), &quot;origem&quot;)[0]);
+    Sys.println(Reflect.hasField(tipo, &quot;unidade&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="ref-rotulos-em-tres-lugares" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+oficina
+cm
+balcao
+false</pre>
+<p>Leia a última linha em relação à pergunta que a produziu. Ela não diz que a unidade desapareceu. Ela diz que a unidade não foi encontrada como anotação direta do tipo naquela consulta. A segunda linha já havia mostrado a unidade no campo correto. O mesmo raciocínio separa um campo de instância, que descreve cada peça, de um campo estático, que pertence à classe. Fazer as três leituras com palavras distintas permite perceber uma troca entre os grupos.</p>
+<p>Observe também os colchetes com zero. Nestas anotações fornecemos um argumento textual. O resultado recuperado para cada anotação guarda seus argumentos; estamos pedindo o primeiro. Se o nome do campo chegar de uma configuração em vez de estar fixo no exemplo, confira a existência do campo e do rótulo antes de descer até esse argumento. Ler cegamente o primeiro elemento de uma anotação inexistente transforma uma consulta de catálogo em falha de execução.</p>
+<p>Um teste de apresentação precisa de um exemplo positivo e outro em que o rótulo esteja ausente. Com o positivo você prova que segue o caminho certo até a unidade. Com o ausente você confere que a tela oferece a alternativa decidida, como omitir a coluna. Não use a tabela de metadados como cadastro de informações pessoais nem como lista de funções que qualquer origem pode executar: para a legenda, basta ler as chaves que o próprio relatório decidiu usar.</p>
+<h3>Decida onde procurar a próxima prova</h3>
+<div class="table-wrap"><table class="ref"><caption>Uma nova marca na ficha: qual experiência responde ao pedido?</caption><thead><tr><th scope="col">O que a pessoa percebeu</th><th scope="col">Teste pequeno</th><th scope="col">Conclusão que o teste permite</th></tr></thead><tbody><tr><td>A operação com nome ausente não compila.</td><td>Experimente o contrato sem e com uma verificação de presença.</td><td>A anotação de análise encontrou um uso em que o nome ainda podia faltar.</td></tr><tr><td>Uma função está disponível em uma distribuição, mas não em outra.</td><td>Compile a mesma chamada sem e com o sinal documentado.</td><td>O acesso depende daquela configuração; ninguém precisou mudar a identidade do usuário.</td></tr><tr><td>A unidade de um campo não aparece no rótulo da classe.</td><td>Consulte o grupo dos campos de instância e a chave daquele campo.</td><td>É possível que a etiqueta exista em outro lugar, mesmo com uma resposta negativa no tipo.</td></tr><tr><td>Um método não usado parece existir no produto.</td><td>Compare o mesmo alvo e a mesma eliminação com uma marca exclusiva.</td><td>Presença no arquivo não comprova que o aplicativo chamou o método.</td></tr></tbody></table></div>
+<p>Ao registrar uma correção, explique o menor contraste que fez diferença. Um aviso de migração pode continuar a permitir o uso antigo; um erro de tipagem impede executar a amostra; um resultado falso de reflexão pode ser uma resposta normal a uma chave ausente. Essas três situações exigem atitudes diferentes. Um leitor consegue decidir a próxima ação se souber a localização da anotação, quem deveria lê-la e o que efetivamente apareceu no teste. Não precisa decorar a lista inteira para começar.</p>
+<p><strong>Consulta oficial:</strong> <a href="https://haxe.org/manual/cr-null-safety.html">Manual: segurança de nulos</a>, <a href="https://api.haxe.org/haxe/rtti/Meta.html">API: consultas de metadados com Meta</a>, <a href="https://haxe.org/manual/cr-metadata.html">Lista oficial de metadados do compilador</a>.</p>
 </section>
 <section id="praticar"><h2>Experimente: confira o entendimento</h2>
 <p>As caixas exercitam dois efeitos reais de declarações anotadas. Elas não simulam o painel de avisos nem a inspeção do produto JavaScript, que foram verificadas separadamente no terminal.</p>

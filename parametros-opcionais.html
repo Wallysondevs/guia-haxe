@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parâmetros opcionais: distinguir ausência de um valor informado | Guia Haxe</title>
+<meta name="description" content="Monte etiquetas com e sem complemento, compare ausência a zero e experimente chamadas com parâmetros opcionais no Haxe 4.3.7.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · FUNÇÕES</p><h1>Parâmetros opcionais: distinguir ausência de um valor informado</h1><p class="lead">Uma etiqueta da feira sempre precisa mostrar o setor. A cor da faixa só entra quando a equipe a informou. Como usar a mesma função para os dois bilhetes sem obrigar a atendente a inventar uma cor?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>O setor é uma informação obrigatória. A cor é opcional. Isso descreve o que a pessoa precisa fornecer ao chamar a função, não o que vai aparecer automaticamente no papel. Quem escreve a função ainda escolhe o que fazer quando a cor não vier.</p>
+<p>Imagine uma ficha com dois campos. O primeiro precisa estar preenchido para a ficha ter utilidade. O segundo pode ficar sem preenchimento. Ao transformar essa rotina numa função, chame de parâmetro o nome do campo na definição. Chame de argumento o valor concreto que uma chamada fornece. Na chamada de uma etiqueta da sala de artes, por exemplo, o nome do setor é um argumento. A declaração da função pode permitir que a chamada termine depois dele.</p>
+<p>A ausência precisa de uma representação dentro da função. Para os parâmetros opcionais sem valor padrão destes exemplos, o argumento omitido chega como null. Essa palavra não é a cor preta, um texto vazio, o número zero nem uma mensagem a ser necessariamente impressa. É o sinal de que não há um valor ali. A função pode então montar uma etiqueta curta, escolher uma mensagem de orientação ou deixar de imprimir uma parte. Faça duas previsões por exemplo: quais chamadas são permitidas e o que a função faz com os dados recebidos.</p>
+</section>
+<section id="passo-1"><h2>1. Fazer o complemento realmente opcional</h2>
+<p>Separe duas fichas. Na primeira, a escola informa só o setor Artes; na segunda, informa também a cor verde. Em vez de manter duas receitas quase iguais para montar etiquetas, crie uma função que reconheça as duas formas de chamada. A primeira linha dentro dela resolve a situação sem cor. Quando devolve o setor por aquele caminho, não sobra uma barra solta no papel.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Artes&quot;));
+    Sys.println(etiqueta(&quot;Artes&quot;, &quot;verde&quot;));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>setor:String</code></dt><dd>O primeiro parâmetro representa um texto exigido em toda chamada. A etiqueta sem cor ainda precisa dizer a que setor pertence.</dd>
+<dt><code>?cor:String</code></dt><dd>O ponto de interrogação antes do nome permite omitir esse argumento. Os dois-pontos continuam descrevendo o tipo do dado quando ele é informado.</dd>
+<dt><code>cor == null</code></dt><dd>Pergunta se o complemento está ausente. A comparação evita juntar um separador e uma cor que não chegaram.</dd>
+<dt><code>return setor</code></dt><dd>Encerra essa chamada e devolve o texto ao ponto que pediu a etiqueta. Isso não imprime por conta própria; o pedido de impressão está em main.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Artes
+Artes / verde</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>Leia a primeira impressão de dentro para fora. A chamada interna produz um texto; só a chamada externa o escreve. O primeiro bilhete termina logo depois do nome do setor. Isso é uma decisão da função. Não foi a palavra null que ficou invisível no terminal por acaso. Na segunda chamada há um argumento adicional e a função chega à linha que junta os três pedaços. Se a escola mudar o separador amanhã, será preciso alterar apenas essa montagem, não todos os balcões que chamam a função.</p>
+</section>
+<section id="passo-2"><h2>2. Preservar o número zero como informação</h2>
+<p>A equipe numerou as mesas começando por zero. Portanto “mesa zero” é uma mesa real, enquanto “sem mesa” indica que o sorteio ainda não aconteceu. Um teste como “é maior que zero?” confundiria a primeira mesa com falta de informação. Faça o teste de ausência diretamente e observe o que acontece com cada uma das três chamadas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function mesa(?n:Int):String {
+    if (n == null) return &quot;sem mesa&quot;;
+    return &quot;mesa &quot; + n;
+  }
+  static function main() {
+    Sys.println(mesa());
+    Sys.println(mesa(0));
+    Sys.println(mesa(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem mesa
+mesa 0
+mesa 4</pre>
+<p>A segunda saída é a prova mais importante. O zero chegou na chamada, portanto não indica falta do argumento. O código não precisa abrir uma exceção especial para zero; basta testar a pergunta correta, que é se o argumento está ausente. Você pode usar a mesma ideia quando um número de tentativas já usadas for zero. Nesse caso há uma contagem conhecida igual a zero, diferente de uma contagem que ninguém verificou.</p>
+</section>
+<section id="passo-3"><h2>3. Distinguir um texto vazio da omissão</h2>
+<p>O balcão agora oferece uma linha opcional para observações. Em um lote de teste, uma pessoa fornece explicitamente um texto sem caracteres. Outra deixa de fornecer o segundo argumento. Quem desenha o formulário pode querer tratar os casos de modo igual; para decidir com consciência, primeiro observe o que a função realmente recebe.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function ver(?nota:String):String {
+    if (nota == null) return &quot;nao informada&quot;;
+    return &quot;[&quot; + nota + &quot;]&quot;;
+  }
+  static function main() {
+    Sys.println(ver());
+    Sys.println(ver(&quot;&quot;));
+    Sys.println(ver(&quot;urgente&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+nao informada
+[]
+[urgente]</pre>
+<p>Os colchetes foram acrescentados apenas para que seja possível ver uma string vazia. Se eles aparecem encostados, o programa passou pelo caminho em que havia texto e esse texto não tinha nenhum caractere. Já a primeira linha seguiu o caminho da ausência. Se a regra da escola exigir a mesma apresentação para ambos, você pode escrevê-la explicitamente. Não diga que o valor vazio e o valor ausente são o mesmo: a experiência mostrou que a função consegue distingui-los.</p>
+<h3>Experimente: emitir o bilhete sem inventar uma cor</h3>
+<p>O papel de entrada já diz tudo o que a equipe sabe. O fato de uma impressora conseguir imprimir uma cor não autoriza completar o cadastro com uma cor presumida.</p>
+<div class="tryhaxe" data-goal="Som"><p class="try-task"><strong>Missão:</strong> O setor Som não informou cor. Modifique a chamada, sem alterar a função, para produzir apenas Som. Não passe uma palavra que se pareça com ausência; omita o complemento.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Som&quot;, &quot;cinza&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Som&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Se a cor é opcional, você pode fechar os parênteses logo após o setor.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som / cinza</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som</pre>
+<p>A solução preserva a informação disponível em vez de substituí-la por uma suposição. Se outra cor chegar numa próxima ficha, a definição ainda poderá recebê-la.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Mostrar onde um argumento foi parar</h2>
+<p>Um crachá de ensaio pode receber um número de mesa e uma cor. Os dois são opcionais e os tipos são diferentes. Esta experiência com Haxe mostra uma particularidade que seria fácil adivinhar errado se você contasse somente as vírgulas. Veja o que acontece quando a chamada fornece apenas um texto.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function dados(?mesa:Int, ?cor:String):String {
+    var lugar = mesa == null ? &quot;sem numero&quot; : &quot;n=&quot; + mesa;
+    var faixa = cor == null ? &quot;sem cor&quot; : cor;
+    return lugar + &quot; / &quot; + faixa;
+  }
+  static function main() {
+    Sys.println(dados());
+    Sys.println(dados(3));
+    Sys.println(dados(&quot;azul&quot;));
+    Sys.println(dados(3, &quot;azul&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem numero / sem cor
+n=3 / sem cor
+sem numero / azul
+n=3 / azul</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>Na terceira chamada o texto azul não cabe no primeiro campo numérico, mas cabe no campo opcional seguinte. Nesse caso o compilador permite pular o primeiro. O número ficou ausente e a cor ficou informada. Isso não significa que o compilador leia o conteúdo da palavra para decidir se ela parece uma cor. Ele usa a compatibilidade de tipos. Dois parâmetros de texto exigem atenção diferente; o exemplo seguinte impede que essa regra de pular pelo tipo vire uma suposição perigosa.</p>
+<h3>Experimente: distinguir o sorteio pendente da mesa zero</h3>
+<p>A escola decidiu que a numeração realmente começa no zero. Trabalhe com essa decisão mesmo que você pessoalmente prefira numerar as mesas a partir de um.</p>
+<div class="tryhaxe" data-goal="sem mesa&#10;mesa 0"><p class="try-task"><strong>Missão:</strong> A primeira linha precisa representar sorteio pendente, e a segunda precisa conservar a mesa número zero. Edite a primeira chamada sem alterar a segunda nem a função. A meta é sem mesa e depois mesa 0.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function mesa(?n:Int):String {
+    if (n == null) return &quot;sem mesa&quot;;
+    return &quot;mesa &quot; + n;
+  }
+  static function main() {
+    Sys.println(mesa(0));
+    Sys.println(mesa(0));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function mesa(?n:Int):String {
+    if (n == null) return &quot;sem mesa&quot;;
+    return &quot;mesa &quot; + n;
+  }
+  static function main() {
+    Sys.println(mesa());
+    Sys.println(mesa(0));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Pendência não é a mesa zero. Observe o que a função devolve quando não chegou argumento.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 0
+mesa 0</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem mesa
+mesa 0</pre>
+<p>Os dois casos exercitam caminhos diferentes. Se você testasse só uma mesa numerada com quatro, provavelmente não perceberia um programa que confundisse zero com ausência.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Evitar adivinhação quando dois opcionais são textos</h2>
+<p>O setor de entrega tem uma referência e um turno, ambos escritos como texto. Quando alguém fornece apenas “tarde”, a palavra, para nós, lembra um horário. Mas a primeira posição compatível é a referência. Registre a ausência do primeiro campo de forma explícita quando quiser fornecer somente o segundo e os tipos não forem suficientes para distinguir as posições.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function endereco(?ponto:String, ?turno:String):String {
+    var a = ponto == null ? &quot;-&quot; : ponto;
+    var b = turno == null ? &quot;-&quot; : turno;
+    return a + &quot; / &quot; + b;
+  }
+  static function main() {
+    Sys.println(endereco(&quot;tarde&quot;));
+    Sys.println(endereco(null, &quot;tarde&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+tarde / -
+- / tarde</pre>
+<p>A marca curta foi definida pela função para tornar os campos ausentes visíveis no relatório. Ela não precisa ser a convenção da escola. A primeira chamada ilustra o risco de usar dois textos opcionais parecidos em sequência: o código compila, mas a leitura humana pode sugerir o lugar errado. A segunda torna a posição explícita. Em um programa que cresça demais, também vale perguntar se a função precisa mesmo receber tantas informações que as pessoas passam a depender de lembrar uma longa ordem.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>A diferença mais útil não é entre chamadas longas e curtas. É entre dados necessários para identificar o item e dados que podem honestamente faltar. Pense no que a atendente faria se o papel chegasse sem o setor. Ela não conseguiria identificar a etiqueta. Sem a cor, por outro lado, o setor ainda é uma informação utilizável.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: decidir o que uma chamada pode omitir</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>A etiqueta sempre precisa identificar o setor.</td><td><code>setor:String</code></td><td>Deixe o parâmetro obrigatório para que o erro apareça cedo quando a informação essencial estiver faltando.</td></tr>
+<tr><td>A cor pode não ter sido informada.</td><td><code>?cor:String</code></td><td>Use o sinal antes do nome e escolha dentro da função uma apresentação para a ausência.</td></tr>
+<tr><td>Zero é o número da primeira mesa.</td><td><code>n == null</code></td><td>Teste ausência sem apagar o significado de zero. A chamada com zero forneceu de fato um argumento.</td></tr>
+<tr><td>Somente o segundo de dois textos opcionais é conhecido.</td><td><code>endereco(null, &quot;tarde&quot;)</code></td><td>Explicite a posição que falta; as palavras em português não dão ao compilador uma pista de tipo diferente.</td></tr>
+</tbody></table></div>
+<p>Se o formulário tiver um valor normal a usar quase sempre, haverá outra opção na aula seguinte: declarar um padrão. Aqui escolhemos deliberadamente preservar a ausência, porque ela pode mudar o formato de um bilhete ou exigir uma ação diferente. Escrever uma cor inventada em toda chamada curta esconderia justamente a informação de que não houve escolha.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Muitas confusões nascem de olhar somente a chamada. Quando o terminal aponta um argumento ausente, de tipo errado ou excedente, compare também a primeira linha da definição. Conte a partir da primeira posição obrigatória. Não acrescente valores de enfeite para fazer a mensagem desaparecer, pois isso pode transformar uma ficha incompleta em uma ficha incorreta.</p>
+<h3>Omiti também o setor obrigatório</h3>
+<p>O segundo campo é opcional, mas o primeiro continua necessário. Tente pedir a etiqueta sem dizer sequer de que balcão ela é.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 17-27 : Not enough arguments, expected setor:String, cor:Null&lt;String&gt;</pre>
+<p>A mensagem informa que faltam argumentos e identifica o setor esperado. Marcar o complemento como opcional não transforma toda a função numa operação sem entradas. A correção fornece apenas o dado essencial, sem inventar a cor. Se alguém realmente precisa de uma etiqueta sem setor, isso seria outra regra do formulário e precisaria ser pensada separadamente.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Artes&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Artes</pre>
+</details>
+<h3>Forneci um texto onde só cabe um número de mesa</h3>
+<p>A pessoa escreveu zero entre aspas. Uma pessoa consegue ler esse cartão como número, mas sua grafia na fonte indica texto.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function mesa(?n:Int):String {
+    if (n == null) return &quot;sem mesa&quot;;
+    return &quot;mesa &quot; + n;
+  }
+  static function main() {
+    Sys.println(mesa(&quot;0&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 22-25 : String should be Null&lt;Int&gt;
+Main.hx:7: characters 22-25 : ... For optional function argument &#39;n&#39;</pre>
+<p>O parâmetro aceita ausência ou um valor do tipo anunciado, não qualquer tipo de dado. Quando você sabe que é uma posição numérica, passe o número sem aspas. Se o cadastro tiver códigos com zeros à esquerda, o problema já é outro: talvez a informação deva ser texto, mas nesse caso mude a decisão no desenho do cadastro, não em uma chamada isolada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function mesa(?n:Int):String {
+    if (n == null) return &quot;sem mesa&quot;;
+    return &quot;mesa &quot; + n;
+  }
+  static function main() {
+    Sys.println(mesa(0));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 0</pre>
+</details>
+<h3>Passei mais campos do que a função conhece</h3>
+<p>Alguém decidiu acrescentar um andar como terceiro argumento, embora a função da etiqueta ainda receba apenas setor e cor.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Artes&quot;, &quot;verde&quot;, &quot;andar alto&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 44-56 : Too many arguments</pre>
+<p>Opcional significa que se pode omitir um campo declarado. Não quer dizer que se possa fornecer qualquer quantidade de campos extras. A correção usa o contrato atual. Se o andar for realmente parte de todas as entregas futuras, a equipe deve decidir onde armazená-lo e como imprimi-lo antes de mudar a definição da função.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Artes&quot;, &quot;verde&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Artes / verde</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A seguinte chamada é válida e chega a montar o texto. Veja o que falta antes de culpar a ausência do complemento.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    etiqueta(&quot;Artes&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A função desta aula devolve texto; ela não tem por tarefa escrever no terminal. Na primeira versão ninguém usou o valor devolvido. A segunda entrega o mesmo resultado à operação de impressão. O silêncio não significava que a cor fosse obrigatória ou que o compilador tivesse ignorado a chamada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Artes&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Artes</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Antes de revisar um chamado da equipe, descreva em uma frase qual informação pode faltar e o que deve aparecer quando ela falta.</p>
+<dl><dt>Parâmetro</dt><dd>Nome apresentado pela função em sua definição. Diz que tipo de informação aquela posição representa e se o chamador pode deixá-la sem argumento.</dd>
+<dt>Argumento</dt><dd>Valor fornecido numa chamada específica. Um zero ou um texto vazio podem ser argumentos presentes, embora pareçam discretos no relatório.</dd>
+<dt>Omissão</dt><dd>A chamada deixa de fornecer um valor permitido como opcional. Nos casos sem padrão estudados aqui, a função encontra null e faz uma escolha explícita sobre ele.</dd>
+<dt>Compatibilidade</dt><dd>A possibilidade de encaixar o valor em um tipo declarado. Ela explica a experiência com número e cor, mas não ensina ao compilador o significado das palavras humanas.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o símbolo que indica que o complemento pode ser omitido.</p><div class="ex-code">function ficha(setor:String, <input aria-label="Símbolo antes do parâmetro opcional" data-answer="?">cor:String)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma função recebe um número opcional sem valor padrão e a chamada passa zero. O que chegou?</p>
+<label><input type="radio" name="revisao-parametros-opcionais"> Uma ausência idêntica à omissão.</label>
+<label><input type="radio" name="revisao-parametros-opcionais"> Um inteiro com valor zero.</label>
+<label><input type="radio" name="revisao-parametros-opcionais"> O texto formado pela palavra zero.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A chamada forneceu um inteiro. A ausência só é sinalizada por null nesse exemplo, e a função da mesa mostrou isso no terminal.</p>
+<p>Leia o argumento sem interpretar a história antes da hora. Se ele existir e tiver o valor zero, não troque por ausência só porque esse seria um número incomum no cadastro de outra escola.</p>
+</details>
+<h3>Reconstrua as fichas a partir dos bilhetes</h3>
+<p>Você recebe dois bilhetes: um diz apenas Artes e o outro diz Artes seguido da faixa verde. Como a função do primeiro passo tomou essa decisão? Alguém insiste que o primeiro bilhete deveria dizer faixa não informada. Isso é uma exigência do parâmetro opcional ou uma nova decisão da escola sobre a apresentação?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A função verificou internamente se a cor estava ausente e escolheu devolver o setor sozinho nesse caso. A declaração permite omitir o argumento, mas não determina as palavras do bilhete. A escola pode escolher outro texto para a ausência sem obrigar as pessoas a preencher uma cor inventada. O importante é manter separados o fato de a informação não ter vindo e a maneira de comunicar esse fato.</p>
+</details>
+<h3>Experimente: montar dois bilhetes do mesmo setor</h3>
+<p>Confira a saída palavra por palavra. Uma barra sobrando no primeiro bilhete é tão importante quanto a cor que faltaria no segundo: ambas denunciariam uma montagem feita no caminho errado.</p>
+<div class="tryhaxe" data-goal="Luz&#10;Luz / amarela"><p class="try-task"><strong>Missão:</strong> O primeiro bilhete de Luz precisa sair só com o setor. O segundo precisa incluir a faixa amarela. Use duas chamadas à mesma função, sem alterar sua definição. Mostre Luz e depois Luz / amarela.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Luz&quot;, &quot;amarela&quot;));
+    Sys.println(etiqueta(&quot;Luz&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function etiqueta(setor:String, ?cor:String):String {
+    if (cor == null) return setor;
+    return setor + &quot; / &quot; + cor;
+  }
+  static function main() {
+    Sys.println(etiqueta(&quot;Luz&quot;));
+    Sys.println(etiqueta(&quot;Luz&quot;, &quot;amarela&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Encurte a chamada cuja ficha não tem complemento e preencha a outra com o texto informado.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz / amarela
+Luz</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz
+Luz / amarela</pre>
+<p>A ordem das chamadas também faz parte do pedido. A mesma função, sem nenhuma alteração de estado, construiu duas etiquetas diferentes porque recebeu argumentos diferentes.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Um opcional permite que uma informação falte na chamada; ele não decide o que a escola deve fazer com essa falta.</p>
+<p>Ao revisar a função, olhe as duas pontas: qual argumento o balcão realmente conhece e o que o relatório precisa fazer quando não o conhece. Teste uma ficha sem complemento e uma com complemento. Quando zero ou a string vazia forem valores legítimos, teste-os também. São esses casos de fronteira que tornam uma definição prática, não apenas uma declaração que compila.</p>
+<p>Na aula seguinte, valores padrão resolvem outra necessidade: fornecer um valor conhecido e usual quando o chamador não escolhe um diferente.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/types-function-optional-arguments.html">Manual do Haxe: argumentos opcionais</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

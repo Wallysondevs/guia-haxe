@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escrever tipos e funções genéricos | Guia Haxe</title>
+<meta name="description" content="Descubra como um parâmetro de tipo relaciona entradas e resultados. Teste funções, classes e pares genéricos com inteiros, textos e fichas em Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Escrever tipos e funções genéricos</h1><p class="lead">A secretaria tem caixas de cartões de texto e caixas de quantidades inteiras. Guardar e retirar funciona do mesmo modo nas duas. Como escrever a receita uma vez sem perder o tipo do item que vai sair?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um parâmetro de tipo deixa uma posição para um tipo na definição. Quando a receita é usada, essa posição representa um tipo concreto compatível com aquele uso. A letra T é uma convenção comum, não uma palavra reservada que significa qualquer dado sem verificação.</p>
+<p>Pense primeiro numa caixa de papel que tem, no projeto, um espaço para escrever “o que esta caixa guarda”. Uma remessa usa caixas de números; outra usa caixas de etiquetas. A maneira de fechar a tampa é igual. O compromisso sobre o conteúdo continua importante: se você pediu uma caixa de textos, espera poder ler uma palavra e não quer descobrir um inteiro no fundo dela. Um parâmetro de tipo representa esse espaço no projeto. Os valores de cada remessa continuam sendo dados reais e não são trocados pela letra usada para descrever o tipo.</p>
+<p>A ideia também serve para funções. Há operações, como devolver o primeiro elemento ou conservar uma reserva, que não precisam saber como somar números ou como pôr um texto em maiúsculas. Só precisam saber que o resultado pertence ao mesmo tipo de uma entrada. Escrever essa relação é mais útil do que aceitar qualquer coisa e obrigar cada chamador a adivinhar o resultado. Nesta aula, procure em quais posições a mesma letra reaparece e quais operações seriam possíveis mesmo se você não soubesse ainda qual tipo vai ocupar a letra.</p>
+</section>
+<section id="passo-1"><h2>1. Manter no retorno o tipo que entrou na função</h2>
+<p>A primeira receita é pequena de propósito: recebe um valor e o devolve sem modificá-lo. O laboratório chamará essa mesma função com um inteiro e com um texto. Para comprovar a relação de tipos, o chamador usará o retorno inteiro numa subtração e o texto numa transformação de letras. Não são duas funções que por coincidência têm o mesmo nome.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function manter&lt;T&gt;(valor:T):T {
+    return valor;
+  }
+  static function main() {
+    var quantidade:Int = manter(7);
+    var aviso:String = manter(&quot;luz&quot;);
+    Sys.println(quantidade - 2);
+    Sys.println(aviso.toUpperCase());
+  }
+}</pre>
+<dl class="anatomy"><dt><code>manter&lt;T&gt;</code></dt><dd>Declara um nome de função com um parâmetro de tipo. Esse T pertence à definição genérica e pode servir a usos diferentes da receita.</dd>
+<dt><code>valor:T</code></dt><dd>O valor recebido tem o tipo escolhido para aquela chamada. A função não precisa inspecionar o valor para devolvê-lo.</dd>
+<dt><code>:T depois dos parênteses</code></dt><dd>Relaciona o retorno ao mesmo parâmetro de tipo que aparece na entrada. O chamador não perde a informação ao receber a resposta.</dd>
+<dt><code>manter(7)</code></dt><dd>A chamada fornece um valor concreto. Quando o contexto permite reconhecer o tipo, não é necessário repetir manualmente uma versão da função para inteiros.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+LUZ</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>Na primeira chamada, as pistas de entrada e destino permitem usar T como inteiro. Na segunda, T representa texto. O corpo só devolve o que recebeu e, portanto, continua válido nos dois casos. A subtração e a transformação em maiúsculas não estão dentro da função genérica. Elas ocorrem depois, nos pontos em que os tipos concretos já são conhecidos. Essa separação permite reutilizar uma operação sem decidir no corpo o que significa, por exemplo, somar uma letra de texto com uma quantidade de caixas.</p>
+</section>
+<section id="passo-2"><h2>2. Relacionar uma lista, um valor de reserva e a resposta</h2>
+<p>O balcão deseja a primeira etiqueta de uma fila. Se a fila estiver vazia, ele fornece a etiqueta alternativa. Outro balcão usa a mesma regra para a primeira quantidade de uma lista numérica. A função recebe uma lista de T, uma reserva de T e devolve T. Essas três posições não são escolhas soltas: para cada chamada precisam concordar de modo compatível.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    var nomes:Array&lt;String&gt; = [];
+    var numeros:Array&lt;Int&gt; = [6, 8];
+    Sys.println(primeiroOu(nomes, &quot;sem nome&quot;));
+    Sys.println(primeiroOu(numeros, 0));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem nome
+6</pre>
+<p>A lista vazia foi anotada com o tipo de seus elementos porque não há nenhum valor dentro dela para mostrar ao leitor sua intenção. O teste de comprimento evita tentar acessar uma posição inexistente. No ramo não vazio o índice zero devolve um elemento da lista. No ramo vazio a reserva serve de resposta. Sem a relação entre o tipo da lista e o da reserva, o funcionário poderia receber texto num caminho e inteiro no outro, embora tenha pedido uma única espécie de resultado.</p>
+</section>
+<section id="passo-3"><h2>3. Dar um parâmetro de tipo à classe da caixa</h2>
+<p>Vamos fabricar dois recipientes concretos usando uma classe chamada Caixa. O campo que guarda o item, o argumento recebido pelo construtor e o retorno do método ler usam o mesmo parâmetro. Escreva numa folha qual é o tipo de cada caixa e só depois preveja o que pode ser feito com a leitura de cada uma.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var estoque = new Caixa&lt;Int&gt;(3);
+    var rotulo = new Caixa&lt;String&gt;(&quot;Mesa&quot;);
+    estoque.item = 4;
+    Sys.println(estoque.ler() + 1);
+    Sys.println(rotulo.ler().toUpperCase());
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+MESA</pre>
+<p>A primeira caixa foi criada para inteiros e permitiu atualizar o conteúdo de três para quatro. Ler essa caixa fornece um inteiro, logo a soma produz cinco. A segunda mantém uma palavra e sua leitura pode ser convertida em maiúsculas. A classe é definida uma vez, mas cada variável possui um tipo que restringe as informações aceitas por aquela caixa. Não basta dizer que a caixa é genérica para pôr um texto na caixa de inteiros. A generalidade está na definição que atende a vários usos, não na ausência de regras de cada uso.</p>
+<h3>Experimente: devolver a primeira etiqueta quando existir</h3>
+<p>Teste uma lista com item e outra sem item. Se os dois caminhos sempre produzirem a reserva, um teste só com lista vazia não descobrirá que o primeiro elemento está sendo descartado.</p>
+<div class="tryhaxe" data-goal="Azul&#10;sem nome"><p class="try-task"><strong>Missão:</strong> A função está devolvendo a reserva mesmo para listas preenchidas. Mantenha o tratamento da lista vazia e corrija o outro caminho. As saídas devem ser Azul e sem nome.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return reserva;
+  }
+  static function main() {
+    Sys.println(primeiroOu([&quot;Azul&quot;], &quot;sem nome&quot;));
+    Sys.println(primeiroOu([], &quot;sem nome&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    Sys.println(primeiroOu([&quot;Azul&quot;], &quot;sem nome&quot;));
+    Sys.println(primeiroOu([], &quot;sem nome&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>No caminho depois do teste de vazio há um primeiro elemento que já tem o tipo T.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem nome
+sem nome</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Azul
+sem nome</pre>
+<p>A definição continua uma só para listas de outros tipos. Nenhum dos dois caminhos precisa fabricar um valor de T em segredo; ambos já recebem uma fonte válida.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Distinguir duas posições de tipo que podem ser diferentes</h2>
+<p>Um recibo deve reunir o código de uma sala e a quantidade de lugares. O código é texto e a quantidade é inteira; usar a mesma letra para os dois campos comunicaria uma exigência que o recibo não tem. Um par com duas posições de tipo permite escolher os tipos independentemente e ainda saber o que cada campo devolve.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">typedef Par&lt;A, B&gt; = {primeiro:A, segundo:B};
+class Main {
+  static function main() {
+    var recibo:Par&lt;String, Int&gt; = {primeiro: &quot;Sala 02&quot;, segundo: 6};
+    var ponto:Par&lt;Int, Int&gt; = {primeiro: 3, segundo: 4};
+    Sys.println(recibo.primeiro);
+    Sys.println(recibo.segundo + 1);
+    Sys.println(ponto.primeiro + ponto.segundo);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sala 02
+7
+7</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>No recibo, a primeira posição de tipo corresponde ao texto e a segunda ao inteiro. No ponto, ambas receberam inteiro, o que também é válido porque independência não significa obrigação de diferença. As duas linhas com sete têm origens distintas: uma acrescentou uma vaga ao número do recibo, a outra somou os dois valores do ponto. A ordem dos parâmetros de tipo, assim como a das colunas de uma ficha, precisa permanecer legível para quem vai consultar os campos depois.</p>
+<h3>Experimente: consultar a caixa que realmente mudou</h3>
+<p>Esta missão separa duas ideias que às vezes se misturam: escolher o mesmo tipo de recipiente e compartilhar o mesmo recipiente. As duas caixas receberam o mesmo inteiro de abertura, mas têm histórias diferentes.</p>
+<div class="tryhaxe" data-goal="3&#10;6"><p class="try-task"><strong>Missão:</strong> A caixa de estoque será atualizada de três para seis. Mude a impressão final para consultar essa caixa, mantendo o outro recipiente e sua leitura inicial. A meta é 3 e 6.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var estoque = new Caixa&lt;Int&gt;(3);
+    var reserva = new Caixa&lt;Int&gt;(3);
+    Sys.println(reserva.ler());
+    estoque.item = 6;
+    Sys.println(reserva.ler());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var estoque = new Caixa&lt;Int&gt;(3);
+    var reserva = new Caixa&lt;Int&gt;(3);
+    Sys.println(reserva.ler());
+    estoque.item = 6;
+    Sys.println(estoque.ler());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>As caixas têm o mesmo parâmetro de tipo, mas não são o mesmo objeto. Veja qual recebeu a atribuição.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+3</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+6</pre>
+<p>A compatibilidade de tipos permite comparar os números das duas caixas; não faz com que alterar o conteúdo de uma atualize automaticamente a outra.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Reutilizar a mesma função para uma ficha sem apagar seus campos</h2>
+<p>A equipe agora guarda fichas com nome e vagas numa lista. Quer a primeira ficha ou uma ficha de reserva, não apenas uma palavra ou um número. A função do segundo passo já resolve esse trabalho sem abrir uma ficha. Quem recebe a resposta, por outro lado, conhece seu formato e pode consultar um campo específico.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">typedef Ficha = {nome:String, vagas:Int};
+class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    var fila:Array&lt;Ficha&gt; = [{nome: &quot;Palco&quot;, vagas: 2}];
+    var reserva:Ficha = {nome: &quot;Porta&quot;, vagas: 0};
+    var escolhida = primeiroOu(fila, reserva);
+    Sys.println(escolhida.nome);
+    Sys.println(escolhida.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Palco
+2</pre>
+<p>A função escolheu uma ficha inteira por posição, sem saber o significado de nome ou vagas. O tipo inferido do retorno, neste uso, ainda permite que o próximo trecho saiba que esses campos existem. Não foi preciso converter para um tipo especial nem pedir uma versão de primeiroOu escrita só para oficinas. Repare no limite dessa reutilização: se a decisão de escolha dependesse de ler o campo vagas dentro da função, a promessa de um T qualquer já não seria suficiente. A aula seguinte mostrará como anunciar essa exigência adicional.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Pergunte quais partes da regra dependem da natureza concreta dos valores. Guardar, escolher por posição e devolver podem funcionar com vários tipos. Somar, pedir um campo específico ou transformar em maiúsculas exigem informações adicionais. Se os tipos de duas posições precisam variar juntos, use a mesma letra; se as posições são independentes, dê a elas parâmetros diferentes.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a relação de tipos</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>A função devolve o próprio tipo recebido.</td><td><code>manter&lt;T&gt;(valor:T):T</code></td><td>Quando o compromisso principal é não perder o tipo entre entrada e retorno.</td></tr>
+<tr><td>Lista e reserva precisam produzir uma resposta compatível.</td><td><code>primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T</code></td><td>Quando o caminho vazio e o não vazio precisam entregar a mesma espécie de dado ao chamador.</td></tr>
+<tr><td>Uma classe guarda itens de um tipo escolhido no uso.</td><td><code>Caixa&lt;Int&gt;</code> ou <code>Caixa&lt;String&gt;</code></td><td>Quando campo, construção e leitura devem respeitar o conteúdo combinado para cada recipiente.</td></tr>
+<tr><td>O primeiro e o segundo campos podem ter tipos diferentes.</td><td><code>Par&lt;A, B&gt;</code></td><td>Quando não existe razão para exigir igualdade de tipo entre posições distintas, embora elas possam coincidir em um uso específico.</td></tr>
+</tbody></table></div>
+<p>Não introduza uma letra se o trabalho realmente só faz sentido para texto, por exemplo chamar uma transformação de maiúsculas indiscriminadamente. Uma assinatura explícita de texto pode dizer a verdade com menos esforço. Da mesma forma, não troque os tipos por um mecanismo sem verificação apenas para fazer um exemplo passar. O ganho demonstrado aqui é reutilizar conservando relações, não substituir a documentação por uma promessa vaga de flexibilidade.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Quando o compilador discorda de um uso genérico, localize a declaração da letra, os lugares em que ela reaparece e o tipo concreto que a chamada já indicou. Uma mensagem pode mostrar incompatibilidade entre argumentos, uma operação sem garantia ou simplesmente o número errado de parâmetros de tipo numa anotação.</p>
+<h3>Ofereci um texto como reserva de uma lista de inteiros</h3>
+<p>A lista e o destino deixam claro que a primeira quantidade deve ser um inteiro. A reserva oferecida foi escrita como palavra, embora possa ser usada justamente quando faltar um elemento.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    var fila:Array&lt;Int&gt; = [];
+    var n:Int = primeiroOu(fila, &quot;vazio&quot;);
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 34-41 : String should be Int
+Main.hx:8: characters 34-41 : ... For function argument &#39;reserva&#39;</pre>
+<p>O contrato relaciona o tipo da reserva ao tipo de elemento. A correção usa zero porque neste formulário o balcão decidiu que nenhuma quantidade disponível deve responder com zero. Se for preciso distinguir uma quantidade conhecida igual a zero de falta de dado, não use esse padrão por obrigação; escolha uma representação de ausência adequada. A verificação do tipo e a política da escola são perguntas separadas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    var fila:Array&lt;Int&gt; = [];
+    var n:Int = primeiroOu(fila, 0);
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+</details>
+<h3>Pedi um campo específico a um tipo sem garantias</h3>
+<p>O nome T pode ser escolhido por quem usa a função. O corpo abaixo presume que todo valor admissível tem comprimento. O compilador verifica a definição e não pode aceitar a promessa sem justificativa.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function tamanho&lt;T&gt;(item:T):Int {
+    return item.length;
+  }
+  static function main() {
+    Sys.println(tamanho(&quot;sol&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-23 : tamanho.T has no field length</pre>
+<p>A chamada de demonstração até passou uma palavra, mas o corpo genérico precisa ter sentido para o contrato declarado. Na correção a tarefa foi limitada explicitamente aos textos que este balcão realmente mede. Outra solução para uma necessidade mais ampla seria anunciar uma restrição capaz de garantir o campo. Adicionar operações desconhecidas ao corpo e esperar que todos os chamadores por acaso usem textos não preserva o contrato.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function tamanho(item:String):Int {
+    return item.length;
+  }
+  static function main() {
+    Sys.println(tamanho(&quot;sol&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Forneci dois tipos a uma caixa que aceita só um</h3>
+<p>A classe Caixa foi desenhada com uma única posição T para seu item. A anotação tenta encaixar duas escolhas nessa definição de uma posição.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var x:Caixa&lt;Int, String&gt; = new Caixa&lt;Int&gt;(4);
+    Sys.println(x.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:12: characters 22-28 : Too many type parameters for Caixa</pre>
+<p>Não confunda o número de valores que passam por uma caixa em vários momentos com o número de parâmetros de tipo de sua classe. Uma caixa que hoje guarda quatro e amanhã guarda cinco continua precisando só do tipo inteiro. Se o recipiente tiver dois campos de papéis diferentes, uma definição como Par pode expressar duas posições de tipo; não se acrescenta a segunda posição apenas numa anotação de uso.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var x:Caixa&lt;Int&gt; = new Caixa&lt;Int&gt;(4);
+    Sys.println(x.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A caixa foi criada e a leitura ocorreu, mas o arquivo não indicou um destino visível para o valor devolvido pelo método.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var x = new Caixa&lt;String&gt;(&quot;Luz&quot;);
+    x.ler();
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Parâmetros de tipo ajudam a conferir o programa; não escrevem um relatório de tipos ou de conteúdos por conta própria. A chamada de leitura devolveu o item e ele foi ignorado. Peça a impressão do retorno para comprovar que a caixa guarda o texto esperado. Não remova o parâmetro de tipo para tentar tornar o valor visível.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Caixa&lt;T&gt; {
+  public var item:T;
+  public function new(inicial:T) {
+    item = inicial;
+  }
+  public function ler():T {
+    return item;
+  }
+}
+class Main {
+  static function main() {
+    var x = new Caixa&lt;String&gt;(&quot;Luz&quot;);
+    Sys.println(x.ler());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Leia a mesma letra nos diferentes lugares como uma ligação. Não a leia como se fosse o nome de um valor concreto que estará sempre presente no terminal.</p>
+<dl><dt>Parâmetro de tipo</dt><dd>Posição nomeada na definição para um tipo que será escolhido ou inferido num uso. É diferente de um argumento de valor como o número sete.</dd>
+<dt>Tipo concreto</dt><dd>Tipo conhecido num determinado uso, como inteiro, texto ou uma ficha com campos. É ele que permite ao chamador continuar usando as operações adequadas.</dd>
+<dt>Relação</dt><dd>A repetição de uma letra liga partes do contrato. No exemplo da primeira posição, lista, reserva e retorno devem funcionar juntos para um mesmo uso.</dd>
+<dt>Independência</dt><dd>Duas letras diferentes permitem que os tipos sejam escolhidos independentemente. Elas não obrigam que os tipos concretos sejam diferentes.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Na função manter&lt;T&gt;, qual nome de tipo deve aparecer no retorno para preservar o tipo da entrada?</p><div class="ex-code">manter&lt;T&gt;(valor:T):<input aria-label="Parâmetro repetido no retorno" data-answer="T"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Em Par&lt;A, B&gt;, as duas letras obrigam A e B a serem tipos concretos diferentes?</p>
+<label><input type="radio" name="revisao-generics"> Sim, porque as letras são diferentes.</label>
+<label><input type="radio" name="revisao-generics"> Não. São escolhas independentes e podem coincidir.</label>
+<label><input type="radio" name="revisao-generics"> Sim, a menos que todos os valores sejam textos.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A declaração permite dois papéis independentes. O ponto do exemplo utilizou inteiro em ambos sem violar essa escolha.</p>
+<p>Troque os nomes das letras por PrimeiroTipo e SegundoTipo no desenho. O que importa é a posição e a repetição de cada nome, não uma propriedade especial das letras do alfabeto.</p>
+</details>
+<h3>Escolha quantas posições de tipo o contrato precisa</h3>
+<p>A escola deseja uma função que receba duas fotos da mesma oficina e escolha uma para devolver. Quer também um recibo com a foto e o número do armário. Em qual tarefa faz sentido repetir a mesma posição de tipo? Em qual delas pode ser melhor separar duas posições? Explique o que um usuário da função ou do recibo gostaria de saber sobre a resposta.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Para escolher entre dois valores e devolver um deles como a mesma espécie de dado, repetir um parâmetro liga as alternativas ao retorno. Para um recibo que guarda uma foto em um campo e uma identificação que pode ser inteira em outro, os papéis são independentes. A escolha final deve dizer a quem usa o resultado quais partes conservam o tipo de entrada e quais podem ter naturezas diferentes.</p>
+</details>
+<h3>Experimente: preservar o tipo no resultado seguinte</h3>
+<p>O teste usa o resultado em uma soma, não apenas na impressão direta. Assim a leitura de seis pode ser explicada pela reserva numérica de cinco mais a unidade acrescentada.</p>
+<div class="tryhaxe" data-goal="6"><p class="try-task"><strong>Missão:</strong> A lista de quantidades é vazia e o valor de reserva deve ser cinco. O relatório soma uma unidade ao inteiro devolvido. Altere somente a reserva para chegar a 6.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    var vazia:Array&lt;Int&gt; = [];
+    var base:Int = primeiroOu(vazia, 0);
+    Sys.println(base + 1);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function primeiroOu&lt;T&gt;(xs:Array&lt;T&gt;, reserva:T):T {
+    if (xs.length == 0) return reserva;
+    return xs[0];
+  }
+  static function main() {
+    var vazia:Array&lt;Int&gt; = [];
+    var base:Int = primeiroOu(vazia, 5);
+    Sys.println(base + 1);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Uma reserva de texto mudaria o contrato. Use o inteiro que o balcão combinou fornecer quando não houver elemento.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+<p>A chamada conserva a conexão entre a lista inteira e o valor devolvido. A frase sobre a reserva vem da regra do balcão, e o compilador verifica que ela foi fornecida como tipo compatível.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use parâmetros de tipo para expressar relações que sobrevivem mesmo quando os tipos concretos mudam. Generalizar não deve significar perder a resposta que o chamador espera.</p>
+<p>Marque cada ocorrência da letra na definição e acompanhe o caminho até o retorno. Se uma operação depender de um campo que nem todo tipo possui, não a esconda sob um T sem garantias. Restrinja a função ao caso real ou, como veremos em seguida, descreva a capacidade mínima que o tipo precisa oferecer.</p>
+<p>A próxima aula ensina a impor restrições a um parâmetro de tipo quando o corpo da função precisa de uma capacidade específica.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-type-parameters.html">Manual do Haxe: parâmetros de tipo</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

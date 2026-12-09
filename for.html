@@ -1,0 +1,249 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Percorrer elementos com for | Guia Haxe</title><meta name="description" content="Uma encomenda contém figo, pera e uva, nessa ordem. Você precisa imprimir uma etiqueta para cada fruta. Como usar os próprios itens da lista, sem escrever três impressões diferentes nem calcular a próxima posição manualmente?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Percorrer elementos com for</h1><p class="lead">Uma encomenda contém figo, pera e uva, nessa ordem. Você precisa imprimir uma etiqueta para cada fruta. Como usar os próprios itens da lista, sem escrever três impressões diferentes nem calcular a próxima posição manualmente?</p></header>
+<p>Um <code>for</code> pede os elementos de algo que pode ser percorrido. A cada passagem, um nome representa o elemento atual. Vamos usar listas e intervalos; depois vamos separar posição, elemento, quantidade lida e soma dos valores.</p>
+<section><h2 id="ideia">A ideia</h2><p>No depósito chegam três caixas com etiquetas individuais. Você pode pedir “leia a próxima etiqueta e repita até não haver nenhuma”. Também pode pedir “para cada etiqueta desta lista, faça a leitura”. O segundo pedido descreve diretamente um percurso pelos elementos. Não é preciso manter manualmente uma posição, descobrir se ainda cabe outra visita e fazer a posição avançar. A própria sequência informa quais elementos estão disponíveis.</p>
+<p>Dê nomes diferentes à coleção e ao elemento. A lista de frutas é o conjunto de todas as palavras recebidas. A fruta atual é uma palavra daquela lista durante uma visita. Ela não é a quantidade de frutas, nem a posição atual. No começo pode ajudar escrever uma linha no papel para cada elemento, na ordem em que aparece. Depois coloque ao lado o trabalho que o programa fará com aquele elemento, como imprimir, contar ou somar.</p></section>
+<section><h2 id="passo-1">1. Usar o elemento que chegou nesta passagem</h2><p>Os colchetes guardam uma sequência de três palavras. O arquivo envia cada fruta ao terminal. Verifique qual nome representa a lista inteira e qual representa somente a palavra usada por uma passagem do laço.</p><p>Observe quais aspas pertencem ao dado da lista. Elas representam textos como figo e pera no arquivo. Dentro da impressão, o nome da variável atual aparece sem aspas para que o programa consulte a palavra que ela recebeu nesta passagem. Se os dados forem trocados por outros nomes, a mesma instrução interna deverá emitir as novas etiquetas. Isso mostra por que não seria útil digitar os textos diretamente em três chamadas separadas.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var frutas = [&quot;figo&quot;, &quot;pera&quot;, &quot;uva&quot;];
+    for (fruta in frutas) {
+      Sys.println(fruta);
+    }
+  }
+}</pre><dl class="anatomy"><dt>for</dt><dd>Inicia a visita aos elementos da sequência.</dd><dt>fruta in frutas</dt><dd>O nome da esquerda recebe o item atual. A lista à direita fornece os itens, na ordem em que aparecem.</dd><dt>Sys.println(fruta);</dt><dd>Mostra o elemento desta passagem. Colocar o nome entre aspas imprimiria sempre uma palavra fixa.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+figo
+pera
+uva</pre><p>O terminal conserva a ordem da lista: figo, pera e uva. Não houve uma quarta passagem para anunciar o fim. Se o relatório precisar de uma mensagem de encerramento, ela deve vir depois das chaves.</p><p>O nome do elemento representa uma palavra de cada vez. Ao voltar ao início do corpo, o programa passa a trabalhar com o elemento seguinte. Não acrescente um incremento manual à palavra para tentar escolher a próxima fruta. A origem da sequência já controla qual elemento vem depois. Quando a tarefa não precisa do número da posição, trabalhar diretamente com os dados evita confundir um índice com a etiqueta que será impressa.</p></section>
+<section><h2 id="passo-2">2. Tratar uma entrega sem nenhuma caixa</h2><p>A lista de tamanhos pode estar vazia quando o caminhão ainda não chegou. O programa declara explicitamente que seria uma lista de inteiros; os colchetes vazios indicam que ela contém zero elementos neste atendimento. O contador começa em zero, aumenta somente dentro do laço e é impresso depois. Descubra como a confirmação final permite distinguir uma rota vazia de um relatório que não foi processado.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var tamanhos:Array&lt;Int&gt; = [];
+    var contagem = 0;
+    for (item in tamanhos) contagem++;
+    Sys.println(contagem);
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+fim</pre><p>Como não existe elemento, nenhuma visita aumenta o contador. O arquivo ainda mostra zero e a palavra final. Não precisa inventar uma caixa com tamanho zero para fazer o laço funcionar. Uma lista vazia e uma lista com uma caixa de valor zero são situações diferentes: na segunda há um elemento a visitar. O relatório de quantidades deve respeitar essa diferença, mesmo se a soma dos dados for zero nos dois casos.</p><div class="tryhaxe" data-goal="9"><p class="try-task"><strong>Experimente: Somar todos os volumes.</strong> As três encomendas têm volumes três, quatro e dois. A saída deve ser <code>9</code>. Corrija o que acontece ao total em cada passagem.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var encomendas = [3, 4, 2];
+    var total = 0;
+    for (quantidade in encomendas) {
+      total = quantidade;
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var encomendas = [3, 4, 2];
+    var total = 0;
+    for (quantidade in encomendas) {
+      total += quantidade;
+    }
+    Sys.println(total);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O novo item precisa ser acrescentado ao total anterior, não substituir tudo o que já foi lido.</p></details></section>
+<section><h2 id="passo-3">3. Acumular o valor de uma visita na seguinte</h2><p>O pedido agora traz três preços inteiros. Imprimir cada um não é suficiente para responder quanto custa o conjunto. O arquivo prepara um total fora do laço e acrescenta o preço atual a cada passagem.</p><p>No exemplo, cada passagem fornece o preço de uma unidade registrada na lista. O acumulador precisa sobreviver de uma passagem à outra. Faça uma conta curta no papel: comece com zero, acrescente o primeiro valor, use esse resultado como início da segunda soma e repita para o terceiro. Compare com o que aconteceria se no corpo houvesse apenas uma atribuição simples substituindo o total pelo item atual.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var precos = [4, 3, 5];
+    var total = 0;
+    for (preco in precos) {
+      total += preco;
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre><p>A soma chega a doze. O total começa em zero uma única vez e fica disponível após o laço. Se você o reinicializar dentro da repetição, perderá o que já havia sido somado nas passagens anteriores.</p><p>O total final é consequência da sequência inteira. Duas listas diferentes podem produzir o mesmo total. Por exemplo, redistribuir o conteúdo de uma caixa entre outras não garante que a quantidade de caixas continue igual. Se o expediente exige saber quantos itens foram lidos e quantas unidades eles somaram, prepare dois nomes e atualize cada um conforme sua unidade. Contar não significa acrescentar o valor de cada item; significa acrescentar uma visita.</p></section>
+<section><h2 id="passo-4">4. Imprimir o subtotal para acompanhar cada elemento</h2><p>A entrada agora contém dois valores iguais seguidos e um terceiro diferente. A tarefa é somá-los sem perder as repetições. Uma impressão dentro do corpo mostra o subtotal depois de cada acréscimo. Adivinhe a segunda linha: ela deve repetir o subtotal anterior porque o segundo valor também é dois, ou deve crescer porque chegou outra caixa com o mesmo valor?</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var valores = [2, 2, 5];
+    var total = 0;
+    for (valor in valores) {
+      total += valor;
+      Sys.println(total);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+4
+9</pre><p>Os subtotais são dois, quatro e nove. A segunda caixa tem o mesmo conteúdo que a primeira, mas continua sendo uma visita distinta. O laço não remove duplicatas nem pula automaticamente valores já lidos. A impressão interna é uma ferramenta de diagnóstico: ela identifica a primeira passagem que deixou de contribuir. Quando o recibo final pedir somente a soma, coloque uma impressão fora em vez de manter uma linha para cada parcial.</p></section>
+<section><h2 id="passo-5">5. Escolher quando precisa também da posição</h2><p>O inventário dos nomes deve informar em qual posição está cada produto. Um percurso direto fornece a palavra, mas não o número que a identifica na sequência. Neste caso pode ser melhor percorrer as posições válidas e consultar a palavra correspondente. A lista tem dois elementos. Descubra por que a parada do intervalo pode ser a quantidade da lista, mesmo que a última posição válida seja menor.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;lima&quot;, &quot;uva&quot;];
+    for (i in 0...nomes.length) {
+      Sys.println(i + &quot;: &quot; + nomes[i]);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0: lima
+1: uva</pre><p>As duas linhas mostram a posição seguida da etiqueta. A posição zero leva ao primeiro nome e a posição um leva ao segundo. O valor fornecido pelo laço neste arquivo é um inteiro de um intervalo; no primeiro arquivo era o próprio nome da fruta. Ambos são percursos válidos, mas servem a perguntas diferentes. Usar um nome de variável como posição para imprimir uma fruta só funciona se você também fizer a busca na lista.</p><div class="tryhaxe" data-goal="azul&#10;verde"><p class="try-task"><strong>Experimente: Usar a cor do item, não um texto fixo.</strong> O terminal precisa imprimir <code>azul</code> e <code>verde</code> em linhas separadas. Mude apenas o dado enviado à impressão dentro do laço.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var cores = [&quot;azul&quot;, &quot;verde&quot;];
+    for (cor in cores) {
+      Sys.println(&quot;etiqueta&quot;);
+    }
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var cores = [&quot;azul&quot;, &quot;verde&quot;];
+    for (cor in cores) {
+      Sys.println(cor);
+    }
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Leia o nome que recebe a cor atual; não coloque esse nome entre aspas.</p></details>
+<h3>Distinguir total de elementos e soma dos valores</h3><p>O programa da bancada tem dois acumuladores: um conta visitas e o outro soma os inteiros encontrados. O primeiro arquivo usa uma lista vazia. As outras execuções mudam apenas a lista na declaração. Para cada linha da tabela, diga primeiro quantas posições foram visitadas; depois faça a soma. Não tente descobrir a quantidade de elementos olhando somente para o resultado da adição.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Array&lt;Int&gt; = [];
+    var lidos = 0;
+    var total = 0;
+    for (item in itens) { lidos++; total += item; }
+    Sys.println(lidos);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Lista recebida</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>[]</code></td><td><code>0</code><br><code>0</code></td><td>Não existem posições a visitar. Os dois acumuladores mantêm seus valores iniciais. A tabela inclui esse caso porque um relatório ainda deve apresentar resultados quando a encomenda está vazia.</td></tr>
+<tr><td>2.</td><td><code>[0]</code></td><td><code>1</code><br><code>0</code></td><td>Existe uma posição com valor zero. A soma continua zero, mas a contagem de visitas sobe para um. Compare com o caso anterior: somas iguais não significam encomendas de mesmo tamanho.</td></tr>
+<tr><td>3.</td><td><code>[3]</code></td><td><code>1</code><br><code>3</code></td><td>Uma única caixa contém três unidades. O relatório separa uma visita de três unidades somadas. Quem usar o valor do elemento para aumentar os dois acumuladores confundirá essas informações.</td></tr>
+<tr><td>4.</td><td><code>[2, 2]</code></td><td><code>2</code><br><code>4</code></td><td>As duas caixas contêm o mesmo valor. A contagem inclui as duas e a soma também. Este teste detecta uma implementação que trata a lista como se devesse eliminar repetidos.</td></tr>
+<tr><td>5.</td><td><code>[3, 0, 4]</code></td><td><code>3</code><br><code>7</code></td><td>O zero no meio continua valendo uma visita. A soma recebe os outros dois valores normalmente. Pular o zero sem contar pode preservar a soma e ainda assim estragar o número de registros.</td></tr>
+<tr><td>6.</td><td><code>[-1, 1]</code></td><td><code>2</code><br><code>0</code></td><td>A soma é zero porque os valores têm sinais opostos, e não porque faltaram elementos. Esse ensaio permite distinguir um saldo que se anulou de uma lista que estava vazia.</td></tr></tbody></table></div><p>Guarde no roteiro pelo menos as duas primeiras entradas e a entrada com repetição. A lista com um zero e a lista vazia dão resultados de soma idênticos por razões diferentes. A repetição verifica algo que três valores todos distintos não mostrariam. Esses pequenos conjuntos de dados são fáceis de conferir no papel e cobrem decisões importantes do relatório.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha o percurso pela informação de que o corpo precisa. Se vai imprimir frutas, o próprio elemento basta. Se vai numerar etiquetas para conferência, pode ser útil percorrer índices. Se só precisa do total final, a impressão ficará depois do laço, embora a acumulação esteja dentro. A tabela não determina uma preferência permanente por um estilo; ela relaciona cada forma a um requisito concreto da entrega.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Usar o item sem precisar da posição</td><td><code>for (fruta in frutas)</code></td><td>O próprio elemento é entregue a cada passagem.</td></tr><tr><td>Precisar do número da posição e do item</td><td><code>for (i in 0...nomes.length)</code></td><td>O intervalo entrega índices e a lista fornece o valor de cada posição.</td></tr><tr><td>Calcular uma soma que continua ao fim</td><td>Declare o total antes do laço.</td><td>Cada passagem atualiza o mesmo acumulador, que depois pode ser consultado.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Tentar alterar o nome controlado pelo laço</h3><p>Este arquivo recebe um andar a cada passagem e tenta incrementar o próprio nome que o <code>for</code> usa para representar o item. Decida se a intenção é escolher qual item virá depois ou apenas exibir outro rótulo.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    for (andar in 1...4) {
+      andar++;
+      Sys.println(andar);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-14 : Loop variable cannot be modified</pre><p>“Loop variable cannot be modified” diz que esse nome de iteração não pode ser alterado dessa forma. Para exibir o andar seguinte, calcule outro valor em uma variável separada. A progressão continua sendo controlada pelo intervalo fornecido ao laço.</p><p>O nome de passagem foi fornecido pelo próprio laço. Alterá-lo não é a forma de escolher outro intervalo nem de mudar as entradas da sequência. Pergunte se precisa criar um texto de apresentação diferente, visitar outro conjunto de valores ou calcular uma posição. Essas tarefas pedem alterações em partes diferentes do arquivo.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    for (andar in 1...4) {
+      var proximo = andar + 1;
+      Sys.println(proximo);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+3
+4</pre></details>
+<h3>Entregar um número que não fornece uma sequência</h3><p>A variável contém apenas a quantidade três. O programa tenta obter elementos diretamente dela como se fosse uma lista ou um intervalo. Um inteiro informa quantos há, mas não diz por si só quais valores a pessoa deseja visitar. Poderiam ser zero, um e dois ou um, dois e três, por exemplo.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var quantos = 3;
+    for (item in quantos) Sys.println(item);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 18-25 : Int has no field iterator</pre><p>O diagnóstico informa que o inteiro não oferece o recurso de iteração procurado. Para realizar três visitas numeradas desde zero, construa um intervalo que comece em zero e pare antes de três. Se a tarefa envolve nomes reais de frutas, forneça a lista dos nomes em vez de inventar um intervalo. O número de visitas sozinho não substitui os dados de cada visita.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var quantos = 3;
+    for (item in 0...quantos) Sys.println(item);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+1
+2</pre></details>
+<h3>Consultar um nome que o laço não recebe</h3><p>A declaração apresenta a lista de nomes e o laço escolhe o nome local que representa cada palavra. A impressão, porém, usa uma terceira grafia que não foi apresentada. Localize a parte à esquerda da palavra que separa o elemento de sua origem.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;lua&quot;, &quot;sol&quot;];
+    for (nome in nomes) {
+      Sys.println(nomesDaLista);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 19-31 : Unknown identifier : nomesDaLista
+Main.hx:5: characters 19-31 : ... For function argument 'v'</pre><p>O compilador informa que o identificador usado na impressão é desconhecido. Use o nome da passagem para imprimir a palavra atual. Não troque a consulta por um texto constante: isso esconderia o erro de grafia e produziria a mesma etiqueta para todos os dados. A correção deve preservar a dependência do elemento que chegou naquela visita.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var nomes = [&quot;lua&quot;, &quot;sol&quot;];
+    for (nome in nomes) {
+      Sys.println(nome);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lua
+sol</pre></details>
+<h3>E quando não aparece nada?</h3><p>O laço tenta imprimir cada nota, mas a lista está vazia. Não existe corpo executado e o terminal não recebe nenhuma linha. Essa situação é normal para um dia sem registros. Ela não é equivalente a ler uma nota de valor zero.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var notas:Array&lt;Int&gt; = [];
+    for (nota in notas) Sys.println(nota);
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Se o relatório precisa confirmar que a lista foi processada, mantenha uma contagem e emita uma mensagem após as chaves. Assim o arquivo continua dizendo a verdade sobre as notas presentes. Inserir uma nota falsa apenas para provocar saída alteraria os dados que a pessoa pediu para conferir.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var notas:Array&lt;Int&gt; = [];
+    var lidas = 0;
+    for (nota in notas) lidas++;
+    Sys.println(&quot;notas lidas: &quot; + lidas);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+notas lidas: 0</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Elemento atual</dt><dd>Dado entregue a uma passagem. Em um percurso direto por uma lista de textos, ele é um texto e não um índice.</dd><dt>Sequência</dt><dd>Origem de elementos que o laço pode visitar. Uma lista e um intervalo de inteiros são duas origens usadas nesta aula.</dd><dt>Acumulador</dt><dd>Nome declarado antes do laço para preservar informação entre visitas. Costuma ser atualizado no corpo e lido depois.</dd><dt>Posição</dt><dd>Número que identifica onde um elemento aparece. Quando a posição faz parte da tarefa, você pode percorrer as posições e consultar os elementos correspondentes.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Que palavra separa o nome do item da fonte dos elementos?</p><div class="ex-code">for (cor <input aria-label="Complete a instrução" data-answer="in"> cores)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma lista contém dois itens com o mesmo valor. Quantas posições o laço visita?</p><label><input type="radio" name="q-for"> Uma, porque os valores são iguais.</label><label><input type="radio" name="q-for"> Duas, uma para cada posição.</label><label><input type="radio" name="q-for"> Nenhuma, porque a repetição seria inválida.</label></div><details><summary>Conferir a explicação</summary><p>Uma lista admite repetições. O laço visita cada elemento, mesmo que o valor já tenha aparecido.</p></details>
+<h3>Contar apenas etiquetas de uma cor</h3><p>O programa recebe duas etiquetas azuis e uma verde, mas você ainda não deve usar o número esperado como resposta pronta. Localize a comparação que decide se o contador aumenta. Todas as posições serão visitadas; só algumas contribuirão para o resultado. Faça uma marca para cada visita e outra para cada incremento.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var bilhetes = [&quot;azul&quot;, &quot;verde&quot;, &quot;azul&quot;];
+    var azuis = 0;
+    for (cor in bilhetes) {
+      if (cor == &quot;azul&quot;) azuis++;
+    }
+    Sys.println(azuis);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre><p>O total de etiquetas azuis é dois. A etiqueta verde não é removida da lista nem impede a próxima visita; simplesmente não aciona a atualização. Se o relatório também precisasse dizer quantas etiquetas foram examinadas, seria necessário outro contador. A diferença entre percorrer todos e contar apenas os aceitos é essencial para muitos relatórios.</p>
+<div class="tryhaxe" data-goal="3&#10;9"><p class="try-task"><strong>Experimente: Emitir quantidade de caixas e soma do conteúdo.</strong> A entrada tem caixas com quatro, uma e quatro unidades. O relatório deve mostrar <code>3</code> visitas e depois <code>9</code> unidades. Preserve a lista e o contador de visitas. Corrija a operação usada para manter a soma.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [4, 1, 4];
+    var soma = 0;
+    var lidas = 0;
+    for (caixa in caixas) {
+      soma = caixa;
+      lidas++;
+    }
+    Sys.println(lidas);
+    Sys.println(soma);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = [4, 1, 4];
+    var soma = 0;
+    var lidas = 0;
+    for (caixa in caixas) {
+      soma += caixa;
+      lidas++;
+    }
+    Sys.println(lidas);
+    Sys.println(soma);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Cada nova caixa acrescenta unidades ao total já acumulado. A contagem de visitas cresce apenas uma unidade por caixa.</p></details><p>Explique por que o programa inicial poderia passar num teste com uma única caixa. Substituir o total pelo único elemento e somar o único elemento ao zero dão o mesmo resultado. A lista de três caixas diferentes obriga a manter as contribuições anteriores. Os dois valores iguais ainda confirmam que posições distintas devem contar separadamente.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha se precisa do item ou também de sua posição. Mantenha os dados que sobrevivem a várias passagens fora do laço. Teste com a lista vazia e com uma repetição de valor.</p><p>Uma boa previsão de um percurso informa quais elementos serão entregues, na ordem, e qual informação precisa existir entre as visitas. Para verificar um relatório, escolha uma lista pequena com um dado repetido e faça a conta à mão. Se as unidades não combinarem, reveja se o código está lendo uma posição, um valor ou uma contagem.</p><p>A próxima aula mostra como encerrar uma busca antes do último elemento com <code>break</code>.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

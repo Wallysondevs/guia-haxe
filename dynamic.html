@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quando usar Dynamic | Guia Haxe</title>
+<meta name="description" content="Use Dynamic numa fronteira pequena, valide os dados e devolva rapidamente um valor com tipo conhecido."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · TIPOS</p><h1>Quando usar Dynamic</h1><p class="lead">Uma feira recebe etiquetas de um sistema antigo. Às vezes o nome vem como texto; outras vezes chega um número ou nem existe. Declarar tudo como dinâmico faz os dados passarem a cumprir o acordo da recepção?</p></header><p>Vamos representar mensagens externas por valores fictícios no arquivo, sem acessar rede ou cadastro de verdade. A tarefa é produzir uma etiqueta confiável para o balcão e indicar entradas rejeitadas. O tipo Dynamic permite trabalhar com valores cuja forma não foi descrita ao compilador, mas não converte, limpa nem valida esses valores sozinho.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>A recepção espera receber uma ficha com o nome da visitante. Num sistema novo sob seu controle, você pode descrever o campo como texto e obter ajuda do compilador quando alguém tentar usar uma quantidade no lugar dele. O sistema antigo não tem esse acordo. Talvez ele envie um nome, talvez um número de inscrição ou talvez a falta de qualquer valor. Declarar que a mensagem de entrada é dinâmica admite que sua forma não está garantida naquele ponto. Isso não diz que todas as formas vão servir para a etiqueta.</p>
+<p>Imagine uma caixa sem rótulo na porta da feira. Permitir que a caixa entre no prédio é uma decisão. Atestar que ela contém os crachás prontos é outra. Antes de distribuir os crachás, alguém ainda precisa abrir a caixa e conferir o conteúdo. A palavra Dynamic atua mais como permissão para receber do que como carimbo de conferência. Se você a espalhar por todas as mesas, cada pessoa volta a precisar abrir e inspecionar a mesma caixa.</p>
+<p>Desenhe uma linha na folha. Antes da linha escreva dados como vieram; depois da linha escreva dados conferidos para a etiqueta. Os exemplos vão mostrar tarefas de cada lado. Na entrada faz sentido perguntar que tipo de coisa chegou e se o campo existe. Na impressão faz mais sentido receber diretamente um texto validado. O objetivo não é retirar tipos de um programa inteiro, mas escolher com cuidado onde ainda não se pode prometer um tipo concreto.</p>
+</section>
+<section id="passo-1"><h2>1. Observar o valor real atrás da anotação</h2>
+<p>Uma variável dinâmica pode receber um texto e, em seguida, um inteiro. Isso é diferente de uma variável cujo tipo foi inferido como texto a partir da primeira atribuição. Faça previsões para duas perguntas: o que será mostrado na execução e que valor a variável guarda naquele momento? Não use somente a aparência impressa para adivinhar o tipo quando os dois valores puderem ter os mesmos caracteres na tela.</p>
+<h3>O conteúdo pode mudar de espécie</h3>
+<p>As duas escritas podem ser apresentadas visualmente como doze. A pergunta sobre o tipo real permite distingui-las sem depender desse detalhe de apresentação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var bruto:Dynamic = &quot;12&quot;;
+    Sys.println(Std.isOfType(bruto, String));
+    bruto = 12;
+    Sys.println(Std.isOfType(bruto, String));
+    Sys.println(Std.isOfType(bruto, Int));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false
+true</pre>
+<p>Primeiro houve um texto. Depois houve um inteiro. Nenhum dos valores foi transformado automaticamente na outra espécie; a variável passou a referir outro conteúdo por causa da nova atribuição.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>Dynamic</dt><dd>É uma escolha de tipo que deixa de exigir muitas verificações estáticas usuais sobre o valor. Não significa que qualquer operação fará sentido quando o programa rodar.</dd>
+<dt>bruto</dt><dd>Nome que lembra que a entrada ainda não foi conferida. Ajuda a não enviá-la diretamente à parte que espera uma etiqueta já pronta.</dd>
+<dt>Std.isOfType</dt><dd>Faz uma pergunta sobre o valor recebido em execução. Aqui ele separa texto de inteiro; isso ainda não examina se o conteúdo do texto é um nome aceitável.</dd>
+<dt>String e Int</dt><dd>São tipos usados nos testes dos exemplos. Não são frases que devem ser colocadas entre aspas no lugar do tipo que você pretende verificar.</dd>
+</dl>
+<p>Se você mesmo controla o ponto que produz e o ponto que consome o nome, a anotação concreta costuma expressar melhor o acordo. Tornar uma variável dinâmica só porque uma atribuição incompatível deu erro pode ocultar uma troca entre nome e número em vez de consertá-la. A forma dinâmica é útil justamente quando a incerteza existe fora do desejo de fazer o compilador parar de reclamar.</p>
+</section>
+<section id="passo-2"><h2>2. Contrastar inferência com uma escolha dinâmica</h2>
+<p>Ao escrever um valor inicial sem anotar o tipo, muitas vezes o compilador consegue inferir uma espécie concreta. O código fica curto, mas não virou dinamicamente tipado por isso. Vamos observar duas leituras de um nome conhecido: uma variável de texto inferido e outra marcada como dinâmica. Uma operação válida pode funcionar nas duas. A diferença importante aparece na ajuda que o compilador consegue oferecer quando você pede algo que não existe.</p>
+<h3>Um pedido válido pode funcionar nos dois casos</h3>
+<p>Ambas as entradas contêm texto neste teste. Fazer a leitura correta de um campo que a string possui não serve, sozinho, para revelar a diferença das garantias.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var conhecido = &quot;Lia&quot;;
+    var externo:Dynamic = &quot;Lia&quot;;
+    Sys.println(conhecido.length);
+    Sys.println(externo.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+3</pre>
+<p>Os resultados coincidem. Troque mentalmente o conteúdo da entrada antiga por uma quantidade e pergunte se ainda seria razoável esperar o tamanho de um nome. A segunda linha não ganhou uma prova universal porque funcionou nesta amostra.</p>
+<h3>Dois valores que parecem o mesmo dado no painel</h3>
+<p>A ferramenta de apresentação faz texto para o painel. A pergunta seguinte examina o valor que existia antes de apresentar. Preveja a diferença entre essas tarefas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var textual:Dynamic = &quot;7&quot;;
+    var numerico:Dynamic = 7;
+    Sys.println(Std.string(textual));
+    Sys.println(Std.string(numerico));
+    Sys.println(Std.isOfType(textual, String));
+    Sys.println(Std.isOfType(numerico, String));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+7
+7
+true
+false</pre>
+<p>As duas primeiras saídas poderiam ser impressas em crachás idênticos. A recepção não deve aceitar um número como nome só porque foi capaz de mostrá-lo na tela. Transformar algo em texto para exibir não valida sua origem nem seu significado.</p>
+<h3>Experimente: não confundir número de inscrição com nome</h3>
+<div class="tryhaxe" data-goal="false">
+<p class="try-task"><strong>Missão:</strong> O formulário recebeu o inteiro sete, mas o teste atual só verifica se existe um valor. Troque a condição pela pergunta que exige um texto para a etiqueta. Mantenha o dado recebido.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var bruto:Dynamic = 7;
+    Sys.println(bruto != null);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var bruto:Dynamic = 7;
+    Sys.println(Std.isOfType(bruto, String));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Presença e tipo são perguntas diferentes. O código de inscrição realmente chegou, mas isso não o torna um nome textual.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Validar antes de entrar na parte tipada</h2>
+<p>A equipe decide que um nome deve ser um texto com pelo menos um caractere depois de aparar as bordas. Essa regra tem duas etapas que não podem ser invertidas com segurança: primeiro confira se há texto; depois aplique uma ferramenta para textos e examine o conteúdo. Vamos concentrar as duas decisões numa função que aceita a entrada incerta e sempre devolve uma resposta textual para a apresentação.</p>
+<h3>Separar tipo errado, nome vazio e nome bem formado</h3>
+<p>Faça quatro cartões de entrada e anote qual verificação encontra a primeira diferença. O tipo da função de saída é texto, mas as mensagens precisam distinguir as causas relevantes para o balcão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function etiqueta(valor:Dynamic):String {
+    if (!Std.isOfType(valor, String)) return &quot;Nome invalido&quot;;
+    var nome:String = valor;
+    var limpa = StringTools.trim(nome);
+    return limpa.length == 0 ? &quot;Nome vazio&quot; : &quot;Visitante: &quot; + limpa;
+  }
+  static function main() {
+    Sys.println(etiqueta(17));
+    Sys.println(etiqueta(&quot;   &quot;));
+    Sys.println(etiqueta(&quot;  Lia  &quot;));
+    Sys.println(etiqueta(null));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Nome invalido
+Nome vazio
+Visitante: Lia
+Nome invalido</pre>
+<p>O número e a ausência foram tratados antes de usar qualquer operação de texto. A entrada com espaços chegou à limpeza, pois era uma string verdadeira. O nome preenchido foi apresentado sem as margens.</p>
+<h3>Usar o valor conferido para uma próxima decisão</h3>
+<p>A anotação concreta aparece depois do teste de execução nesta experiência. Quem verifica o conteúdo bruto é a condição; a anotação documenta o acordo utilizado pelas operações seguintes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var bruto:Dynamic = &quot;  Bia &quot;;
+    if (Std.isOfType(bruto, String)) {
+      var nome:String = bruto;
+      var limpa = StringTools.trim(nome);
+      Sys.println(limpa.length);
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>A resposta é o comprimento do nome limpo. Trocar apenas o texto da anotação não faz aparecer magicamente a validação que está na condição. Mantenha juntas a prova e a passagem para o trecho que exige o tipo conhecido.</p>
+<p>Essa função ainda é uma versão didática que devolve mensagens prontas. Uma aplicação grande pode preferir separar um resultado de validação da forma como escreve o aviso em diferentes línguas. O que não deve se perder é a fronteira: antes dela a mensagem veio de fora e precisa de inspeção; depois dela as próximas operações não deveriam ter de supor novamente que todo objeto desconhecido se parece com um nome.</p>
+</section>
+<section id="passo-4"><h2>4. Examinar um campo sem confiar só no seu nome</h2>
+<p>Às vezes o sistema antigo manda uma ficha com campos em vez de enviar diretamente o nome. A recepção quer saber se há um campo chamado nome e se o valor desse campo é textual. São duas verificações. Um recipiente conhecido como objeto neste exemplo pode trazer o campo com valor nulo, com número ou com texto. Encontrar a etiqueta do compartimento não confirma o que está guardado nele.</p>
+<h3>Separar presença de campo e tipo do conteúdo</h3>
+<p>Aqui a amostra é um objeto construído no próprio teste. A inspeção pelo nome do campo serve para demonstrar a diferença entre existência e conteúdo, não para convidar a consultar campos arbitrários de toda a aplicação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ficha:Dynamic = {nome: 42};
+    Sys.println(Reflect.hasField(ficha, &quot;nome&quot;));
+    var valor = Reflect.field(ficha, &quot;nome&quot;);
+    Sys.println(Std.isOfType(valor, String));
+    Sys.println(Reflect.hasField(ficha, &quot;bairro&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false
+false</pre>
+<p>A chave nome existe e guarda um inteiro. A chave bairro não existe neste objeto. Com esses resultados o balcão consegue orientar dois defeitos diferentes sem afirmar que o objeto inteiro é um nome pronto.</p>
+<h3>A leitura nula sozinha pode esconder duas situações</h3>
+<p>A primeira ficha não traz o campo. A segunda traz o campo mas o dado ainda não chegou. Leia o teste de presença antes de dar a mesma explicação para ambos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var sem:Dynamic = {};
+    var pendente:Dynamic = {nome: null};
+    Sys.println(Reflect.field(sem, &quot;nome&quot;) == null);
+    Sys.println(Reflect.field(pendente, &quot;nome&quot;) == null);
+    Sys.println(Reflect.hasField(sem, &quot;nome&quot;));
+    Sys.println(Reflect.hasField(pendente, &quot;nome&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+true
+false
+true</pre>
+<p>As duas leituras do valor se parecem; a existência do campo distingue os dois cadastros. Se a política do balcão tratar ambos como pendência, isso deve ser uma decisão do atendimento, não uma conclusão equivocada sobre os objetos.</p>
+<p>Não generalize automaticamente esse teste de dois objetos conhecidos para todo tipo de dado que um serviço poderia enviar. Antes de inspecionar campos numa integração real, confira que a estrutura esperada é apropriada e imponha uma lista de campos e regras conhecidos. O objetivo de usar uma fronteira é reduzir a área incerta, não fazer o programa inteiro caminhar por nomes adivinhados em tempo de execução.</p>
+</section>
+<section id="passo-5"><h2>5. Voltar ao acordo concreto sem confundir permissão com prova</h2>
+<p>O velho cadastro entrega dados que variam; o novo impressor, escrito por sua equipe, não precisa lidar com todos esses formatos. Deixe o método de impressão receber o tipo que ele realmente compreende. Um teste da integração deve mostrar pelo menos uma entrada aceita e uma rejeitada. Se testar somente mensagens perfeitas, uma função que manda tudo diretamente ao impressor parecerá adequada até chegar uma ficha diferente.</p>
+<h3>Conferir três formatos no mesmo lote</h3>
+<p>A lista dinâmica está limitada à simulação dos dados externos. A função que recebe cada elemento trata sua incerteza e retorna algo que o próximo consumidor sabe mostrar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function etiqueta(valor:Dynamic):String {
+    if (!Std.isOfType(valor, String)) return &quot;Nome invalido&quot;;
+    var nome:String = valor;
+    var limpa = StringTools.trim(nome);
+    return limpa.length == 0 ? &quot;Nome vazio&quot; : &quot;Visitante: &quot; + limpa;
+  }
+  static function main() {
+    var lote:Array&lt;Dynamic&gt; = [&quot; Lia &quot;, 4, &quot;&quot;];
+    for (item in lote) Sys.println(etiqueta(item));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Visitante: Lia
+Nome invalido
+Nome vazio</pre>
+<p>A passagem pelo lote não exigiu esconder todos os campos e resultados atrás de Dynamic. A saída tem um tipo conhecido mesmo quando uma entrada é recusada. A ordem revela a qual item corresponde cada resposta.</p>
+<h3>Experimente: usar o validador e não uma impressão do bruto</h3>
+<div class="tryhaxe" data-goal="Visitante: Lia">
+<p class="try-task"><strong>Missão:</strong> A recepção já tem uma função que limpa e verifica o nome, mas o comprovante mostra diretamente o conteúdo bruto. Encaminhe a entrada à função pronta e imprima o resultado conferido.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function etiqueta(valor:Dynamic):String {
+    if (!Std.isOfType(valor, String)) return &quot;Nome invalido&quot;;
+    var nome:String = valor;
+    var limpa = StringTools.trim(nome);
+    return limpa.length == 0 ? &quot;Nome vazio&quot; : &quot;Visitante: &quot; + limpa;
+  }
+  static function main() {
+    var bruto:Dynamic = &quot;  Lia &quot;;
+    Sys.println(bruto);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function etiqueta(valor:Dynamic):String {
+    if (!Std.isOfType(valor, String)) return &quot;Nome invalido&quot;;
+    var nome:String = valor;
+    var limpa = StringTools.trim(nome);
+    return limpa.length == 0 ? &quot;Nome vazio&quot; : &quot;Visitante: &quot; + limpa;
+  }
+  static function main() {
+    var bruto:Dynamic = &quot;  Lia &quot;;
+    Sys.println(etiqueta(bruto));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O defeito está no caminho para o impressor. Não altere a mensagem recebida nem simule o rótulo correto escrevendo-o à mão.</p>
+</details>
+<p>Quando a forma externa se tornar conhecida e estável, considere descrevê-la com um tipo específico, uma estrutura ou uma enumeração adequada. Trabalhar com incerteza não é uma vantagem permanente se você já sabe o contrato. O uso mais claro de Dynamic costuma ser pequeno, cercado por testes e fácil de localizar numa revisão. Assim uma mudança de formato do fornecedor exige revisar a porta de entrada, não todos os painéis da feira.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Representar um dado conhecido pela própria equipe.</td><td>Prefira uma anotação concreta ou a inferência que preserve o tipo.</td><td>O compilador pode apontar operações incompatíveis antes da execução.</td></tr><tr><td>Receber uma carga cujo formato ainda não está garantido.</td><td>Limite Dynamic ao trecho de entrada e examine o valor de verdade.</td><td>Não trate o sucesso de uma única amostra como prova para todos os formatos.</td></tr><tr><td>Distinguir falta de campo de conteúdo inválido.</td><td>Inspecione a estrutura apropriada e depois valide o conteúdo.</td><td>Campo existente pode guardar ausência ou um valor de outra espécie.</td></tr><tr><td>Entregar uma informação ao resto da aplicação.</td><td>Escolha um resultado concreto depois das verificações.</td><td>Quem imprime ou calcula não deve repetir suposições sobre o sistema antigo.</td></tr></tbody></table></div>
+<p>Às vezes a justificativa para tornar um valor dinâmico é apenas evitar um diagnóstico incômodo. Nesse caso leia o erro de origem: pode haver uma troca real de variáveis ou uma promessa errada na assinatura. Quando existe, de fato, uma fonte externa sem contrato completo, a saída é diferente. Declare a incerteza de modo limitado, defina o que conta como mensagem aceitável e guarde um teste que demonstre a rejeição.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>O tipo conhecido aponta um campo inexistente</h3>
+<p>A classe String não declarou um método de nome maiusculas. Com o tipo conhecido, o compilador identifica a falha antes de executar a entrada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = &quot;Bia&quot;;
+    Sys.println(nome.maiusculas());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 22-32 : String has no field maiusculas</pre>
+<p>Use a operação correta disponível para o tipo, como toUpperCase no caso de converter letras. Não torne um nome já conferido dinâmico apenas para esconder um erro de grafia.</p>
+<h3>O mesmo engano numa chamada dinâmica acontece durante a execução</h3>
+<p>Aqui a entrada marcada como dinâmica permite que a chamada chegue à execução no interpretador. O aviso antes dela distingue a situação de um diagnóstico de compilação. Esta transcrição mostra falha em execução, não diagnóstico antecipado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:Dynamic = &quot;Bia&quot;;
+    Sys.println(&quot;Iniciou&quot;);
+    Sys.println(nome.maiusculas());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Iniciou
+Uncaught exception Cannot call null
+Main.hx:5: characters 17-34 : Called from here</pre>
+<p>A anotação não criou a operação inexistente. Verifique os valores externos e use um tipo conhecido para obter ajuda do compilador no restante do caminho. A forma exata da falha em execução é a observada neste alvo.</p>
+<h3>Guardar um inteiro como se já fosse um nome tipado</h3>
+<p>Este exemplo tem um valor concreto conhecido dos dois lados. O compilador vê que o destino é texto e a origem é inteiro. Nada indica que doze represente o nome de alguém.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome:String = 12;
+    Sys.println(nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-26 : Int should be String</pre>
+<p>Use um campo inteiro se for realmente uma quantidade ou um código. Se a recepção precisa de um texto que represente a pessoa, valide o campo correspondente em vez de alterar toda a ficha para Dynamic.</p>
+<h3>Trocar o teste de tipo por uma frase na condição</h3>
+<p>A apresentação textual de um dado não é uma resposta verdadeira ou falsa. O trecho continua tendo uma verificação estática sobre a condição que o if exige.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var bruto:Dynamic = &quot;Bia&quot;;
+    if (Std.string(bruto)) Sys.println(&quot;Aceito&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-49 : String should be Bool</pre>
+<p>Use a pergunta de tipo ou uma comparação lógica apropriada. Para um nome, trate o conteúdo vazio separadamente depois de confirmar que é texto, como no exemplo da fronteira.</p>
+<h3>Uma variável dinâmica pode existir sem produzir etiqueta</h3>
+<p>Aqui a condição foi corretamente testada e o ramo de impressão não foi alcançado. Observe que não há ramo alternativo para orientar quem entregou o número.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var bruto:Dynamic = 7;
+    if (Std.isOfType(bruto, String)) Sys.println(bruto);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não significa que o valor tenha sido convertido com sucesso. Se a recepção precisa falar sobre a recusa, faça uma saída explícita nesse caminho, como na função que prepara a etiqueta.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que a anotação comprova?</td><td>Dynamic admite incerteza no ponto declarado, não a correção de todos os usos.</td><td>Dê nomes que distingam a entrada bruta de um valor já conferido.</td></tr><tr><td>O valor parece texto na tela. Ele é um nome?</td><td>Apresentação, tipo e significado são três perguntas.</td><td>Confira primeiro o tipo, depois o conteúdo e só então o uso na etiqueta.</td></tr><tr><td>O campo foi encontrado. Preciso validar o conteúdo?</td><td>Presença não garante tipo nem preenchimento.</td><td>Observe casos com campo ausente, nulo, numérico e textual.</td></tr><tr><td>Se a chamada antes recusada passou a compilar, o defeito acabou?</td><td>Cheque se você apenas adiou a verificação para a execução.</td><td>Uma operação inexistente não passa a existir por causa de Dynamic.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra do Haxe que permite deixar a forma deste valor sem descrição estática.</p>
+<div class="ex-code">var bruto:<input aria-label="Complete a palavra do Haxe que permite deixar a forma deste valor sem descrição estática." data-answer="Dynamic"> = 3;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">A ligação com um cadastro antigo fornece Dynamic. Qual é uma fronteira de conversão mais segura para o restante do programa?</p><label><input type="radio" name="revisao-dynamic"> Deixar todos os campos e funções do projeto dinâmicos.</label>
+<label><input type="radio" name="revisao-dynamic"> Validar a forma e os valores esperados na entrada e devolver dados com tipos conhecidos.</label>
+<label><input type="radio" name="revisao-dynamic"> Trocar a anotação para String e presumir que isso já rejeita toda entrada inválida.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A validação examina o dado real. O restante da aplicação volta a receber um acordo explícito e não precisa repetir em todo lugar as suposições sobre o sistema antigo.</p>
+</details>
+<h3>A caixa devolvida pelo fornecedor</h3>
+<p>O cadastro enviou uma ficha com campo nome e valor numérico. A primeira pergunta de presença respondeu verdadeiro. Explique por que a etiqueta ainda não deveria ser aprovada e proponha a próxima observação.</p>
+<details><summary>Comparar o raciocínio</summary><p>A pergunta de presença examinou a existência do compartimento, não o tipo de seu conteúdo. Consulte o valor e verifique se é texto. Só depois aplique a política sobre espaços e nome vazio. Se o dado for um código, ele deve seguir o caminho de código e não de nome.</p>
+</details>
+<h3>O erro que mudou de lugar</h3>
+<p>Uma pessoa transformou uma variável de texto conhecida em dinâmica depois de receber um diagnóstico sobre um método inexistente. O arquivo passou a iniciar, mas a operação falhou depois do primeiro aviso. O que realmente mudou?</p>
+<details><summary>Comparar o raciocínio</summary><p>A operação não foi acrescentada ao tipo de texto. Parte da verificação deixou de barrar aquela chamada antes de iniciar e o problema apareceu na execução. Volte ao tipo conhecido e corrija a operação, ou valide a entrada na fronteira quando a incerteza for real.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use Dynamic quando você realmente precisa receber um valor cuja forma não conhece ou interoperar com uma API dinâmica. Ele adia garantias, não as substitui. Examine a entrada, trate a ausência e retome tipos específicos assim que a forma esperada ficar clara.</p>
+<p>Dynamic tem um uso claro quando a caixa realmente chega sem rótulo confiável. O resultado de uma boa integração, porém, não é uma feira repleta de caixas desconhecidas. É uma pequena mesa de conferência capaz de devolver informações que as outras pessoas possam usar sem adivinhar.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/types-dynamic.html">Dynamic no manual Haxe</a>, <a href="https://api.haxe.org/v/4.3.7/Std.html">Std e testes de tipo</a>, <a href="https://api.haxe.org/v/4.3.7/Reflect.html">Reflect na API Haxe</a>.</p>
+<p>Na próxima aula Any oferece outra escolha quando o valor pode ser de qualquer tipo, mas você não quer liberar automaticamente o uso direto de seus campos.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

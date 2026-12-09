@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Números decimais: Float | Guia Haxe</title>
+<meta name="description" content="Represente medidas e quocientes com Float no Haxe. Compare uma fração com uma contagem e diagnostique erros de escrita decimal.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Números decimais: Float</h1>
+<p class="lead">Quatro pessoas dividem sete litros de suco. Cada uma recebe mais de um litro, mas menos de dois. Se a divisão não fecha em unidades inteiras, onde guardar o resultado?</p></header>
+<p>Float é o tipo numérico usado aqui para medidas que podem ter parte fracionária. No código escrevemos 1.75, com ponto, mesmo quando, conversando em português, dizemos “um vírgula setenta e cinco”.</p>
+<h2 id="exemplo-1">Divida o volume sem descartar a fração</h2>
+<p>Copie este arquivo e preveja se o resultado ficará entre um e dois. O objetivo é descobrir a porção de cada pessoa, não quantos recipientes cheios caberiam.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var litros:Float = 7.0;
+    var pessoas:Int = 4;
+    var porcao:Float = litros / pessoas;
+    Sys.println(porcao);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>:Float</code></dt><dd>Declara que a medida aceita números com parte fracionária.</dd>
+<dt><code>7.0</code></dt><dd>Escreve sete como um literal com ponto decimal.</dd>
+<dt><code>/ pessoas</code></dt><dd>Divide o volume pelo valor atual de pessoas.</dd>
+<dt><code>Sys.println(porcao)</code></dt><dd>Mostra o resultado guardado, sem anexar uma unidade automaticamente.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1.75</pre>
+<p>O terminal mostrou 1.75. São um litro e três quartos para cada pessoa; não uma contagem inteira de garrafas. Em Haxe, o operador / produz um Float mesmo quando ambos os números usados na divisão são inteiros.</p>
+<aside class="note"><strong>Float não é um formatador de recibos.</strong> Uma medida e a maneira de mostrá-la são coisas diferentes. A anotação <code>Float</code> não pede duas casas decimais na impressão. Para dinheiro com unidades mínimas inteiras, por exemplo, você pode preferir contar centavos.</aside>
+<h2 id="pratica-1">Experimente: reparta seis metros</h2>
+<div class="tryhaxe" data-goal="1.5">
+<p class="try-task"><strong>Missão:</strong> Divida a medida pelo número de partes, em vez de subtrair esse número. A impressão deve mostrar 1.5, o comprimento de cada pedaço.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var metros:Float = 6;
+    var partes:Int = 4;
+    Sys.println(metros - partes);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var metros:Float = 6;
+    var partes:Int = 4;
+    Sys.println(metros / partes);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>A barra inclinada divide. Subtrair quatro metros apenas informa quanto sobraria depois de uma retirada.</p></details>
+<h2 id="exemplo-2">Um inteiro também serve como medida inicial</h2>
+<p>A fita começa com dois metros exatos. A variável já deve aceitar medidas fracionárias porque você vai costurar mais um quarto de metro nela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var fita:Float = 2;
+    fita = fita + 0.25;
+    Sys.println(fita);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2.25</pre>
+<p>O inteiro 2 é aceito em uma variável Float. Depois, 0.25 acrescenta um quarto de metro. A medida passou a 2.25; o nome e o tipo de fita continuaram os mesmos.</p>
+<div class="table-wrap"><table class="ref"><caption>Contar, medir ou escrever um rótulo?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>Quantidade de pessoas à mesa.</td><td><code>var pessoas:Int = 4;</code></td><td>A contagem é inteira.</td></tr>
+<tr><td>Quantidade de suco por pessoa.</td><td><code>var porcao:Float = 7 / 4;</code></td><td>A divisão preserva a parte fracionária.</td></tr>
+<tr><td>Etiqueta escrita com vírgula e unidade.</td><td><code>var etiqueta:String = &quot;1,75 L&quot;;</code></td><td>Serve para mostrar texto, não para calcular o volume.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: acrescente a margem</h2>
+<div class="tryhaxe" data-goal="2.75">
+<p class="try-task"><strong>Missão:</strong> Uma moldura tem 2.5 metros de fita e precisa de mais 0.25. Atualize fita antes da impressão. O comprimento final deve ser 2.75.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fita:Float = 2.5;
+    Sys.println(fita);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fita:Float = 2.5;
+    fita = fita + 0.25;
+    Sys.println(fita);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>Use a medida atual à direita do sinal de atribuição e acrescente a margem.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>Usei a vírgula do português dentro do número</h3>
+<p>Neste arquivo a vírgula foi digitada como se fosse parte de um literal decimal.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var altura:Float = 1,75;
+    Sys.println(altura);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 26-28 : Unexpected 75</pre>
+<p>O compilador não lê a vírgula como separador decimal. A posição do erro aparece na declaração, antes de o programa imprimir qualquer coisa. Escreva 1.75.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var altura:Float = 1.75;
+    Sys.println(altura);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1.75</pre>
+</details>
+<h3>Pus a medida entre aspas</h3>
+<p>Aqui o texto representa visualmente uma medida, mas continua sendo texto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var altura:Float = &quot;1.75&quot;;
+    Sys.println(altura);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-31 : String should be Float</pre>
+<p>O erro de tipo aponta a incompatibilidade entre String e Float. Como a medida está escrita diretamente no programa, remova as aspas. Converter texto recebido de outra fonte é um passo diferente.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var altura:Float = 1.75;
+    Sys.println(altura);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1.75</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Complete o tipo da quantidade de litros, que pode ser fracionária.</p><div class="ex-code">var litros:<input aria-label="Tipo para a medida fracionária" data-answer="Float"> = 0.5;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual declaração descreve uma medida que começa inteira, mas poderá ganhar meio metro?</p>
+<label><input type="radio" name="revisao-float"> <code>var metros:Float = 3;</code></label>
+<label><input type="radio" name="revisao-float"> <code>var metros:Int = 3;</code></label>
+<label><input type="radio" name="revisao-float"> <code>final metros = &quot;3&quot;;</code></label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>Float aceita o inteiro inicial e o resultado fracionário de uma atualização. Int não aceita a fração; a última linha guarda texto em um nome fixo.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Use Float quando a pergunta aceita frações. Leia o ponto decimal como parte do número e deixe as aspas para textos. Explique por que a quantidade de pessoas e o volume por pessoa têm tipos diferentes.</p>
+<p>Depois das quantidades vem Bool: um valor para responder a uma pergunta de sim ou não.</p>
+<p>Para consultar: <a href="https://api.haxe.org/Float.html">API oficial: Float</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

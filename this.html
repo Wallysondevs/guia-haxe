@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A instância atual: this | Guia Haxe</title>
+<meta name="description" content="Distinga o campo do parâmetro de mesmo nome e acompanhe qual objeto está falando por meio de this."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · OBJETOS</p><h1>A instância atual: this</h1><p class="lead">Uma restauradora corrige o título de uma ficha no acervo. O parâmetro e o campo se chamam titulo. Quando ela muda um deles, como garantir que a alteração fica no objeto certo?</p></header><p>Vamos acompanhar duas fichas de uma exposição. Cada uma tem seu título e recebe pedidos para alterá-lo. Aqui this aparece dentro de uma classe comum do Haxe. O foco é reconhecer a instância atual, não criar uma variável global nem mudar todas as fichas de uma vez.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma pessoa atrás do balcão segura uma ficha e diz: o título desta ficha deve passar a ser o título que veio no bilhete. A palavra título aparece duas vezes, mas cada ocorrência aponta para uma coisa diferente. Uma é o espaço permanente da ficha; a outra é a informação temporária trazida pela restauradora. No programa é comum usar o mesmo nome nas duas posições, porque ambos descrevem a mesma ideia do acervo. A palavra this ajuda a separar a dona do campo do valor que veio visitá-lo.</p>
+<p>Faça um desenho com um retângulo para a ficha atual e um papel pequeno ao lado para o parâmetro. Dentro dos dois escreva titulo. Quando o método começar, o papel pequeno já tem a informação entregue pela chamada. Para que a mudança sobreviva ao fim do método, alguma atribuição precisa alcançar o retângulo. Se você apenas corrigir as letras no papel pequeno, o valor local pode ficar perfeito e mesmo assim o catálogo continuará com o texto antigo.</p>
+<p>O sentido da palavra depende da chamada em andamento. Se a peça azul recebeu o pedido, esta ficha é a azul. Se a peça verde recebeu, esta ficha é a verde. Não existe um objeto universal chamado this que fica guardado no programa para todas as chamadas. A classe define um método uma vez e cada chamada usa a instância concreta que recebeu a operação.</p>
+</section>
+<section id="passo-1"><h2>1. Ler os dois lados da atribuição</h2>
+<p>Vamos começar no construtor porque ali o contraste é fácil de ver: existe uma ficha nova que precisa de título e existe um título vindo de fora. Leia a linha da atribuição da direita para a esquerda. Do lado direito está o valor temporário associado ao nome do parâmetro. Do lado esquerdo está o destino permanente, explicitamente qualificado pela instância atual. Não confunda essa linha com uma pergunta de comparação.</p>
+<h3>Preparar o título no objeto recém-construído</h3>
+<p>Encontre no arquivo a chamada que fornece o texto e a linha que o guarda. Depois procure, na classe de entrada, a leitura feita quando a construção já terminou.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ficha = new Ficha(&quot;Mapa do rio&quot;);
+    Sys.println(ficha.titulo);
+  }
+}
+
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) {
+    this.titulo = titulo;
+  }
+  public function renomear(titulo:String):Void {
+    this.titulo = titulo;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Mapa do rio</pre>
+<p>O parâmetro não existe com aquele papel fora do construtor, mas o campo continua acessível pela ficha entregue. Esse é o efeito da atribuição que apontou para a instância atual.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>this</dt><dd>Nesta classe comum significa a instância que está sendo construída ou que recebeu a chamada do método. Não é o nome da classe e não precisa ser declarado como parâmetro pelo usuário.</dd>
+<dt>this.titulo</dt><dd>Seleciona o campo chamado titulo no objeto atual. À esquerda de uma atribuição, indica que a informação persistirá naquele objeto depois do fim da chamada.</dd>
+<dt>titulo</dt><dd>Sem o prefixo, neste construtor o nome identifica o parâmetro de mesmo nome. Ele fornece o dado recebido quando a ficha foi construída.</dd>
+<dt>ficha.titulo</dt><dd>É a leitura feita de fora do objeto. Nesse ponto a classe de entrada conhece a variável ficha e pode usá-la para escolher qual instância consultar.</dd>
+</dl>
+<p>Uma dica de leitura é substituir mentalmente a expressão do lado esquerdo por o título desta ficha. No lado direito diga o título que me entregaram. Se a frase fizer sentido, acompanhe o valor até a impressão. Essa leitura não obriga a usar nomes iguais; apenas torna o caso mais comum legível quando parâmetro e campo foram escolhidos pela mesma palavra do domínio.</p>
+</section>
+<section id="passo-2"><h2>2. Descobrir quando o nome local esconde o campo</h2>
+<p>No meio da revisão a restauradora quer converter a grafia de um bilhete para letras maiúsculas. Alterar o parâmetro pode ser útil como cálculo temporário, mas não equivale a gravar a grafia nova no catálogo. Quando o parâmetro usa o mesmo nome do campo, a escrita sem qualificação dentro desse escopo procura o nome local. Veja isso numa classe pequena com uma marca inicial fácil de reconhecer.</p>
+<h3>A correção ficou no bilhete temporário</h3>
+<p>Há uma impressão dentro da revisão e outra depois que ela termina. Na previsão, escreva a quem pertence o valor examinado em cada uma.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    f.revisar(&quot;rio&quot;);
+    Sys.println(f.titulo);
+  }
+}
+class Ficha {
+  public var titulo:String = &quot;Antigo&quot;;
+  public function new() {}
+  public function revisar(titulo:String):Void {
+    titulo = titulo.toUpperCase();
+    Sys.println(titulo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+RIO
+Antigo</pre>
+<p>O texto local realmente foi transformado. A primeira linha comprova essa parte do trabalho. A segunda revela que a transformação não foi guardada no campo. Ver a palavra correta durante a chamada não prova que o objeto foi atualizado.</p>
+<h3>A mesma transformação gravada na ficha</h3>
+<p>Agora a expressão à direita continua usando o bilhete recebido para calcular a grafia. O destino à esquerda passa a ser o campo do objeto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    f.revisar(&quot;rio&quot;);
+    Sys.println(f.titulo);
+  }
+}
+class Ficha {
+  public var titulo:String = &quot;Antigo&quot;;
+  public function new() {}
+  public function revisar(titulo:String):Void {
+    this.titulo = titulo.toUpperCase();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+RIO</pre>
+<p>A consulta feita depois da chamada encontra a correção. Não foi preciso devolver a palavra para que a classe de entrada a escrevesse à mão; o método já tinha acesso à ficha que recebeu o pedido.</p>
+<p>Se estiver revisando um erro desse tipo, coloque em papel as duas perguntas: qual texto saiu da transformação e onde ele foi parar? Corrigir a transformação não resolve uma atribuição colocada no destino errado. Uma boa experiência mostra o estado do objeto após o método, quando o parâmetro local já não pode mascarar o defeito.</p>
+</section>
+<section id="passo-3"><h2>3. Seguir a mesma palavra em duas instâncias</h2>
+<p>Agora há duas fichas da exposição, uma para o rio e outra para a serra. Ambas conhecem o mesmo método de renomear. A diferença entre as chamadas está no objeto que vem à esquerda do ponto, não no arquivo em que a classe foi escrita. Desenhe as duas instâncias antes de alterar qualquer campo e marque a seta da chamada feita pela restauradora.</p>
+<h3>Renomear só a ficha escolhida</h3>
+<p>No corpo do método não está escrito rio nem serra. A palavra this ganha seu destinatário a partir da chamada que o colocou em execução.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var rio = new Ficha(&quot;Rio&quot;);
+    var serra = new Ficha(&quot;Serra&quot;);
+    serra.renomear(&quot;Serra ao amanhecer&quot;);
+    Sys.println(rio.titulo);
+    Sys.println(serra.titulo);
+  }
+}
+
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) {
+    this.titulo = titulo;
+  }
+  public function renomear(titulo:String):Void {
+    this.titulo = titulo;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Rio
+Serra ao amanhecer</pre>
+<p>A ficha do rio ficou inalterada. O mesmo método poderia ser chamado depois sobre ela e então a palavra apontaria para outro objeto. Isso explica por que o código da classe não precisa conhecer os nomes das variáveis escolhidas na entrada.</p>
+<h3>Experimente: corrigir a obra certa</h3>
+<div class="tryhaxe" data-goal="Rio&#10;Serra Azul">
+<p class="try-task"><strong>Missão:</strong> A legenda parcial deve ser corrigida na ficha da serra, não na do rio. Preserve o método que já grava no campo atual e mude somente quem recebe a chamada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var rio = new Ficha(&quot;Rio&quot;);
+    var serra = new Ficha(&quot;Serra&quot;);
+    rio.renomear(&quot;Serra Azul&quot;);
+    Sys.println(rio.titulo);
+    Sys.println(serra.titulo);
+  }
+}
+
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) {
+    this.titulo = titulo;
+  }
+  public function renomear(titulo:String):Void {
+    this.titulo = titulo;
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var rio = new Ficha(&quot;Rio&quot;);
+    var serra = new Ficha(&quot;Serra&quot;);
+    serra.renomear(&quot;Serra Azul&quot;);
+    Sys.println(rio.titulo);
+    Sys.println(serra.titulo);
+  }
+}
+
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) {
+    this.titulo = titulo;
+  }
+  public function renomear(titulo:String):Void {
+    this.titulo = titulo;
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O campo foi selecionado corretamente dentro da classe. Siga a seta feita na entrada para saber qual retângulo receberá o valor.</p>
+</details>
+<p>Compare duas formas de errar. Uma chamada pode chegar ao objeto correto e o método escrever apenas no parâmetro. Outra pode executar um método perfeito sobre o objeto errado. Nos dois casos o catálogo final desagrada à equipe, mas a correção está em lugares diferentes. Observe primeiro a ficha que foi escolhida e depois o destino da atribuição dentro da classe.</p>
+</section>
+<section id="passo-4"><h2>4. Separar esta ficha de uma ficha recebida</h2>
+<p>A exposição quer copiar a legenda de uma ficha de referência para uma ficha de trabalho. A operação envolve dois objetos da mesma classe ao mesmo tempo. A palavra this continuará indicando apenas o objeto que recebeu a chamada. O objeto de referência chega em outro parâmetro e tem seu próprio campo. Dê aos dois lados nomes que combinem com a direção da cópia antes de escrever a atribuição.</p>
+<h3>Ler de outra ficha e guardar na atual</h3>
+<p>No momento da cópia há dois campos chamados titulo. Ambos precisam de um dono na leitura que você faz do código: esta ficha recebe, a origem fornece.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var modelo = new Ficha(&quot;Bosque&quot;);
+    var copia = new Ficha(&quot;Em revisao&quot;);
+    copia.copiarDe(modelo);
+    modelo.titulo = &quot;Bosque novo&quot;;
+    Sys.println(copia.titulo);
+    Sys.println(modelo.titulo);
+  }
+}
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) { this.titulo = titulo; }
+  public function copiarDe(origem:Ficha):Void {
+    this.titulo = origem.titulo;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Bosque
+Bosque novo</pre>
+<p>A segunda edição do modelo não alterou o título já copiado para a outra instância. O método copiou o valor textual daquele momento. Não fez duas variáveis passarem a apontar para a mesma ficha.</p>
+<h3>Dois nomes para o objeto que recebeu o pedido</h3>
+<p>Aqui não houve construção de uma segunda ficha nem cópia entre campos de objetos diferentes. A mesa recebeu outra maneira de acessar o mesmo objeto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var arquivo = new Ficha(&quot;Croqui&quot;);
+    var mesa = arquivo;
+    mesa.renomear(&quot;Croqui final&quot;);
+    Sys.println(arquivo.titulo);
+  }
+}
+
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) {
+    this.titulo = titulo;
+  }
+  public function renomear(titulo:String):Void {
+    this.titulo = titulo;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Croqui final</pre>
+<p>Quando a mesa chama o método, a instância atual é também a que o arquivo conhece. A palavra this não cria uma cópia para proteger o acesso antigo. O que determina o compartilhamento é a identidade da ficha.</p>
+<p>Para decidir entre as duas experiências, pergunte se a equipe quer conservar uma fotografia da legenda ou trabalhar sobre o registro original. Uma fotografia exige outra ficha com o valor copiado. Uma revisão ao vivo pode usar duas referências ao mesmo objeto. A palavra da instância atual ajuda a escrever o método, mas não escolhe por você qual dessas relações o acervo deveria ter.</p>
+</section>
+<section id="passo-5"><h2>5. Reconhecer quando o prefixo ajuda e quando não há instância</h2>
+<p>Se o parâmetro tiver um nome diferente, um método pode se referir ao campo sem escrever a qualificação toda vez. Isso não transforma o campo em variável global; continua sendo um campo da instância. Escrever a qualificação explicitamente pode ajudar numa revisão com duas fichas ou numa linha de atribuição ambígua para quem lê. O importante é ter certeza de qual nome a linguagem vai resolver.</p>
+<h3>Dois acessos ao mesmo campo na ausência de nome local</h3>
+<p>No método de conferência não há parâmetro ou variável local chamado titulo. Observe a origem das duas leituras antes de concluir que existe mais de um valor guardado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(&quot;Lago&quot;);
+    f.conferir();
+  }
+}
+class Ficha {
+  public var titulo:String;
+  public function new(nome:String) { titulo = nome; }
+  public function conferir():Void {
+    Sys.println(titulo);
+    Sys.println(this.titulo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Lago
+Lago</pre>
+<p>As duas formas consultaram o mesmo campo. A atribuição do construtor usa nome como parâmetro, também sem colisão. Quando existe um nome local igual, o resultado dessa comparação de escritas muda, como no passo da revisão.</p>
+<h3>Experimente: não deixar a nova legenda apenas no parâmetro</h3>
+<div class="tryhaxe" data-goal="RIO">
+<p class="try-task"><strong>Missão:</strong> A revisão recebe um título e o transforma em maiúsculas, mas a ficha continua com Antigo. Altere o lado esquerdo da atribuição para o campo da instância atual. A consulta externa deve mostrar RIO.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    f.revisar(&quot;rio&quot;);
+    Sys.println(f.titulo);
+  }
+}
+class Ficha {
+  public var titulo:String = &quot;Antigo&quot;;
+  public function new() {}
+  public function revisar(titulo:String):Void {
+    titulo = titulo.toUpperCase();
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha();
+    f.revisar(&quot;rio&quot;);
+    Sys.println(f.titulo);
+  }
+}
+class Ficha {
+  public var titulo:String = &quot;Antigo&quot;;
+  public function new() {}
+  public function revisar(titulo:String):Void {
+    this.titulo = titulo.toUpperCase();
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Mantenha o valor calculado à direita. Troque a indicação de onde a forma em maiúsculas deve continuar disponível depois que o método terminar.</p>
+</details>
+<p>Na entrada estática do exemplo não há uma ficha atual implícita. A classe de entrada pode construir, receber e consultar uma ficha explícita, mas não pode usar this como atalho para adivinhar qual objeto do acervo alguém queria escolher. Essa fronteira entre contexto de instância e contexto estático aparece no primeiro diagnóstico. Ela prepara a distinção que a próxima aula desenvolverá.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Gravar um parâmetro no campo de mesmo nome.</td><td>Qualifique o campo pela instância atual no destino da atribuição.</td><td>Depois que o método terminar, consulte o objeto por fora para confirmar a persistência.</td></tr><tr><td>Consultar um campo quando não há colisão de nomes.</td><td>Use o nome do campo ou torne explícito seu dono para facilitar a leitura.</td><td>As duas formas podem indicar o mesmo campo nesse contexto específico.</td></tr><tr><td>Copiar um dado de outra instância.</td><td>Nomeie claramente origem e instância que recebe a cópia.</td><td>Dois objetos da mesma classe podem ter campos de mesmo nome com valores diferentes.</td></tr><tr><td>Trabalhar numa função estática.</td><td>Forneça explicitamente o objeto necessário.</td><td>A classe de entrada não ganhou uma ficha atual por ter criado várias fichas antes.</td></tr></tbody></table></div>
+<p>A qualificação não deve ser uma decoração repetida para parecer mais técnica. Ela é valiosa quando responde a uma pergunta real de leitura: de quem é este campo? Quando duas fichas e um parâmetro com nomes parecidos aparecem no mesmo trecho, explicitar os donos poupa trabalho. Quando a dúvida é qual objeto recebeu a chamada, retorne à linha que fez a chamada em vez de procurar a resposta apenas dentro da classe.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Usar a instância atual onde nenhuma foi fornecida</h3>
+<p>Esta chamada está dentro da função estática de entrada. Procure na própria assinatura um objeto que tenha recebido a chamada como método de instância.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(this);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-21 : Cannot access this from a static function
+Main.hx:3: characters 17-21 : ... For function argument &#x27;v&#x27;</pre>
+<p>Crie ou receba a ficha de que precisa e consulte-a pelo nome da variável. Não basta inventar um campo na classe para transformar o contexto estático em uma ficha específica.</p>
+<h3>Qualificar um campo que não foi declarado</h3>
+<p>O método de instância possui um destinatário, então a palavra this está no contexto apropriado. Agora confira se a classe realmente possui o campo legenda.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() { new Ficha().ver(); }
+}
+class Ficha {
+  public function new() {}
+  public function ver():Void { Sys.println(this.legenda); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 49-56 : Ficha has no field legenda</pre>
+<p>Use o campo declarado pelo modelo ou declare conscientemente um novo campo se a exposição realmente precisa dele. A qualificação escolhe o objeto; não inventa automaticamente uma coluna de dados.</p>
+<h3>Chegar ao objeto correto com um valor impossível</h3>
+<p>O destino existe e pertence à instância atual, mas foi declarado para guardar texto. O número oferecido não se torna um título só porque você escreveu o dono por extenso.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() { new Ficha().mudar(); }
+}
+class Ficha {
+  public var titulo:String = &quot;Antigo&quot;;
+  public function new() {}
+  public function mudar():Void { this.titulo = 7; }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 34-49 : Int should be String</pre>
+<p>Forneça o texto que realmente descreve a obra. Se o dado for uma quantidade ou um identificador numérico, considere se ele pertence a outro campo em vez de mudar o tipo do título para esconder o erro.</p>
+<h3>Alterar a ficha sem emitir boletim</h3>
+<p>A atribuição mudou o campo da ficha atual. Não há impressão no corpo do método nem consulta na entrada que mostre o título depois.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var f = new Ficha(&quot;Rio&quot;);
+    f.renomear(&quot;Rio Novo&quot;);
+  }
+}
+
+class Ficha {
+  public var titulo:String;
+  public function new(titulo:String) {
+    this.titulo = titulo;
+  }
+  public function renomear(titulo:String):Void {
+    this.titulo = titulo;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não é evidência de que o parâmetro escondeu o campo. Para distinguir uma alteração persistente de uma alteração só local, consulte o estado do objeto depois da chamada.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que significa esta ficha agora?</td><td>Volte ao objeto que recebeu a chamada ou à nova instância em construção.</td><td>Não trate o nome de uma variável na entrada como um nome fixo conhecido de dentro da classe.</td></tr><tr><td>O campo e o parâmetro se chamam igual. Qual é qual?</td><td>Confira o nome local e a qualificação explícita do campo.</td><td>Leia uma atribuição como destino permanente recebe valor temporário.</td></tr><tr><td>Estou copiando um título ou compartilhando uma ficha?</td><td>Veja se o programa copiou um campo entre duas instâncias ou atribuiu a referência inteira.</td><td>Uma edição posterior distingue as duas relações no catálogo.</td></tr><tr><td>Posso usar o mesmo atalho numa ação estática?</td><td>Não há instância atual implícita em um método estático de classe.</td><td>Escolha o objeto explicitamente quando o trabalho precisa de uma ficha específica.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a atribuição que muda o campo da instância atual, e não o parâmetro local.</p>
+<div class="ex-code"><input aria-label="Complete a atribuição que muda o campo da instância atual, e não o parâmetro local." data-answer="this">.titulo = titulo;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Se duas variáveis apontam para a mesma instância e uma chama o método de renomear, quem observa a alteração?</p><label><input type="radio" name="revisao-this"> Só a variável cujo nome aparece à esquerda da chamada.</label>
+<label><input type="radio" name="revisao-this"> Ambas, porque as duas permitem consultar o mesmo campo no mesmo objeto.</label>
+<label><input type="radio" name="revisao-this"> Todas as instâncias da classe, mesmo as que foram construídas separadamente.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A palavra this identifica o objeto que recebeu a chamada. Outro nome para esse mesmo objeto consegue observar seu estado; um objeto diferente não muda por causa disso.</p>
+</details>
+<h3>O nome correto apareceu uma vez</h3>
+<p>Durante uma revisão o terminal mostrou o novo título, mas o relatório final ainda trouxe o antigo. Que experimento distinguiria a transformação local bem-sucedida de uma alteração realmente gravada no objeto?</p>
+<details><summary>Comparar o raciocínio</summary><p>Imprima separadamente o valor do parâmetro dentro da revisão e o campo da instância depois que a revisão termina. Se apenas o parâmetro mudou, confira o destino da atribuição. Não repita a transformação de letras para tentar resolver um problema de endereço.</p>
+</details>
+<h3>Modelo e ficha de trabalho</h3>
+<p>A restauradora quer copiar um título hoje sem fazer as revisões de amanhã alterarem a ficha de referência. Em qual objeto o método de cópia deve escrever e qual deve apenas fornecer o valor?</p>
+<details><summary>Comparar o raciocínio</summary><p>A ficha de trabalho deve receber a atribuição. A referência fornece o título do momento. Construa objetos distintos para as duas e confira com uma edição posterior na referência; se as duas variáveis apontassem para o mesmo objeto, essa edição seria visível por ambas.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Dentro de um método de instância ou de um construtor de classe, this identifica a instância atual. Use a qualificação para deixar claro que está lendo ou escrevendo o campo do objeto, especialmente quando um nome local coincide com o campo.</p>
+<p>Quando aparecer this, resista à vontade de traduzi-lo por um nome fixo. Identifique qual instância está trabalhando naquela chamada e qual valor externo pode ter entrado como parâmetro. Com esses dois pontos claros, fica mais fácil decidir o que de fato pertence a uma instância e o que pode pertencer à classe como um todo.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/type-system-resolution-order.html">Resolução de nomes no manual Haxe</a>, <a href="https://haxe.org/manual/class-field-static.html">Campos estáticos e instâncias</a>, <a href="https://haxe.org/manual/types-class-constructor.html">O construtor de classe</a>.</p>
+<p>A próxima aula separa os campos que pertencem a cada instância dos que pertencem à classe com static.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

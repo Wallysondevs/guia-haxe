@@ -1,0 +1,161 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: opções usadas em arquivos HXML | Guia Haxe</title><meta name="description" content="Mapa de caminhos, entrada, alvos, definições, configurações reaproveitáveis e compilações múltiplas em arquivos HXML."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: opções usadas em arquivos HXML</h1><p class="lead">Use esta página quando você souber o que a compilação precisa fazer, mas não lembrar em que linha colocar cada opção. Um arquivo HXML guarda argumentos do compilador; ele não substitui o código Haxe nem é um roteiro genérico de terminal.</p></header>
+<p>Comece por três perguntas: de onde o compilador parte, em qual classe encontra a função principal e o que deve produzir? A combinação mais curta deste guia lê a fonte e executa a classe com o interpretador. Quando se troca a execução imediata por um alvo de arquivo, surge uma quarta pergunta: quem executará esse arquivo depois?</p>
+<p>Os conjuntos abaixo são independentes. Salve cada fonte e configuração com o nome indicado e execute na pasta que contém os arquivos HXML. Nos terminais, copie só a parte depois do cifrão. As duas atividades do editor praticam o comportamento do programa selecionado, não fingem executar um HXML dentro da caixa.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#mapa">Entrada e caminhos de relance</a></li><li><a href="#alvo">Alvo e saída</a></li><li><a href="#opcoes">Definições, bibliotecas e reuso</a></li><li><a href="#varios">Compartilhar opções entre duas compilações</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="mapa"><h2>Entrada e caminhos de relance</h2>
+<p>Escolha o papel de cada linha. O arquivo de configuração costuma ser mais útil que um comando muito longo quando a mesma combinação precisa ser repetida por outra pessoa.</p>
+<div class="table-wrap"><table class="ref"><caption>Da intenção à opção</caption><thead><tr><th scope="col">Quero</th><th scope="col">Linha típica</th><th scope="col">O que conferir</th></tr></thead><tbody>
+<tr><td>Adicionar a pasta de fontes.</td><td><code>-cp src</code></td><td>O caminho é a raiz para procurar os pacotes. Uma classe no pacote feira deve estar na subpasta feira dessa raiz.</td></tr>
+<tr><td>Escolher o ponto de partida.</td><td><code>-main Main</code></td><td>Informe o nome do tipo, sem extensão. Se a classe principal estiver em um pacote, use seu caminho de tipo.</td></tr>
+<tr><td>Executar sem gerar arquivo de saída.</td><td><code>--interp</code></td><td>O programa roda imediatamente. Uma linha exibida pode vir do programa, não de um arquivo salvo.</td></tr>
+<tr><td>Guardar uma configuração repetível.</td><td><code>haxe aula.hxml</code> no terminal</td><td>O nome do arquivo é argumento do comando externo; o conteúdo guarda as opções e não começa com a palavra haxe.</td></tr>
+<tr><td>Deixar uma observação de manutenção.</td><td>Linha iniciada por <code>#</code></td><td>O comentário do arquivo HXML não é um comentário de código Haxe dentro de Main.</td></tr>
+</tbody></table></div>
+<dl class="anatomy"><dt><code>aula.hxml</code></dt><dd>A configuração descreve a chamada que será repetida. Não muda a classe que o arquivo de fonte declara.</dd><dt><code>src/Main.hx</code></dt><dd>O nome depois de -cp indica a raiz. Main.hx é a fonte que contém o ponto de entrada deste conjunto.</dd></dl>
+<h3>Uma configuração mínima de verdade</h3>
+<p>Arquivo: <code>src/Main.hx</code></p><pre class="file" data-file="src/Main.hx" data-exemplo="basico">class Main {
+  static function main() {
+    Sys.println(&quot;feira:4&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>aula.hxml</code></p><pre class="file" data-file="aula.hxml" data-exemplo="basico"># fontes do balcão
+-cp src
+-main Main
+--interp</pre>
+<pre class="term" data-exemplo="basico" data-comando="haxe aula.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe aula.hxml
+feira:4</pre>
+<p>A saída vem de Main.hx. Se você chamar o compilador a partir de outra pasta, confirme onde os caminhos relativos estão sendo resolvidos. Dizer que existe uma pasta chamada src em algum ponto da máquina não basta.</p>
+</section>
+<section id="alvo"><h2>Alvo e saída</h2>
+<p>Escolher um alvo significa decidir que produto o compilador fará. Na forma simples, uma compilação tem um alvo. Um comando de execução posterior pertence ao terminal, não a uma linha de opção HXML.</p>
+<div class="table-wrap"><table class="ref"><caption>Alvos comuns</caption><thead><tr><th scope="col">Opção</th><th scope="col">Produto esperado</th><th scope="col">Próxima ação</th></tr></thead><tbody>
+<tr><td><code>--interp</code></td><td>Execução pelo compilador, sem binário de aplicativo.</td><td>Observe a saída pedida pelo programa.</td></tr>
+<tr><td><code>--js rota.js</code></td><td>Arquivo JavaScript.</td><td>Neste guia, exemplos de terminal compatíveis rodam com Node; páginas com DOM precisam de navegador.</td></tr>
+<tr><td><code>--python rota.py</code></td><td>Arquivo Python.</td><td>Execute-o no interpretador Python adequado. Compilar não prova que o produto já rodou.</td></tr>
+<tr><td><code>--neko rota.n</code> ou <code>--hl rota.hl</code></td><td>Bytecode para a máquina virtual escolhida.</td><td>Use o runtime correspondente. Um arquivo de uma VM não se torna arquivo da outra por trocar a extensão.</td></tr>
+<tr><td><code>--cpp feito</code></td><td>Diretório de código e produto C++ com as ferramentas necessárias.</td><td>Verifique o executável resultante e não confunda código gerado com execução feita.</td></tr>
+</tbody></table></div>
+<h3>Gerar um arquivo e depois executá-lo</h3>
+<p>Arquivo: <code>src/Main.hx</code></p><pre class="file" data-file="src/Main.hx" data-exemplo="js">class Main {
+  static function main() {
+    trace(&quot;pista&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>web.hxml</code></p><pre class="file" data-file="web.hxml" data-exemplo="js">-cp src
+-main Main
+--js rota.js</pre>
+<pre class="term" data-exemplo="js" data-comando="haxe web.hxml &amp;&amp; node rota.js" data-status="0" data-entrada="">ana@notebook:~$ haxe web.hxml &amp;&amp; node rota.js
+src/Main.hx:3: pista</pre>
+<p>O conector entre os comandos pede que o segundo só ocorra se o primeiro tiver sucesso. Ele pertence ao shell. A linha com pista comprova que o JavaScript gerado foi executado por Node neste ensaio.</p>
+</section>
+<section id="opcoes"><h2>Definições, bibliotecas e reuso</h2>
+<p>Uma definição de compilação seleciona caminhos protegidos por condicionais. Ela não cria uma variável comum na função main. Uma biblioteca selecionada pelo nome também não aparece magicamente no disco: o ambiente precisa já conhecê-la.</p>
+<div class="table-wrap"><table class="ref"><caption>Escolhas de contexto</caption><thead><tr><th scope="col">Linha</th><th scope="col">Para que serve</th><th scope="col">Evite confundir com</th></tr></thead><tbody>
+<tr><td><code>-D etiqueta</code></td><td>Define um nome consultável por compilação condicional.</td><td>Não é um argumento posicional recebido pela aplicação durante sua execução.</td></tr>
+<tr><td><code>-lib nome</code></td><td>Inclui uma biblioteca conhecida do Haxelib no projeto.</td><td>Não é uma aula de instalação nem um comando para baixar um nome fictício.</td></tr>
+<tr><td><code>base.hxml</code></td><td>Inclui outra configuração na combinada.</td><td>A fonte Main.hx continua escrita em Haxe. Este segundo arquivo contém opções.</td></tr>
+<tr><td><code>--no-output</code></td><td>Verifica a compilação sem produzir a saída selecionada.</td><td>Sucesso sem arquivo não significa que algum executável foi testado depois.</td></tr>
+</tbody></table></div>
+<h3>Reaproveitar opções comuns</h3>
+<p>Arquivo: <code>src/Main.hx</code></p><pre class="file" data-file="src/Main.hx" data-exemplo="base">class Main {
+  static function main() {
+    Sys.println(&quot;feira:4&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>base.hxml</code></p><pre class="file" data-file="base.hxml" data-exemplo="base">-cp src
+-main Main</pre>
+<p>Arquivo: <code>teste.hxml</code></p><pre class="file" data-file="teste.hxml" data-exemplo="base">base.hxml
+--interp</pre>
+<pre class="term" data-exemplo="base" data-comando="haxe teste.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe teste.hxml
+feira:4</pre>
+<p>A configuração comum sabe onde está a fonte e qual classe inicia. O arquivo específico escolheu a execução pelo interpretador. Isso evita editar duas cópias da mesma lista de caminhos.</p>
+<h3>Selecionar um ramo com uma definição</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="define">class Main {
+  static function main() {
+    #if etiqueta
+    Sys.println(&quot;com selo&quot;);
+    #else
+    Sys.println(&quot;simples&quot;);
+    #end
+  }
+}</pre>
+<p>Arquivo: <code>marca.hxml</code></p><pre class="file" data-file="marca.hxml" data-exemplo="define">-main Main
+-D etiqueta
+--interp</pre>
+<pre class="term" data-exemplo="define" data-comando="haxe marca.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe marca.hxml
+com selo</pre>
+<p>O texto com selo veio do ramo presente na compilação. Não foi o terminal que inseriu a palavra etiqueta na entrada do programa.</p>
+</section>
+<section id="varios"><h2>Compartilhar opções entre duas compilações</h2>
+<p>Quando o pedido exige mais de um alvo, separe as compilações. As opções antes de --each podem ser reaproveitadas pelas etapas, enquanto --next abre a etapa seguinte. A ordem das linhas faz parte da configuração.</p>
+<div class="table-wrap"><table class="ref"><caption>Separadores</caption><thead><tr><th scope="col">Forma</th><th scope="col">Leitura prática</th></tr></thead><tbody>
+<tr><td><code>--each</code></td><td>As opções comuns que o precedem são aplicadas às compilações do conjunto demonstrado.</td></tr>
+<tr><td><code>--next</code></td><td>Encerra a configuração de uma compilação e inicia outra na mesma invocação.</td></tr>
+<tr><td>Dois alvos sem separação</td><td>Não é equivalente a duas compilações. Confira o diagnóstico no caso abaixo.</td></tr>
+</tbody></table></div>
+<h3>Executar um alvo e gerar outro</h3>
+<p>Arquivo: <code>src/Main.hx</code></p><pre class="file" data-file="src/Main.hx" data-exemplo="dupla">class Main {
+  static function main() {
+    trace(&quot;pista&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>dupla.hxml</code></p><pre class="file" data-file="dupla.hxml" data-exemplo="dupla">-cp src
+-main Main
+--each
+--interp
+--next
+--js rota.js</pre>
+<pre class="term" data-exemplo="dupla" data-comando="haxe dupla.hxml &amp;&amp; node rota.js" data-status="0" data-entrada="">ana@notebook:~$ haxe dupla.hxml &amp;&amp; node rota.js
+src/Main.hx:3: pista
+src/Main.hx:3: pista</pre>
+<p>A primeira linha é da etapa eval e a segunda da execução do JavaScript gerado na outra etapa. A igualdade de texto não torna os alvos iguais. As duas ações foram realmente realizadas.</p>
+<h3>Diagnóstico: dois alvos na mesma etapa</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="conflito">class Main {
+  static function main() {
+    trace(&quot;pista&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>erro.hxml</code></p><pre class="file" data-file="erro.hxml" data-exemplo="conflito">-main Main
+--interp
+--js rota.js</pre>
+<pre class="term" data-exemplo="conflito" data-comando="haxe erro.hxml" data-status="1" data-entrada="">ana@notebook:~$ haxe erro.hxml
+Error: Multiple targets</pre>
+<p>O compilador recusou a configuração. Para escolher um alvo, retire o outro; para produzir duas compilações, use a estrutura separada que acabou de ser demonstrada. Não tente corrigir o corpo de main para resolver esse conflito.</p>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>As opções e os arquivos HXML foram executados nos ensaios de terminal. As caixas seguintes trabalham com fontes Haxe fornecidas: uma distingue classe de entrada e classe auxiliar e outra verifica o resultado final de uma escolha no código. Elas não abrem uma linha de comando do navegador.</p>
+<h3>Escolher o fornecedor no programa principal</h3><div class="tryhaxe" data-goal="feira" data-stdin=""><p class="try-task"><strong>Missão:</strong> Main conhece dois fornecedores; o pedido quer a placa da feira. Selecione a função correta, sem mudar a classe que serve como ponto de entrada.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">class Mesa { public static function local() return &quot;mesa&quot;; }
+class Feira { public static function local() return &quot;feira&quot;; }
+class Main {
+  static function main() {
+    Sys.println(Mesa.local());
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Mesa { public static function local() return &quot;mesa&quot;; }
+class Feira { public static function local() return &quot;feira&quot;; }
+class Main {
+  static function main() {
+    Sys.println(Feira.local());
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>Escolher Main como entrada não obriga a escrever toda a regra em Main. Confira a classe que o corpo chama.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+mesa</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+feira</pre></details>
+<h3>Distinguir a entrada daquilo que a aplicação mostra</h3><div class="tryhaxe" data-goal="3" data-stdin=""><p class="try-task"><strong>Missão:</strong> O nome do alvo não imprime o estoque. Faça o programa mostrar a quantidade depois do incremento, sem mudar o ponto de entrada.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var estoque = 2;
+    Sys.println(estoque);
+    estoque++;
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var estoque = 2;
+    estoque++;
+    Sys.println(estoque);
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>O arquivo de opções escolhe como executar. A ordem que determina qual valor é visto está na função principal.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+2</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+3</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete a opção de entrada.</p><div class="ex-code"><input aria-label="Opção para a classe principal" data-answer="-main"> Main</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O que uma configuração com --js faz por si neste guia?</p><label><input type="radio" name="q-ref-hxml"> Executa automaticamente qualquer página em um navegador.</label><label><input type="radio" name="q-ref-hxml"> Produz a saída JavaScript; a execução é uma etapa separada.</label><label><input type="radio" name="q-ref-hxml"> Transforma Main.hx em um arquivo Python.</label></div><details><summary>Por quê?</summary><p>Gerar e executar são evidências diferentes. O exemplo mostrou os dois comandos e o arquivo usado na segunda etapa.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Para depurar, siga esta ordem: pasta inicial, raiz de fontes, classe de entrada, alvo e runtime. Quando uma opção serve a duas compilações, confira onde estão as linhas comuns e onde há uma nova etapa. Para uma referência de opções mais ampla, consulte a documentação oficial correspondente à sua versão.</p><ul><li><a href="hxml.html">Aula: HXML</a></li><li><a href="ref-cli.html">Referência de linha de comando</a></li><li><a href="ref-alvos.html">Matriz de alvos</a></li><li><a href="https://haxe.org/manual/compiler-usage-hxml.html">Manual Haxe: HXML</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -3,9 +3,15 @@
 <title>Comentar o código | Guia Haxe</title>
 <meta name="description" content="Use comentários de linha e de bloco em Haxe, entenda o que não aparece na saída e identifique um comentário que não foi fechado."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Comentar o código</h1><p class="lead">Uma pessoa vai ler seu programa na semana que vem. Como deixar uma explicação para ela sem fazer o terminal imprimir o bilhete?</p></header>
-<p>Um comentário é texto para quem lê o fonte. Ao contrário de Sys.println, ele não manda executar uma ação. Você pode explicar uma decisão, delimitar uma experiência ou deixar de executar temporariamente uma linha. O segredo é saber exatamente onde começa e termina o comentário.</p>
-<h2>Marcar uma linha e várias linhas</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Comentar o código</h1><p class="lead">Uma pessoa vai ler seu programa na semana que vem. Como deixar uma explicação para ela sem fazer o terminal imprimir o bilhete?</p></header><p>Um comentário é texto para quem lê o fonte. Ao contrário de Sys.println, ele não manda executar uma ação. Você pode explicar uma decisão, delimitar uma experiência ou deixar de executar temporariamente uma linha. O segredo é saber exatamente onde começa e termina o comentário.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>No balcão de uma biblioteca há dois tipos de bilhete. Um diz aos visitantes qual fila usar. O outro, preso atrás do balcão, explica à equipe por que a porta do fundo só abre depois da conferência. Escrever os dois bilhetes no mesmo letreiro entregaria ao público uma instrução que era só interna. Num programa também podemos separar o que a máquina deve fazer da explicação deixada para quem lê o arquivo. Chamamos essa segunda parte de comentário.</p>
+<p>Imagine que você volta ao seu arquivo daqui a um mês. Uma chamada curta pode estar perfeitamente legível e ainda deixar uma pergunta: por que esse recado precisa aparecer antes do outro? Um bom comentário guarda a resposta que não é óbvia pela leitura da instrução. Para o computador, porém, não basta que o texto pareça uma explicação em português. Ele precisa saber exatamente onde ela começa e onde acaba, para não tentar interpretá-la como parte do programa.</p>
+<p>Acompanhe os exemplos com duas cores no papel. Use uma para o que será lido como instrução e outra para o trecho destinado às pessoas da equipe. Deixe uma marca diferente nas frases entre aspas: essas frases são dados de uma instrução e podem aparecer no terminal. Marque primeiro os limites de cada região e só depois preveja a saída. Essa ordem ajuda quando duas barras dentro de uma frase se parecem com o início de um comentário.</p>
+</section>
+<section id="passo-1"><h2>1. Reconhecer os dois limites de um comentário</h2>
+<p>Antes de executar o exemplo da recepção, localize as instruções que mandam mostrar alguma coisa. Depois encontre o lembrete de uma linha e o texto que ocupa duas linhas. Observe que a nota curta não precisa de um sinal especial para terminar: a mudança de linha faz esse papel. A nota de bloco, por outro lado, pode atravessar mudanças de linha e pede um fechamento explícito. Não tente concluir onde um comentário acaba apenas pela aparência da indentação.</p>
+<h3>Marcar uma linha e várias linhas</h3>
 <p>Esta recepção abre antes de receber visitantes. Leia as três formas de texto: a anotação antes de Abrir, o comentário de bloco e as mensagens passadas a Sys.println. Quais chegam ao terminal?</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -20,13 +26,17 @@
 Abrir
 Receber</pre>
 <p>Somente Abrir e Receber saíram no terminal; o programa terminou com código 0. As palavras de explicação continuam no arquivo para a próxima pessoa, mas não são mensagens de saída.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>//</dt><dd>Duas barras iniciam um comentário até o fim da linha. Na linha seguinte, o código volta a ser lido normalmente.</dd>
 <dt>/*</dt><dd>Barra e asterisco abrem um comentário de bloco, que pode atravessar uma ou mais quebras de linha.</dd>
 <dt>*/</dt><dd>Asterisco e barra, nessa ordem, fecham o bloco. O trecho seguinte volta a ser Haxe.</dd>
 <dt>&quot;Abrir&quot;</dt><dd>Está dentro de uma expressão, entre aspas. É dado para o programa, não um comentário.</dd>
 </dl>
-<h2>Experimente: não enviar o recado interno ao público</h2>
+<p>Agora leia o mesmo arquivo como visitante. Você não sabe que existia um lembrete para a equipe; só conhece os dois avisos recebidos. Leia-o em seguida como pessoa encarregada de manter o programa. Nesse papel, faz sentido ver também o motivo da ordem. Essa diferença de público não transforma o comentário em segredo. Qualquer pessoa que receba o fonte pode ler a nota interna; portanto, nunca use comentários para guardar senhas ou informações privadas. Interno aqui quer dizer fora do recado produzido, não protegido contra leitura.</p>
+</section>
+<section id="passo-2"><h2>2. Distinguir explicar uma linha de desligar a linha</h2>
+<p>Duas barras podem começar depois de uma instrução completa ou antes dela. Se você as põe no fim, o que veio antes ainda pode ser executado. Se as põe no começo, a própria instrução passa a fazer parte da anotação daquela linha. Faça essa distinção com dois avisos de guichê. O objetivo não é esconder tudo da tela: é retirar temporariamente apenas o recado interno sem afetar o que os visitantes devem ler.</p>
+<h3>Experimente: não enviar o recado interno ao público</h3>
 <div class="tryhaxe" data-goal="Bem-vindos&#10;Pode entrar">
 <p class="try-task"><strong>Missão:</strong> O programa põe um aviso de bastidor entre dois avisos públicos. Sem apagar nenhuma das três chamadas, comente somente a linha que imprime Testando microfone. Devem restar <code>Bem-vindos</code> e <code>Pode entrar</code>.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -46,17 +56,34 @@ Receber</pre>
 </div>
 <details><summary>Uma pista</summary><p>Coloque as duas barras antes da instrução inteira. Depois das aspas, as barras teriam outro alcance.</p>
 </details>
-<h2>As barras fazem parte do endereço?</h2>
-<p>O texto a mostrar é um endereço fictício. Há duas barras dentro das aspas e, mais adiante, duas fora delas. Não é preciso acessar esse endereço para rodar o exemplo.</p>
+<h3>Uma nota depois da instrução não a cancela</h3>
+<p>Repare que o ponto e vírgula da primeira chamada fica antes das duas barras. A segunda chamada começa numa linha nova.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
-    Sys.println(&quot;https://loja.test&quot;); // exemplo de endereco
+    Sys.println(&quot;Guiche A&quot;); // abrir primeiro
+    Sys.println(&quot;Guiche B&quot;);
   }
 }</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
-https://loja.test</pre>
-<p>Dentro das aspas as barras são caracteres do endereço. Fora delas, após o ponto e vírgula, iniciam o comentário. Esse programa escreveu texto no terminal; ele não fez nenhuma conexão de rede.</p>
-<h2>Experimente: reabrir apenas o segundo guichê</h2>
+Guiche A
+Guiche B</pre>
+<p>Os dois guichês foram anunciados. Somente o lembrete abrir primeiro ficou fora da execução. A marca de comentário não volta para apagar o que já estava completo antes dela.</p>
+<h3>Mover as barras para antes da chamada</h3>
+<p>O recado sobre o guichê A permanece escrito no arquivo e ainda parece uma instrução a quem lê rapidamente. Siga a posição das barras antes de contar as impressões.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    // Sys.println(&quot;Guiche A&quot;);
+    Sys.println(&quot;Guiche B&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Guiche B</pre>
+<p>Apenas o segundo guichê foi anunciado. A instrução do primeiro agora serve como texto para a pessoa que está fazendo o teste. Não há uma mensagem automática dizendo que um aviso foi desligado.</p>
+<p>Use essa técnica para fazer uma experiência pequena e identificável. Se o aviso do guichê A deveria voltar depois do teste, confira o resultado ao retirar as barras. Uma linha mantida desligada por semanas pode enganar outra pessoa que acha que o programa ainda atende naquele guichê. Uma explicação duradoura deve contar o motivo de uma decisão atual, não guardar para sempre um pedaço antigo só porque um dia talvez seja necessário.</p>
+</section>
+<section id="passo-3"><h2>3. Delimitar um trecho sem engolir o próximo aviso</h2>
+<p>Uma nota longa pode explicar a sequência de abertura em várias linhas. O bloco economiza as duas barras que seriam repetidas em cada linha individual, mas exige um cuidado novo: sua borda final. Numere as instruções que deveriam continuar ativas antes de decidir onde fechar. Quando o fechamento vem depois da impressão, não importa que a impressão esteja bem recuada e pareça estar fora da nota; ela ainda pode estar dentro do trecho comentado.</p>
+<h3>Experimente: reabrir apenas o segundo guichê</h3>
 <div class="tryhaxe" data-goal="Guiche B&#10;Fim">
 <p class="try-task"><strong>Missão:</strong> O bloco atual desativa dois avisos, mas agora o segundo guichê pode abrir. Mova apenas o fechamento <code>*/</code> para antes da linha do Guiche B. A saída deve conter <code>Guiche B</code> e depois <code>Fim</code>.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -80,7 +107,71 @@ https://loja.test</pre>
 </div>
 <details><summary>Uma pista</summary><p>O fechamento pertence ao comentário, não ao texto entre as aspas. Uma vez fechado o bloco, as instruções seguintes tornam a ser executadas.</p>
 </details>
-<h2>Erro comum: o bloco começou, mas não terminou</h2>
+<h3>Um bloco temporário entre dois avisos</h3>
+<p>Há quatro aparências de chamada no papel. Conte primeiro quantas ficam entre o sinal de abertura e o de fechamento. Só depois escreva sua previsão da tela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Inicio&quot;);
+    /* Sys.println(&quot;Conferencia&quot;);
+       Sys.println(&quot;Recontagem&quot;); */
+    Sys.println(&quot;Fila aberta&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Inicio
+Fila aberta</pre>
+<p>Os recados nas bordas permaneceram ativos. Conferencia e Recontagem ficaram na mesma região de comentário. Se precisasse reativar apenas a recontagem, seria preciso mover um dos limites, não alterar o texto do aviso.</p>
+<p>Para testar o alcance, leia o primeiro caractere de código depois do fechamento. Se ele pertence ao recado que deveria estar visível, você encontrou o lugar certo para retomar o programa. Faça o teste inverso antes da abertura: confira qual foi a última instrução que ficou ativa. Esse procedimento funciona melhor do que orientar-se por linhas coloridas; a cor do editor ajuda, mas o que o compilador lê são os caracteres reais que ficaram salvos.</p>
+</section>
+<section id="passo-4"><h2>4. Reconhecer as marcas quando são dados de uma frase</h2>
+<p>A biblioteca também imprime um endereço de exemplo. Há duas barras dentro do endereço, mas ninguém pretende desligar o resto da frase. Aqui importa o contexto de leitura: o arquivo já entrou num trecho de texto entre aspas quando surgem as barras. Elas chegam como caracteres desse texto. Depois que o texto termina e a instrução fecha, as mesmas barras podem ter outra função. Aponte as aspas antes de escolher a cor para as barras na sua folha.</p>
+<h3>As barras fazem parte do endereço?</h3>
+<p>O texto a mostrar é um endereço fictício. Há duas barras dentro das aspas e, mais adiante, duas fora delas. Não é preciso acessar esse endereço para rodar o exemplo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;https://loja.test&quot;); // exemplo de endereco
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+https://loja.test</pre>
+<p>Dentro das aspas as barras são caracteres do endereço. Fora delas, após o ponto e vírgula, iniciam o comentário. Esse programa escreveu texto no terminal; ele não fez nenhuma conexão de rede.</p>
+<h3>Imprimir os sinais de um bloco como parte de um cartaz</h3>
+<p>Uma oficina ensina a reconhecer a escrita do comentário e precisa mostrar os próprios sinais ao público. Compare a linha que os contém com o bilhete que está fora das aspas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Use /* e */ no exemplo&quot;);
+    // Este bilhete fica no fonte.
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Use /* e */ no exemplo</pre>
+<p>Os sinais do bloco apareceram inteiros porque faziam parte do cartaz. O bilhete da segunda linha não apareceu. Nenhum comentário executado se transformou em aviso; a impressão recebeu uma frase que continha aqueles caracteres.</p>
+<p>Não use uma procura simples por barras para decidir o que o programa vai ignorar. A procura pode localizar bons candidatos, como faria um marcador de texto numa folha, mas não resolve sozinha o papel de cada ocorrência. Volte ao começo da linha e descubra se já estava dentro de uma frase ou de uma anotação. Em especial, um endereço mostrado no terminal é apenas texto neste exemplo; não houve acesso a um site nem leitura de dados externos.</p>
+</section>
+<section id="passo-5"><h2>5. Escrever o motivo da decisão</h2>
+<p>A equipe concordou que a fila só deve ser anunciada depois que as fichas forem separadas. Daqui a algumas semanas alguém pode querer inverter a ordem porque acha o texto do anúncio mais importante. É nesse ponto que vale deixar um comentário. Dizer de novo que a próxima linha imprime uma frase pouco acrescenta: o próprio código já mostra isso. Explicar o requisito da recepção ajuda a proteger uma ordem escolhida por um motivo concreto.</p>
+<h3>Uma decisão legível sem vazar para o letreiro</h3>
+<p>Faça duas leituras. Como visitante, identifique os passos que aparecerão. Como pessoa que revisa o programa, explique por que as duas instruções não devem ser trocadas sem conversar com a equipe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    // A fila so abre depois que as fichas estao separadas.
+    Sys.println(&quot;Separar fichas&quot;);
+    Sys.println(&quot;Abrir fila&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Separar fichas
+Abrir fila</pre>
+<p>O público recebeu os dois passos. O motivo permaneceu junto ao código e não se transformou num terceiro aviso. Se a regra da recepção mudar, revise a ordem e o comentário na mesma alteração.</p>
+<aside class="note"><strong>O comentário mais útil explica uma decisão.</strong> “Abrir antes de receber visitantes” explica uma regra de ordem. “Esta linha imprime Abrir” só repete o que quem lê a instrução já consegue ver.</aside>
+<p>Uma nota também pode explicar por que um teste foi temporariamente limitado. Identifique a dúvida que você está isolando e remova a limitação quando a comprovar. Silenciar uma chamada que apresenta um defeito não demonstra que ela foi corrigida; no máximo prova algo sobre o restante do caminho. Para concluir a correção, reative o trecho e observe o resultado esperado com a instrução presente de novo. Essa distinção vai aparecer no primeiro diagnóstico a seguir.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Deixar uma observação curta sobre uma instrução pronta.</td><td>Use uma nota de linha depois da instrução completa ou na linha anterior.</td><td>A instrução continua ativa quando fica fora do trecho que começa nas barras.</td></tr><tr><td>Suspender uma única impressão no teste.</td><td>Comente a instrução antes do primeiro caractere da chamada.</td><td>O recado some da saída, mas a chamada continua visível como texto para quem lê o fonte.</td></tr><tr><td>Explicar um motivo em mais de uma linha.</td><td>Abra e feche uma nota de bloco em torno só da explicação.</td><td>Confira o primeiro código após o fechamento para saber onde a execução volta a ter instruções.</td></tr><tr><td>Mostrar os próprios sinais no letreiro.</td><td>Coloque-os dentro de uma frase enviada para impressão.</td><td>Eles entram como dados da mensagem, não como limites de uma anotação no arquivo.</td></tr></tbody></table></div>
+<p>Escolha pela duração e pelo público. Uma justificativa que outra pessoa precisará daqui a meses merece uma frase precisa. Um teste temporário pode se beneficiar de desligar uma linha específica, desde que você saiba como reativá-la e verificar o resultado. Para o visitante, nenhuma dessas formas de comentário substitui uma instrução de saída. Se o aviso precisa aparecer, procure onde o programa o entrega a uma chamada ativa.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: o bloco começou, mas não terminou</h3>
 <p>Aqui as chaves de main e da classe ainda estão visíveis a quem lê o arquivo. Mas o compilador encontrou antes delas um comentário que não foi fechado. Rode exatamente este fonte para comparar a mensagem.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -91,7 +182,7 @@ https://loja.test</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: character 5 : Unclosed comment</pre>
 <p>O diagnóstico é de compilação, com código 1. Não acrescente chaves ao final para tentar corrigir: a intenção era fechar o comentário. Coloque <code>*/</code> logo depois de revisao para liberar a instrução seguinte.</p>
-<h2>Distinguir uma correção de uma ocultação</h2>
+<h3>Distinguir uma correção de uma ocultação</h3>
 <p>Nesta versão só a explicação fica no bloco. Antes de rodar de novo, aponte com o dedo o primeiro caractere de código que vem depois do fechamento.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -102,17 +193,64 @@ Main.hx:3: character 5 : Unclosed comment</pre>
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Confirmado</pre>
 <p>O aviso voltou a aparecer. Se você colocasse o fechamento depois de Sys.println, o arquivo poderia ser válido e, ainda assim, não produzir o aviso desejado.</p>
-<aside class="note"><strong>O comentário mais útil explica uma decisão.</strong> “Abrir antes de receber visitantes” explica uma regra de ordem. “Esta linha imprime Abrir” só repete o que quem lê a instrução já consegue ver.</aside>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<h3>O bilhete ficou fora das marcas</h3>
+<p>Alguém colocou a palavra aguardar sozinha como lembrete. Ela não está entre aspas nem numa região comentada. O compilador não conhece o significado que você lhe deu em português.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    aguardar;
+    Sys.println(&quot;Abrir&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-13 : Unknown identifier : aguardar</pre>
+<p>Se a palavra for para a pessoa que mantém o fonte, comece uma nota de linha antes dela. Se for para o visitante, entregue a palavra como texto a uma chamada de impressão. Essas correções atendem públicos diferentes.</p>
+<h3>O comentário escondeu o fim da chamada</h3>
+<p>Compare com a nota que funcionou depois da instrução completa. Agora a primeira chamada ainda esperava um fechamento quando a nota começou. Não suponha que o fim da linha vá fechar os parênteses por conta própria.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Guiche A&quot; // nota da equipe
+    Sys.println(&quot;Guiche B&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-8 : Expected , or )</pre>
+<p>Complete a chamada, inclusive o parêntese e o ponto e vírgula, antes das barras. Use o exemplo dos dois guichês como correção executada. Uma nota curta não dispensa a pontuação da instrução que deveria continuar ativa.</p>
+<h3>Um arquivo válido que só guarda lembretes</h3>
+<p>Neste caso a entrada e suas chaves continuam completas. Marque a região de cada impressão. Sobrou alguma chamada capaz de produzir saída?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    // Sys.println(&quot;Abrir&quot;);
+    /* Sys.println(&quot;Receber&quot;); */
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O programa terminou silencioso. Não há evidência de compilador quebrado. Para voltar a avisar o público, reative somente o recado destinado a ele e mantenha a anotação separada.</p>
+<p>Se o erro menciona um ponto depois do lugar em que você acrescentou uma nota, retorne um pouco no fonte. O compilador nem sempre pode perceber no instante exato a falta de um caractere; às vezes só descobre ao encontrar uma peça que não cabe mais. Confira o último fechamento válido e a primeira instrução que não deveria estar dentro da anotação. Se nem erro houver, releia o alcance das marcas antes de reinstalar ferramentas ou inventar outra mensagem.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual bilhete o público recebe?</td><td>Somente o que uma instrução executada manda mostrar.</td><td>Escrever uma explicação no arquivo não a transforma em saída.</td></tr><tr><td>Onde termina uma anotação de linha?</td><td>Na mudança de linha depois das duas barras fora de uma frase.</td><td>O que ficou antes das barras precisa ser código completo se você esperava executá-lo.</td></tr><tr><td>Como conferir o alcance de um bloco?</td><td>Encontre a abertura, o fechamento e a primeira peça de código posterior.</td><td>Não confie apenas no recuo ou na cor que o editor escolheu.</td></tr><tr><td>Posso conservar um segredo no comentário?</td><td>Quem tem o arquivo pode ler a nota, ainda que ela não apareça no terminal.</td><td>Use informações fictícias nos exemplos e nunca escreva dados de acesso no fonte.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete os dois caracteres que fecham um comentário de bloco.</p>
 <div class="ex-code">/* anotacao <input aria-label="Complete os dois caracteres que fecham um comentário de bloco." data-answer="*/"></div></div>
 <div class="mc" data-answer="3"><p class="mc-q">Por que https://loja.test é impresso inteiro no exemplo?</p><label><input type="radio" name="revisao-comentarios"> Porque o endereço existe.</label>
 <label><input type="radio" name="revisao-comentarios"> Porque // só funciona na primeira coluna.</label>
 <label><input type="radio" name="revisao-comentarios"> Porque as barras estão dentro de um texto entre aspas.</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>Dentro do texto as barras são dados. Fora dele, depois de uma instrução concluída, as mesmas barras podem introduzir um comentário.</p>
+</div><details><summary>Por que essa resposta?</summary><p>Dentro do texto as barras são dados. Fora dele, depois de uma instrução concluída, as mesmas barras podem introduzir um comentário.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Use // até o fim da linha e /* … */ para delimitar um bloco. Antes de esconder uma instrução, preveja como ficará a saída: um comentário não imprime nem executa seu conteúdo.</p>
+<h3>A mensagem desapareceu sem erro</h3>
+<p>Um programa anunciava dois guichês. Depois de acrescentar uma explicação de bloco antes do primeiro, passou a anunciar apenas o segundo e não exibiu diagnóstico. Qual limite você conferiria e por que o silêncio sobre o primeiro não basta para dizer que houve falha de compilação?</p>
+<details><summary>Comparar o raciocínio</summary><p>Procure o fechamento do bloco. Se ele ficou depois da primeira impressão, essa chamada se tornou parte da nota e o programa restante ainda pode ser válido. Mova o fechamento até o fim da explicação e confira novamente os dois avisos.</p>
+</details>
+<h3>Um comentário que merece ficar</h3>
+<p>A recepção anuncia primeiro a separação das fichas e só depois a abertura. Compare dois comentários possíveis: um repete que a próxima linha imprime Separar fichas; o outro informa que a fila não pode abrir antes de ter fichas. Qual deles ajuda na próxima revisão?</p>
+<details><summary>Comparar o raciocínio</summary><p>O segundo preserva o motivo da ordem e permite avaliar uma futura proposta de mudança. O primeiro repete o que a chamada já deixa visível. Se a regra da recepção mudar, confira se o motivo escrito ainda é verdadeiro e ajuste o programa e sua explicação juntos.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use // até o fim da linha e /* … */ para delimitar um bloco. Antes de esconder uma instrução, preveja como ficará a saída: um comentário não imprime nem executa seu conteúdo.</p>
+<p>Para revisar comentários, faça duas leituras do mesmo arquivo. Na primeira, siga somente o código ativo e preveja os avisos que sairão. Na segunda, procure as decisões que a pessoa precisa entender para fazer uma mudança segura. Um bom arquivo deixa claras as duas leituras sem tratar observações internas como parte da saída. A próxima aula começa a dar nomes aos valores com que essas instruções trabalham.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>.</p>
 <p>A próxima aula começa a guardar informações na memória com var.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

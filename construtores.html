@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inicializar um objeto no construtor new | Guia Haxe</title>
+<meta name="description" content="Passe os dados de abertura ao construir uma instância e verifique o estado em que ela é entregue."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · OBJETOS</p><h1>Inicializar um objeto no construtor new</h1><p class="lead">A encadernadora entrega um caderno a uma cliente. O nome e a quantidade de folhas precisam estar na ficha desde a primeira consulta. Como evitar entregar uma ficha incompleta para corrigir depois?</p></header><p>Vamos criar cadernos fictícios usando um construtor, o trecho que prepara uma nova instância quando ela é construída. A classe descreve os dados e a chamada de construção traz os valores para aquela encomenda. O papel da cliente, o estoque e a impressão serão apenas exemplos no terminal.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Na encadernadora, cada caderno passa por uma mesa de saída. Antes de entregá-lo, alguém confere para quem ele foi feito e quantas folhas contém. Se a ficha circular sem esses dados, a primeira pessoa a consultá-la terá de adivinhar se faltou um recado ou se o caderno estava realmente vazio. Um construtor coloca essa preparação no caminho normal de criar o objeto. Em vez de depender de um lembrete depois da criação, o próprio pedido para construir pode exigir as informações da encomenda.</p>
+<p>Separe no papel o molde do objeto, o bilhete de encomenda e a ficha pronta. O molde descreve quais espaços existem. O bilhete traz os valores desta cliente. A ficha pronta é a instância que as outras partes do programa vão usar. O construtor faz a passagem do bilhete para os campos do objeto. Ele não precisa imprimir recibo nem salvar em disco para cumprir esse trabalho.</p>
+<p>A escolha dos argumentos também conta uma história da oficina. A quantidade é definida na abertura ou só saberemos depois de contar? O nome é obrigatório? Há uma quantidade padrão que realmente faça sentido para a linha de produção? Não esconda uma decisão importante num valor escolhido ao acaso. A linguagem verifica nomes e tipos; quem modela a oficina precisa escolher o que significa uma encomenda pronta.</p>
+</section>
+<section id="passo-1"><h2>1. Receber a encomenda no momento da criação</h2>
+<p>Antes de escrever o programa, simule o atendimento de uma cliente com trinta folhas. Anote seu nome no bilhete e a quantidade ao lado. Agora acompanhe a posição desses dois valores na chamada de construção. Depois procure os parâmetros que os recebem. São nomes usados temporariamente pelo construtor para realizar a preparação, não os nomes de duas variáveis globais que todas as instâncias passariam a compartilhar.</p>
+<h3>Guardar os dois dados antes da primeira consulta</h3>
+<p>O exemplo cabe em Main.hx com as duas classes. Comece lendo a chamada da entrada, depois siga para o corpo do construtor na classe Caderno e, por fim, volte às impressões.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pedido = new Caderno(&quot;Lia&quot;, 30);
+    Sys.println(pedido.dono);
+    Sys.println(pedido.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Lia
+30</pre>
+<p>A primeira consulta já encontrou o pedido completo. Os nomes usados no parâmetro e no campo são diferentes de propósito: fica visível de onde veio o valor e onde ele deve continuar guardado.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>new Caderno(...)</dt><dd>Pede a construção de uma instância dessa classe. Os valores entre parênteses são os argumentos desta encomenda, na ordem esperada pelo construtor.</dd>
+<dt>public function new</dt><dd>É a declaração do construtor acessível neste exercício. O nome especial new identifica a preparação; você não escreve um tipo de retorno para transformá-lo numa função que devolve um caderno à mão.</dd>
+<dt>nome, total</dt><dd>São parâmetros locais ao trabalho de construção. Guardam o que foi entregue na chamada e podem ter nomes diferentes dos campos que serão preenchidos.</dd>
+<dt>folhas = total</dt><dd>Pega a quantidade recebida e a guarda no campo da instância em preparação. Quando o construtor termina, o campo continua disponível pela referência do objeto.</dd>
+</dl>
+<p>Olhe para as duas linhas de impressão. Elas não recebem outra vez o nome e a quantidade do bilhete; consultam diretamente a ficha pronta. Se for necessário reenviar os mesmos dados toda vez só para obter um recibo, talvez a preparação não os tenha guardado onde deveriam ficar. Essa é uma boa pergunta para revisar o primeiro construtor de um projeto.</p>
+</section>
+<section id="passo-2"><h2>2. Criar outro caderno sem reaproveitar a ficha anterior</h2>
+<p>A segunda encomenda usa o mesmo molde mas vai para outro nome e tem outra espessura. Copiar o acesso à primeira ficha e riscar seu nome não monta a segunda encomenda. Faça uma construção para cada caderno e acompanhe os argumentos da chamada correspondente. No desenho, use dois retângulos e escreva os dados recebidos dentro daquele que o construtor está preparando, não numa coluna única para toda a oficina.</p>
+<h3>Duas construções, duas condições de abertura</h3>
+<p>O corpo da classe aparece uma vez. As duas chamadas que o utilizam fornecem valores diferentes. Preveja os pares antes de executar o relatório.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var fino = new Caderno(&quot;Lia&quot;, 30);
+    var grosso = new Caderno(&quot;Rui&quot;, 80);
+    Sys.println(fino.dono + &quot;: &quot; + fino.folhas);
+    Sys.println(grosso.dono + &quot;: &quot; + grosso.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Lia: 30
+Rui: 80</pre>
+<p>A espessura da segunda encomenda não substituiu a da primeira. O construtor trabalhou sobre a nova instância em cada chamada. Se a primeira ficha mudar depois, isso não é consequência de ter declarado o construtor uma única vez.</p>
+<h3>Experimente: preparar a quantidade pedida</h3>
+<div class="tryhaxe" data-goal="30&#10;60">
+<p class="try-task"><strong>Missão:</strong> A segunda cliente encomendou sessenta folhas. O código repete por engano a quantidade da primeira. Mude somente o argumento da segunda construção e preserve a consulta que confere ambas as fichas.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Caderno(&quot;Lia&quot;, 30);
+    var b = new Caderno(&quot;Rui&quot;, 30);
+    Sys.println(a.folhas);
+    Sys.println(b.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Caderno(&quot;Lia&quot;, 30);
+    var b = new Caderno(&quot;Rui&quot;, 60);
+    Sys.println(a.folhas);
+    Sys.println(b.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A incorreção está no bilhete da segunda encomenda, não na forma de mostrar a contagem nem no modelo que serve a todos os cadernos.</p>
+</details>
+<p>Dois pedidos podem coincidir no nome e na quantidade sem se tornarem um único objeto. Para saber quantos cadernos foram construídos, observe quantas construções realmente foram executadas. Para saber quais dados cada um recebeu, observe os argumentos de cada construção. Misturar essas duas contagens leva a conclusões erradas quando uma clientela pede vários exemplares idênticos.</p>
+</section>
+<section id="passo-3"><h2>3. Separar receber um argumento de guardar seu valor</h2>
+<p>O construtor pode receber um número correto e ainda perder a informação. Isso acontece quando seu corpo nunca grava o valor recebido no campo que será consultado. Como o parâmetro e o campo são partes diferentes, receber um argumento não cria uma ligação permanente e automática entre ambos. Faça essa experiência com um campo inicializado em zero para que o esquecimento produza uma saída inequívoca.</p>
+<h3>O bilhete chegou mas não foi copiado para a ficha</h3>
+<p>A variável conferido existe só dentro do construtor. Antes de rodar, procure uma atribuição que tenha o campo folhas como destino.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(30);
+    Sys.println(c.folhas);
+  }
+}
+class Caderno {
+  public var folhas:Int = 0;
+  public function new(total:Int) {
+    var conferido = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>O compilador não inventou uma ligação entre o nome local e o campo. A quantidade entregue era trinta, mas a única quantidade preservada na ficha foi o zero já escrito na declaração.</p>
+<h3>Guardar no destino que a oficina usará depois</h3>
+<p>Mantenha idêntica a chamada de construção e a consulta final. A mudança agora está no destino da atribuição dentro da preparação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(30);
+    Sys.println(c.folhas);
+  }
+}
+class Caderno {
+  public var folhas:Int = 0;
+  public function new(total:Int) {
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+30</pre>
+<p>O campo contém o bilhete recebido. Esta versão corrige a causa do erro; escrever trinta diretamente na impressão só esconderia o problema para este pedido e falharia na encomenda seguinte.</p>
+<p>Para investigar uma ficha incompleta, percorra o dado com o dedo: qual argumento foi enviado, qual parâmetro o recebeu e qual campo recebeu uma atribuição a partir dele? Se uma das três pontes faltar, alterar o formato do recibo não reconstrói a informação. Mantenha nomes diferentes enquanto aprende esse percurso. A aula sobre a instância atual tratará do caso em que parâmetro e campo têm o mesmo nome.</p>
+</section>
+<section id="passo-4"><h2>4. Decidir o que pode ter valor padrão</h2>
+<p>A encadernadora oferece um modelo comum de quarenta folhas quando a pessoa não escolhe uma quantidade. Agora faz sentido acrescentar um padrão. Ele não significa que a quantidade esteja ausente; significa que, se não houver escolha na chamada, a oficina conhece qual quantidade usar. Isso é diferente de uma ficha em que ainda precisamos descobrir a contagem. Compare dois pedidos, um sem quantidade explícita e outro de uma edição especial.</p>
+<h3>Comparar o caderno comum e o especial</h3>
+<p>A posição do nome continua obrigatória. A quantidade foi declarada com um padrão no parâmetro do construtor. Em qual das duas chamadas esse padrão realmente entra em ação?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var comum = new Caderno(&quot;Lia&quot;);
+    var especial = new Caderno(&quot;Rui&quot;, 12);
+    Sys.println(comum.folhas);
+    Sys.println(especial.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int = 40) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+40
+12</pre>
+<p>A primeira encomenda adotou o modelo comum. A segunda conservou a escolha explícita. O construtor usa o mesmo corpo para guardar a quantidade que chegou do padrão ou do argumento escrito pela pessoa.</p>
+<h3>Não trocar um zero explícito pelo padrão</h3>
+<p>Neste modelo de teste, uma capa usada em mostruário pode não ter folhas. A palavra padrão não significa substituir qualquer quantidade que pareça pequena.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var amostra = new Caderno(&quot;Mostruario&quot;, 0);
+    Sys.println(amostra.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int = 40) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>O zero escrito como argumento foi preservado. Se a fábrica decidir proibir encomendas sem folhas, essa será uma validação nova, e não um comportamento automático do mecanismo de valor padrão.</p>
+<p>Evite transformar uma suposição em padrão só para escrever chamadas mais curtas. Se a equipe não sabe quantas folhas entram num modelo, adivinhar quarenta cria um fato falso. A pergunta prática é se a ausência do argumento pode ser resolvida por uma regra realmente combinada no balcão. Quando puder, o padrão reduz repetição. Quando não puder, manter o argumento obrigatório ajuda a descobrir a falta antes da entrega.</p>
+</section>
+<section id="passo-5"><h2>5. Conferir a regra de preparação e não apenas os tipos</h2>
+<p>O tipo inteiro impede que entre uma frase no campo de folhas, mas não distingue por conta própria uma quantidade sensata de uma negativa. Uma regra da oficina pode recusar um pedido, substituí-lo por outro estado ou ajustar uma quantidade. Essas políticas têm consequências diferentes para a cliente. Vamos usar, só para as amostras de mostruário, a política expressa de limitar a zero uma contagem menor que zero. Isso não é uma regra universal dos construtores.</p>
+<h3>Aplicar uma política declarada para o mostruário</h3>
+<p>Faça duas previsões: uma para um dado que precisa de ajuste e outra para um dado que já cumpre a regra. O construtor deve deixar ambos em condição conhecida antes da primeira consulta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Amostra(-2).folhas);
+    Sys.println(new Amostra(12).folhas);
+  }
+}
+class Amostra {
+  public var folhas:Int;
+  public function new(total:Int) {
+    folhas = total &lt; 0 ? 0 : total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0
+12</pre>
+<p>O resultado não depende de alguém lembrar de corrigir a ficha depois. A política vive na abertura do objeto. Em uma encomenda cobrada, talvez a decisão correta fosse pedir confirmação em vez de ajustar silenciosamente.</p>
+<h3>Experimente: usar a política do modelo comum</h3>
+<div class="tryhaxe" data-goal="50">
+<p class="try-task"><strong>Missão:</strong> Quando a cliente não informa quantidade, a coleção nova deve abrir com cinquenta folhas. Altere o padrão na declaração do construtor sem colocar um argumento artificial na chamada que representa o pedido comum.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(&quot;Colecao&quot;);
+    Sys.println(c.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int = 40) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(&quot;Colecao&quot;);
+    Sys.println(c.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int = 50) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A mudança é na política de abertura para chamadas sem quantidade. Trocar o texto impresso não mudaria a ficha recebida pela cliente.</p>
+</details>
+<p>Para revisar uma política de construção, descreva o estado de um objeto no primeiro momento em que outro código consegue consultá-lo. O nome já existe? A quantidade corresponde à escolha ou à regra comum? Um valor fora da faixa foi tratado como se esperava? Teste também um valor que não deveria mudar; de outro modo você pode aprovar um construtor que coloca zero em tudo e parece correto apenas na amostra problemática.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Exigir uma informação para toda encomenda.</td><td>Declare um parâmetro sem valor padrão.</td><td>A construção deve trazer o dado correspondente, como o nome no modelo da oficina.</td></tr><tr><td>Aplicar um modelo comum conhecido quando o cliente não escolhe.</td><td>Defina um padrão no parâmetro apropriado.</td><td>Confirme que uma quantidade fornecida explicitamente prevalece.</td></tr><tr><td>Preservar o dado para o restante do programa.</td><td>Atribua o argumento ao campo que representa o estado.</td><td>Um valor local de conferência não fica disponível como campo depois da construção.</td></tr><tr><td>Ajustar uma contagem excepcional segundo um acordo real.</td><td>Implemente e teste a política de abertura.</td><td>Distingua verificar tipos de decidir se os números fazem sentido para a oficina.</td></tr></tbody></table></div>
+<p>A escolha depende de qual erro custa mais no atendimento. Um dado obrigatório evita que o centro receba uma ficha ambígua. Um padrão correto evita repetir uma informação que já é política da casa. Uma regra de ajuste pode ajudar um mostruário, mas ocultar um erro importante em uma compra real. Dê à equipe uma descrição dessa escolha antes de transformá-la em código.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Faltou a quantidade obrigatória</h3>
+<p>Esta é a classe original, cujo construtor exige nome e quantidade. Não use como referência a versão do mostruário que oferecia um padrão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(&quot;Lia&quot;);
+    Sys.println(c.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 13-31 : Not enough arguments, expected total:Int</pre>
+<p>Forneça os dois valores no formato usado na primeira encomenda. Só mude a declaração para permitir omissão se a oficina realmente possuir uma regra que substitua a quantidade ausente.</p>
+<h3>O argumento chegou com outro tipo</h3>
+<p>O número de argumentos bate, mas a segunda posição contém uma palavra onde a preparação espera uma quantidade inteira.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(&quot;Lia&quot;, &quot;trinta&quot;);
+    Sys.println(c.folhas);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 32-40 : String should be Int
+Main.hx:3: characters 32-40 : ... For function argument &#x27;total&#x27;</pre>
+<p>Forneça o valor numérico correto. Se o pedido veio de um formulário textual, faça a leitura e validação antes de construir. O nome da cliente entre aspas não significa que todo argumento deva virar texto.</p>
+<h3>A classe não declarou uma maneira de construí-la</h3>
+<p>O campo tem condição inicial, mas esta classe independente não declarou o construtor que a chamada tenta usar. Um valor inicial num campo não substitui por si só a declaração da preparação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno();
+    Sys.println(c.folhas);
+  }
+}
+class Caderno {
+  public var folhas:Int = 40;
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 13-26 : Caderno does not have a constructor</pre>
+<p>Inclua o construtor apropriado ao modelo. Para a encomenda com nome e quantidade, retome a primeira versão e passe ambos os argumentos. Não confunda a inicialização de um campo com a existência de uma chamada de construção válida.</p>
+<h3>Construir uma encomenda sem emitir recibo</h3>
+<p>Todos os dados foram fornecidos e a preparação os guarda nos campos. Leia o corpo do construtor para verificar se ele realmente manda imprimir qualquer coisa.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var c = new Caderno(&quot;Lia&quot;, 30);
+  }
+}
+
+class Caderno {
+  public var dono:String;
+  public var folhas:Int;
+  public function new(nome:String, total:Int) {
+    dono = nome;
+    folhas = total;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A execução silenciosa é coerente. Construtores não anunciam objetos novos automaticamente. Consulte e mostre o estado a partir de quem precisa emitir o recibo.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Quando a preparação acontece?</td><td>Ao construir a nova instância com os argumentos da chamada.</td><td>A primeira consulta posterior deve encontrar as condições iniciais prometidas.</td></tr><tr><td>Onde ficam os dados depois?</td><td>Nos campos que o construtor realmente preencheu.</td><td>Receber um argumento não o transforma espontaneamente em um campo do objeto.</td></tr><tr><td>Omitir e passar zero são a mesma coisa?</td><td>Um padrão atende à omissão prevista na assinatura.</td><td>Um zero explícito é uma escolha recebida e precisa ser tratado pela política do negócio.</td></tr><tr><td>A linguagem já verifica todas as regras da oficina?</td><td>Ela confere a forma da chamada e os tipos; as políticas da encomenda cabem ao modelo.</td><td>Teste aberturas comuns e excepcionais antes de confiar no recibo.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome do construtor em uma classe Haxe.</p>
+<div class="ex-code">public function <input aria-label="Complete o nome do construtor em uma classe Haxe." data-answer="new">(nome:String) {</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Em qual lugar deve ficar a quantidade que precisa continuar disponível depois que o construtor termina?</p><label><input type="radio" name="revisao-construtores"> Apenas no parâmetro local total.</label>
+<label><input type="radio" name="revisao-construtores"> Em um campo da instância, inicializado no construtor.</label>
+<label><input type="radio" name="revisao-construtores"> No nome do arquivo do compilador.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O parâmetro entrega a informação durante a construção. O campo guarda a informação que outras partes consultarão depois.</p>
+</details>
+<h3>O primeiro leitor recebeu zero</h3>
+<p>Uma ficha foi construída com trinta folhas, mas a primeira consulta mostra zero. A pessoa responsável confirmou que o argumento tem o tipo correto. Que parte do caminho ainda merece investigação?</p>
+<details><summary>Comparar o raciocínio</summary><p>Abra o corpo da preparação e confira qual campo recebeu o argumento. Guardar o valor numa variável local sem atribuí-lo ao campo explicaria o sintoma. Verifique o estado da instância logo após construir, sem corrigir o recibo à mão.</p>
+</details>
+<h3>Um padrão que não deveria existir</h3>
+<p>A oficina recebeu um novo produto cuja quantidade só será conhecida depois da contagem física. Faz sentido copiar automaticamente o padrão de quarenta folhas da linha comum? Como você apresentaria a diferença à equipe?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não sem uma regra que justifique essa escolha. Um padrão conhecido resolve uma omissão com um valor verdadeiro para aquele produto; uma contagem pendente ainda não possui valor. Decida se a construção deve exigir a medição ou representar a pendência explicitamente.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Um construtor recebe argumentos e prepara a nova instância. Defina quais informações são obrigatórias, quais têm um padrão justificado e como saber que a ficha entregue está pronta.</p>
+<p>Se conseguir acompanhar o bilhete até o campo e explicar a política de abertura, o construtor está legível. O caderno sai da mesa pronto para a próxima etapa. Daí em diante, operações feitas sobre um caderno que já existe pertencem a outra conversa: seus métodos de instância.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/types-class-constructor.html">Construtores no manual Haxe</a>, <a href="https://haxe.org/manual/types-class-instance.html">Instâncias de classes</a>.</p>
+<p>A próxima aula põe ações nos objetos depois que eles já existem. A construção prepara o estado inicial; um método de instância pode consultar ou alterar esse estado ao longo da vida do caderno.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combinar condições lógicas | Guia Haxe</title><meta name="description" content="Para entrar na sessão são necessários ingresso e portão aberto. Para receber o folheto, basta ter ingresso ou estar no dia gratuito. Como escrever regras que parecem tão semelhantes, mas aceitam pessoas diferentes?">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
+<h1>Combinar condições lógicas</h1><p class="lead">Para entrar na sessão são necessários ingresso e portão aberto. Para receber o folheto, basta ter ingresso ou estar no dia gratuito. Como escrever regras que parecem tão semelhantes, mas aceitam pessoas diferentes?</p></header><p>Uma condição fornece um <code>Bool</code>: sim (<code>true</code>) ou não (<code>false</code>). Com <code>&amp;&amp;</code>, <code>||</code> e <code>!</code>, você pode combinar ou inverter essas respostas. Nesta aula você também vai descobrir quando Haxe nem precisa calcular a segunda condição.</p>
+<section><h2 id="primeiro">E, ou, não</h2><p>Neste turno há ingresso, mas o portão está fechado. Antes de rodar, tente responder quais das três frases são verdadeiras: “tenho os dois”, “tenho pelo menos um” e “o portão não está aberto”.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var temIngresso = true;
+    var portaoAberto = false;
+    Sys.println(temIngresso &amp;&amp; portaoAberto);
+    Sys.println(temIngresso || portaoAberto);
+    Sys.println(!portaoAberto);
+  }
+}</pre>
+<dl class="anatomy"><dt>temIngresso</dt><dd>Consulta uma primeira informação que já vale verdadeiro ou falso.</dd>
+<dt>&amp;&amp;</dt><dd>Lê-se “e”. As duas condições precisam valer verdadeiro.</dd>
+<dt>portaoAberto</dt><dd>Consulta a segunda informação. Se uma das duas for falsa, a condição com <code>&amp;&amp;</code> é falsa.</dd></dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true
+true</pre><p>A primeira pergunta dá falso porque falta o portão aberto. A segunda dá verdadeiro: o ingresso já basta para o <code>||</code>. Esse “ou” é inclusivo: se as duas condições forem verdadeiras, ele também aceita. Por fim, <code>!</code> inverte o valor falso de <code>portaoAberto</code>.</p></section>
+<section><h2 id="missao-1">Experimente: Abrir no dia livre</h2>
+<div class="tryhaxe" data-goal="true">
+<p class="try-task"><strong>Missão:</strong> Nesta atividade, ter passe ou ser dia livre é suficiente. Corrija o operador, sem mudar os dados. Neste dia a saída deve ser <code>true</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var temPasse = false;
+    var diaLivre = true;
+    Sys.println(temPasse &amp;&amp; diaLivre);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var temPasse = false;
+    var diaLivre = true;
+    Sys.println(temPasse || diaLivre);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>Com uma alternativa verdadeira e outra falsa, qual dos operadores aceita?</p></details></section>
+<section><h2 id="segundo">Quando a segunda pergunta nem é feita</h2><p>A pequena função <code>conferir</code> escreve “conferi” sempre que é chamada e devolve verdadeiro. Ela serve como uma campainha: se a palavra não apareceu, a função não foi executada. Conte quantas vezes a campainha deveria tocar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function conferir():Bool {
+    Sys.println(&quot;conferi&quot;);
+    return true;
+  }
+  static function main() {
+    Sys.println(false &amp;&amp; conferir());
+    Sys.println(true || conferir());
+    Sys.println(true &amp;&amp; conferir());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true
+conferi
+true</pre><p><code>false &amp;&amp; …</code> já está decidido pelo primeiro lado; <code>true || …</code> também. Só na terceira expressão, <code>true &amp;&amp; …</code>, a segunda parte é necessária. Por isso “conferi” aparece uma vez, antes da última resposta. Esse comportamento se chama curto-circuito. Não esconda uma ação obrigatória do lado direito de uma condição que pode pulá-la.</p></section>
+<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
+<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
+<tbody><tr><td>Exigir as duas autorizações</td><td><code>temSenha &amp;&amp; temBilhete</code></td><td>A falta de qualquer uma impede a entrada.</td></tr>
+<tr><td>Aceitar uma alternativa</td><td><code>temSenha || temBilhete</code></td><td>Uma das duas basta; ter ambas também vale.</td></tr>
+<tr><td>Perguntar pela ausência</td><td><code>!estaFechada</code></td><td>Inverte uma condição já booleana.</td></tr></tbody></table></div>
+<section><h2 id="missao-2">Experimente: Exigir silêncio</h2>
+<div class="tryhaxe" data-goal="false&#10;true">
+<p class="try-task"><strong>Missão:</strong> A sala só serve para leitura se estiver aberta e não houver barulho. Corrija as duas verificações; com barulho a resposta deve ser <code>false</code>, sem ele deve ser <code>true</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var salaAberta = true;
+    var temBarulho = true;
+    Sys.println(salaAberta &amp;&amp; temBarulho);
+    temBarulho = false;
+    Sys.println(salaAberta &amp;&amp; temBarulho);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var salaAberta = true;
+    var temBarulho = true;
+    Sys.println(salaAberta &amp;&amp; !temBarulho);
+    temBarulho = false;
+    Sys.println(salaAberta &amp;&amp; !temBarulho);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>Use o nome <code>temBarulho</code> para perguntar a informação que já existe, mas inverta a resposta antes de combiná-la.</p></details></section>
+<section><h2 id="diagnostico">Uma quantidade não é uma condição</h2><p>Aqui há três selos. A regra do clube deveria exigir “pelo menos um selo e cadastro”, mas alguém tentou usar a quantidade diretamente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var selos = 3;
+    var cadastro = true;
+    Sys.println(selos &amp;&amp; cadastro);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 17-34 : Int should be Bool
+Main.hx:5: characters 17-34 : ... For function argument 'v'</pre><p>“Int should be Bool” significa que o lado esquerdo deveria ter uma resposta verdadeira ou falsa, não o número de selos. Corrija para <code>selos &gt; 0 &amp;&amp; cadastro</code>. A comparação transforma a quantidade em uma pergunta concreta. Evite simplesmente trocar três por <code>true</code>: isso esconderia a regra.</p>
+<details><summary>Ver o arquivo corrigido e o resultado</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var selos = 3;
+    var cadastro = true;
+    Sys.println(selos &gt; 0 &amp;&amp; cadastro);
+  }
+}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre></details>
+<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
+<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Complete com o operador que exige as duas condições.</p>
+<div class="ex-code">temLuz <input data-answer="&amp;&amp;" aria-label="Complete a instrução"> temChave</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Em <code>true || conferir()</code>, o que acontece?</p>
+<label><input type="radio" name="q-logica"> O resultado é verdadeiro e a função não é chamada.</label>
+<label><input type="radio" name="q-logica"> A função é sempre chamada antes da resposta.</label>
+<label><input type="radio" name="q-logica"> O resultado é falso porque falta a segunda resposta.</label></div>
+<details><summary>Conferir o motivo da resposta</summary><p>O primeiro valor já torna o “ou” verdadeiro; não é preciso consultar o outro.</p></details></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha <code>&amp;&amp;</code> quando ambas as regras forem necessárias, <code>||</code> quando uma bastar e <code>!</code> para inverter uma resposta. Pergunte em voz alta: “se a primeira condição já decidir o resultado, a segunda ainda deve executar alguma ação?”.</p><p>Na próxima parte do percurso, os operadores de atribuição deixam de fazer perguntas e passam a alterar o valor guardado.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

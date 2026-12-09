@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operadores de atribuição | Guia Haxe</title><meta name="description" content="No caixa da feira há quinze fichas. Entram cinco, saem oito e, no fim, a banca dobra o saldo numa promoção. Se você escrever apenas o número que entrou ou saiu, o saldo anterior desaparece. Como atualizar sem começar de novo?">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
+<h1>Operadores de atribuição</h1><p class="lead">No caixa da feira há quinze fichas. Entram cinco, saem oito e, no fim, a banca dobra o saldo numa promoção. Se você escrever apenas o número que entrou ou saiu, o saldo anterior desaparece. Como atualizar sem começar de novo?</p></header><p>Atribuir é guardar um valor num nome. Uma atribuição composta combina uma operação com a escrita do resultado de volta na mesma variável. Você vai escolher entre substituir um total e ajustá-lo.</p>
+<section><h2 id="primeiro">Siga as fichas de uma operação para a outra</h2><p>Leia as linhas de cima para baixo. Anote o saldo após cada mudança, sem voltar ao quinze inicial. O número à direita indica o que fazer com o saldo daquele momento.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 15;
+    saldo += 5;
+    Sys.println(saldo);
+    saldo -= 8;
+    Sys.println(saldo);
+    saldo *= 2;
+    Sys.println(saldo);
+  }
+}</pre>
+<dl class="anatomy"><dt>saldo</dt><dd>É a variável que será lida e, em seguida, atualizada.</dd>
+<dt>+=</dt><dd>Soma o valor da direita ao valor que a variável já tem e guarda o resultado na própria variável.</dd>
+<dt>5;</dt><dd>Entraram cinco fichas. O número cinco é o acréscimo, não o total do caixa.</dd></dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+20
+12
+24</pre><p>O saldo sobe de quinze para vinte, desce de vinte para doze e só então dobra para vinte e quatro. Com uma variável numérica simples, <code>saldo += 5</code> comunica a mesma atualização que <code>saldo = saldo + 5</code>.</p></section>
+<section><h2 id="missao-1">Experimente: Não perder o estoque de sementes</h2>
+<div class="tryhaxe" data-goal="17">
+<p class="try-task"><strong>Missão:</strong> Já existem doze sementes; a entrega traz mais cinco. Altere somente o operador para que a saída seja <code>17</code>, sem substituir os valores por um total pronto.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var sementes = 12;
+    sementes = 5;
+    Sys.println(sementes);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var sementes = 12;
+    sementes += 5;
+    Sys.println(sementes);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>O número cinco é o acréscimo. O sinal que você procura inclui uma soma e uma atribuição.</p></details></section>
+<section><h2 id="segundo">Substituir não é aumentar</h2><p>Agora há três pontos, mas uma recontagem informa um novo total de dez. Mais tarde chegam dez pontos adicionais. Observe que o mesmo número à direita exige operadores diferentes nas duas situações.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pontos = 3;
+    var anterior = pontos;
+    pontos = 10;
+    Sys.println(anterior);
+    Sys.println(pontos);
+    pontos += 10;
+    Sys.println(pontos);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+10
+20</pre><p><code>anterior</code> guardou uma cópia do inteiro três. <code>pontos = 10</code> descarta o total anterior de <code>pontos</code>, sem tocar na cópia. <code>pontos += 10</code> conserva a contagem e soma dez. Se um recibo disser “novo total”, escolha <code>=</code>; se disser “mais dez”, use <code>+=</code>.</p></section>
+<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
+<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
+<tbody><tr><td>Corrigir para o total informado</td><td><code>saldo = 20</code></td><td>A quantidade antiga não interessa.</td></tr>
+<tr><td>Registrar uma entrada</td><td><code>saldo += 5</code></td><td>Adiciona ao que já existia.</td></tr>
+<tr><td>Registrar uma retirada</td><td><code>saldo -= 8</code></td><td>Desconta da quantidade anterior.</td></tr>
+<tr><td>Repetir um lote</td><td><code>saldo *= 2</code></td><td>Multiplica a quantidade anterior pelo fator.</td></tr></tbody></table></div>
+<section><h2 id="missao-2">Experimente: Triplicar antes de separar as amostras</h2>
+<div class="tryhaxe" data-goal="16">
+<p class="try-task"><strong>Missão:</strong> A cooperativa triplica um lote de seis antes de retirar duas amostras. O código atual soma três. Corrija uma operação para o laboratório mostrar <code>16</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var estoque = 6;
+    estoque += 3;
+    estoque -= 2;
+    Sys.println(estoque);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var estoque = 6;
+    estoque *= 3;
+    estoque -= 2;
+    Sys.println(estoque);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>O primeiro ajuste é por fator, não por quantidade acrescentada. Preserve a ordem das linhas.</p></details></section>
+<section><h2 id="diagnostico">A atualização exige uma variável que aceite outro valor</h2><p>Leia a palavra usada na declaração abaixo. O problema não está no tamanho da soma: a variável foi declarada com uma promessa incompatível com ela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final saldo = 9;
+    saldo += 2;
+    Sys.println(saldo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-10 : Cannot assign to final</pre><p>“Cannot assign to final” informa que o nome <code>saldo</code> não pode ser reatribuído. Apesar de curto, <code>+=</code> ainda escreve um novo valor. Se o saldo realmente muda, declare <code>var saldo = 9;</code>. Se precisar preservar o saldo original, mantenha <code>final</code> e guarde a soma em outro nome.</p>
+<details><summary>Ver o arquivo corrigido e o resultado</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 9;
+    saldo += 2;
+    Sys.println(saldo);
+  }
+}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+11</pre></details>
+<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
+<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Quatro caixas saíram de um estoque já contado. Complete o operador.</p>
+<div class="ex-code">caixas <input data-answer="-=" aria-label="Complete a instrução"> 4;</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Com <code>var pontos = 8;</code>, qual linha guarda cinco, ignorando o oito?</p>
+<label><input type="radio" name="q-atribuicao"> <code>pontos += 5;</code></label>
+<label><input type="radio" name="q-atribuicao"> <code>pontos *= 5;</code></label>
+<label><input type="radio" name="q-atribuicao"> <code>pontos = 5;</code></label></div>
+<details><summary>Conferir o motivo da resposta</summary><p>O sinal simples substitui o total. Os operadores compostos leem o valor antigo primeiro.</p></details></section>
+<section><h2 id="resumo">Resumo</h2><p>Reconstrua cada operação com palavras: “passa a valer”, “aumenta em”, “diminui em” ou “multiplica por”. A frase escolhida deve descrever a situação real, não apenas produzir um número plausível em um exemplo.</p><p>Se a mudança for sempre de uma unidade, a aula seguinte mostra o incremento e o decremento.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

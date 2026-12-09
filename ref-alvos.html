@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: matriz dos alvos testados | Guia Haxe</title><meta name="description" content="Compare o mesmo programa executado em eval, JavaScript/Node, Python, Neko, HashLink e C++, com ferramentas, comandos e limites de cada prova."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: matriz dos alvos testados</h1><p class="lead">“Compilou” e “rodou” não são a mesma informação. Nesta matriz seis caminhos partiram do mesmo Main.hx e chegaram a uma execução verificada. Compare o produto, o programa que o abriu e a saída de trace, sem atribuir a um alvo uma prova feita em outro.</p></header>
 <p>A fonte imprime uma única mensagem fixa, sem data, sorteio ou entrada externa. As transcrições de cada linha da matriz foram obtidas separadamente no laboratório do curso. O diretório de cada teste é novo. A configuração usa Haxe 4.3.7; a prova não afirma compatibilidade com toda versão de cada plataforma nem com todas as APIs existentes.</p>
 <p>JavaScript abaixo foi executado em Node, sem DOM. Isso testa o programa de console do exemplo, não uma interface de navegador. HashLink foi testado pela máquina virtual em bytecode; o ensaio não cobre extensões multimídia nem o modo HL/C. C++ gerou e executou produto nativo com a cadeia C++ instalada no laboratório.</p>
-<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#matriz">A mesma fonte, seis percursos</a></li><li><a href="#scripts">JavaScript e Python: arquivo de saída não é execução</a></li><li><a href="#vms">Neko e HashLink: bytecodes diferentes</a></li><li><a href="#nativo">C++: medir o executável e não só os fontes</a></li><li><a href="#limites">Linguagem comum não implica API de ambiente comum</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#matriz">A mesma fonte, seis percursos</a></li><li><a href="#scripts">JavaScript e Python: arquivo de saída não é execução</a></li><li><a href="#vms">Neko e HashLink: bytecodes diferentes</a></li><li><a href="#nativo">C++: medir o executável e não só os fontes</a></li><li><a href="#limites">Linguagem comum não implica API de ambiente comum</a></li><li><a href="#contrato">Comece pelo resultado que precisa viajar, não pelo nome do alvo</a></li><li><a href="#texto">Uma mesma figura, mais de uma medida de tamanho</a></li><li><a href="#ambientes-js">Quando o tipo existe, mas a janela do navegador não</a></li><li><a href="#terminal-ou-nao">O que promete um ramo específico para terminal?</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
 <section id="matriz"><h2>A mesma fonte, seis percursos</h2>
 <p>Use a coluna de produto para achar o que deve existir após a compilação. Em seguida use a coluna de execução para saber o que realmente precisa acontecer antes de dizer que o aplicativo rodou.</p>
 <div class="table-wrap"><table class="ref"><caption>Matriz verificada</caption><thead><tr><th scope="col">Alvo</th><th scope="col">Produto ou modo</th><th scope="col">Execução observada</th><th scope="col">Linha da aplicação neste ensaio</th></tr></thead><tbody>
@@ -107,6 +107,176 @@ Main.hx:3: feira:4</pre>
 <pre class="term" data-exemplo="sys-js" data-comando="haxe -main Main --js feito.js" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --js feito.js
 Main.hx:3: characters 9-16 : Accessing this field requires a system platform (php,neko,cpp,etc.)</pre>
 <p>O compilador recusou esse campo na geração comum de JavaScript. Não confunda a fonte original da matriz, que usa trace, com esta amostra deliberadamente diferente. O erro é de disponibilidade para o alvo, não de grafia da mensagem.</p>
+</section>
+<section id="contrato"><h2>Comece pelo resultado que precisa viajar, não pelo nome do alvo</h2>
+<p>Uma feira usa um programa para escrever o nome de um produto e o dobro da quantidade de caixas. A pessoa do caixa quer a mesma conta em duas máquinas. Isso ainda não exige que as duas tenham a mesma tela, o mesmo formato de executável ou a mesma rotina de instalação. Primeiro combine o que precisa ser igual. Neste caso, para três caixas de mel, o conteúdo do bilhete deve dizer mel e seis.</p>
+<p>Tire a conta de dentro de qualquer conversa com a tela. A pequena função que prepara o bilhete recebe dados e devolve dados. A função principal decide mostrá-lo. Essa separação permite testar a mesma regra com dois executores sem fingir que a maneira de escrever no terminal é idêntica em todo lugar. Leia o resultado do cálculo e o detalhe de apresentação como duas verificações diferentes.</p>
+<div class="table-wrap"><table class="ref"><caption>Perguntas para aceitar uma entrega em outra plataforma</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Sinal que interessa</th><th scope="col">Sinal que não basta</th></tr></thead><tbody>
+<tr><td>A regra de negócio concorda?</td><td>Mesmos dados de entrada produzem o mesmo bilhete combinado.</td><td>O nome da linguagem no arquivo é o mesmo.</td></tr>
+<tr><td>O produto chega a iniciar?</td><td>O executor do destino abriu o produto e a função principal foi alcançada.</td><td>A compilação não imprimiu nenhuma reclamação.</td></tr>
+<tr><td>A interface prometida existe?</td><td>O ambiente real fornece os recursos que a tela ou o terminal vai usar.</td><td>O destino usa JavaScript, portanto parece compatível com qualquer tela.</td></tr>
+<tr><td>Quem recebe tem a dependência correta?</td><td>A entrega informa o tipo do produto e com qual executor foi verificada.</td><td>O arquivo abre como texto num editor.</td></tr>
+</tbody></table></div>
+<h3 id="caso-regra-node">O bilhete calculado na versão JavaScript executada pelo Node</h3>
+<p>O arquivo gerado contém a regra e o ponto de entrada. O executor roda o arquivo somente depois de uma compilação bem-sucedida. O nome do arquivo fonte e o número da linha aparecem antes do conteúdo do bilhete neste ensaio. Eles pertencem à apresentação do rastreio.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="regra-node">class Main {
+  static function bilhete(nome:String, unidades:Int):String {
+    return nome + &quot;:&quot; + (unidades * 2);
+  }
+  static function main() {
+    var linha = bilhete(&quot;mel&quot;, 3);
+    trace(linha);
+  }
+}</pre>
+<pre class="term" data-exemplo="regra-node" data-comando="haxe -main Main --js bilhete.js &amp;&amp; node bilhete.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js bilhete.js &amp;&amp; node bilhete.js
+Main.hx:7: mel:6</pre>
+<p>Se a saída mudar para oito depois de você alterar a quantidade, compare essa parte primeiro. Se apenas o número de linha mudar depois de inserir um comentário, a conta continua a mesma. Isso não torna o prefixo inútil: ele ajuda a localizar qual chamada imprimiu o texto.</p>
+<h3 id="caso-regra-python">O mesmo bilhete com outra apresentação do rastreio</h3>
+<p>A fonte acima é a mesma do ensaio anterior, inclusive a forma de mostrar a linha. Desta vez o executável que lê o produto é o interpretador Python. A diferença no terminal não indica que uma das multiplicações deu outro resultado.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="regra-python">class Main {
+  static function bilhete(nome:String, unidades:Int):String {
+    return nome + &quot;:&quot; + (unidades * 2);
+  }
+  static function main() {
+    var linha = bilhete(&quot;mel&quot;, 3);
+    trace(linha);
+  }
+}</pre>
+<pre class="term" data-exemplo="regra-python" data-comando="haxe -main Main --python bilhete.py &amp;&amp; python3 bilhete.py" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --python bilhete.py &amp;&amp; python3 bilhete.py
+mel:6</pre>
+<p>Se a aplicação precisar gerar um arquivo de dados para outra ferramenta, defina um formato de saída explícito ao preparar a entrega. Um rastreio pensado para quem desenvolve não é automaticamente um contrato estável para quem consome seus dados.</p>
+
+</section>
+<section id="texto"><h2>Uma mesma figura, mais de uma medida de tamanho</h2>
+<p>Uma etiqueta de mala leva a figura de um foguete. A pessoa vê uma figura. O computador pode contar unidades de texto, pontos de código ou bytes de uma determinada codificação. Essas perguntas parecem iguais quando a palavra do exemplo tem só letras simples. A figura ajuda a separar as medidas. O primeiro número do próximo relatório vem do tamanho da string naquele destino. O segundo vem da quantidade de bytes da sua representação em UTF-8.</p>
+<p>Este é um teste pequeno, não um método geral para contar o que alguém vê na tela. Um desenho visível pode ser composto de vários pontos de código. Nem a contagem de unidades da string, nem a de bytes resolve sozinha a regra visual de qualquer aplicativo. Aqui interessa uma decisão prática: se o limite de uma etiqueta é medido em bytes, teste bytes; se é um limite de apresentação, descubra que unidade o produto promete.</p>
+<h3 id="caso-medida-eval">Medir o foguete no interpretador</h3>
+<p>Observe as duas colunas separadas por dois-pontos. Apesar de a string ter tamanho um neste ensaio do interpretador, sua representação usada no teste ocupa quatro bytes. Olhar só o primeiro número não responderia se o símbolo cabe num campo de três bytes.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="medida-eval">class Main {
+  static function main() {
+    var icone = &quot;🚀&quot;;
+    trace(icone.length + &quot;:&quot; + haxe.io.Bytes.ofString(icone).length);
+  }
+}</pre>
+<pre class="term" data-exemplo="medida-eval" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: 1:4</pre>
+<p>Anote as duas medidas antes de trocar o alvo. O próximo teste não edita a figura nem usa uma segunda fonte parecida. Isso reduz o risco de atribuir ao alvo uma diferença causada por outro caractere que se parece com o primeiro.</p>
+<h3 id="caso-medida-js">Medir exatamente o mesmo foguete em JavaScript</h3>
+<p>No JavaScript, o tamanho da string conta unidades de código UTF-16. O foguete usado aqui ocupa duas dessas unidades. O resultado não quer dizer que a etiqueta ganhou uma figura extra, nem que a conversão usada pelo teste dobrou o número de bytes.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="medida-js">class Main {
+  static function main() {
+    var icone = &quot;🚀&quot;;
+    trace(icone.length + &quot;:&quot; + haxe.io.Bytes.ofString(icone).length);
+  }
+}</pre>
+<pre class="term" data-exemplo="medida-js" data-comando="haxe -main Main --js medida.js &amp;&amp; node medida.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js medida.js &amp;&amp; node medida.js
+Main.hx:4: 2:4</pre>
+<p>Se você dividisse a etiqueta na metade usando o índice intermediário da string deste alvo, poderia cortar o par de unidades que representa o foguete. Para um protocolo de dados, especifique a codificação e a unidade de comprimento em vez de escrever apenas “tamanho”.</p>
+<h3 id="caso-medida-py">Conferir a terceira combinação sem inferir pela aparência</h3>
+<p>A versão Python registra o mesmo par numérico do interpretador neste exemplo particular. O rastreio aparece sem o prefixo de arquivo e linha nesse destino. Compare primeiro os números; o prefixo não faz parte da etiqueta.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="medida-py">class Main {
+  static function main() {
+    var icone = &quot;🚀&quot;;
+    trace(icone.length + &quot;:&quot; + haxe.io.Bytes.ofString(icone).length);
+  }
+}</pre>
+<pre class="term" data-exemplo="medida-py" data-comando="haxe -main Main --python medida.py &amp;&amp; python3 medida.py" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --python medida.py &amp;&amp; python3 medida.py
+1:4</pre>
+<p>A concordância entre dois destinos neste ensaio não permite afirmar que todo processamento de texto coincidirá em todo alvo. Se o seu produto também aceita acentos combinados ou sequências de figuras, acrescente casos específicos para a unidade que ele se comprometeu a medir.</p>
+<p>Nos três terminais a medição de bytes concorda para o mesmo símbolo. Essa observação é forte o bastante para escolher o teste de um campo de quatro bytes neste exemplo. Ela não promete que o uso total de memória do programa seja quatro bytes. Memória interna, arquivo codificado e espaço visual na tela são três orçamentos diferentes.</p>
+</section>
+<section id="ambientes-js"><h2>Quando o tipo existe, mas a janela do navegador não</h2>
+<p>Uma página tem um documento, e o título desse documento pode aparecer na aba do navegador. Um programa de terminal que executa JavaScript normalmente não trabalha com uma aba. Ambos podem receber código para o mesmo alvo, mas não oferecem a mesma casa para o programa morar. Essa diferença aparece em etapas distintas: na escolha do pacote disponível para o alvo e, depois, na existência dos objetos que o programa tenta acessar.</p>
+<p>Leia as próximas três chamadas como um ensaio controlado. A primeira faz uma pergunta ao compilador de um alvo não JavaScript. A segunda constrói para o alvo correto, mas abre o produto sem uma janela. A terceira continua no mesmo executor sem janela e trata essa condição antes de acessar o documento. Nenhuma delas prova que uma página apareceu visualmente em um navegador.</p>
+<h3 id="caso-dom-em-eval">Recusa antes da execução: pacote reservado ao JavaScript</h3>
+<p>Mesmo com tratamento de exceção na fonte, o compilador precisa conseguir resolver os nomes do programa para o alvo escolhido. Aqui a referência ao documento está ligada a um pacote JavaScript. O interpretador não aceita esse acesso só porque ele aparece dentro de uma tentativa protegida.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="dom-em-eval">class Main {
+  static function main() {
+    try {
+      trace(js.Browser.document.title);
+    } catch (e:Dynamic) {
+      trace(Std.string(e));
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="dom-em-eval" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 13-23 : You cannot access the js package while targeting eval (for js.Browser)</pre>
+<p>A captura só pode tratar algo lançado por um programa que chegou a executar. Ela não encobre um pacote que o compilador não deixa usar. Mude o alvo se o objetivo for gerar JavaScript; se quiser manter a regra portável, afaste a parte que pede uma janela.</p>
+<h3 id="caso-dom-em-node">Compila para JS, mas a execução não encontra uma janela</h3>
+<p>Nesta chamada a compilação termina e o Node começa a executar o arquivo. O exemplo captura a exceção real e mostra seu texto; por isso a execução pode terminar normalmente mesmo depois de descrever um problema. O erro do terminal anterior não era dessa espécie.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="dom-em-node">class Main {
+  static function main() {
+    try {
+      trace(js.Browser.document.title);
+    } catch (e:Dynamic) {
+      trace(Std.string(e));
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="dom-em-node" data-comando="haxe -main Main --js janela.js &amp;&amp; node janela.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js janela.js &amp;&amp; node janela.js
+Main.hx:6: ReferenceError: window is not defined</pre>
+<p>Não troque o nome do documento para outro nome inventado. Primeiro decida onde a função deverá rodar. Se a promessa é manipular uma página, faça também um teste em uma página real. Se a promessa inclui o terminal, dê a ele um comportamento que não precise da janela.</p>
+<h3 id="caso-dom-com-guarda">Fazer uma escolha explícita antes de usar o documento</h3>
+<p>O pequeno teste usa a operação de JavaScript que pergunta pelo tipo de um nome sem exigir que o nome exista. Verifica janela e documento antes de tentar ler o título. A alternativa do terminal produz uma frase selecionada pela aplicação.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="dom-com-guarda">class Main {
+  static function main() {
+    var temJanela:Bool = js.Syntax.code(&quot;typeof window !== &#x27;undefined&#x27; &amp;&amp; typeof document !== &#x27;undefined&#x27;&quot;);
+    if (temJanela) {
+      trace(js.Browser.document.title);
+    } else {
+      trace(&quot;sem documento&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="dom-com-guarda" data-comando="haxe -main Main --js janela.js &amp;&amp; node janela.js" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js janela.js &amp;&amp; node janela.js
+Main.hx:7: sem documento</pre>
+<p>Esse ensaio comprova a alternativa sem documento. Ele não testa a leitura do título em uma aba existente. Para aceitar a interface visual, fixe um título conhecido numa página, carregue o produto nela e confira o resultado nesse ambiente. Não substitua esse teste pelo sucesso da compilação.</p>
+
+</section>
+<section id="terminal-ou-nao"><h2>O que promete um ramo específico para terminal?</h2>
+<p>Um serviço de pedidos lê palavras na linha de comando. Outra entrega do mesmo projeto só precisa mostrar que não oferece pedidos por esse canal. A regra comum pode ficar na fonte e os meios de entrada podem ser separados na compilação. Em vez de presumir que o arquivo está num terminal porque uma ferramenta foi aberta ali, olhe o alvo para o qual a fonte foi construída. Um arquivo JavaScript executado pelo Node continua sendo o alvo JavaScript do compilador.</p>
+<p>Uma condição de compilação elimina o ramo que não se aplica a um determinado produto. Ela não instala uma janela no terminal e tampouco instala leitura de terminal numa página. A distinção é útil para escrever mensagens honestas. Se o produto não implementa um canal, diga isso claramente; retornar uma lista vazia poderia sugerir que o canal existe e que a pessoa apenas esqueceu de enviar dados.</p>
+<h3 id="caso-ramo-hl">Um pedido de verdade passado ao bytecode HashLink</h3>
+<p>O programa que abre o bytecode recebe dois argumentos depois do nome do produto. A aplicação lê os argumentos pelo ramo de sistema e os junta com uma marca visível. A saída foi produzida pela execução do bytecode, não por uma varredura na fonte do programa.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="ramo-hl">class Main {
+  static function main() {
+    #if sys
+    var palavras = Sys.args();
+    trace(&quot;pedido=&quot; + palavras.join(&quot;|&quot;));
+    #else
+    trace(&quot;sem entrada de terminal neste ramo&quot;);
+    #end
+  }
+}</pre>
+<pre class="term" data-exemplo="ramo-hl" data-comando="haxe -main Main --hl pedidos.hl &amp;&amp; hl pedidos.hl norte sul" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --hl pedidos.hl &amp;&amp; hl pedidos.hl norte sul
+Main.hx:5: pedido=norte|sul</pre>
+<p>A marca entre as duas palavras ajuda a conferir que existem duas entradas. Na documentação da entrega, mostre o nome do executor e a posição dos argumentos. Só informar que o produto é bytecode não diz à pessoa como fornecer um pedido.</p>
+<h3 id="caso-ramo-js">A mesma fonte em JS opta por não oferecer aquela entrada</h3>
+<p>As duas palavras ainda fazem parte da chamada do Node. A fonte construída para esse alvo, porém, escolhe o outro ramo. Esse ramo não promete ler argumentos de Node e portanto não precisa fingir que recebeu ou perdeu o pedido.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="ramo-js">class Main {
+  static function main() {
+    #if sys
+    var palavras = Sys.args();
+    trace(&quot;pedido=&quot; + palavras.join(&quot;|&quot;));
+    #else
+    trace(&quot;sem entrada de terminal neste ramo&quot;);
+    #end
+  }
+}</pre>
+<pre class="term" data-exemplo="ramo-js" data-comando="haxe -main Main --js pedidos.js &amp;&amp; node pedidos.js norte sul" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --js pedidos.js &amp;&amp; node pedidos.js norte sul
+Main.hx:7: sem entrada de terminal neste ramo</pre>
+<p>Uma integração feita especificamente para Node poderia usar a API desse ambiente e teria de ser testada como tal. Isso seria uma implementação adicional, não uma propriedade automática de todos os produtos JavaScript. O rótulo do teste deve dizer o que foi realmente executado.</p>
+
 </section>
 <section id="praticar"><h2>Experimente: confira o entendimento</h2>
 <p>As seis provas de plataforma estão registradas nos comandos acima. As caixas executam apenas a regra portátil do exercício no mecanismo do guia e no teste nativo; não instalam outros runtimes nem repetem uma compilação C++ dentro do editor.</p>

@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adicionar extensões estáticas com using | Guia Haxe</title>
+<meta name="description" content="Entenda o receptor de uma extensão estática, compare a chamada direta com a forma de método e acompanhe uma cadeia de transformações.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Adicionar extensões estáticas com using</h1><p class="lead">Uma função de oficina recebe uma palavra como primeiro ingrediente. Com using, o programa pode escrever essa palavra à esquerda do ponto e ler a operação como uma ação sobre ela. A função continua estática; o tipo original não ganhou um novo membro permanente.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine uma pequena gráfica. A oficina conhece a regra para imprimir a quantidade depois do nome da fruta e a regra para desenhar uma moldura em volta de um rótulo. As palavras não precisam saber nada sobre a gráfica. Vamos escrever as regras em um arquivo separado e usar duas grafias para pedir o mesmo serviço.</p>
+<p>Uma função estática pode ser chamada a partir do nome de sua classe. Se o primeiro parâmetro é do tipo adequado, Haxe também pode considerar a função como extensão quando a classe que a oferece está disponível por using. Na chamada de extensão, o valor à esquerda do ponto ocupa a primeira posição da chamada estática. Os argumentos que você ainda escreve entre parênteses ocupam as posições seguintes. É uma mudança na maneira de escrever a chamada, não uma alteração da implementação da classe de origem.</p>
+<p>O primeiro argumento já não aparece duas vezes. Por exemplo, se a palavra está à esquerda do ponto, o campo de argumentos não precisa repetir essa palavra. Essa é uma das diferenças que vamos verificar no terminal. Outra é a prioridade de um membro que já existe de verdade no tipo. A extensão não toma à força o lugar de uma operação existente. Sempre que a sintaxe curta parecer mágica, escreva a chamada estática correspondente no papel e marque quem recebe cada valor.</p>
+</section>
+<section id="passo-1"><h2>1. Ler a função como um serviço de dois argumentos</h2>
+<p>A primeira versão ainda não usa extensão. O cliente conhece o nome curto da classe fornecedora por meio de import e faz uma chamada estática comum. Identifique o lugar que recebe o texto e o lugar que recebe a quantidade. Essa versão é o desenho de referência; qualquer grafia de extensão que apresentarmos deve respeitar a mesma ordem lógica.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo1">import oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(Rotulos.colar(&quot;uva&quot;,2));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="passo1">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<dl class="anatomy"><dt><code>oficina/Rotulos.hx</code></dt><dd>Arquivo do fornecedor. Contém as regras estáticas e não precisa alterar a implementação da classe String da linguagem.</dd>
+<dt><code>colar(s:String,quant:Int)</code></dt><dd>O primeiro parâmetro aceita o receptor futuro. O segundo continua sendo fornecido explicitamente mesmo na grafia de extensão.</dd>
+<dt><code>import oficina.Rotulos;</code></dt><dd>O primeiro cliente só usa a chamada direta. Esse import torna o nome curto disponível, sem abrir por si a grafia de extensão.</dd>
+<dt><code>Rotulos.colar(&quot;uva&quot;,2)</code></dt><dd>Chamada de referência: os dois argumentos aparecem na ordem da assinatura. Compare-a com a forma usando um ponto sobre a palavra no passo seguinte.</dd></dl>
+<p>Grave Main.hx na pasta inicial do exemplo e, quando indicado, a fonte Rotulos.hx dentro de oficina. O caminho de cada fonte é mostrado acima do bloco; a declaração package faz parte do código auxiliar. Abra o terminal na pasta de Main.hx e digite o comando depois do cifrão. Os exemplos são conjuntos independentes, inclusive o que troca o conteúdo de Rotulos para demonstrar prioridade. Não mescle a oficina de um passo com o cliente de outro durante a primeira leitura.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>A função da oficina recebe uma string seguida de um inteiro. Ela junta a palavra, um separador e a quantidade para produzir outro texto. A impressão está em Main: o serviço em si só retorna o rótulo. A segunda função na fonte auxiliar ainda não foi chamada e por isso não desenha moldura nenhuma. Antes de continuar, trace uma seta da palavra uva para o parâmetro s e outra do número dois para o parâmetro quant. A posição dessas setas permanecerá importante mesmo depois que a escrita mudar.</p>
+</section>
+<section id="passo-2"><h2>2. Colocar o primeiro ingrediente antes do ponto</h2>
+<p>Troque a declaração de cabeçalho para using e mantenha o fornecedor. O cliente agora lê a instrução como uma ação pedida à palavra. Observe que o texto deixou de aparecer dentro dos parênteses da operação da oficina. Não foi esquecido: ele aparece à esquerda do ponto, na posição que chamaremos de receptor da extensão.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo2">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="passo2">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2</pre>
+<p>A mesma quantidade ainda aparece como argumento escrito porque ela corresponde ao segundo parâmetro da função estática. Não há um novo objeto de oficina colado à string nem um método gravado em todas as palavras de todos os arquivos. A resolução acontece quando o compilador lê este módulo com a declaração using disponível. Se outro arquivo não trouxer a extensão e tentar a mesma grafia, a existência de uma chamada que funcionou aqui não será uma prova de que funcionará lá. Você continua podendo usar a forma direta quando ela for mais esclarecedora.</p>
+</section>
+<section id="passo-3"><h2>3. Passar o resultado de uma etapa para a próxima</h2>
+<p>O rótulo montado será emoldurado. Como a primeira operação devolve String e a operação seguinte recebe String como primeiro parâmetro, podemos ligar as duas. Pense no resultado intermediário antes de olhar o terminal. Depois compare com as linhas que separam as etapas em variáveis e permitem ver exatamente o que foi entregue à segunda regra.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo3">using oficina.Rotulos;
+class Main {
+  static function main() {
+    var parcial = &quot;uva&quot;.colar(2);
+    Sys.println(parcial);
+    Sys.println(parcial.moldurar());
+    Sys.println(&quot;uva&quot;.colar(2).moldurar());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="passo3">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2
+[uva:2]
+[uva:2]</pre>
+<p>A cadeia é avaliada da esquerda para a direita na dependência dos resultados: para emoldurar o rótulo é preciso que o rótulo já exista. Os dois últimos pedidos de impressão produzem a mesma forma visual. Um deles usa a variável intermediária; o outro alimenta a segunda operação diretamente. Não escolha a cadeia mais comprida por parecer mais experiente. Quando uma etapa tem significado próprio, guardar seu resultado em um nome ajuda a medir, testar e explicar. Quando a corrente é curta e cada verbo descreve seu trabalho, a leitura encadeada pode ser mais natural.</p>
+<h3>Experimente: Colar a quantidade solicitada</h3>
+<p>Reconstrua a chamada direta com dois argumentos e indique qual deles precisa mudar para a nova quantidade. A alteração não depende da pontuação desenhada pela regra.</p>
+<div class="tryhaxe" data-goal="luz:3"><p class="try-task"><strong>Missão:</strong> A gráfica pediu três unidades de luz. A forma de extensão já está pronta. Troque apenas o argumento que representa a quantidade, preservando a palavra receptora e o fornecedor.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;luz&quot;.colar(1));
+  }
+}</pre>
+<pre class="script" data-file="oficina/Rotulos.hx" data-exemplo="m1i">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;luz&quot;.colar(3));
+  }
+}</pre>
+<pre class="solucao" data-file="oficina/Rotulos.hx" data-exemplo="m1s">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A string antes do ponto já preenche a primeira posição. O valor entre parênteses segue para o parâmetro inteiro.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+luz:1</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+luz:3</pre>
+<p>A saída confirma que o receptor foi preservado. Só a quantidade, que viaja como segundo parâmetro na assinatura estática, mudou entre as duas versões.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Saber qual função ganha quando o nome já existe</h2>
+<p>Vamos usar uma versão diferente da oficina. Ela oferece uma função estática com o mesmo nome de uma operação que String já possui. As duas devolvem palavras diferentes de propósito, assim o resultado indica sem ambiguidade qual corpo foi chamado. Observe a chamada com ponto sobre a palavra e a chamada direta à classe auxiliar.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo4">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;rio&quot;.toUpperCase());
+    Sys.println(oficina.Rotulos.toUpperCase(&quot;rio&quot;));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="passo4">package oficina;
+class Rotulos {
+  public static function toUpperCase(s:String):String
+    return &quot;decorado&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+RIO
+decorado</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A palavra já possui sua própria operação de transformar letras em maiúsculas. Esse membro tem prioridade na escrita comum sobre a string. O using não o substitui pela nossa função. A segunda chamada nomeia explicitamente a classe de oficina e por isso escolhe a outra implementação. O objetivo não é dar nomes conflitantes a operações reais. O conflito aqui é uma experiência controlada que revela a regra. Em código de produção, prefira um nome que diga qual decoração adicional você quer, em vez de confundir quem conhece a operação normal da string.</p>
+<h3>Experimente: Emoldurar o rótulo completo</h3>
+<p>É possível imprimir uma palavra emoldurada e mesmo assim errar a meta se a contagem ficar do lado de fora. A ordem da cadeia é parte do exercício.</p>
+<div class="tryhaxe" data-goal="[uva:2]"><p class="try-task"><strong>Missão:</strong> Conserve a montagem inicial de uva com duas unidades. Acrescente a aplicação da moldura ao valor devolvido pela primeira chamada, não apenas ao nome da fruta.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2));
+  }
+}</pre>
+<pre class="script" data-file="oficina/Rotulos.hx" data-exemplo="m2i">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2).moldurar());
+  }
+}</pre>
+<pre class="solucao" data-file="oficina/Rotulos.hx" data-exemplo="m2s">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Escreva no papel a palavra completa depois da primeira transformação. Esse é o receptor que a regra da moldura precisa receber.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[uva:2]</pre>
+<p>Os delimitadores ficam ao redor da informação completa porque a segunda função recebeu o resultado da primeira. O nome original da fruta não foi alterado no lugar.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Escolher entre a forma direta e a forma de extensão</h2>
+<p>Um mesmo cliente pode mostrar as duas grafias lado a lado para ensinar a equivalência ao próximo integrante da oficina. A declaração using também disponibiliza a classe correspondente para a referência de tipo usada aqui. O exemplo compara os resultados, não a aparência das linhas no código. Antes de executar, escreva a chamada direta que você imagina estar por trás da chamada de extensão.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo5">using oficina.Rotulos;
+class Main {
+  static function main() {
+    var direta = Rotulos.colar(&quot;sol&quot;,3);
+    var curta = &quot;sol&quot;.colar(3);
+    Sys.println(direta);
+    Sys.println(curta);
+    Sys.println(direta == curta);
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="passo5">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sol:3
+sol:3
+true</pre>
+<p>A igualdade final compara os valores que as duas expressões produziram para a mesma entrada. Ela não afirma que toda função chamada colar em qualquer classe do projeto é equivalente. A identidade do fornecedor, o tipo do receptor e os argumentos são parte da comparação. Se você trocar a ordem de duas transformações diferentes, a saída também poderá mudar mesmo que cada transformação individual continue correta. Essa é uma boa razão para escrever pequenos testes que comparem as palavras completas e não apenas o número de linhas impressas.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Uma função estática é suficiente quando o sujeito da frase é a oficina: “a oficina cola a palavra e a contagem”. A extensão é convidativa quando o ponto de vista é a peça: “a palavra ganha a contagem e depois uma moldura”. As duas frases descrevem os mesmos ingredientes, mas guiam o olhar para tarefas diferentes. Uma boa escolha ajuda o leitor a prever o valor intermediário e quem o produz.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: chamada explícita, extensão e nomes intermediários</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>É importante que o leitor identifique exatamente o fornecedor.</td><td>Usar a chamada estática com o nome da classe.</td><td>Há extensões parecidas em diferentes setores ou a função ainda não é familiar para o público do arquivo.</td></tr>
+<tr><td>O primeiro argumento é a peça principal e o verbo fica natural após ela.</td><td>Disponibilizar a classe com using e usar a chamada de extensão.</td><td>Você quer uma leitura contínua e o tipo do receptor é claro sem consultar trechos distantes.</td></tr>
+<tr><td>Uma sequência curta transforma a mesma espécie de valor.</td><td>Encadear operações que recebem o resultado anterior.</td><td>Os nomes das etapas mostram o percurso e a ordem é fácil de prever e testar.</td></tr>
+<tr><td>Uma transformação merece diagnóstico ou tem papel próprio.</td><td>Dar um nome ao valor intermediário e chamar a próxima etapa depois.</td><td>A equipe pode querer observar essa fronteira, testar um ramo ou explicar por que uma etapa traz um resultado inesperado.</td></tr>
+</tbody></table></div>
+<p>Antes de acrescentar um novo using, procure se o receptor já tem um membro com o nome desejado. Se tiver, a chamada direta da classe auxiliar continua sendo uma forma explícita de escolher sua própria regra. Evite espalhar extensões só para encurtar chamadas raras. O custo de uma linha no cabeçalho é pequeno, mas o custo de descobrir qual fornecedor escreveu uma operação pode ser grande se os nomes forem genéricos demais.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Ao olhar uma mensagem, desenhe a chamada direta equivalente. Primeiro precisa existir uma extensão aplicável; depois a lista de argumentos deve ter o tamanho correto; finalmente cada argumento tem de servir ao parâmetro correspondente. Essas três perguntas costumam localizar o problema com menos tentativas que trocar tipos aleatoriamente. Um quarto exemplo mostra um caminho válido sem nenhuma impressão.</p>
+<h3>Usar só import e esperar a grafia de extensão</h3>
+<p>A classe está disponível pelo nome curto, mas a palavra tenta usar colar como se a extensão tivesse sido habilitada naquele arquivo. O nome do tipo auxiliar ser conhecido não dá automaticamente à string todas as suas funções estáticas.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro1">import oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="erro1">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-28 : String has no field colar</pre>
+<p>Use using no cabeçalho para essa forma de chamada, ou mantenha import e escreva a função estática com a palavra como primeiro argumento. A correção usa a primeira opção. Não há necessidade de modificar String, criar uma subclasse de palavra nem copiar a oficina inteira para Main.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao1">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="correcao1">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2</pre>
+</details>
+<h3>Esquecer o argumento que não é o receptor</h3>
+<p>A palavra à esquerda já fornece o primeiro parâmetro, mas a quantidade ainda precisa ser entregue. Veja como o diagnóstico cita o nome e o tipo esperados para o lugar que ficou vazio. A presença do ponto não transforma todos os parâmetros em opcionais.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro2">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar());
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="erro2">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-30 : Not enough arguments, expected quant:Int</pre>
+<p>Inclua o número de unidades dentro dos parênteses. A forma direta exigiria dois argumentos e o receptor já responde por um deles; sobra exatamente a quantidade. Não escreva a palavra novamente no lugar vazio, pois ela não representa o segundo ingrediente.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao2">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="correcao2">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2</pre>
+</details>
+<h3>Entregar uma palavra onde a quantidade é inteira</h3>
+<p>O número de argumentos agora está correto, mas a quantidade veio como uma expressão de texto. A oficina não prometeu interpretar palavras por extenso nem ler algarismos recebidos de um formulário.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro3">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(&quot;duas&quot;));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="erro3">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 29-35 : String should be Int
+Main.hx:4: characters 29-35 : ... For function argument &#39;quant&#39;</pre>
+<p>Se a quantidade é conhecida pelo programa, entregue um literal inteiro. Se ela viesse como texto de fora, seria preciso uma etapa própria de leitura e de tratamento de dados inválidos antes da chamada. O using não altera o contrato de tipos da função original.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao3">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;uva&quot;.colar(2));
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="correcao3">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva:2</pre>
+</details>
+<h3>Montar um rótulo sem exibi-lo</h3>
+<p>A grafia curta chama a oficina e sua regra produz um texto novo. Nada no nome colar, porém, compromete a função a escrever no terminal. Execute o arquivo e pergunte para onde foi o valor devolvido.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro4">using oficina.Rotulos;
+class Main {
+  static function main() {
+    var novo = &quot;luz&quot;.colar(3);
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="erro4">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A variável recebeu o resultado. Escreva a impressão separadamente para torná-lo visível. Esse ajuste conserva a função de transformação livre de saída: outros clientes continuam podendo aproveitar o novo rótulo para salvar, comparar ou emoldurar sem imprimir mensagens desnecessárias.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao4">using oficina.Rotulos;
+class Main {
+  static function main() {
+    var novo = &quot;luz&quot;.colar(3);
+    Sys.println(novo);
+  }
+}</pre>
+<p>Arquivo: <code>oficina/Rotulos.hx</code></p><pre class="file" data-file="oficina/Rotulos.hx" data-exemplo="correcao4">package oficina;
+class Rotulos {
+  public static function colar(s:String,quant:Int):String
+    return s + &quot;:&quot; + quant;
+  public static function moldurar(s:String):String
+    return &quot;[&quot; + s + &quot;]&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+luz:3</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao esquecer a regra, reconstrua mentalmente a versão comprida da expressão. Ela mostra a origem e as posições dos dados sem depender da sintaxe encadeada.</p>
+<dl><dt>Receptor</dt><dd>Valor à esquerda do ponto na chamada de extensão. Ocupa o lugar do primeiro parâmetro da função estática escolhida.</dd>
+<dt>Argumentos restantes</dt><dd>Correspondem aos parâmetros depois do primeiro. A grafia curta não elimina verificações de quantidade ou tipo.</dd>
+<dt>Fornecedor em contexto</dt><dd>A declaração using indica quais extensões podem participar da resolução naquele arquivo. Um import simples não habilita essa forma especial.</dd>
+<dt>Membro existente</dt><dd>Uma operação que já pertence ao tipo não é substituída por uma extensão de mesmo nome; use a classe explicitamente se precisar daquela outra regra.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a declaração que habilita as extensões desta classe no cliente.</p><div class="ex-code"><input aria-label="Declaração de extensões" data-answer="using"> oficina.Rotulos;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Em uma chamada de extensão, onde entra o valor escrito à esquerda do ponto?</p>
+<label><input type="radio" name="revisao-using"> Ele substitui todos os argumentos.</label>
+<label><input type="radio" name="revisao-using"> Ele ocupa o primeiro parâmetro da função estática.</label>
+<label><input type="radio" name="revisao-using"> Ele apenas nomeia a pasta no disco.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A grafia de extensão muda a posição visual do primeiro valor. O restante da lista de argumentos continua associado aos demais parâmetros da assinatura.</p>
+<p>Para conferir a resposta, compare a primeira chamada comprida com a segunda chamada curta. O retorno idêntico sozinho não revela a regra; as posições dos ingredientes explicam por que o resultado coincide.</p>
+</details>
+<h3>Compare duas ordens de acabamento</h3>
+<p>Uma pessoa propõe emoldurar a palavra primeiro e acrescentar a quantidade depois. Outra propõe montar o rótulo primeiro e depois emoldurar tudo. Faça um desenho dos colchetes e do separador que cada sequência produziria para a mesma fruta. Qual deles corresponde ao requisito de envolver o rótulo inteiro?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Na primeira ordem, o nome da fruta ganha colchetes e só depois recebe a quantidade, que fica fora deles. Na segunda, o texto completo já contém o separador e o número ao chegar à moldura; ambos ficam dentro. Para testar a diferença, compare o texto inteiro, não só a presença de colchetes. Assim uma mudança de ordem que conserve quase todos os caracteres ainda será detectável.</p>
+</details>
+<h3>Experimente: Escolher explicitamente a decoração da oficina</h3>
+<p>O cabeçalho está correto na tentativa inicial. A diferença que interessa é a prioridade do membro verdadeiro e a possibilidade de escolher o fornecedor pelo nome.</p>
+<div class="tryhaxe" data-goal="decorado"><p class="try-task"><strong>Missão:</strong> A gráfica quer a resposta da regra de decoração própria, não as letras maiúsculas normais da string. Nomeie a função do fornecedor em vez de tentar substituir o membro original.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(&quot;rio&quot;.toUpperCase());
+  }
+}</pre>
+<pre class="script" data-file="oficina/Rotulos.hx" data-exemplo="m3i">package oficina;
+class Rotulos {
+  public static function toUpperCase(s:String):String
+    return &quot;decorado&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">using oficina.Rotulos;
+class Main {
+  static function main() {
+    Sys.println(oficina.Rotulos.toUpperCase(&quot;rio&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="oficina/Rotulos.hx" data-exemplo="m3s">package oficina;
+class Rotulos {
+  public static function toUpperCase(s:String):String
+    return &quot;decorado&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A chamada direta permite resolver o conflito de nome sem mudar o tipo da palavra nem apagar a operação normal.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+RIO</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+decorado</pre>
+<p>O texto decorado vem da classe auxiliar. A forma curta do início continua funcionando para o propósito original das letras maiúsculas; as duas regras coexistem.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Using permite ler uma função estática como operação sobre o primeiro argumento. Ele não modifica o tipo original nem anula seus membros.</p>
+<p>Descubra primeiro a assinatura da função, depois identifique o receptor e os argumentos que sobraram. Compare a forma direta sempre que a cadeia esconder a origem de um comportamento. Uma extensão boa mantém a tipagem, torna a sequência legível e tem uma justificativa mais forte que simplesmente reduzir o número de caracteres.</p>
+<p>Na próxima aula veremos como uma coleção de código pode ser disponibilizada a um projeto pela ferramenta Haxelib.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/lf-static-extension.html">Manual Haxe: Static Extension</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

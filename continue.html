@@ -1,0 +1,266 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pular uma iteração com continue | Guia Haxe</title><meta name="description" content="Um lote tem fichas com os códigos dois, zero e três. Zero marca uma ficha descartada. Você precisa ignorá-la, mas ainda deve processar a ficha três. Como pular só o trabalho desta passagem?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Pular uma iteração com continue</h1><p class="lead">Um lote tem fichas com os códigos dois, zero e três. Zero marca uma ficha descartada. Você precisa ignorá-la, mas ainda deve processar a ficha três. Como pular só o trabalho desta passagem?</p></header>
+<p><code>continue</code> abandona o restante da passagem atual e deixa o laço seguir. Nesta aula você vai filtrar dados, decidir a posição dos contadores e conferir como uma repetição com <code>while</code> continua avançando mesmo quando um item é pulado.</p>
+<section><h2 id="ideia">A ideia</h2><p>A balança envia uma sequência de leituras. O serviço combinou que zero significa ficha descartada. Depois de um zero podem vir outras pesagens válidas da mesma remessa. O responsável quer ignorar a contribuição do zero e seguir com os próximos itens. Encerrar a lista no primeiro zero perderia informação. Somar tudo sem verificar o descarte poderia até preservar a soma desse caso, mas o contador de fichas aceitas ficaria errado.</p>
+<p>Uma passagem do laço corresponde ao trabalho de um elemento ou de uma rodada. Abandonar a parte que falta nessa passagem não desfaz as instruções já executadas. Também não remove o dado da lista original. O programa apenas deixa de executar certas ações e retorna ao mecanismo de repetição. A posição do teste é fundamental para separar o que vale para todas as leituras do que vale somente para as aprovadas.</p></section>
+<section><h2 id="passo-1">1. Ignorar uma ficha sem abandonar a lista</h2><p>A lista conserva a ordem em que as fichas chegaram. O marcador zero não deve ir ao relatório. Antes de executar, preveja se a palavra de encerramento aparece e se a ficha seguinte ao zero chega à impressão.</p><p>No papel, desenhe uma linha para cada um dos três códigos. Em cada linha, marque se a pergunta de descarte recebe verdadeiro. Nesse caso, não copie o código para a coluna de saídas. Mas deixe as linhas seguintes no papel: elas ainda representam elementos que o programa pode visitar. Se você riscar todo o restante da lista junto com o zero, terá simulado uma regra diferente.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    for (codigo in [2, 0, 3]) {
+      if (codigo == 0) continue;
+      Sys.println(codigo);
+    }
+    Sys.println(&quot;lote lido&quot;);
+  }
+}</pre><dl class="anatomy"><dt>if (codigo == 0)</dt><dd>Reconhece a ficha que não pode ser usada neste relatório.</dd><dt>continue;</dt><dd>Abandona o restante do corpo nesta passagem. O laço procura o próximo item.</dd><dt>Sys.println(codigo);</dt><dd>Só é alcançada pelas fichas que não acionaram o desvio.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+3
+lote lido</pre><p>A saída contém dois e três, não o zero. A frase de encerramento aparece depois do laço. Se o programa tivesse usado uma saída definitiva no zero, a ficha três não teria sido lida.</p><p>A frase de encerramento não pertence a nenhuma ficha. Ela confirma que o laço chegou ao fim depois de visitar os códigos disponíveis. Pular uma impressão interna não impede a impressão que está fora das chaves. Se o leitor precisar emitir um aviso por ficha examinada, inclusive pelas rejeitadas, esse aviso deverá ficar antes do desvio ou em um trecho que trate explicitamente os dois resultados do filtro.</p></section>
+<section><h2 id="passo-2">2. Separar fichas examinadas de fichas aceitas</h2><p>O relatório deste caso pede duas quantidades. A primeira informa quantos registros o equipamento leu. A segunda informa quantos atenderam à regra. Há um incremento antes do descarte e outro depois. Preveja o efeito do zero em cada contador. Uma medição inválida para a soma ainda é um documento recebido e examinado. O programa só conseguirá mostrar a diferença se os dois contadores medirem atividades em pontos diferentes.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var lidas = 0;
+    var aceitas = 0;
+    for (n in [2, 0, 4]) {
+      lidas++;
+      if (n == 0) continue;
+      aceitas++;
+    }
+    Sys.println(lidas);
+    Sys.println(aceitas);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+2</pre><p>O resultado é três leituras e duas aceitações. Se os dois incrementos fossem escritos depois do desvio, ambos mediriam apenas os registros válidos. Se fossem escritos antes, ambos contariam a lista inteira. A diferença entre as quantidades permite dizer quantas fichas foram rejeitadas. Ela não informa por qual motivo cada ficha foi rejeitada. Para uma auditoria completa, o relatório também teria de registrar a causa de cada descarte.</p><div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Experimente: Continuar após o peso descartado.</strong> A fila contém dois pesos válidos separados por zero. Troque a instrução para que o contador final mostre <code>2</code> e não pare no primeiro descarte.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var usados = 0;
+    for (peso in [2, 0, 3]) {
+      if (peso == 0) break;
+      usados++;
+    }
+    Sys.println(usados);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var usados = 0;
+    for (peso in [2, 0, 3]) {
+      if (peso == 0) continue;
+      usados++;
+    }
+    Sys.println(usados);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A próxima medição ainda pertence ao mesmo atendimento; ela não pode ser perdida.</p></details></section>
+<section><h2 id="passo-3">3. Avançar o contador antes do caminho que pula</h2><p>O segundo arquivo usa um contador controlado pelo próprio programa. A ficha dois não deve ser impressa. Veja que o incremento fica antes da verificação de descarte, não na parte do corpo que o descarte pula.</p><p>No percurso por uma lista, a sequência fornece o próximo elemento. Em um laço controlado por uma pergunta, algum trecho do próprio programa costuma precisar mudar os dados consultados no teste. Siga o caminho da ficha dois e marque as linhas que ainda são alcançadas. A operação que faz a numeração avançar não pode depender de uma impressão pulada justamente quando esse número aparece.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var ficha = 0;
+    while (ficha &lt; 4) {
+      ficha++;
+      if (ficha == 2) continue;
+      Sys.println(ficha);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1
+3
+4</pre><p>O programa mostra um, três e quatro. Ao pular a impressão do dois, o contador já tinha avançado para dois. Na próxima passagem ele pode avançar outra vez. Num laço com <code>while</code>, a própria palavra de desvio não atualiza o contador por você.</p><p>Colocar o incremento antes do teste de descarte funciona neste arquivo porque a regra consiste em gerar a próxima ficha e só então decidir se ela deve ser mostrada. Em outro processo, mover a atualização poderia mudar qual registro está sendo examinado. Verifique essa ordem antes de corrigir o código. Um caminho que volta ao início com o mesmo estado que já provocou o descarte pode não dar nenhuma oportunidade de avançar.</p></section>
+<section><h2 id="passo-4">4. Pular uma coluna sem perder a próxima fila</h2><p>A equipe visita duas filas de três colunas. A segunda coluna está reservada e não deve ser listada. O desvio fica dentro do laço das colunas. Para cada fila, escreva os três pares possíveis e descarte apenas o par cuja coluna vale dois. Preveja se a última coluna da mesma fila ainda aparecerá e se a fila seguinte será vistoriada.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    for (linha in 1...3) {
+      for (coluna in 1...4) {
+        if (coluna == 2) continue;
+        Sys.println(linha + &quot;:&quot; + coluna);
+      }
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1:1
+1:3
+2:1
+2:3</pre><p>O terminal mostra as colunas um e três nas duas filas. Pular uma passagem do laço interno não manda o laço externo pular uma fila inteira. E a coluna três da mesma fila também é visitada: o comando não encerrou a sequência de colunas. A diferença é útil em formulários: desconsiderar uma célula pode ser correto sem abandonar as respostas seguintes nem descartar a linha a que ela pertence.</p></section>
+<section><h2 id="passo-5">5. Somar apenas as medições positivas</h2><p>A balança registrou um valor negativo, um positivo, zero e outro positivo. No procedimento atual somente pesos positivos podem contribuir. A pergunta formulada pelo filtro descreve os valores que devem ser rejeitados. Ela não deve ser verdadeira para os dados que você pretende somar. Separe a pergunta de descarte da ação de aceitar e procure ambas no arquivo.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 0;
+    for (peso in [-2, 3, 0, 5]) {
+      if (peso &lt;= 0) continue;
+      total += peso;
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>A soma chega a oito pelas contribuições de três e cinco. Somar o zero não mudaria esse total, mas somar o negativo mudaria. Logo, testar apenas positivos e zeros não elimina todas as interpretações incorretas da regra. Escolha também um negativo com uma leitura válida depois dele. Assim o resultado depende tanto de descartar o valor incorreto quanto de continuar para o próximo valor.</p><div class="tryhaxe" data-goal="1&#10;2&#10;4"><p class="try-task"><strong>Experimente: Excluir somente o número três.</strong> O intervalo contém um, dois, três e quatro. Ajuste a comparação para a saída ter <code>1</code>, <code>2</code> e <code>4</code>, nessa ordem.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    for (numero in 1...5) {
+      if (numero != 3) continue;
+      Sys.println(numero);
+    }
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    for (numero in 1...5) {
+      if (numero == 3) continue;
+      Sys.println(numero);
+    }
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A condição de um descarte deve ser verdadeira justamente para o valor que você não quer processar.</p></details>
+<h3>Conferir listas com dados rejeitados e aceitos</h3><p>A bancada conta somente os pesos positivos e soma suas contribuições. Cada execução usa uma lista nova e o mesmo filtro. A primeira saída informa quantas medições passaram; a segunda informa o peso somado. Antes de ler o resultado, marque os dados aceitos. Uma posição pode ter sido visitada sem aparecer no total de aprovados.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var v:Array&lt;Int&gt; = [];
+    var aprovados = 0;
+    var total = 0;
+    for (n in v) { if (n &lt;= 0) continue; aprovados++; total += n; }
+    Sys.println(aprovados);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Pesos recebidos</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>[]</code></td><td><code>0</code><br><code>0</code></td><td>Não há elementos a visitar. Os dois acumuladores continuam em zero. Não houve nenhum descarte. Esses dois resultados sozinhos não distinguem a lista vazia de uma lista com dados que falharam em todas as verificações.</td></tr>
+<tr><td>2.</td><td><code>[0]</code></td><td><code>0</code><br><code>0</code></td><td>Existe uma ficha e o filtro rejeita o seu zero. O relatório coincide com o da lista vazia, mas o equipamento examinou uma posição. Conte as visitas antes do filtro se essa diferença importar para o serviço.</td></tr>
+<tr><td>3.</td><td><code>[-1, 4]</code></td><td><code>1</code><br><code>4</code></td><td>O negativo é pulado e o quatro que vem depois continua sendo processado. Essa entrada detecta o uso incorreto de uma saída definitiva no lugar do descarte apenas da passagem atual.</td></tr>
+<tr><td>4.</td><td><code>[3, 0, 2]</code></td><td><code>2</code><br><code>5</code></td><td>O zero entre dois positivos não impede a contribuição das duas extremidades. O contador registra dois e a soma reúne três e dois. Se o último valor sumir, confira se o filtro encerrou a lista.</td></tr>
+<tr><td>5.</td><td><code>[2, 2]</code></td><td><code>2</code><br><code>4</code></td><td>As duas leituras iguais são positivas. Cada posição representa uma medição independente. Nenhuma deve ser pulada simplesmente por repetir um número que já apareceu.</td></tr>
+<tr><td>6.</td><td><code>[-3, 0]</code></td><td><code>0</code><br><code>0</code></td><td>Os dois valores são rejeitados por motivos numéricos que satisfazem a mesma condição. O percurso pode terminar com zero aceitos e zero de soma apesar de ter recebido duas fichas.</td></tr></tbody></table></div><p>Uma lista só com positivos passaria mesmo que a pessoa removesse o filtro. Uma lista só com rejeitados poderia produzir o total esperado mesmo que o programa parasse no primeiro descarte. Inclua um registro rejeitado entre dois que deveriam contribuir. Depois confira os dois acumuladores: uma soma correta nem sempre comprova que o número de fichas processadas também está correto.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Quando o corpo contém apenas uma ação curta, é possível envolvê-la em uma pergunta positiva sobre a validade do item. Quando há várias tarefas para os dados válidos, um teste inicial de descarte evita repetir a condição antes de cada uma delas. Escolha a escrita que deixe clara a posição das tarefas obrigatórias para todos os itens e a das tarefas exclusivas dos aprovados.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Desconsiderar só o registro atual</td><td><code>continue</code></td><td>Os registros seguintes continuam disponíveis.</td></tr><tr><td>Encerrar todo o lote a partir do marcador</td><td><code>break</code></td><td>A partir daquele ponto o laço não visita o resto.</td></tr><tr><td>Executar uma tarefa só para itens válidos</td><td>Um <code>if</code> em torno da tarefa também funciona.</td><td>Pode ser mais fácil de ler quando há apenas uma ação simples.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Usar o desvio fora de um laço</h3><p>Aqui existe uma condição sobre a ficha, mas nenhuma repetição que tenha uma próxima passagem. Estar dentro de chaves não é suficiente para que a instrução encontre um laço.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var riscada = true;
+    if (riscada) {
+      continue;
+    }
+    Sys.println(&quot;ficha&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 7-15 : Continue outside loop</pre><p>“Continue outside loop” indica que não existe próxima passagem neste local. Quando há uma sequência de fichas, coloque o teste dentro do laço que realmente as visita. Para apenas escolher se uma mensagem deve ser mostrada fora de um laço, use uma condição comum.</p><p>Estar dentro de uma condição não cria uma próxima passagem por si só. Descubra se o problema realmente exige examinar várias fichas. Se só houver uma decisão sobre uma ficha, uma condição simples pode ser suficiente. Inventar uma repetição apenas para permitir o comando de desvio dificultaria o entendimento do serviço.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    for (riscada in [true, false]) {
+      if (riscada) continue;
+      Sys.println(&quot;ficha&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ficha</pre></details>
+<h3>Usar o número como se fosse a decisão</h3><p>Neste arquivo, a pessoa quer rejeitar um número específico e tenta colocar o próprio inteiro na condição. Um número representa uma medição. Já a pergunta de descarte representa uma decisão. Diferentes serviços poderiam rejeitar o um, o zero ou qualquer valor que esteja fora de uma faixa.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [1, 2]) {
+      if (n) continue;
+      Sys.println(n);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-22 : Int should be Bool</pre><p>O diagnóstico solicita uma resposta booleana. Na versão corrigida, a regra escolhe rejeitar o um. A leitura dois chega à impressão. Não existe uma conversão universal de inteiro para a palavra descartar: primeiro declare qual valor a ficha proíbe. Depois compare a medição de forma que o resultado seja verdadeiro precisamente para as passagens a serem puladas.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [1, 2]) {
+      if (n == 1) continue;
+      Sys.println(n);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre></details>
+<h3>Perder o nome do último valor aprovado</h3><p>Um nome foi criado dentro do corpo depois da verificação. Uma passagem aceita pode atribuir esse valor, mas a impressão posterior ao laço não está no mesmo bloco da declaração. Localize a posição que o compilador indicou e descubra se a pergunta é de alcance do nome ou de escolha do filtro.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [1, 2]) {
+      if (n == 1) continue;
+      var valido = n;
+    }
+    Sys.println(valido);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 17-23 : Unknown identifier : valido
+Main.hx:7: characters 17-23 : ... For function argument 'v'</pre><p>O compilador não conhece o nome no ponto da consulta. Para preparar um relatório do último aprovado, declare o nome antes do laço e atualize-o somente depois do filtro. O exemplo utiliza zero inicialmente e termina em dois. Se zero também fosse um dado válido, use outra informação que indique se alguma ficha foi aceita, em vez de confundir ausência de aprovação com um resultado numérico.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var valido = 0;
+    for (n in [1, 2]) {
+      if (n == 1) continue;
+      valido = n;
+    }
+    Sys.println(valido);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre></details>
+<h3>E quando não aparece nada?</h3><p>Duas fichas chegaram e as duas têm valor zero. A impressão está depois da condição que rejeita o zero. Por isso as duas passagens pulam a impressão. O terminal permanece em silêncio apesar de o programa ter visitado as fichas e terminado normalmente.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    for (n in [0, 0]) {
+      if (n == 0) continue;
+      Sys.println(n);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>A segunda versão imprime depois do laço quantas fichas contribuíram. O zero agora é uma resposta explícita. Ele não diz que a lista original estava vazia. Se o relatório precisa dessa distinção, informe também quantas posições foram examinadas. Não retire o filtro para fazer uma mensagem aparecer.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var aceitos = 0;
+    for (n in [0, 0]) {
+      if (n == 0) continue;
+      aceitos++;
+    }
+    Sys.println(aceitos);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Passagem atual</dt><dd>Trabalho relativo ao item ou à rodada que já começou. Um desvio não desfaz o que foi executado antes dele.</dd><dt>Condição de descarte</dt><dd>Pergunta que fica verdadeira quando o registro não pode participar das ações seguintes. É a orientação contrária à pergunta que identifica um item aceito.</dd><dt>Total de leituras</dt><dd>Contagem que inclui até os descartes. Para representá-la, registre a visita antes do ponto que pode pular o restante do corpo.</dd><dt>Avanço manual</dt><dd>Mudança que permite ao teste de um laço consultar outro estado. Confira se uma passagem rejeitada também consegue alcançar a atualização indispensável.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Que palavra abandona só o restante da passagem atual?</p><div class="ex-code">if (descartar) <input aria-label="Complete a instrução" data-answer="continue">;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">O que acontece à próxima ficha depois de uma passagem pulada em um for?</p><label><input type="radio" name="q-continue"> Ela ainda pode ser visitada.</label><label><input type="radio" name="q-continue"> A lista inteira é apagada.</label><label><input type="radio" name="q-continue"> O programa recomeça a lista da primeira ficha.</label></div><details><summary>Conferir a explicação</summary><p>O desvio não encerra a repetição e não reinicia sua sequência.</p></details>
+<h3>Escrever o filtro como uma condição de aceitação</h3><p>Neste arquivo a soma fica dentro de uma condição que aceita os números diferentes de zero. Não existe desvio antecipado. Identifique os itens que contribuem e compare essa estratégia com pular o corpo quando o valor é zero. Anote se o resultado viria da mesma lista de contribuições nas duas versões.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 0;
+    for (peso in [2, 0, 3]) {
+      if (peso != 0) {
+        total += peso;
+      }
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre><p>O total é cinco. Para este pedido as duas formas servem para ignorar o zero. Isso não faz de “diferente de zero” uma regra para aceitar somente positivos: um negativo também é diferente de zero. Na versão que exige pesos positivos seria preciso alterar a comparação. Escolha os testes pela política real, não apenas por uma soma conhecida que terminou certa.</p>
+<div class="tryhaxe" data-goal="2&#10;5"><p class="try-task"><strong>Experimente: Somar os válidos sem perder a ficha depois do descarte.</strong> A lista contém dois, menos um e três. O número negativo é inválido, mas o três ainda conta. Corrija a decisão para o relatório mostrar <code>2</code> aceitos e soma <code>5</code>; não altere os dados.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var soma = 0;
+    var lidos = 0;
+    for (n in [2, -1, 3]) {
+      if (n &lt; 0) break;
+      soma += n;
+      lidos++;
+    }
+    Sys.println(lidos);
+    Sys.println(soma);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var soma = 0;
+    var lidos = 0;
+    for (n in [2, -1, 3]) {
+      if (n &lt; 0) continue;
+      soma += n;
+      lidos++;
+    }
+    Sys.println(lidos);
+    Sys.println(soma);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O valor negativo deve pular as alterações na soma e na contagem somente nesta passagem. O laço ainda precisa consultar a próxima medição.</p></details><p>Explique por que colocar o negativo sempre no fim dos testes esconde uma diferença importante. Encerrar a lista e pular a última passagem poderiam produzir os mesmos totais. Uma leitura positiva depois do negativo verifica a continuidade. Essa escolha de cenário ensina mais sobre a regra que simplesmente acrescentar vários valores positivos antes de um descarte final.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha o que deve acontecer com todas as visitas e o que deve acontecer só com as aceitas. Ponha a atualização essencial num lugar alcançado mesmo pelo caminho de descarte.</p><p>Para revisar um programa com filtro, siga uma passagem aceita e outra rejeitada. Diga se cada impressão, contador e soma devem ser alcançados em ambos os caminhos. Depois responda como o próximo item chegará. Separar esses pontos é mais confiável que tentar deduzir toda a execução olhando apenas para o total do fim.</p><p>Na sequência, as funções permitem dar um nome a uma tarefa e chamá-la de vários pontos do programa.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

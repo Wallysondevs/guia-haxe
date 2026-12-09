@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Extrair dados com casamento de padrões | Guia Haxe</title>
+<meta name="description" content="Abra alternativas de um enum, capture valores e reconheça a forma de listas e fichas usando padrões em Haxe, com exemplos e diagnósticos reais.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Extrair dados com casamento de padrões</h1><p class="lead">A portaria recebe duas espécies de aviso: uma entrega vazia ou um pacote que carrega setor e quantidade. Como distinguir as duas formas e ler o conteúdo sem adivinhar qual informação veio?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um padrão descreve uma forma que o valor pode ter. Quando um caso do switch combina com a forma recebida, o programa pode dar nomes locais às partes que encontrou. Esses nomes passam a servir ao trabalho daquele caso.</p>
+<p>Sobre a mesa há um cartão que diz apenas Vazia e outro que representa um pacote para o setor Som com três itens. Não há número escondido no primeiro cartão. Pedir sempre a quantidade antes de identificar a espécie do aviso seria como abrir um envelope que nem existe. Na aula de enum, você aprendeu a representar alternativas como valores. O casamento de padrões faz a viagem inversa: olha para uma alternativa pronta, reconhece sua forma e, quando ela traz conteúdo, disponibiliza esse conteúdo para o caso correspondente.</p>
+<p>Não confunda uma receita que fabrica um pacote com um molde que reconhece um pacote recebido. As duas escritas usam o mesmo nome de alternativa e parênteses. No ponto que cria o valor, os argumentos enviam informação. Depois da palavra case, os nomes de captura recebem informação do valor que está sendo examinado. Desenhe setas de sentidos opostos para lembrar a diferença. Assim você consegue ler um padrão com menos mistério, especialmente quando uma alternativa contém mais de um dado.</p>
+</section>
+<section id="passo-1"><h2>1. Identificar a alternativa antes de ler o conteúdo</h2>
+<p>O primeiro aviso não tem dados internos e deve produzir uma mensagem curta. O segundo carrega o setor e o número de itens, ambos necessários ao recibo. Leia o enum acima da classe como o desenho dos dois cartões permitidos. Dentro da função, acompanhe onde os nomes setor e n começam a ter significado para uma entrega específica.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;sem pacote&quot;;
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 3)));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>enum Entrega</code></dt><dd>Define as alternativas aceitas. Para os exemplos neste arquivo os nomes Vazia e Pacote pertencem ao tipo de aviso que o balcão recebe.</dd>
+<dt><code>switch (e)</code></dt><dd>Examina um valor já criado. Não fabrica uma entrega nem troca o conteúdo que estava no aviso.</dd>
+<dt><code>case Pacote(setor, n)</code></dt><dd>Reconhece a alternativa e liga suas duas partes a nomes utilizáveis naquele caminho. A ordem corresponde à ordem declarada pelo construtor.</dd>
+<dt><code>case Vazia</code></dt><dd>Cobre a alternativa sem partes internas. Não existe uma quantidade para extrair deste aviso, por isso a mensagem é decidida sem consultá-la.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem pacote
+Som: 3</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>A palavra switch escolhe o caso cujo padrão se ajusta ao valor. A alternativa sem conteúdo pode ser reconhecida só pelo nome. A outra precisa ser aberta para que a mensagem use o setor e a quantidade. O resultado do switch é um texto e a função o devolve. Cada chamada produz uma única linha porque o caso escolhido é suficiente. Não foi preciso criar duas variáveis externas, preenchê-las com números de enfeite e depois tentar descobrir qual delas realmente tinha vindo da portaria.</p>
+</section>
+<section id="passo-2"><h2>2. Comparar um valor fixo e capturar somente o que varia</h2>
+<p>O setor Som exige um recibo particular. Agora não basta reconhecer que chegou um pacote: precisamos saber se o primeiro dado dele coincide com uma etiqueta fixa. Escreva o texto da etiqueta entre aspas no padrão. No mesmo caso, mantenha um nome de captura para a quantidade, pois ela muda de uma entrega para outra.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(&quot;Som&quot;, n): &quot;equipamentos: &quot; + n;
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+      case Vazia: &quot;sem pacote&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 4)));
+    Sys.println(descrever(Pacote(&quot;Arte&quot;, 4)));
+    Sys.println(descrever(Vazia));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+equipamentos: 4
+Arte: 4
+sem pacote</pre>
+<p>O primeiro e o segundo aviso têm a mesma quantidade, mas só o primeiro traz o texto exigido pelo caso particular. A ordem dos casos interessa. Um padrão que captura qualquer setor aceitaria também Som e impediria o tratamento especial se viesse antes dele. Repare na diferença entre um nome sem aspas, que recebe o texto encontrado, e um literal entre aspas, que precisa ser igual ao texto recebido. O programa não adivinha pelo nome da variável se o leitor pretendia testar ou capturar.</p>
+</section>
+<section id="passo-3"><h2>3. Ignorar uma parte sem perder a informação de que o pacote existe</h2>
+<p>A pessoa que organiza o carro quer apenas as quantidades, sem imprimir nomes dos setores. Criar uma variável cujo conteúdo nunca será consultado pode fazer o leitor procurar uma finalidade que não existe. O sublinhado sozinho marca uma parte que o caso reconhece, mas não precisa nomear. Isso não significa que aquele dado tenha sido retirado do pacote original.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(_, n): &quot;itens: &quot; + n;
+      case Vazia: &quot;sem carga&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Arte&quot;, 2)));
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 5)));
+    Sys.println(descrever(Vazia));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+itens: 2
+itens: 5
+sem carga</pre>
+<p>O padrão ainda exige um pacote com a forma correta. Somente a primeira parte interna foi deixada sem captura. Na segunda parte, o nome n permite formar a mensagem. Se o relatório mudar amanhã e passar a exigir o setor, substitua aquele sublinhado por um nome e use-o na construção do recibo. Não tente imprimir o próprio sublinhado como se fosse uma variável com o conteúdo secreto. Seu propósito é indicar que aquele campo não será necessário naquele caso.</p>
+<h3>Experimente: usar a quantidade que veio no pacote</h3>
+<p>O valor vem de duas entregas diferentes. Use a captura em vez de trocar os dados de entrada até que os números por coincidência apareçam no relatório.</p>
+<div class="tryhaxe" data-goal="4&#10;2"><p class="try-task"><strong>Missão:</strong> Mantenha as duas alternativas e faça o relatório do pacote mostrar quantos itens ele trouxe. Os avisos Som com quatro e Arte com dois devem produzir 4 e 2. Não escreva os dois números prontos.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;-&quot;;
+      case Pacote(setor, n): setor;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 4)));
+    Sys.println(descrever(Pacote(&quot;Arte&quot;, 2)));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;-&quot;;
+      case Pacote(_, n): Std.string(n);
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 4)));
+    Sys.println(descrever(Pacote(&quot;Arte&quot;, 2)));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O campo numérico já está capturado. Use o nome dessa captura para formar o texto devolvido.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som
+Arte</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+2</pre>
+<p>O setor não era necessário para essa lista de quantidades. A solução ignora a primeira parte de forma intencional e preserva a segunda.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Reconhecer o comprimento de uma sequência curta</h2>
+<p>O formulário da portaria também recebe listas de etiquetas. A lista vazia significa que ninguém entrou. Uma etiqueta sozinha merece um aviso especial. Listas com mais elementos podem ser tratadas por outro caminho. Neste exemplo o padrão descreve os colchetes e a quantidade de posições em vez de um construtor de enum. Use entradas de comprimentos diferentes para tornar visível qual caso é escolhido.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function fila(xs:Array&lt;String&gt;):String {
+    return switch (xs) {
+      case []: &quot;ninguem&quot;;
+      case [unica]: &quot;so &quot; + unica;
+      case [a, b]: a + &quot; e &quot; + b;
+      case _: &quot;grupo maior&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(fila([]));
+    Sys.println(fila([&quot;Lua&quot;]));
+    Sys.println(fila([&quot;Lua&quot;, &quot;Sol&quot;]));
+    Sys.println(fila([&quot;A&quot;, &quot;B&quot;, &quot;C&quot;]));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ninguem
+so Lua
+Lua e Sol
+grupo maior</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O caso com duas posições não significa “pegue os dois primeiros de qualquer lista”. Ele descreve uma lista com exatamente duas posições. A última chamada passa pelo padrão geral e por isso não anuncia A e B como se não houvesse C. Quando você precisa tratar apenas tamanhos pequenos conhecidos, essa forma pode ser mais clara do que vários testes de comprimento seguidos por acessos manuais. Quando a regra é percorrer qualquer quantidade de etiquetas, um laço continua sendo uma escolha mais natural.</p>
+<h3>Experimente: enviar somente o setor Luz para a bancada própria</h3>
+<p>Um valor literal no ponto certo consegue distinguir o setor sem que o programa perca a alternativa geral para os outros pacotes.</p>
+<div class="tryhaxe" data-goal="especial&#10;comum"><p class="try-task"><strong>Missão:</strong> A regra específica está procurando o setor errado. Corrija o literal no padrão sem mudar as entradas. A saída deve ser especial e depois comum.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(&quot;Som&quot;, _): &quot;especial&quot;;
+      case _: &quot;comum&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Luz&quot;, 1)));
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 1)));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(&quot;Luz&quot;, _): &quot;especial&quot;;
+      case _: &quot;comum&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Luz&quot;, 1)));
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 1)));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Compare o texto fixo do caso especial com o nome do setor que a escola quer distinguir.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+comum
+especial</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+especial
+comum</pre>
+<p>Os dois pacotes têm a mesma quantidade. Testar as duas entradas prova que o rótulo do setor, não o número de itens, é o critério usado.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Abrir um dado que contém outra alternativa</h2>
+<p>O balcão embala o aviso anterior num envelope maior. Há envelopes lacrados sem informação e envelopes já abertos contendo o aviso de entrega. Para encontrar o setor de um pacote, será necessário reconhecer a forma externa e a interna. Comece desenhando dois contornos no papel e só escreva o nome do setor no contorno em que ele realmente existe.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+enum Envelope {
+  Lacrado;
+  Aberto(aviso:Entrega);
+}
+class Main {
+  static function ler(env:Envelope):String {
+    return switch (env) {
+      case Lacrado: &quot;fechado&quot;;
+      case Aberto(Vazia): &quot;aberto e vazio&quot;;
+      case Aberto(Pacote(setor, _)): &quot;para &quot; + setor;
+    };
+  }
+  static function main() {
+    Sys.println(ler(Lacrado));
+    Sys.println(ler(Aberto(Vazia)));
+    Sys.println(ler(Aberto(Pacote(&quot;Luz&quot;, 2))));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fechado
+aberto e vazio
+para Luz</pre>
+<p>No primeiro caso não conhecemos o aviso interno. No segundo sabemos que o envelope foi aberto e que o aviso representa uma entrega vazia. No terceiro o molde atravessa os dois contornos e chega ao setor do pacote. Os três resultados explicam mais do que um simples teste de existe ou não existe. A estrutura do padrão documenta quais peças do formulário foram reconhecidas para que o programa pudesse imprimir aquela mensagem.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Escolha primeiro a forma de informação que você realmente recebeu. Um enum oferece alternativas nomeadas, uma lista tem posições e comprimento e um aviso pode conter outra alternativa. Depois decida quais partes devem ser comparadas, capturadas ou simplesmente ignoradas. Evite introduzir uma captura apenas porque existe um espaço disponível para um nome.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: selecionar o molde conforme o pedido do balcão</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>A mensagem só depende da alternativa.</td><td><code>case Vazia:</code></td><td>Quando o construtor em si identifica totalmente o caso e não há informações internas necessárias.</td></tr>
+<tr><td>Qualquer setor entra no mesmo relatório.</td><td><code>case Pacote(setor, n):</code></td><td>Quando você precisa aproveitar os valores que realmente vieram no pacote, sem fixá-los antecipadamente.</td></tr>
+<tr><td>Um setor específico tem regra especial.</td><td><code>case Pacote(&quot;Som&quot;, n):</code></td><td>Quando a mesma posição deve conter aquele texto e a quantidade continua variando conforme a entrega.</td></tr>
+<tr><td>A quantidade importa, mas o setor não.</td><td><code>case Pacote(_, n):</code></td><td>Quando a forma do pacote interessa, mas uma de suas partes não será usada naquele caminho.</td></tr>
+<tr><td>Há alternativas não especiais aceitáveis.</td><td><code>case _:</code></td><td>Quando existe uma decisão geral para o restante. Deixe casos específicos antes para não escondê-los.</td></tr>
+</tbody></table></div>
+<p>Um caso geral é útil se a regra realmente tiver uma resposta para qualquer coisa que sobrar. Se cada alternativa do enum tem responsabilidade própria, listar as alternativas pode ser melhor. Assim fica claro o que a escola decidiu fazer em cada situação e uma nova espécie de aviso pode exigir uma revisão consciente. Um padrão curto não vale a pena se apaga uma distinção importante para quem atende.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Ao ler uma falha de padrão, verifique qual valor o switch recebe, que tipo cada parte do construtor contém e em qual caso um nome foi capturado. A recusa pode estar em uma alternativa esquecida, em uma comparação incompatível ou no uso de um nome fora do caminho em que ele existia.</p>
+<h3>A função não cobriu um dos cartões possíveis</h3>
+<p>O relatório promete texto. Ele descreve pacotes, mas não diz o que devolver quando receber a alternativa vazia.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 20-21 : Unmatched patterns: Vazia</pre>
+<p>O diagnóstico aponta a alternativa que pode chegar sem resposta. Acrescentar uma mensagem para a entrega vazia cobre um caso real do modelo. Não escreva um resultado inventado dentro de Pacote, pois o problema aparece quando essa forma nem sequer foi reconhecida. A correção liga a alternativa sem dados à sua própria decisão.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;sem pacote&quot;;
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem pacote</pre>
+</details>
+<h3>Comparei uma parte numérica com um texto</h3>
+<p>A quantidade declarada no pacote é inteira. Um literal com aspas nessa posição pede que o compilador compare formas de tipos incompatíveis.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(_, &quot;2&quot;): &quot;par&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 22-25 : String should be Int</pre>
+<p>Para reconhecer uma quantidade específica, o valor comparado precisa caber no tipo da posição. Duas unidades são escritas como inteiro neste modelo, não como etiqueta de texto. A correção deixa intacta a primeira posição ignorada e muda somente a natureza do valor que o padrão exige na segunda. Se o recibo usar depois a palavra dois, esse será um detalhe da apresentação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Pacote(_, 2): &quot;par&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Som&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+par</pre>
+</details>
+<h3>Usei um nome que só outro caso capturou</h3>
+<p>O nome setor existe no caso Pacote, mas a alternativa vazia não possui uma parte com esse nome. Observe onde a consulta indevida foi escrita.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: setor;
+      case Pacote(setor, _): setor;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 19-24 : Unknown identifier : setor
+Main.hx:8: characters 7-24 : Void should be String</pre>
+<p>Uma captura pertence ao caso que reconheceu aquela forma. Inventar um valor externo com o mesmo nome faria a mensagem usar uma informação que não veio do aviso. A correção comunica que o cartão vazio não oferece setor. Para o pacote, a captura continua correta e pode ser usada normalmente.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;sem setor&quot;;
+      case Pacote(setor, _): setor;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem setor</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>O casamento de padrões foi bem-sucedido e a função montou a resposta. A chamada isolada não a entregou ao terminal.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;sem pacote&quot;;
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    descrever(Pacote(&quot;Arte&quot;, 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Distinguir um caso e construir um texto não são operações de impressão. Para investigar o resultado, mostre o valor devolvido por descrever e mantenha o mesmo aviso de entrada. Isso separa uma falha de apresentação de um erro na cobertura dos padrões. Se o compilador apontar um caso não coberto, você ainda não está investigando um programa aceito e silencioso.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;sem pacote&quot;;
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Pacote(&quot;Arte&quot;, 2)));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Arte: 2</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Use um desenho do valor recebido e escreva ao lado o padrão que o reconhece. Marque com outra cor apenas os nomes que ficam disponíveis depois do reconhecimento.</p>
+<dl><dt>Construtor</dt><dd>Nome de uma alternativa e forma dos dados que ela carrega. No padrão, ele serve para reconhecer um valor existente, não para fabricar outro naquele instante.</dd>
+<dt>Captura</dt><dd>Nome local que recebe uma parte do valor reconhecido. Ele existe no caminho correspondente; outra alternativa pode não ter aquela parte.</dd>
+<dt>Literal</dt><dd>Valor fixo que deve coincidir com a posição examinada. Um texto entre aspas compara caracteres; um nome de captura não faz esse teste de igualdade.</dd>
+<dt>Curinga</dt><dd>O sublinhado sozinho aceita a parte sem lhe dar um nome. Na posição de um caso inteiro, pode servir de resposta geral para o que ainda não foi reconhecido.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual sinal ignora uma parte do valor sem criar uma captura para ela?</p><div class="ex-code">case Pacote(<input aria-label="Curinga no padrão" data-answer="_">, n):</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Um padrão escrito como [a, b] nestes exemplos combina com qual lista?</p>
+<label><input type="radio" name="revisao-padroes"> Qualquer lista que tenha ao menos dois itens.</label>
+<label><input type="radio" name="revisao-padroes"> Uma lista com exatamente duas posições.</label>
+<label><input type="radio" name="revisao-padroes"> Somente uma lista de textos literalmente iguais às letras a e b.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A forma com duas posições exige duas partes e captura seus valores. Ela não é uma ordem para ler só o começo de qualquer lista.</p>
+<p>Troque mentalmente a e b por outros nomes. O comprimento exigido continua igual e os conteúdos recebidos podem ser diferentes de uma chamada para outra.</p>
+</details>
+<h3>Faça o molde da portaria sem escrever código</h3>
+<p>O motorista aceita um envelope lacrado, um envelope aberto com aviso vazio ou um envelope aberto com pacote para algum setor. Uma pessoa propõe tratar tudo que está aberto como “destino conhecido”. Que entrada quebra essa proposta? Em qual alternativa externa e interna você precisaria entrar para obter um nome de setor legítimo?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O envelope aberto que contém o aviso vazio quebra a regra. Ele foi aberto, mas não há pacote nem setor interno. Para obter o setor é preciso reconhecer primeiro o envelope aberto e em seguida a alternativa pacote no aviso interno. Só então existe um campo de setor que se pode capturar sem inventar informação.</p>
+</details>
+<h3>Experimente: fazer o aviso vazio contar a sua própria história</h3>
+<p>No desligamento do balcão a equipe precisa saber se houve um pacote com contagem zero ou nenhum pacote. Dê às duas formas uma saída que não apague essa diferença.</p>
+<div class="tryhaxe" data-goal="sem pacote&#10;Mesa: 0"><p class="try-task"><strong>Missão:</strong> Um pacote com zero itens ainda identifica seu setor; um aviso Vazia não identifica nenhum. Preserve as entradas e as capturas. Ajuste a resposta da alternativa Vazia para obter sem pacote e depois Mesa: 0.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;Mesa: 0&quot;;
+      case Pacote(s, n): s + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+    Sys.println(descrever(Pacote(&quot;Mesa&quot;, 0)));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">enum Entrega {
+  Vazia;
+  Pacote(setor:String, itens:Int);
+}
+class Main {
+  static function descrever(e:Entrega):String {
+    return switch (e) {
+      case Vazia: &quot;sem pacote&quot;;
+      case Pacote(setor, n): setor + &quot;: &quot; + n;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(Vazia));
+    Sys.println(descrever(Pacote(&quot;Mesa&quot;, 0)));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O caso sem conteúdo não é equivalente a fabricar um pacote com quantidade zero.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Mesa: 0
+Mesa: 0</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem pacote
+Mesa: 0</pre>
+<p>A quantidade zero só tem significado depois que já se reconheceu um pacote. Por isso o enum não poderia ser substituído nesta missão por um único inteiro.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O padrão combina forma, valores fixos e capturas. Leia essas três partes separadamente antes de escrever a resposta de um caso.</p>
+<p>Para conferir um casamento, fabrique um valor real de cada alternativa importante, inclusive o caso sem dados e os casos específicos que ficariam escondidos por um padrão geral. Se puder explicar de onde cada nome capturado veio e por que ele só existe naquele caminho, já consegue usar o resultado sem adivinhar campos.</p>
+<p>Na próxima aula, uma guarda acrescenta uma condição sobre os valores depois que a forma já foi reconhecida.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/lf-pattern-matching.html">Manual do Haxe: casamento de padrões</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

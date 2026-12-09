@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: linha de comando do Haxe | Guia Haxe</title><meta name="description" content="Encontre a opção por finalidade e separe criação de artefato, execução, argumentos do programa e entrada padrão."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: linha de comando do Haxe</h1><p class="lead">Quando um comando comprido falha, separe quem recebe cada parte. Há opções do compilador, argumentos do seu programa e, às vezes, um segundo comando para o runtime. Use este mapa para responder à pergunta certa antes de alterar o código.</p></header>
 <p>Os terminais foram executados no ambiente isolado da aula, com Haxe 4.3.7. O cifrão faz parte do prompt e não deve ser copiado. Os conectores de shell mostrados nos ensaios pertencem a um terminal do tipo usado no laboratório; confira a grafia equivalente se usar outro shell. Nenhum exemplo pede privilégios administrativos ou acesso à rede.</p>
-<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#mapa">Mapa rápido por finalidade</a></li><li><a href="#entradas">Argumentos da aplicação e entrada padrão</a></li><li><a href="#produto">Gerar, verificar sem saída e executar</a></li><li><a href="#ajuda">Ajuda, erro de opção e próxima investigação</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#mapa">Mapa rápido por finalidade</a></li><li><a href="#entradas">Argumentos da aplicação e entrada padrão</a></li><li><a href="#produto">Gerar, verificar sem saída e executar</a></li><li><a href="#ajuda">Ajuda, erro de opção e próxima investigação</a></li><li><a href="#palavras">Espaços, aspas e opções que pertencem ao programa</a></li><li><a href="#entrada-vazia">Distinguir nenhuma linha, linha vazia e texto de verdade</a></li><li><a href="#estado">Ler o estado de saída sem misturar dados e aviso</a></li><li><a href="#entrada-principal">Recuperar o ponto de entrada e reutilizar um produto pronto</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
 <section id="mapa"><h2>Mapa rápido por finalidade</h2>
 <p>Para ler uma chamada inédita, sublinhe a entrada, circule o alvo e faça uma seta para o programa que executará o resultado. Se não houver programa posterior e a opção for interp, a execução acontece na própria chamada.</p>
 <div class="table-wrap"><table class="ref"><caption>Opções que aparecem no guia</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Opção ou forma</th><th scope="col">Distinção importante</th></tr></thead><tbody>
@@ -101,6 +101,174 @@ Error: : unknown option &#x27;--opcao-inventada&#x27;.</pre>
 <pre class="term" data-exemplo="tipo" data-comando="haxe -main Ausente --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Ausente --interp
 Type not found : Ausente</pre>
 <p>Aqui a opção -main foi compreendida. O caminho do tipo que ela recebeu não corresponde a uma classe disponível neste conjunto. A correção para estas fontes é escolher Main, como visto nos exemplos anteriores.</p>
+</section>
+<section id="palavras"><h2>Espaços, aspas e opções que pertencem ao programa</h2>
+<p>Uma aplicação de feira recebe o nome de uma banca e o número de uma mesa. Quem digita enxerga uma frase inteira, mas o programa recebe uma lista de pedaços. Em um terminal como o usado aqui, as aspas podem manter um nome composto no mesmo pedaço. As aspas fazem esse trabalho antes de o programa começar; em condições normais não aparecem coladas ao nome recebido.</p>
+<p>Para investigar um pedido quebrado, mostre primeiro quantos pedaços chegaram. Depois ponha uma marca visível antes e depois de cada um. Se você apenas unir tudo com espaços, uma divisão indevida pode ficar invisível: os três pedaços errados podem parecer iguais aos dois pedaços certos quando impressos na mesma linha. Compare os dois ensaios antes de mudar o leitor de pedidos.</p>
+<h3 id="caso-sem-aspas">Uma banca com nome composto se divide em dois argumentos</h3>
+<p>O programa não separa nomes por conta própria. Ele simplesmente percorre a lista que recebeu. Observe onde aparecem os colchetes e em que linha aparece o número da mesa. O número chega como texto; ainda não houve nenhuma conversão.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="sem-aspas">class Main {
+  static function main() {
+    var partes = Sys.args();
+    Sys.println(&quot;quantidade: &quot; + partes.length);
+    for (parte in partes) Sys.println(&quot;[&quot; + parte + &quot;]&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="sem-aspas" data-comando="haxe --run Main Feira Nova 3" data-status="0" data-entrada="">ana@notebook:~$ haxe --run Main Feira Nova 3
+quantidade: 3
+[Feira]
+[Nova]
+[3]</pre>
+<p>Se o leitor esperava exatamente dois campos, o primeiro ensaio mostra por que o pedido seria recusado. Tentar consertar isso juntando sempre as duas primeiras palavras impediria o tratamento correto de nomes com uma palavra ou com três.</p>
+<h3 id="caso-com-aspas">Enviar o nome composto inteiro e preservar um argumento iniciado por hífen</h3>
+<p>Agora o primeiro argumento é um nome composto e o segundo se parece com uma opção. Depois do nome principal nesta forma de execução, essa palavra chega ao programa. Ela não ativa um recurso do compilador só porque começa com dois hifens.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="com-aspas">class Main {
+  static function main() {
+    var partes = Sys.args();
+    Sys.println(&quot;quantidade: &quot; + partes.length);
+    for (parte in partes) Sys.println(&quot;[&quot; + parte + &quot;]&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="com-aspas" data-comando="haxe --run Main &quot;Feira Nova&quot; --seco" data-status="0" data-entrada="">ana@notebook:~$ haxe --run Main &quot;Feira Nova&quot; --seco
+quantidade: 2
+[Feira Nova]
+[--seco]</pre>
+<p>O programa do exemplo apenas exibe os valores, por isso não imprime cartazes nem muda estado. Cabe à sua aplicação decidir o significado daquela opção. Se receber uma palavra que não conhece, informe quais palavras aceita em vez de silenciosamente ignorá-la.</p>
+<p>Na hora de pedir ajuda, copie o comando com as aspas que foram realmente usadas. Descrever apenas “passei o nome da banca” elimina justamente a evidência mais importante. Em outro tipo de terminal as regras de aspas podem mudar; por isso os exemplos indicam a chamada concreta e o resultado observado no ambiente do guia. Não é necessário decorar todas as regras para começar: aprenda primeiro a enxergar a lista que entrou.</p>
+</section>
+<section id="entrada-vazia"><h2>Distinguir nenhuma linha, linha vazia e texto de verdade</h2>
+<p>Imagine uma ficha de presença com uma linha por pessoa. Uma folha sem linhas preenchidas não é o mesmo que uma folha com duas linhas em branco entre nomes. Em um fluxo de entrada, o fim indica que não vem mais conteúdo. Já uma linha vazia é um conteúdo que chegou: ela termina no separador de linha, mas não contém letras antes desse separador. O resultado depende de qual caso a aplicação decidiu contar.</p>
+<p>Os ensaios seguintes usam uma pequena fonte de entrada previsível. Você não precisa acertar o momento de apertar teclas durante o teste e consegue repetir a mesma sequência de bytes. Ler até o fim atende bem um relatório que recebe todas as linhas de uma vez. Um menu que precisa reagir ao primeiro comando talvez deva parar mais cedo. A escolha pertence à regra do programa.</p>
+<div class="table-wrap"><table class="ref"><caption>Decisão de entrada antes de digitar</caption><thead><tr><th scope="col">Necessidade</th><th scope="col">Canal sugerido</th><th scope="col">Como testar</th></tr></thead><tbody>
+<tr><td>Escolher uma banca que vale para o pedido inteiro.</td><td>Um argumento curto na chamada é fácil de repetir.</td><td>Mostre o número de argumentos e confira os limites de cada nome.</td></tr>
+<tr><td>Receber muitas linhas de produtos.</td><td>O fluxo de entrada preserva linhas e permite processá-las uma a uma.</td><td>Compare um fluxo vazio com três linhas, uma delas sem letras.</td></tr>
+<tr><td>Explicar por que o pedido foi recusado.</td><td>Reserve o canal de erro para o aviso; mantenha os dados válidos no canal normal.</td><td>Capture os canais separadamente e confira também o estado de saída.</td></tr>
+</tbody></table></div>
+<h3 id="caso-zero-linhas">Encerrar a entrada sem enviar nenhuma linha</h3>
+<p>O produtor escreve zero bytes e termina. O leitor só incrementa o contador depois de receber uma linha de verdade. O tratamento de fim evita confundir o encerramento normal da fonte com uma falha de digitação da pessoa.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="zero-linhas">class Main {
+  static function main() {
+    var linhas = 0;
+    var vazias = 0;
+    var entrada = Sys.stdin();
+    try {
+      while (true) {
+        var linha = entrada.readLine();
+        linhas++;
+        if (linha.length == 0) vazias++;
+      }
+    } catch (fim:haxe.io.Eof) {}
+    Sys.println(&quot;linhas=&quot; + linhas + &quot;; vazias=&quot; + vazias);
+  }
+}</pre>
+<pre class="term" data-exemplo="zero-linhas" data-comando="printf &quot;&quot; | haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ printf &quot;&quot; | haxe -main Main --interp
+linhas=0; vazias=0</pre>
+<p>O zero não foi impresso por quem fornece os dados. É o total calculado pelo programa. Veja como a mesma fonte se comporta quando a primeira leitura consegue terminar; esse segundo teste protege contra uma implementação que sempre exibe zero.</p>
+<h3 id="caso-com-vazias">Enviar uma linha vazia entre dois nomes</h3>
+<p>As marcas na chamada do produtor representam quebras de linha. Há uma logo depois do primeiro nome, outra sem letras no meio e uma depois do último nome. O relatório conta linhas lidas, não o número de vezes que o nome de uma pessoa apareceu.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="com-vazias">class Main {
+  static function main() {
+    var linhas = 0;
+    var vazias = 0;
+    var entrada = Sys.stdin();
+    try {
+      while (true) {
+        var linha = entrada.readLine();
+        linhas++;
+        if (linha.length == 0) vazias++;
+      }
+    } catch (fim:haxe.io.Eof) {}
+    Sys.println(&quot;linhas=&quot; + linhas + &quot;; vazias=&quot; + vazias);
+  }
+}</pre>
+<pre class="term" data-exemplo="com-vazias" data-comando="printf &#x27;ana\n\nbia\n&#x27; | haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ printf &#x27;ana\n\nbia\n&#x27; | haxe -main Main --interp
+linhas=3; vazias=1</pre>
+<p>A quebra final encerra a linha da Bia; não inventa uma quarta pessoa. Se a aplicação precisar rejeitar linhas em branco, faça isso na regra de validação. Não trate o fim da entrada e uma linha sem letras como sinônimos.</p>
+
+</section>
+<section id="estado"><h2>Ler o estado de saída sem misturar dados e aviso</h2>
+<p>Quando uma pessoa vê uma frase no terminal, costuma decidir pelo texto se tudo deu certo. Outro programa precisa de um sinal menos ambíguo. O estado de saída é um número que o processo entrega ao terminar. Nos exemplos seguintes escolhemos zero para aceitação e dois para erro no pedido. O dois é uma convenção desta pequena aplicação. Ele não é um significado universal que todo programa tenha de obedecer.</p>
+<p>Os dois canais de texto também têm papéis diferentes. O canal normal carrega o resultado que alguém pode reaproveitar em outra etapa. O canal de erro explica por que não há resultado confiável. Na tela eles podem aparecer lado a lado. Para verificar a separação, a chamada abaixo os registra em arquivos diferentes dentro da pasta de ensaio e depois informa o tamanho do resultado normal.</p>
+<h3 id="caso-pedido-aceito">Aceitar um pedido e escrever apenas os dados normais</h3>
+<p>A regra aceita um número escrito entre um e noventa e nove, sem sinal nem zero inicial. É uma escolha deliberada para este pedido. Ela não representa todas as formas possíveis de escrever números em Haxe. Primeiro confira um exemplo aceito.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="pedido-aceito">class Main {
+  static function main() {
+    var partes = Sys.args();
+    if (partes.length != 1 || !~/^[1-9][0-9]?$/.match(partes[0])) {
+      Sys.stderr().writeString(&quot;informe de 1 a 99 itens\n&quot;);
+      Sys.exit(2);
+    }
+    Sys.println(&quot;itens=&quot; + partes[0]);
+  }
+}</pre>
+<pre class="term" data-exemplo="pedido-aceito" data-comando="haxe --run Main 12" data-status="0" data-entrada="">ana@notebook:~$ haxe --run Main 12
+itens=12</pre>
+<p>O resultado é curto de propósito: outra ferramenta poderia ler a linha sem ter de descartar uma explicação. Se você mudar a regra para aceitar zero, acrescente um teste para essa decisão em vez de alterar só o exemplo que já passou.</p>
+<h3 id="caso-pedido-recusado">Inspecionar separadamente o estado, a saída normal e o aviso</h3>
+<p>O estado é guardado imediatamente depois do programa recusado. Se outro comando fosse executado antes dessa guarda, o número consultado poderia ser o do comando posterior. O texto sobre a ausência de dados vem da checagem de tamanho do arquivo, não da aplicação.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="pedido-recusado">class Main {
+  static function main() {
+    var partes = Sys.args();
+    if (partes.length != 1 || !~/^[1-9][0-9]?$/.match(partes[0])) {
+      Sys.stderr().writeString(&quot;informe de 1 a 99 itens\n&quot;);
+      Sys.exit(2);
+    }
+    Sys.println(&quot;itens=&quot; + partes[0]);
+  }
+}</pre>
+<pre class="term" data-exemplo="pedido-recusado" data-comando="haxe --run Main doze &gt; dados.txt 2&gt; aviso.txt; estado=$?; printf &quot;estado=%s\n&quot; &quot;$estado&quot;; test ! -s dados.txt &amp;&amp; printf &quot;sem dados\n&quot;; cat aviso.txt" data-status="0" data-entrada="">ana@notebook:~$ haxe --run Main doze &gt; dados.txt 2&gt; aviso.txt; estado=$?; printf &quot;estado=%s\n&quot; &quot;$estado&quot;; test ! -s dados.txt &amp;&amp; printf &quot;sem dados\n&quot;; cat aviso.txt
+estado=2
+sem dados
+informe de 1 a 99 itens</pre>
+<p>Quem encerra essa sequência de terminal é a leitura final do aviso; o estado mostrado logo na primeira linha pertence ao programa Haxe. Essa diferença importa quando você automatiza vários passos. Ler o último número disponível sem saber de qual processo ele veio produz uma conclusão enganosa.</p>
+<p>Antes de usar uma sequência longa numa receita, provoque uma falha pequena com um dado conhecido. Confirme que a etapa que cria a entrega não segue adiante por engano. Isso é mais útil que confiar numa mensagem genérica de sucesso escrita no fim do roteiro, porque essa mensagem pode acabar aparecendo mesmo depois de um pedido recusado.</p>
+</section>
+<section id="entrada-principal"><h2>Recuperar o ponto de entrada e reutilizar um produto pronto</h2>
+<p>Encontrar o arquivo não basta. O compilador precisa saber qual trabalho começar. Um método que calcula a etiqueta pode existir e estar perfeitamente escrito sem ser o ponto de entrada da aplicação. Quando uma classe é encontrada, mas falta o método principal adequado, procure primeiro a assinatura desse método. Não saia alterando nomes de pastas só porque a chamada menciona a classe.</p>
+<p>Depois de resolver a entrada, decida se haverá uma execução imediata ou duas entregas separadas: construir agora e executar depois. Na segunda forma, a pessoa que usa o produto pode passar pedidos diferentes sem editar a fonte e sem repetir a construção. Ela ainda precisa do programa que entende o arquivo produzido. Não confunda o nome de quem constrói com o nome de quem o executa.</p>
+<h3 id="caso-sem-main">Uma classe encontrada sem ponto de entrada adequado</h3>
+<p>A fonte tem o mesmo nome pedido no comando e contém a classe correta. O método existente sabe devolver um texto, mas não há indicação de que ele deva ser a função principal. A reclamação é diferente de uma classe ausente.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="sem-main">class Main {
+  static function etiqueta() {
+    return &quot;aberta&quot;;
+  }
+}</pre>
+<pre class="term" data-exemplo="sem-main" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 7-11 : Invalid -main : Main does not have static function main</pre>
+<p>A correção pode preservar o método útil e chamá-lo a partir de uma função principal. Assim fica explícito qual ação a aplicação realiza quando começa, sem misturar apresentação da mensagem com a regra que decide a etiqueta.</p>
+<h3 id="caso-com-main">Manter a regra e ligar o ponto de entrada</h3>
+<p>A execução agora tem um começo inequívoco. A fonte decide mostrar a etiqueta de abertura, e o método que escolhe o texto continua separado. O terminal não escolheu aquela função pelo seu nome em português; a chamada está escrita no código.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="com-main">class Main {
+  static function etiqueta() return &quot;aberta&quot;;
+  static function main() {
+    Sys.println(etiqueta());
+  }
+}</pre>
+<pre class="term" data-exemplo="com-main" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+aberta</pre>
+<p>Se você trocar apenas o texto retornado, a aplicação continua iniciando no mesmo ponto. Teste a classe mínima antes de acrescentar arquivos de configuração grandes. Ela serve como uma referência pequena para descobrir o que mudou.</p>
+<h3 id="caso-produto-reusado">Construir uma vez e abrir o mesmo arquivo com dois pedidos</h3>
+<p>O compilador aparece uma única vez na sequência, enquanto o executor do produto aparece duas. O programa recebe argumentos novos a cada uma das duas execuções, inclusive a lista vazia da última chamada. A fonte em Haxe não mudou entre elas.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="produto-reusado">class Main {
+  static function main() {
+    var nomes = Sys.args();
+    Sys.println(nomes.length == 0 ? &quot;sem pedido&quot; : nomes.join(&quot; / &quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="produto-reusado" data-comando="haxe -main Main --python atender.py &amp;&amp; python3 atender.py norte sul &amp;&amp; python3 atender.py" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --python atender.py &amp;&amp; python3 atender.py norte sul &amp;&amp; python3 atender.py
+norte / sul
+sem pedido</pre>
+<p>Essa pequena comparação ajuda a decidir como entregar sua ferramenta. Se o cliente só precisa executar a mesma regra com dados novos, ensine o comando do executor e seus argumentos. Reserve a chamada do compilador para quem vai alterar e construir a regra.</p>
+
 </section>
 <section id="praticar"><h2>Experimente: confira o entendimento</h2>
 <p>Os comandos de shell acima foram testados no terminal. As caixas exercitam a parte Haxe: recebem uma linha ou formatam os dados depois que a aplicação já iniciou. Não alteram argumentos reais do compilador do navegador.</p>

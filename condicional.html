@@ -1,0 +1,313 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Selecionar código com compilação condicional | Guia Haxe</title><meta name="description" content="Uma versão de revisão precisa dizer “revisão”. A versão comum precisa dizer “normal”. Quem decide qual texto entra no programa: uma ação de quem o usa ou uma opção dada ao compilador?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Selecionar código com compilação condicional</h1><p class="lead">Uma versão de revisão precisa dizer “revisão”. A versão comum precisa dizer “normal”. Quem decide qual texto entra no programa: uma ação de quem o usa ou uma opção dada ao compilador?</p></header><p>Você vai usar condições de compilação, conferir o efeito de definições informadas na linha de comando e executar a mesma fonte no interpretador e em JavaScript. Ao final vai saber distinguir uma parte que não entrou naquela versão de uma condição que ainda será testada durante a execução.</p>
+<section><h2 id="ideia">A ideia</h2><p>Para preparar duas versões de um relatório, a equipe pode decidir na compilação se o relatório inclui uma linha extra. A pessoa que abre a versão comum não recebe um botão para habilitar esse código. Já o número de inscrições pode mudar depois que o programa começou. Para essa decisão de execução, a aplicação precisa examinar os dados recebidos, não uma marca fixa da compilação.</p><p>As diretivas com sinal de número escolhem trechos conforme as definições que o compilador conhece. A abertura da condição, o caminho alternativo e o fechamento delimitam o texto selecionado naquela configuração. A condição normal da linguagem, sem esse sinal, pode examinar uma variável da aplicação quando ela roda. À primeira vista as duas formas se parecem, mas seus dados e seus momentos de decisão são diferentes.</p><p>Nesta aula, registre dois itens para cada ensaio: o comando utilizado e o texto do programa. Em vários testes a fonte é exatamente a mesma. Ignorar o comando levaria você a concluir que a execução mudou de maneira inexplicável. Em outros, o comando permanece e apenas uma quantidade comum muda. Saber qual dos dois foi alterado é parte central do exercício.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Escolher a mensagem de revisão</h2><p>A entrada precisa preencher uma variável com texto. Entre a atribuição e o ponto e vírgula aparecem os dois textos possíveis e as diretivas que os separam. No primeiro comando não foi fornecida a definição de revisão. Localize qual texto permanece como expressão nessa configuração.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var mensagem =
+    #if revisao
+      &quot;revisão&quot;
+    #else
+      &quot;normal&quot;
+    #end
+    ;
+    Sys.println(mensagem);
+  }
+}</pre><dl class="anatomy"><dt><code>#if revisao</code></dt><dd>Abre uma seleção ligada à definição de compilação. Não lê uma variável local chamada revisão.</dd><dt><code>#else</code> e <code>#end</code></dt><dd>Separam o outro caminho e fecham o trecho. Depois do fechamento, as instruções voltam a ser comuns às duas configurações.</dd><dt><code>-D revisao</code></dt><dd>Fornece uma definição ao compilador neste comando. Ela não é uma resposta digitada pelo usuário durante a execução da aplicação.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+normal</pre><p>A saída mostra normal. O código não perguntou ao usuário qual modo desejava. O compilador usou a configuração do comando para selecionar o trecho válido antes de executar a entrada. A impressão depois do fechamento é comum às duas versões e só precisa ser escrita uma vez.</p><h3>Agora mude uma coisa</h3><p>Rode a mesma fonte, desta vez fornecendo a definição de revisão pela opção de linha de comando. Observe que o arquivo da variação tem os mesmos dois textos. A alteração relevante está no comando depois do prompt.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var mensagem =
+    #if revisao
+      &quot;revisão&quot;
+    #else
+      &quot;normal&quot;
+    #end
+    ;
+    Sys.println(mensagem);
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main -D revisao --interp
+revisão</pre><p>A palavra passa a revisão. Se uma pessoa disser que usou o mesmo arquivo e encontrou uma palavra diferente, peça também o comando ou o arquivo de configuração de compilação. Ter a mesma fonte não basta para confirmar que duas construções escolheram os mesmos trechos.</p></section>
+<section><h2 id="passo-2">2. Combinar duas definições de compilação</h2><p>A versão detalhada do treino exige que a definição de treino exista e a de resumo não esteja ativa. Leia o sinal de negação com cuidado. Para o primeiro teste, o comando informa treino, mas não resumo. Faça uma pequena tabela com duas colunas de presença antes de escolher o texto.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var faixa =
+    #if (treino &amp;&amp; !resumo)
+      &quot;detalhe&quot;
+    #else
+      &quot;curta&quot;
+    #end
+    ;
+    Sys.println(faixa);
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main -D treino --interp
+detalhe</pre><p>A palavra detalhe aparece porque as duas partes da condição foram atendidas. A lógica combina informações da configuração. Não há dois argumentos de entrada sendo lidos pela função principal; as palavras dadas ao compilador foram usadas para escolher uma expressão textual.</p><h3>Agora mude uma coisa</h3><p>Forneça agora as duas definições no comando. A presença de treino continua verdadeira, mas a exigência de ausência de resumo deixa de ser atendida. Preveja se basta uma condição favorável ou se a expressão precisa das duas.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var faixa =
+    #if (treino &amp;&amp; !resumo)
+      &quot;detalhe&quot;
+    #else
+      &quot;curta&quot;
+    #end
+    ;
+    Sys.println(faixa);
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main -D treino -D resumo --interp
+curta</pre><p>O texto fica curta. Esse resultado afasta uma leitura comum, mas incorreta, de que a simples presença de treino sempre produziria o relatório detalhado. Ao investigar uma versão, registre também as definições cuja presença impede um caminho.</p><div class="tryhaxe" data-goal="normal"><p class="try-task"><strong>Experimente: Ajustar a mensagem da configuração comum.</strong> A marca especial não foi fornecida à atividade. Faça o ramo alternativo mostrar normal, mantendo a escolha de compilação e a impressão comum.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var m =
+    #if marca_livro
+      &quot;marcada&quot;
+    #else
+      &quot;sem marca&quot;
+    #end
+    ;
+    Sys.println(m);
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var m =
+    #if marca_livro
+      &quot;marcada&quot;
+    #else
+      &quot;normal&quot;
+    #end
+    ;
+    Sys.println(m);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Altere o texto do caminho usado quando a marca não existe. Não acrescente a definição ao comando desta atividade.</p></details></section>
+<section><h2 id="passo-3">3. Usar o alvo para escolher a operação disponível</h2><p>A fonte deste passo distingue o interpretador e o alvo JavaScript, além de prever outro caminho. Observe que as operações de saída não precisam ser as mesmas nos dois alvos. A escolha mantém em cada configuração a operação apropriada para ela. O primeiro comando executa pelo interpretador do compilador.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    #if eval
+    Sys.println(&quot;interpretador&quot;);
+    #elseif js
+    js.Syntax.code(&quot;console.log({0})&quot;, &quot;JavaScript&quot;);
+    #else
+    trace(&quot;outro alvo&quot;);
+    #end
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+interpretador</pre><p>O terminal apresenta interpretador. A palavra está no ramo reconhecido nessa execução. Não significa que o Haxe sempre produza esse texto quando lê a fonte, pois a própria fonte inclui outra versão do caminho de apresentação. Veja a linha de comando antes de comparar com o próximo resultado.</p><h3>Agora mude uma coisa</h3><p>Compile a mesma entrada para um arquivo JavaScript. O primeiro comando produz o arquivo e o segundo pede ao Node que o execute. São duas ações separadas. Uma compilação concluída sem linhas não deve ser confundida com uma aplicação que já exibiu sua mensagem.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    #if eval
+    Sys.println(&quot;interpretador&quot;);
+    #elseif js
+    js.Syntax.code(&quot;console.log({0})&quot;, &quot;JavaScript&quot;);
+    #else
+    trace(&quot;outro alvo&quot;);
+    #end
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+JavaScript</pre><p>O texto JavaScript vem da execução pelo Node. O programa usou a chamada de console que estava no ramo desse alvo. O exemplo comprovou os dois destinos indicados, não cada alvo para o qual a linguagem pode gerar código. O ramo restante está na fonte, mas não foi necessário supor sua saída para conferir os dois testes.</p></section>
+<section><h2 id="passo-4">4. Incluir um membro somente numa versão do relatório</h2><p>A classe declara um método básico e, sob a definição extra, um método de detalhe. A entrada pede o básico sempre e cerca o pedido adicional com uma condição compatível. Leia em conjunto o ponto onde o membro é declarado e o ponto onde ele seria usado.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Relatorio.nome());
+    #if extra
+    Sys.println(Relatorio.detalhe());
+    #end
+  }
+}
+
+class Relatorio {
+  public static function nome():String { return &quot;básico&quot;; }
+  #if extra
+  public static function detalhe():String { return &quot;linha extra&quot;; }
+  #end
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+básico</pre><p>Sem a definição, o terminal mostra uma única linha. Não existe uma chamada que simplesmente retorna texto vazio na segunda linha: neste caminho o pedido adicional foi retirado juntamente com a declaração particular daquela versão. Isso fica claro quando você compara o erro de acesso que será mostrado depois.</p><h3>Agora mude uma coisa</h3><p>Forneça a definição extra e mantenha as duas regiões da fonte como estavam. Marque os dois pontos que passam a participar da compilação: a operação na classe e a chamada na entrada. Só selecionar uma das regiões não seria suficiente para executar o detalhe.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Relatorio.nome());
+    #if extra
+    Sys.println(Relatorio.detalhe());
+    #end
+  }
+}
+
+class Relatorio {
+  public static function nome():String { return &quot;básico&quot;; }
+  #if extra
+  public static function detalhe():String { return &quot;linha extra&quot;; }
+  #end
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main -D extra --interp
+básico
+linha extra</pre><p>A palavra básica continua aparecendo e depois surge a linha adicional. O efeito depende do texto das duas regiões selecionadas. Se um arquivo usar uma grafia de definição diferente do outro, poderá faltar a operação esperada. Compare os nomes literalmente quando surgir uma mensagem sobre membro inexistente.</p></section>
+<section><h2 id="passo-5">5. Separar o mínimo escolhido da decisão em execução</h2><p>A bancada usa uma definição para escolher o mínimo de uma inscrição. Depois faz uma condição comum que compara a quantidade com esse mínimo. A quantidade inicial é três. Na versão sem a definição de teste, o mínimo escolhido é quatro. Faça primeiro a seleção da configuração e só depois a comparação dos inteiros.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidade = 3;
+    var minimo =
+    #if teste
+      2
+    #else
+      4
+    #end
+    ;
+    if (quantidade &gt;= minimo) Sys.println(&quot;aceita&quot;);
+    else Sys.println(&quot;aguarda&quot;);
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aguarda</pre><p>Três fica abaixo de quatro e o relatório informa que aguarda. Localize as duas decisões no arquivo: a escolha do número mínimo usa a diretiva e a comparação usa o comando condicional comum. Essa separação permitiria receber uma quantidade diferente depois sem mudar qual limite aquela versão escolheu.</p><h3>Agora mude uma coisa</h3><p>Habilite a definição de teste. Mantenha a quantidade três. Agora o mínimo selecionado é dois; não houve uma mudança no número de inscrições. Faça a conta novamente com o novo limite antes de interpretar a palavra de saída.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidade = 3;
+    var minimo =
+    #if teste
+      2
+    #else
+      4
+    #end
+    ;
+    if (quantidade &gt;= minimo) Sys.println(&quot;aceita&quot;);
+    else Sys.println(&quot;aguarda&quot;);
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main -D teste --interp
+aceita</pre><p>A inscrição é aceita. O mesmo dado de execução obteve outra resposta porque a configuração forneceu outro mínimo. Se a regra real precisar ser ajustável pela pessoa durante o uso, reavalie a escolha do mecanismo: uma definição fixada pelo compilador não é uma preferência que a aplicação possa trocar sozinha.</p><div class="tryhaxe" data-goal="true"><p class="try-task"><strong>Experimente: Treinar a comparação que roda depois da seleção.</strong> Considere que o mínimo já foi escolhido como quatro. Mude a quantidade desta atividade para que a comparação inclua o limite e devolva verdadeiro.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var esperado = 4;
+    var dados = 2;
+    Sys.println(dados &gt;= esperado);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var esperado = 4;
+    var dados = 4;
+    Sys.println(dados &gt;= esperado);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Esta atividade isola a decisão em execução. Compare a quantidade fornecida com o mínimo existente.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Para decidir entre as duas formas, anote quando a informação estará disponível. O alvo de compilação já é conhecido antes que a aplicação exista. A quantidade que chega a uma tela pode ser conhecida só durante o uso. Uma definição da equipe pode escolher um limite e uma condição de execução pode depois comparar os dados com esse limite. Os mecanismos podem cooperar sem virar a mesma coisa.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Escolher código específico do interpretador ou de JavaScript</td><td>Usar uma seleção de compilação por alvo</td><td>Cada versão conserva a operação adequada e o teste pode ser reproduzido com o comando correspondente.</td></tr><tr><td>Fornecer uma versão de revisão escolhida pela equipe</td><td>Passar uma definição com a opção de compilação</td><td>O mesmo arquivo pode produzir versões diferentes sem misturar essa decisão aos dados digitados no programa.</td></tr><tr><td>Comparar uma quantidade recebida pela aplicação</td><td>Usar uma condição normal durante a execução</td><td>A resposta depende do valor corrente, e não apenas das decisões tomadas ao construir a versão.</td></tr></tbody></table></div><h3>Investigar uma definição fornecida com o texto zero</h3><p>O comando a seguir fornece explicitamente uma definição de revisão com o valor textual zero. A fonte testa a definição pela forma apresentada no primeiro passo. Antes de executar, separe a pergunta sobre a presença da definição de uma comparação escrita de seu conteúdo com um valor específico.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var mensagem =
+    #if revisao
+      &quot;revisão&quot;
+    #else
+      &quot;normal&quot;
+    #end
+    ;
+    Sys.println(mensagem);
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main -D revisao=0 --interp
+revisão</pre><p>Neste comando a mensagem continua sendo revisão. O pequeno ensaio é um motivo para não presumir que escrever zero no comando equivale sempre a omitir a definição. Se o seu projeto precisa distinguir valores de uma opção, documente a comparação que deseja e teste cada configuração efetivamente usada.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Pedir fora da condição um membro que não entrou</h3><p>A versão sem extra não inclui o método de detalhe. A entrada do erro o solicita mesmo assim. O compilador informa que a classe não possui esse campo naquela configuração. Colocar um teste normal da aplicação em torno da chamada não cria a declaração que ficou fora.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Relatorio.detalhe());
+  }
+}
+
+class Relatorio {
+  public static function nome():String { return &quot;básico&quot;; }
+  #if extra
+  public static function detalhe():String { return &quot;linha extra&quot;; }
+  #end
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 27-34 : Class&lt;Relatorio&gt; has no field detalhe</pre><p>O comando corrigido fornece a definição e o método passa a existir. Isso atende ao teste da versão com detalhe. Se quiser manter a versão básica, prefira cercar a chamada corretamente como no quarto passo, em vez de habilitar todo recurso apenas para fazer o erro sumir.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Relatorio.detalhe());
+  }
+}
+
+class Relatorio {
+  public static function nome():String { return &quot;básico&quot;; }
+  #if extra
+  public static function detalhe():String { return &quot;linha extra&quot;; }
+  #end
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main -D extra --interp
+linha extra</pre></details><h3>Selecionar texto onde se exige um inteiro</h3><p>Aqui uma das configurações coloca um texto como valor de uma variável declarada inteira. O comando ativa justamente esse caminho. A seleção de compilação não desliga a verificação de tipos do trecho escolhido. O diagnóstico relaciona o texto selecionado com o inteiro esperado.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int =
+    #if treino
+      &quot;texto&quot;
+    #else
+      2
+    #end
+    ;
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main -D treino --interp
+Main.hx:3: lines 3-9 : String should be Int</pre><p>A correção usa uma quantidade inteira no ramo de treino e conserva a configuração que revelou o erro. Desativar o ramo pode esconder o problema no computador de quem testa, mas ele retornaria assim que alguém compilasse de novo aquela versão.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int =
+    #if treino
+      3
+    #else
+      2
+    #end
+    ;
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main -D treino --interp
+3</pre></details><h3>Deixar o bloco de seleção aberto</h3><p>Há uma abertura de compilação condicional sem seu fechamento. O compilador informa que encontrou um bloco não fechado. Examine primeiro as diretivas que deveriam formar o par. As chaves da função atendem a outra parte da sintaxe e não encerram a diretiva.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;aberto&quot;;
+    #if modo
+    Sys.println(nome);
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-8 : Unclosed conditional compilation block</pre><p>No arquivo corrigido o fechamento está no local devido e uma mensagem comum vem depois dele. Sem a definição de modo, o trecho interno não imprime, mas a saída final ainda ocorre. Isso permite conferir tanto a sintaxe quanto a posição da fronteira entre o trecho escolhido e o texto comum.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;aberto&quot;;
+    #if modo
+    Sys.println(nome);
+    #end
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fim</pre></details><h3>Quando não aparece nada</h3><p>A única impressão deste arquivo está dentro da região de revisão. O comando não fornece a respectiva definição. Nenhuma instrução de impressão daquela região participa desta versão, portanto o terminal volta sem texto e sem diagnóstico. Não confunda essa ausência com uma tentativa de imprimir uma palavra vazia.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    #if revisao
+    Sys.println(&quot;detalhe&quot;);
+    #end
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Rode o mesmo arquivo com a definição indicada e veja a mensagem de detalhe. Aqui a correção para enxergar a linha foi mudar a configuração, não acrescentar outro comando de saída. Em outros programas o silêncio pode ter outra causa; confira primeiro onde a impressão foi escrita.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    #if revisao
+    Sys.println(&quot;detalhe&quot;);
+    #end
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main -D revisao --interp
+detalhe</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Abertura e fechamento</dt><dd>Localize qual região pertence à condição e quais instruções continuam comuns depois da diretiva de encerramento.</dd><dt>Opção do comando</dt><dd>Registre as definições usadas em cada teste. Uma fonte idêntica pode ser selecionada de maneira diferente.</dd><dt>Alvo de compilação</dt><dd>Confira o destino real, especialmente quando o trecho usa operações específicas de uma plataforma.</dd><dt>Decisão em execução</dt><dd>Use os dados atuais para escolher o resultado da aplicação depois que a versão já foi construída.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Verificar o limite da versão comum</h3><p>A tabela usa em todas as linhas o comando sem a definição de teste. Por isso o mínimo selecionado permanece quatro. O que muda desta vez é apenas a quantidade na entrada. Compare os casos abaixo, exatamente no limite e acima dele. Eles ensaiam a decisão normal da aplicação na mesma configuração.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidade = 0;
+    var minimo =
+    #if teste
+      2
+    #else
+      4
+    #end
+    ;
+    if (quantidade &gt;= minimo) Sys.println(&quot;aceita&quot;);
+    else Sys.println(&quot;aguarda&quot;);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aguarda</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>aguarda</code></td><td>Zero não atinge quatro. A ausência da definição de teste não torna ausente a comparação da aplicação.</td></tr><tr><td>2</td><td><code>aguarda</code></td><td>Dois atenderia ao limite da versão de teste, mas a tabela usa a comum. Aqui a decisão continua sendo aguardar.</td></tr><tr><td>3</td><td><code>aguarda</code></td><td>Três está uma unidade abaixo da fronteira escolhida. Compare com o ensaio que mudou somente a definição de teste.</td></tr><tr><td>4</td><td><code>aceita</code></td><td>Quatro atende ao mínimo exato. A comparação inclui igualdade e por isso já produz aceitação.</td></tr><tr><td>5</td><td><code>aceita</code></td><td>Cinco está acima da fronteira. A resposta é a mesma da linha anterior embora a entrada seja diferente.</td></tr><tr><td>8</td><td><code>aceita</code></td><td>Oito também é aceito. O exemplo estabelece um mínimo, não um máximo que voltaria a rejeitar quantidades maiores.</td></tr></tbody></table></div><p>Se alguém obtiver outra resposta para três, compare o comando antes de editar a quantidade. No quinto passo, três foi aceito na versão com a definição de teste. Um bom relato de defeito informa tanto o dado testado quanto a versão responsável por escolher o limite.</p><div class="exercise"><p>Complete a diretiva que encerra um bloco iniciado com seleção de compilação.</p><div class="ex-code">#<input aria-label="Complete a instrução" data-answer="end"></div></div><div class="mc" data-answer="2"><p class="mc-q">O arquivo principal é o mesmo e a versão mudou de normal para revisão. Qual informação pode explicar a diferença?</p><label><input type="radio" name="q-condicional"> A grafia do nome da variável obrigatoriamente mudou.</label><label><input type="radio" name="q-condicional"> O comando de compilação recebeu uma definição diferente.</label><label><input type="radio" name="q-condicional"> O terminal sempre alterna as palavras entre execuções.</label></div><details><summary>Conferir o raciocínio</summary><p>O primeiro par de ensaios manteve a fonte e mudou somente o comando. A variação comprovou que a presença da definição era suficiente para selecionar outra expressão.</p></details><h3>Conferir o caminho quando as duas definições existem</h3><p>Esta bancada fornece treino e resumo ao mesmo tempo. Refaça a leitura da condição com a negação. O programa deve selecionar uma única mensagem antes de executar a impressão comum.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var faixa =
+    #if (treino &amp;&amp; !resumo)
+      &quot;detalhe&quot;
+    #else
+      &quot;curta&quot;
+    #end
+    ;
+    Sys.println(faixa);
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main -D treino -D resumo --interp
+curta</pre><p>A resposta curta confirma que a presença de resumo impediu o detalhe. Escreva a configuração completa junto do resultado em vez de anotar apenas “treino ligado”. Uma segunda definição pode alterar totalmente a conclusão.</p><div class="tryhaxe" data-goal="comum: 2"><p class="try-task"><strong>Experimente: Formatar a linha usada sem marca especial.</strong> Mantenha o prefixo escolhido pela configuração comum e inclua depois dele dois-pontos, um espaço e a quantidade dois na impressão.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var prefixo =
+    #if marca_livro
+      &quot;extra&quot;
+    #else
+      &quot;comum&quot;
+    #end
+    ;
+    Sys.println(prefixo);
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var prefixo =
+    #if marca_livro
+      &quot;extra&quot;
+    #else
+      &quot;comum&quot;
+    #end
+    ;
+    Sys.println(prefixo + &quot;: 2&quot;);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A seleção do prefixo já funciona. A montagem da linha fica na instrução usada depois do fechamento.</p></details><p>Para revisar um relatório condicional, escolha a versão habitual, uma que habilite o adicional e outra que o impeça por uma regra explícita. Depois confira cada uma com uma entrada na fronteira. Isso separa falhas na montagem da versão de falhas na conta que roda dentro dela.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha pelo momento da decisão: configurações e alvos selecionam o que entra na compilação; condições normais examinam os dados quando o programa roda. Teste versões com os comandos reais, anote cada definição e não esconda um erro apenas deixando de construir o ramo afetado.</p><p>Na próxima aula, a relação entre fonte e código produzido aparece por outro motivo: uma função curta pode ser expandida pelo compilador sem que isso deva mudar o resultado pedido pelo programa.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

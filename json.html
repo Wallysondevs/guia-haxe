@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ler e gerar dados com haxe.Json | Guia Haxe</title>
+<meta name="description" content="Diferencie texto JSON de valores Haxe, trate sintaxe inválida e confira nomes, tipos e regras antes de usar os dados.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Ler e gerar dados com haxe.Json</h1><p class="lead">Um bilhete pode descrever uma entrega sem ser a entrega em si. JSON é uma forma de escrever dados como texto. O programa pode ler esse texto para obter valores e escrever valores novamente para intercâmbio. A leitura reconhecer a escrita não garante que a entrega atenda ao pedido.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>A feira recebe uma ficha com o nome de uma fruta e a quantidade de caixas. O mesmo conteúdo pode existir como uma linha de texto, como uma estrutura na memória ou como uma mensagem de apresentação ao vendedor. Esses três formatos têm funções diferentes. Vamos mostrar o caminho de ida e volta com dados locais e sem depender de uma rede.</p>
+<p>JSON representa valores como textos, números, valores lógicos, listas, objetos e null segundo uma gramática própria. Um objeto JSON usa nomes de propriedades entre aspas duplas, dois pontos para separar nome e valor e vírgulas entre pares. Em Haxe podemos usar aspas simples do lado de fora de uma string para escrever nela as aspas duplas do JSON. As aspas externas pertencem ao código Haxe; as internas compõem o conteúdo que o leitor JSON receberá.</p>
+<p>A classe haxe.Json faz duas viagens em sentidos opostos. Parse recebe uma string e devolve o valor representado; stringify recebe um valor e devolve sua representação textual. Ao ler um objeto simples, o resultado é uma estrutura anônima. O retorno geral é Dynamic, porque o texto poderia descrever um array, um número ou outra forma. A API não conhece o contrato particular da feira. Por isso, saber que a sintaxe foi aceita e saber que existem caixas inteiras não negativas são duas provas separadas.</p>
+</section>
+<section id="passo-1"><h2>1. Ler uma ficha conhecida e pedir campos por nome</h2>
+<p>O conteúdo inicial já está no programa e você consegue conferir cada caractere. Leia o nome da propriedade que guarda a fruta e o nome da propriedade que guarda a quantidade. Em seguida observe o que é entregue a parse e o que passa a permitir o acesso com ponto. Não mande para a impressão o objeto inteiro: queremos respostas para duas perguntas específicas.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var texto = &#39;{&quot;fruta&quot;:&quot;uva&quot;,&quot;caixas&quot;:3}&#39;;
+    var ficha:Dynamic = haxe.Json.parse(texto);
+    Sys.println(ficha.fruta);
+    Sys.println(ficha.caixas);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>texto</code></dt><dd>Variável que contém os caracteres do documento. As aspas em torno do literal Haxe não fazem parte da ficha recebida por parse.</dd>
+<dt><code>haxe.Json.parse(texto)</code></dt><dd>Leitura da representação. O retorno geral é amplo porque a gramática aceita tipos distintos na posição principal.</dd>
+<dt><code>ficha.fruta</code></dt><dd>Consulta ao campo de um objeto que neste exemplo conhecemos. Entradas desconhecidas pedem verificação antes do uso.</dd>
+<dt><code>Sys.println(ficha.caixas)</code></dt><dd>O programa escolhe imprimir esta propriedade depois da fruta. A sequência é determinada pelo fluxo escrito, não pela ordem de propriedades de JSON.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva
+3</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>O primeiro resultado usa uma string e o segundo um número, embora ambos apareçam como caracteres no terminal. A ordem das linhas foi escolhida pelas duas chamadas do programa. Ela não depende da ordem em que algum leitor percorre as propriedades do objeto. O acesso direto aqui faz sentido porque o texto foi escrito ao lado e tem um contrato conhecido. Não copie sem pensar esse padrão para entradas de fora. Um documento pode conter uma propriedade ausente, um tipo diferente ou um valor que o seu domínio não aceita.</p>
+</section>
+<section id="passo-2"><h2>2. Preparar a representação de listas ordenadas</h2>
+<p>Agora a viagem é no outro sentido. A mesa tem uma lista de frutas e uma lista de quantidades. Queremos escrever ambas como JSON compacto. Como são arrays, suas posições importam: a fruta da primeira posição deve continuar em primeiro lugar. Compare as aspas que cercam os textos na representação com os números que são escritos sem essas aspas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var frutas = [&quot;uva&quot;,&quot;lima&quot;];
+    var quantidades = [2,4];
+    Sys.println(haxe.Json.stringify(frutas));
+    Sys.println(haxe.Json.stringify(quantidades));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[&quot;uva&quot;,&quot;lima&quot;]
+[2,4]</pre>
+<p>O resultado de stringify é uma string mesmo quando o primeiro caractere dessa string é um colchete. Em uma mensagem real você poderia gravá-la ou enviá-la; imprimir é apenas a forma de observá-la nesta aula. Uma lista é apropriada quando a ordem faz parte da informação. Um objeto, por outro lado, descreve associações por nome. Se você precisa imprimir propriedades de um objeto numa sequência específica, escolha os nomes nessa ordem ou ordene uma lista de nomes; não use uma coincidência da ordem que o alvo de hoje escreveu como regra geral do formato.</p>
+</section>
+<section id="passo-3"><h2>3. Conferir o contrato além da gramática</h2>
+<p>Quatro fichas são textos JSON bem formados, mas nem todos representam um pedido que a feira aceita. O balcão exige um objeto com a propriedade caixas, um número inteiro naquele campo e uma quantidade não negativa. A função abaixo supõe texto com sintaxe válida neste passo. Repare que as saídas dizem em português qual dessas verificações decidiu o resultado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function caixas(texto:String):String {
+    var dado:Dynamic = haxe.Json.parse(texto);
+    if (Type.typeof(dado) != TObject || !Reflect.hasField(dado,&quot;caixas&quot;)) return &quot;sem campo&quot;;
+    var v:Dynamic = Reflect.field(dado,&quot;caixas&quot;);
+    if (!Std.isOfType(v,Int)) return &quot;tipo inválido&quot;;
+    var q:Int = v;
+    return q &lt; 0 ? &quot;negativo&quot; : &quot;aceito&quot;;
+  }
+  static function main() {
+    Sys.println(caixas(&#39;{&quot;caixas&quot;:3}&#39;));
+    Sys.println(caixas(&#39;{&quot;caixas&quot;:&quot;3&quot;}&#39;));
+    Sys.println(caixas(&#39;{}&#39;));
+    Sys.println(caixas(&#39;{&quot;caixas&quot;:-2}&#39;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aceito
+tipo inválido
+sem campo
+negativo</pre>
+<p>Primeiro separamos o tipo de objeto anônimo das outras formas possíveis. Só depois perguntamos se o nome caixas está presente e lemos o valor. A palavra entre aspas contendo o algarismo três não passa como o mesmo inteiro que o primeiro pedido. O pedido negativo tem tipo numérico correto, mas falha na regra de negócio. Esses exemplos ajudam a oferecer mensagens diferentes a quem deve corrigir uma ficha. Uma anotação escrita pelo programador não mede sozinha nenhum desses fatos sobre um texto que veio de outra fonte.</p>
+<h3>Experimente: Ler a origem do setor na ficha</h3>
+<p>Procure o que já está certo. A ficha é válida, o leitor foi chamado e o objeto existe. A missão altera apenas a pergunta feita pelo relatório no fim.</p>
+<div class="tryhaxe" data-goal="sul"><p class="try-task"><strong>Missão:</strong> A ficha está correta e tem duas propriedades de texto. O relatório solicita o setor, não a fruta. Altere a propriedade consultada, sem modificar o documento de entrada.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var texto = &#39;{&quot;fruta&quot;:&quot;lima&quot;,&quot;setor&quot;:&quot;sul&quot;}&#39;;
+    var ficha:Dynamic = haxe.Json.parse(texto);
+    Sys.println(ficha.fruta);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var texto = &#39;{&quot;fruta&quot;:&quot;lima&quot;,&quot;setor&quot;:&quot;sul&quot;}&#39;;
+    var ficha:Dynamic = haxe.Json.parse(texto);
+    Sys.println(ficha.setor);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Compare os nomes que precedem os dois pontos no documento. Um deles descreve o produto e outro indica a origem.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lima</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul</pre>
+<p>O mesmo texto de entrada serviu às duas leituras. O resultado mudou porque o programa escolheu outro nome de campo, não porque os campos trocaram de posição no documento.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Tratar sintaxe inválida sem confundir com um campo ausente</h2>
+<p>O registro a seguir omite as aspas duplas do nome da propriedade. Ele lembra a escrita de certos objetos dentro de código Haxe, mas não segue a gramática de JSON. A tentativa de análise está isolada em um bloco pequeno. Se o leitor lançar uma exceção, a mensagem do programa explica ao atendente que a ficha não pôde sequer ser lida.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var texto = &#39;{fruta:&quot;uva&quot;}&#39;;
+    try {
+      var dado:Dynamic = haxe.Json.parse(texto);
+      Sys.println(&quot;lido&quot;);
+    } catch (erro:Dynamic) {
+      Sys.println(&quot;sintaxe inválida&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sintaxe inválida</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>O texto em português foi escolhido pelo nosso catch. Ele não é apresentado como mensagem textual do compilador nem como redação obrigatória do leitor em outros alvos. A falha ocorre durante a execução de um programa Haxe que compilou normalmente. Um objeto vazio, escrito com as duas chaves, seria sintaticamente válido e deveria chegar às verificações do passo anterior. Distinguir esses níveis evita aconselhar a pessoa a acrescentar caixas quando o arquivo inteiro não pode ser analisado, ou pedir para trocar a pontuação quando o problema é apenas o valor do estoque.</p>
+<h3>Experimente: Gerar a lista na ordem da entrega</h3>
+<p>Se o programa mudar a ordem de propriedades em um objeto nomeado, o significado pode continuar igual. Aqui a representação é de lista, e o pedido realmente distingue primeira e segunda posição.</p>
+<div class="tryhaxe" data-goal="[&quot;lima&quot;,&quot;uva&quot;]"><p class="try-task"><strong>Missão:</strong> O embarque pede duas frutas em sequência: lima e uva. Mude a ordem dos valores na lista e deixe o escritor JSON gerar os colchetes e as aspas.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var frutas = [&quot;uva&quot;,&quot;lima&quot;];
+    Sys.println(haxe.Json.stringify(frutas));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var frutas = [&quot;lima&quot;,&quot;uva&quot;];
+    Sys.println(haxe.Json.stringify(frutas));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Aqui a sequência é parte do dado porque se trata de um array. Não escreva manualmente a representação que a API pode produzir.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[&quot;uva&quot;,&quot;lima&quot;]</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[&quot;lima&quot;,&quot;uva&quot;]</pre>
+<p>A ferramenta cuida da pontuação. O programa fornece os valores na sequência desejada, por isso uma mudança de posição afeta o conteúdo percebido pelo consumidor.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Testar a viagem de ida e volta pelo significado</h2>
+<p>Monte um pequeno objeto com três dados. Escreva o objeto como JSON e leia a representação produzida. Depois compare os dados por nomes escolhidos no teste, em vez de comparar a string inteira a uma ordem fixa de campos. As listas continuam tendo uma ordem própria, e podemos verificar essa ordem de uma maneira explícita e estável.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var original = {fruta:&quot;caju&quot;, caixas:2, setores:[&quot;norte&quot;,&quot;sul&quot;]};
+    var gravado = haxe.Json.stringify(original);
+    var volta:Dynamic = haxe.Json.parse(gravado);
+    Sys.println(volta.fruta == original.fruta);
+    Sys.println(volta.caixas == original.caixas);
+    var setores:Array&lt;String&gt; = volta.setores;
+    Sys.println(setores.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true
+norte,sul</pre>
+<p>As duas respostas verdadeiras comparam valores concretos. A última linha revela a ordem dos setores sem depender da posição das propriedades fruta, caixas e setores no objeto externo. O teste não precisa afirmar que os dois objetos são a mesma instância em memória. Uma viagem por texto busca preservar os dados que o formato representa, não a identidade de uma variável Haxe nem métodos de uma classe particular. Se o contrato futuro incluir um campo novo, escolha como verificar sua presença e que política aplicar às fichas antigas que ainda não o trazem.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Escolha o formato de teste de acordo com o tipo de informação. Uma lista de paradas precisa manter a sequência; uma ficha com campos nomeados precisa preservar a associação entre cada nome e seu valor. Ao comparar o documento caracter por caracter, você pode transformar detalhes como espaços ou ordem de campos em motivo de falha sem que a informação tenha mudado. Em outros casos, como um protocolo que exige bytes exatos, essa exigência especial deveria ser declarada à parte.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: texto, valor, validação e comparação</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Recebi caracteres com um documento JSON.</td><td>Analisar o texto e tratar a falha de sintaxe.</td><td>O programa precisa trabalhar com listas, campos ou números descritos ali, e não com posições de caracteres.</td></tr>
+<tr><td>Tenho valores Haxe simples e quero uma representação textual.</td><td>Gerar JSON com stringify.</td><td>O consumidor precisa de um formato comum e nada exige preservar métodos ou identidade de objetos.</td></tr>
+<tr><td>A sintaxe é válida, mas existe um contrato da aplicação.</td><td>Verificar forma, presença, tipo e regras do domínio.</td><td>Uma quantidade negativa ou uma palavra que parece um número devem ter tratamento definido.</td></tr>
+<tr><td>Quero comparar um resultado entre alvos ou versões.</td><td>Ler e comparar os valores por campo e as listas por posição.</td><td>A ordem de propriedades e a disposição de espaços não são parte do que a ficha promete.</td></tr>
+</tbody></table></div>
+<p>Evite montar JSON juntando pedaços de palavras manualmente. Uma fruta chamada simplesmente uva disfarça o problema; um texto contendo aspas ou uma barra exige a representação correta desses caracteres. Deixar a ferramenta escrever os valores ajuda a não confundir pontuação do documento com conteúdo escrito pela pessoa. A validação da estrutura continua necessária quando você estiver lendo o documento no outro sentido.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Nas tentativas seguintes o compilador Haxe recusa a chamada antes que o leitor JSON tenha oportunidade de examinar um documento. Isso é diferente do quarto passo, no qual um programa válido tratava uma exceção por texto malformado. Comece por descobrir se o erro fala de código Haxe, da estrutura do texto ou das regras de uma ficha que já foi lida.</p>
+<h3>Pedir a leitura de caracteres entregando um inteiro</h3>
+<p>Parse recebe texto. O literal numérico sete já é um valor Haxe; não é um conjunto de caracteres esperando ser analisado. A diferença parece pequena quando só olhamos o desenho do algarismo na tela, mas muda a assinatura da chamada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(haxe.Json.parse(7));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 33-34 : Int should be String
+Main.hx:3: characters 33-34 : ... For function argument &#39;text&#39;</pre>
+<p>Se você quer demonstrar a leitura de um documento JSON que descreve um número, forneça o texto contendo aquele algarismo. Se já possui a quantidade em memória, não precisa analisá-la de novo. A correção escolhe a primeira intenção para manter a atividade sobre a viagem de entrada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    Sys.println(haxe.Json.parse(&quot;7&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+</details>
+<h3>Solicitar escrita sem dizer qual valor será representado</h3>
+<p>O programa pede uma string JSON, mas não fornece nem objeto nem lista nem qualquer valor principal. Uma representação vazia não é um palpite do escritor: você precisa dizer o que está representando, mesmo quando quer representar uma lista sem itens.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    Sys.println(haxe.Json.stringify());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-38 : Not enough arguments, expected value:Dynamic, replacer:Null&lt;(key : Dynamic, value : Dynamic) -&gt; Dynamic&gt;, space:Null&lt;String&gt;</pre>
+<p>Passe uma lista vazia com seu tipo indicado. A resposta terá a representação de uma lista sem posições, o que é bem diferente de um documento ausente ou de uma string vazia. Os argumentos opcionais de formatação não substituem o primeiro argumento obrigatório, que é o valor.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var itens:Array&lt;Int&gt; = [];
+    Sys.println(haxe.Json.stringify(itens));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[]</pre>
+</details>
+<h3>Usar como identificador a tradução do nome da operação</h3>
+<p>A classe haxe.Json está disponível, mas não oferece um campo chamado ler. A frase da explicação pode estar em português e os identificadores da API continuam com os nomes definidos pelo projeto. Esse erro não depende do conteúdo colocado entre as aspas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    Sys.println(haxe.Json.ler(&quot;{}&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 27-30 : Class&lt;haxe.Json&gt; has no field ler</pre>
+<p>Troque o campo pelo nome da operação que analisa dados e faça uma pergunta observável sobre o resultado. O objeto vazio é um documento válido; verificar a presença de um campo conhecido permite demonstrar isso sem depender de como um alvo imprime um objeto inteiro.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var ficha:Dynamic = haxe.Json.parse(&quot;{}&quot;);
+    Sys.println(Reflect.hasField(ficha,&quot;fruta&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+</details>
+<h3>Preparar a representação sem mostrar para ninguém</h3>
+<p>Gerar uma string com JSON é uma operação que devolve um valor. A sua conclusão não escreve automaticamente um arquivo e não abre conexão. Se o programa só guarda esse valor em uma variável local, a tela ficará sem linhas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var texto = haxe.Json.stringify([2,4]);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Mostre a variável quando o objetivo for conferir o documento pelo terminal. Outras aplicações poderiam utilizá-la para gravar ou enviar dados; a criação da representação por si só não realiza nenhum desses efeitos. Separar produção e destino também facilita testar as duas etapas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var texto = haxe.Json.stringify([2,4]);
+    Sys.println(texto);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[2,4]</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Dê nomes diferentes a documento, valor lido e relatório exibido. A escolha de nomes reduz a tentação de passar a representação errada a uma função.</p>
+<dl><dt>Parse</dt><dd>Recebe uma string e devolve o valor Haxe descrito. Pode lançar exceção se a gramática estiver incorreta. Não é uma validação de todas as regras da aplicação.</dd>
+<dt>Stringify</dt><dd>Recebe um valor representável e devolve texto JSON. Não escreve por conta própria no terminal, em um banco de dados ou em um arquivo.</dd>
+<dt>Objetos e arrays</dt><dd>Nos objetos os nomes identificam os campos; nos arrays as posições fazem parte da informação. Não trate a ordem das chaves como uma lista de prioridades.</dd>
+<dt>Contrato externo</dt><dd>Deve descrever os campos exigidos, os tipos permitidos, limites numéricos e uma política para valores ausentes. O leitor JSON sozinho não decide essas exigências.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a função usada para gerar a representação textual de uma lista.</p><div class="ex-code">haxe.Json.<input aria-label="Operação de escrita de JSON" data-answer="stringify">(itens)</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual teste verifica o significado de uma ficha sem depender da ordem das propriedades?</p>
+<label><input type="radio" name="revisao-json"> Comparar sempre cada caractere com uma ordem arbitrária de campos.</label>
+<label><input type="radio" name="revisao-json"> Analisar a ficha e conferir cada propriedade desejada pelo próprio nome.</label>
+<label><input type="radio" name="revisao-json"> Conferir apenas se a string começa com uma chave.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>Ler os dados e consultar os nomes verifica as associações. A mesma informação pode ser escrita com outra ordem de propriedades ou com espaços diferentes sem mudar esse contrato.</p>
+<p>Se a regra for verificar uma lista de entregas, inclua as posições na comparação. Em código de teste, o tipo de estrutura determina qual ordem faz parte do requisito.</p>
+</details>
+<h3>Distribua as falhas pelas três etapas</h3>
+<p>Uma primeira ficha tem o nome de uma propriedade sem aspas, outra é um objeto vazio bem escrito e a terceira traz uma quantidade negativa no campo correto. Classifique cada situação como problema de sintaxe, ausência de dado ou regra de domínio. Depois explique qual delas exige realmente tentar interpretar um valor numérico negativo.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A primeira não cumpre a gramática e o programa deve tratar a falha de leitura antes de consultar campos. O objeto vazio foi lido, mas não contém a quantidade pedida. A última ficha oferece a propriedade com um número, e só a regra de negócio diz que ele é inaceitável. Não há motivo para tentar converter uma quantidade inexistente ou para relatar erro de sintaxe quando o problema é apenas o sinal. As três pistas ajudam pessoas diferentes a corrigir a entrega certa.</p>
+</details>
+<h3>Experimente: Testar o tipo exigido para caixas</h3>
+<p>Um resultado falso pode ser o sucesso do teste quando a entrada enviada de propósito é inadequada. Compare a expectativa sobre o tipo com a forma real que a ficha contém.</p>
+<div class="tryhaxe" data-goal="false"><p class="try-task"><strong>Missão:</strong> O documento traz um algarismo como texto. A validação precisa perguntar se o campo é um inteiro. Faça a pergunta correta e deixe que o resultado demonstre que a ficha não passou.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var d:Dynamic = haxe.Json.parse(&#39;{&quot;caixas&quot;:&quot;4&quot;}&#39;);
+    var v = Reflect.field(d,&quot;caixas&quot;);
+    Sys.println(Std.isOfType(v,String));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var d:Dynamic = haxe.Json.parse(&#39;{&quot;caixas&quot;:&quot;4&quot;}&#39;);
+    var v = Reflect.field(d,&quot;caixas&quot;);
+    Sys.println(Std.isOfType(v,Int));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Não altere as aspas do documento recebido. A missão testa se o validador reconhece uma entrada fora do contrato.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>A pergunta por inteiro agora responde falso porque quatro está escrito entre aspas no documento. Isso não é falha de sintaxe; é desacordo entre o tipo recebido e o tipo contratado.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>JSON é uma representação textual de dados. Ler a sintaxe, validar o contrato e comparar o significado são trabalhos diferentes.</p>
+<p>Use parse para a entrada e stringify para a saída, sem inverter os papéis. Valide a forma real e as regras da aplicação, especialmente quando a fonte não está sob seu controle. Para exemplos reproduzíveis, compare propriedades por nome e as posições das listas quando a sequência faz parte da informação. Não dependa da representação de um objeto impresso diretamente na tela.</p>
+<p>Na aula seguinte você verá mais instrumentos para consultar campos e tipos que só conhece durante a execução.</p>
+<p>Para consultar: <a href="https://api.haxe.org/haxe/Json.html">API Haxe 4.3.7: haxe.Json</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

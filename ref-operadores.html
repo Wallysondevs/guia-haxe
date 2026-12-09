@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operadores e precedência | Guia Haxe</title>
+<meta name="description" content="Ache um sinal pelo resultado que você precisa: valor novo, pergunta de sim ou não, mudança em uma variável ou acesso a um dado. Depois confira como o Haxe agrupa os sinais quando não há parênteses."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · REFERÊNCIA · CONSULTA 2</p><h1>Operadores e precedência</h1><p class="lead">Ache um sinal pelo resultado que você precisa: valor novo, pergunta de sim ou não, mudança em uma variável ou acesso a um dado. Depois confira como o Haxe agrupa os sinais quando não há parênteses.</p></header>
+<p>Os exemplos foram executados com o Haxe 4.3.7. A ordem da tabela de precedência acompanha o analisador dessa versão, não uma tabela de JavaScript ou de outra linguagem. Em especial, resto e operadores de bits merecem ser lidos com cuidado.</p>
+<nav aria-label="Nesta página"><strong>Nesta página</strong><ul><li><a href="#conta">Contas e ações sobre variáveis</a></li><li><a href="#perguntas">Comparação, lógica e ausência</a></li><li><a href="#dados">Bits, intervalos e acesso a dados</a></li><li><a href="#precedencia">Precedência: quem forma um grupo primeiro</a></li><li><a href="#erros">Quando dá errado</a></li><li><a href="#pratica">Experimente e confira</a></li><li><a href="#exercicios">Exercícios</a></li><li><a href="#resumo">Resumo</a></li></ul></nav>
+<section id="conta"><h2>Contas e ações sobre variáveis</h2>
+<h3>Anatomia: leia por partes</h3><dl class="anatomy"><dt>Operandos</dt><dd>São os valores que participam da operação. Dois números em uma soma; um Bool em uma negação.</dd><dt>Resultado</dt><dd>É o valor produzido pela expressão. Alguns operadores também alteram uma variável.</dd><dt>Agrupamento</dt><dd>Indica que partes da expressão formam primeiro uma subexpressão. Não é uma promessa de executar ramos que foram descartados.</dd></dl>
+<h3>Aritmética e texto</h3>
+<p>Não junte a conta com o texto de saída antes da hora. Use parênteses quando quiser terminar a parte numérica antes de formar um rótulo.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Sinal</th><th scope="col">O que ele faz</th><th scope="col">Pergunta para conferir</th></tr></thead><tbody>
+<tr><td>+ e -</td><td>Somam e subtraem valores numéricos. + também pode concatenar texto.</td><td>As duas partes já são numéricas ou já começou uma mensagem?</td></tr>
+<tr><td>* e /</td><td>Multiplicação e divisão. A divisão entre Int produz Float.</td><td>Você quer uma divisão fracionária ou um quociente inteiro explícito?</td></tr>
+<tr><td>%</td><td>Resto da divisão.</td><td>Para valores positivos, qual sobra depois de retirar grupos completos?</td></tr>
+<tr><td>-valor</td><td>Inverte o sinal numérico.</td><td>Há um único operando neste ponto?</td></tr>
+<tr><td>++ e --</td><td>Incrementam ou decrementam um local que pode ser alterado.</td><td>O resultado usado é o de antes ou o de depois da alteração?</td></tr>
+</tbody></table></div>
+<h3>Divisão, resto e texto na mesma ficha</h3>
+<p>O valor sete dividido por dois produz três e meio. O operador de resto responde outra pergunta. As duas últimas linhas mostram por que a soma pode precisar de parênteses depois de um texto.</p>
+<div class="ensaio" data-caso="arit">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="arit-main-hx">class Main {
+  static function main() {
+    Sys.println(7 / 2);
+    Sys.println(7 % 2);
+    Sys.println(&quot;lote &quot; + 2 + 3);
+    Sys.println(&quot;lote &quot; + (2 + 3));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+3.5
+1
+lote 23
+lote 5</pre>
+</div>
+<p>O ponto na primeira saída é a representação produzida pelo programa. A vírgula usada no texto da explicação não altera o tipo numérico nem a grafia dos literais Haxe.</p>
+<h3>Atribuição</h3>
+<p>Uma escrita precisa de um destino: uma variável, um campo gravável ou outra posição admitida. Uma constante literal não vira destino de incremento.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Sinal</th><th scope="col">O que ele faz</th><th scope="col">Pergunta para conferir</th></tr></thead><tbody>
+<tr><td>=</td><td>Guarda o valor da direita no destino.</td><td>O destino aceita escrita e tem tipo compatível?</td></tr>
+<tr><td>+=, -=, *=, /=, %=</td><td>Aplicam a operação e guardam o resultado.</td><td>O tipo da operação cabe de volta na variável?</td></tr>
+<tr><td>&amp;=, |=, ^=, &lt;&lt;=, &gt;&gt;=, &gt;&gt;&gt;=</td><td>Atualizam um inteiro com a respectiva operação de bits.</td><td>Você quer mexer em posições binárias, não em condições?</td></tr>
+<tr><td>&amp;&amp;=, ||=</td><td>Atualizam um Bool usando conjunção ou disjunção.</td><td>Há um valor lógico no destino?</td></tr>
+<tr><td>??=</td><td>Preenche somente se o valor atual for null.</td><td>Zero e texto vazio são valores presentes; devem continuar assim?</td></tr>
+</tbody></table></div>
+<h3>Distinguir o valor produzido e o valor guardado</h3>
+<p>A primeira impressão usa o valor anterior; a segunda já mostra a variável aumentada. Depois a multiplicação modifica a própria variável.</p>
+<div class="ensaio" data-caso="mutar">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="mutar-main-hx">class Main {
+  static function main() {
+    var n = 4;
+    Sys.println(n++);
+    Sys.println(n);
+    Sys.println(++n);
+    n *= 2;
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+4
+5
+6
+12</pre>
+</div>
+<p>Separar uma atualização por linha facilita refazer a conta. Evite juntar duas alterações da mesma variável em uma expressão só para poupar uma linha.</p>
+</section>
+<section id="perguntas"><h2>Comparação, lógica e ausência</h2>
+<h3>Sinais para decidir</h3>
+<p>Não use um número como se fosse uma condição. Para perguntar se uma quantidade é positiva, compare explicitamente com zero.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Sinal</th><th scope="col">O que ele faz</th><th scope="col">Pergunta para conferir</th></tr></thead><tbody>
+<tr><td>== e !=</td><td>Comparam igualdade ou diferença.</td><td>É identidade de objetos ou igualdade de valores do tipo envolvido?</td></tr>
+<tr><td>&lt;, &lt;=, &gt;, &gt;=</td><td>Comparam ordem e podem incluir a borda.</td><td>O limite exato deve passar?</td></tr>
+<tr><td>!</td><td>Inverte um Bool.</td><td>Você precisa da negação de toda a condição?</td></tr>
+<tr><td>&amp;&amp; e ||</td><td>Combinam condições com curto-circuito.</td><td>A segunda parte ainda precisa ser avaliada para decidir?</td></tr>
+<tr><td>condição ? a : b</td><td>Escolhe uma das expressões pelo resultado da condição.</td><td>Os resultados dos dois ramos têm um tipo compatível?</td></tr>
+<tr><td>valor ?? alternativa</td><td>Usa a alternativa somente se o primeiro valor é null.</td><td>Um zero deve continuar zero?</td></tr>
+<tr><td>obj?.campo</td><td>Propaga null no acesso quando a base está ausente.</td><td>A próxima etapa aceita um resultado que pode faltar?</td></tr>
+<tr><td>valor is Tipo</td><td>Testa se o valor é do tipo indicado.</td><td>Você quer uma pergunta de sim ou não, não uma conversão?</td></tr>
+</tbody></table></div>
+<h3>Ausente não significa vazio</h3>
+<p>Um nome ausente usa o rótulo alternativo. Um nome presente, porém vazio, conserva o comprimento zero. A mesma expressão funciona nos dois casos.</p>
+<div class="ensaio" data-caso="nulos">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="nulos-main-hx">class Main {
+  static function main() {
+    var nome:Null&lt;String&gt; = null;
+    Sys.println(nome?.length ?? 99);
+    nome = &quot;&quot;;
+    Sys.println(nome?.length ?? 99);
+    var n:Null&lt;Int&gt; = null;
+    n ??= 8;
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+99
+0
+8</pre>
+</div>
+<p>Acesso opcional e alternativa respondem a perguntas diferentes. O acesso decide se há base para olhar um campo; a alternativa decide qual valor usar quando o resultado é null.</p>
+<h3>Observe uma chamada que pode ser dispensada</h3>
+<p>A função imprime chamada quando é realmente executada. O primeiro &amp;&amp; já está decidido por sua parte esquerda. O segundo precisa consultar a função.</p>
+<div class="ensaio" data-caso="curto">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="curto-main-hx">class Main {
+  static function main() {
+    function conferir():Bool { Sys.println(&quot;chamada&quot;); return true; }
+    var ligado = false;
+    Sys.println(ligado &amp;&amp; conferir());
+    ligado = true;
+    Sys.println(ligado &amp;&amp; conferir());
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+false
+chamada
+true</pre>
+</div>
+<p>Agrupamento não substitui a regra de curto-circuito. O sinal &amp;&amp; não precisa executar a segunda expressão para concluir que falso e qualquer coisa é falso.</p>
+</section>
+<section id="dados"><h2>Bits, intervalos e acesso a dados</h2>
+<h3>Sinais que dependem de contexto</h3>
+<p>O mesmo ponto repetido três vezes pode ser lido em outros contextos, por exemplo parâmetros rest. Aqui a demonstração é um intervalo de inteiros, não uma lista de todos os usos dos três pontos.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Sinal</th><th scope="col">O que ele faz</th><th scope="col">Pergunta para conferir</th></tr></thead><tbody>
+<tr><td>&amp;, |, ^, ~</td><td>E, ou, ou-exclusivo e inversão bit a bit em inteiros.</td><td>Há uma máscara numérica, em vez de condições Bool?</td></tr>
+<tr><td>&lt;&lt;, &gt;&gt;, &gt;&gt;&gt;</td><td>Deslocam bits. &gt;&gt; preserva a extensão do sinal; &gt;&gt;&gt; introduz zeros à esquerda.</td><td>O bit do sinal importa neste cálculo?</td></tr>
+<tr><td>in e ...</td><td>Em for, in introduz o iterável. O intervalo início...fim exclui o fim.</td><td>O valor escrito depois dos pontos deve ficar de fora?</td></tr>
+<tr><td>coleção[i], obj.campo, f(a)</td><td>Acessam posição ou campo e chamam uma função.</td><td>O nome é um campo, um índice ou um argumento?</td></tr>
+<tr><td>chave =&gt; valor</td><td>Dentro de um literal adequado, forma uma entrada de Map; também aparece em iteração chave/valor.</td><td>Não confunda essa seta com a que define uma função.</td></tr>
+<tr><td>argumento -&gt; expressão</td><td>Forma curta de função; -&gt; também compõe tipos de função.</td><td>Você está construindo uma função, não uma entrada de mapa?</td></tr>
+</tbody></table></div>
+<h3>Máscara e deslocamento</h3>
+<p>Seis tem os bits de valor quatro e dois ligados. A máscara dois seleciona apenas a segunda posição. Compare os deslocamentos sobre um inteiro negativo com uma comparação simples.</p>
+<div class="ensaio" data-caso="bits">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="bits-main-hx">class Main {
+  static function main() {
+    Sys.println(6 &amp; 2);
+    Sys.println(6 ^ 2);
+    Sys.println(1 &lt;&lt; 3);
+    Sys.println((-2 &gt;&gt; 1) &lt; 0);
+    Sys.println((-2 &gt;&gt;&gt; 1) &lt; 0);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+2
+4
+8
+true
+false</pre>
+</div>
+<p>Os dois últimos resultados mostram o efeito do sinal sem exigir que a pessoa leia um número binário comprido. Eles descrevem os operandos Int apresentados aqui.</p>
+<h3>Map, função e intervalo no mesmo exemplo</h3>
+<p>A entrada a recebe o valor três. A função dobra esse valor; o intervalo gera os dois índices zero e um. Os três sinais têm papéis distintos.</p>
+<div class="ensaio" data-caso="acesso">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="acesso-main-hx">class Main {
+  static function main() {
+    var m = [&quot;a&quot; =&gt; 3];
+    var dobro = (n:Int) -&gt; n * 2;
+    Sys.println(dobro(m[&quot;a&quot;]));
+    Sys.println([for (i in 0...2) i].join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+6
+0,1</pre>
+</div>
+<p>A seta da função não faz parte da tabela de precedência dos operadores binários comuns. Leia a forma do literal ou da declaração, não apenas o desenho do sinal.</p>
+</section>
+<section id="precedencia"><h2>Precedência: quem forma um grupo primeiro</h2>
+<h3>Binários, do agrupamento mais forte para o mais fraco</h3>
+<p>As linhas com o mesmo número têm o mesmo nível. A tabela corresponde à função precedence e à comparação especial do ternário em parser.ml, versão 4.3.7. in tem tratamento de contexto: leia primeiro a forma inteira do for. A coluna de direção descreve a associação do grupo, não sugere encadear comparações.</p>
+<div class="table-wrap"><table class="ref"><thead><tr><th scope="col">Ordem</th><th scope="col">Operadores</th><th scope="col">Associação ou leitura</th></tr></thead><tbody>
+<tr><td>1</td><td>in</td><td>Contextual, associado à direita na tabela interna.</td></tr>
+<tr><td>2</td><td>%</td><td>Esquerda. O resto se agrupa antes de * e /.</td></tr>
+<tr><td>3</td><td>* /</td><td>Esquerda.</td></tr>
+<tr><td>4</td><td>+ -</td><td>Esquerda.</td></tr>
+<tr><td>5</td><td>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</td><td>Esquerda.</td></tr>
+<tr><td>6</td><td>| &amp; ^</td><td>Esquerda, todos no mesmo nível.</td></tr>
+<tr><td>7</td><td>??</td><td>Esquerda na tabela binária.</td></tr>
+<tr><td>8</td><td>== != &gt; &lt; &gt;= &lt;=</td><td>Mesmo nível; use comparações separadas quando precisar de dois limites.</td></tr>
+<tr><td>9</td><td>...</td><td>Forma de intervalo, com fim exclusivo.</td></tr>
+<tr><td>10</td><td>&amp;&amp;</td><td>Esquerda.</td></tr>
+<tr><td>11</td><td>||</td><td>Esquerda.</td></tr>
+<tr><td>12</td><td>? :</td><td>Forma ternária: abaixo dos grupos anteriores e acima de =&gt; e da atribuição.</td></tr>
+<tr><td>13</td><td>=&gt;</td><td>Direita, em contextos que aceitam a forma de chave/valor.</td></tr>
+<tr><td>14</td><td>= e atribuições compostas</td><td>Direita.</td></tr>
+</tbody></table></div>
+<h3>Três contrastes que valem um teste</h3>
+<p>A tabela do Haxe pode surpreender quem já decorou a de outra linguagem. Compare a expressão curta com outra de mesmos operandos e parênteses diferentes.</p>
+<div class="ensaio" data-caso="ordem">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="ordem-main-hx">class Main {
+  static function main() {
+    Sys.println(20 * 7 % 6);
+    Sys.println((20 * 7) % 6);
+    Sys.println(1 | 2 &amp; 4);
+    Sys.println(1 | (2 &amp; 4));
+    var n:Null&lt;Int&gt; = null;
+    Sys.println(n ?? 4 == 4);
+    Sys.println(true || false &amp;&amp; false);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="0">ana@notebook:~$ haxe -main Main --interp
+20
+2
+0
+1
+true
+true</pre>
+</div>
+<p>No primeiro caso o resto de sete por seis é um. No terceiro, ou e e de bits têm a mesma precedência: a expressão curta começa pela esquerda. No teste com null, o valor alternativo participa da comparação. Use parênteses para tornar sua intenção legível mesmo para quem não lembra essa ordem.</p>
+<h3>Acessos, prefixos e parênteses</h3>
+<p>A seleção de campo, a chamada e o índice se ligam ao valor a que se aplicam. Prefixos como ! e o sinal negativo atuam sobre seu operando. A tabela acima é de binários e da decisão ternária; não atribua um número às setas de tipo nem tente ordenar vírgulas de uma lista como se fossem contas. Escreva parênteses quando houver dúvida sobre qual expressão um prefixo deve atingir.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>A divisão não devolve automaticamente um Int</h3>
+<p>Mesmo com dois inteiros, a operação / produz Float. Aqui o destino exige Int.</p>
+<div class="ensaio" data-caso="erro1">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="erro1-main-hx">class Main {
+  static function main() {
+    var metade:Int = 7 / 2;
+    Sys.println(metade);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-28 : Float should be Int</pre>
+</div>
+<p>Se quiser fração, deixe a variável ser Float. Para obter deliberadamente o inteiro truncado, use Std.int no resultado e documente essa decisão.</p>
+<h3>Dois testes não se escrevem como uma corrente</h3>
+<p>O primeiro sinal &lt; produz Bool. Esse resultado não é o número do meio que você pretendia comparar de novo.</p>
+<div class="ensaio" data-caso="erro2">
+<p><strong>Arquivo: <code>Main.hx</code></strong></p>
+<pre class="file" data-file="Main.hx" id="erro2-main-hx">class Main {
+  static function main() {
+    var n = 3;
+    Sys.println(0 &lt; n &lt; 5);
+  }
+}</pre>
+<pre class="term" data-comando="haxe -main Main --interp" data-estado="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-26 : Cannot compare Bool and Int
+Main.hx:4: characters 17-26 : ... For function argument &#x27;v&#x27;</pre>
+</div>
+<p>Escreva uma comparação por limite e combine os resultados com &amp;&amp;. Cada pergunta precisa ter os números corretos nos dois lados.</p>
+</section>
+<section id="pratica"><h2>Experimente e confira</h2>
+<h3>Escolha o agrupamento da etiqueta</h3>
+<div class="tryhaxe" data-goal="14 centavos">
+<p class="try-task"><strong>Missão:</strong> Uma venda tem três unidades a quatro centavos e uma taxa fixa de dois. Corrija o agrupamento, sem trocar os números.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 3 * (4 + 2);
+    Sys.println(total + &quot; centavos&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 3 * 4 + 2;
+    Sys.println(total + &quot; centavos&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A taxa entra uma única vez, depois do preço das três unidades.</p></details>
+<h3>Missão: mantenha o zero</h3>
+<div class="tryhaxe" data-goal="0">
+<p class="try-task"><strong>Missão:</strong> Um valor configurado igual a zero deve permanecer zero. Corrija a expressão que escolhe a alternativa para usá-la somente quando o valor está ausente.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Null&lt;Int&gt; = 0;
+    var usado = n == 0 ? 9 : n;
+    Sys.println(usado);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Null&lt;Int&gt; = 0;
+    var usado = n ?? 9;
+    Sys.println(usado);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Use a operação que pergunta por null, não por igualdade com zero.</p></details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>1. Por que 20 * 7 % 6 e (20 * 7) % 6 divergem?</h3>
+<details><summary>Conferir a resposta</summary><p>Na expressão sem parênteses, % agrupa antes da multiplicação no Haxe 4.3.7. Na outra, os parênteses obrigam a calcular a multiplicação primeiro.</p></details>
+<h3>2. Qual a diferença entre &amp; e &amp;&amp;?</h3>
+<details><summary>Conferir a resposta</summary><p>O primeiro opera em bits de inteiros. O segundo combina condições Bool e pode dispensar o segundo teste.</p></details>
+<h3>3. Como dizer que um número está entre dois limites?</h3>
+<details><summary>Conferir a resposta</summary><p>Escreva duas comparações e ligue-as com &amp;&amp;; não encadeie os dois sinais de comparação ao redor do número.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2><p>Primeiro escolha o operador pelo tipo da pergunta. Depois decida se o valor será apenas lido ou também escrito. Consulte a tabela para desfazer dúvidas de agrupamento e use parênteses quando eles explicarem melhor a regra.</p></section>
+<p><strong>Para conferir e explorar:</strong> <a href="precedencia.html">Aula de precedência</a>, <a href="bits.html">Máscaras e deslocamentos</a>, <a href="atribuicao.html">Atribuições</a>, <a href="https://github.com/HaxeFoundation/haxe/blob/4.3.7/src/syntax/parser.ml">Precedência no analisador oficial 4.3.7</a>.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

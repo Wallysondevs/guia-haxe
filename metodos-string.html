@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procurar e recortar texto com métodos de String | Guia Haxe</title>
+<meta name="description" content="Localize separadores de etiquetas, recorte códigos com substring ou substr e trate a ausência de uma marca usando exemplos nativos de Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · COLEÇÕES E TEXTO</p><h1>Procurar e recortar texto com métodos de String</h1><p class="lead">A etiqueta da escola diz Sala:Azul. O relatório só pode receber Azul. Amanhã a parte antes dos dois-pontos terá outro tamanho. Como encontrar o começo da resposta sem contar letras à mão para cada etiqueta?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Os métodos de String permitem perguntar onde aparece um trecho e obter outro texto a partir de um intervalo. Procurar uma marca e recortar uma parte são tarefas diferentes. A busca devolve uma posição; o recorte devolve texto. A etiqueta original continua disponível.</p>
+<p>Escreva SALA:AZUL numa tira de papel. Numere as posições começando em zero. O sinal de dois-pontos está sobre uma dessas posições; a primeira letra que interessa ao relatório fica na posição seguinte. Agora pense numa etiqueta que diz GALERIA:VERDE. Se a regra fosse “comece sempre depois de quatro letras”, o segundo relatório daria errado. A pergunta melhor é “onde está o separador nesta etiqueta?”. Descobrir a posição no próprio texto evita decorar a largura de cada prefixo.</p>
+<p>Há duas convenções de recorte que parecem iguais quando você lê somente os números: informar o começo e um limite final ou informar o começo e uma quantidade de caracteres. Usaremos uma fita curta para distingui-las. Também vamos proteger o caso em que ninguém colocou o separador, em vez de construir um recorte sem significado. Todos os índices desta aula são mostrados com etiquetas simples de letras latinas sem acentos, dígitos e sinais comuns. Não use esses exemplos para supor que uma posição sempre corresponde a uma letra visível em qualquer texto com emojis ou combinações de sinais.</p>
+</section>
+<section id="passo-1"><h2>1. Encontrar a marca antes de tentar cortar</h2>
+<p>Copie a etiqueta da biblioteca para uma tira e marque as posições de zero em diante. Faça duas procuras: uma por um separador que você sabe que está presente e outra por uma marca que não existe. O valor devolvido pela busca não é o separador nem o texto que vem depois dele. É um número que ajuda a decidir a próxima ação.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var etiqueta = &quot;Sala:Azul&quot;;
+    Sys.println(etiqueta.indexOf(&quot;:&quot;));
+    Sys.println(etiqueta.indexOf(&quot;/&quot;));
+    Sys.println(etiqueta);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>etiqueta.indexOf(&quot;:&quot;)</code></dt><dd>Procura a primeira ocorrência desse texto e devolve sua posição quando encontra. A procura não faz o recorte automaticamente.</dd>
+<dt><code>-1</code></dt><dd>Sinal de que a expressão procurada não apareceu. Trate esse caso antes de usar o resultado como índice para montar outro cálculo.</dd>
+<dt><code>&quot;Sala:Azul&quot;</code></dt><dd>É o texto completo com a marca. Os dois-pontos são um caractere da etiqueta e não fazem parte dos nomes usados na fonte.</dd>
+<dt><code>Sys.println(etiqueta)</code></dt><dd>Consulta a etiqueta original depois das buscas e comprova que procurar uma marca não alterou o que ela contém.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+-1
+Sala:Azul</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>O número quatro localiza os dois-pontos depois das quatro letras iniciais. Menos um informa que a barra não foi encontrada; ele não identifica um caractere válido que você deva recortar. A última linha ainda contém a etiqueta completa. Procurar não apaga o prefixo nem troca a marca. Isso ajuda a organizar o programa: você pode usar a mesma fonte para montar um relatório curto e conservar a versão completa para a conferência da escola.</p>
+</section>
+<section id="passo-2"><h2>2. Recortar a partir do primeiro caractere desejado</h2>
+<p>Uma vez encontrada a posição dos dois-pontos, decida se eles próprios devem aparecer. Nesta atividade a resposta é só a cor, então o primeiro caractere desejado fica uma posição depois da marca. O arquivo compara dois recortes para que você enxergue a diferença. Repare que nenhum deles atribui novo conteúdo à etiqueta original.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var etiqueta = &quot;Setor:Leste&quot;;
+    var pos = etiqueta.indexOf(&quot;:&quot;);
+    Sys.println(etiqueta.substring(pos));
+    Sys.println(etiqueta.substring(pos + 1));
+    Sys.println(etiqueta);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+:Leste
+Leste
+Setor:Leste</pre>
+<p>Quando não se informa o limite final a substring, o recorte segue até o fim da etiqueta neste uso. No primeiro resultado os dois-pontos aparecem porque começamos exatamente na marca encontrada. No segundo, o acréscimo de uma posição pula o separador. Não aumente o número por hábito: se amanhã a escola quiser incluir a marca no recibo, o primeiro recorte é que servirá. O que deve ir para o relatório é uma regra de apresentação, não uma preferência fixa do método.</p>
+</section>
+<section id="passo-3"><h2>3. Escolher entre limite final e quantidade de caracteres</h2>
+<p>A faixa do almoxarifado traz AB seguido de um traço e quatro dígitos. Precisamos dos dois primeiros dígitos depois do traço. Agora não basta cortar até o fim. Com substring, o segundo número marca a primeira posição que fica fora. Com substr, o segundo número informa quantos caracteres pegar. As duas escritas podem produzir o mesmo resultado mediante argumentos diferentes.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var faixa = &quot;AB-4927&quot;;
+    Sys.println(faixa.substring(3, 5));
+    Sys.println(faixa.substr(3, 2));
+    Sys.println(faixa.charAt(5));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+49
+49
+2</pre>
+<p>As posições três e quatro entram no primeiro recorte; a cinco já fica de fora. O terceiro resultado mostra o caractere que está exatamente nessa posição cinco, para confirmar a fronteira. O recorte pelo comprimento começou também em três e pegou dois caracteres. Se você trocar os nomes dos métodos sem ajustar o segundo argumento, não terá simplesmente reescrito a mesma instrução. Desenhe dois colchetes na tira: um para o começo e outro na primeira posição excluída. A distância entre os dois é o comprimento do trecho desejado.</p>
+<h3>Experimente: deixar o separador fora do relatório</h3>
+<p>A primeira missão isola um erro de fronteira: o texto foi encontrado, mas a marca apareceu no papel. Evite alterar a palavra de busca ou os dados da etiqueta quando o problema está apenas no local em que começa o trecho.</p>
+<div class="tryhaxe" data-goal="Verde"><p class="try-task"><strong>Missão:</strong> A etiqueta diz Cor:Verde. Localize a marca pela busca e ajuste o começo do recorte para imprimir Verde, sem os dois-pontos. Não substitua a resposta pelo texto pronto.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var e = &quot;Cor:Verde&quot;;
+    var p = e.indexOf(&quot;:&quot;);
+    Sys.println(e.substring(p));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var e = &quot;Cor:Verde&quot;;
+    var p = e.indexOf(&quot;:&quot;);
+    Sys.println(e.substring(p + 1));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O caractere desejado está uma posição depois da marca encontrada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+:Verde</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Verde</pre>
+<p>A versão corrigida continuará funcionando com um prefixo de outro comprimento, porque a posição do separador não foi escrita como constante.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Tratar a ausência do separador antes do recorte</h2>
+<p>A escola recebeu uma etiqueta antiga com apenas a palavra Livre, sem marca entre partes. Se você somar uma unidade ao resultado menos um da busca, obterá zero. Um recorte desde zero poderia devolver a etiqueta inteira e dar a falsa impressão de que o formato foi aceito. Faça uma verificação antes de somar e escolha a mensagem que o relatório deve usar quando faltar separador.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function lado(etiqueta:String):String {
+    var pos = etiqueta.indexOf(&quot;:&quot;);
+    if (pos == -1) return &quot;sem separador&quot;;
+    return etiqueta.substring(pos + 1);
+  }
+  static function main() {
+    Sys.println(lado(&quot;Caixa:Norte&quot;));
+    Sys.println(lado(&quot;Livre&quot;));
+    Sys.println(&quot;[&quot; + lado(&quot;Caixa:&quot;) + &quot;]&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Norte
+sem separador
+[]</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O primeiro caso tem um sufixo formado por letras. O segundo não tem separador. O terceiro tem separador no fim e, portanto, um sufixo presente no formato, mas sem caracteres. Os colchetes foram acrescentados para tornar esse vazio visível. A função pode distinguir os dois últimos casos porque testou a posição da marca, não apenas o aspecto do sufixo. Se a escola proibir um sufixo vazio, será preciso verificar esse requisito adicional; dizer que o texto não contém separador estaria errado para a terceira etiqueta.</p>
+<h3>Experimente: recortar exatamente três dígitos</h3>
+<p>Para este exercício, marque as posições três, quatro e cinco na tira. O limite do método não deve apontar para a última marca que você fez, mas para a primeira posição que ficará de fora.</p>
+<div class="tryhaxe" data-goal="381"><p class="try-task"><strong>Missão:</strong> A etiqueta RF-3816 guarda um código de três dígitos depois do traço. Mantenha o começo na posição três e ajuste somente o limite de substring para obter 381.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var e = &quot;RF-3816&quot;;
+    Sys.println(e.substring(3, 5));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var e = &quot;RF-3816&quot;;
+    Sys.println(e.substring(3, 6));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A posição do último dígito desejado ainda precisa entrar no resultado; o limite final fica uma posição depois dele.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+38</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+381</pre>
+<p>Contar os caracteres que chegaram à saída é uma segunda conferência. Você deve encontrar três dígitos, não o traço e não o quarto dígito da etiqueta.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Ler várias partes quando a marca aparece mais de uma vez</h2>
+<p>O cadastro ficou mais detalhado. A etiqueta agora contém setor, fileira e posição, separados por barras. Se todas as partes são necessárias, pode ser mais claro separar o texto com split e receber uma lista. Para conferir a localização de uma segunda barra sem dividir a etiqueta, você também pode iniciar uma nova busca imediatamente depois da primeira ocorrência.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var rota = &quot;Norte/A/07&quot;;
+    var partes = rota.split(&quot;/&quot;);
+    var primeira = rota.indexOf(&quot;/&quot;);
+    Sys.println(partes.length);
+    Sys.println(partes[0]);
+    Sys.println(partes[2]);
+    Sys.println(rota.indexOf(&quot;/&quot;, primeira + 1));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+Norte
+07
+7</pre>
+<p>O índice zero na lista de partes é o setor e o índice dois é a última parte da etiqueta de exemplo. A grafia zero sete continua sendo texto. Já o sete da última linha não é o número da prateleira; é a posição da segunda barra no texto original. A busca com ponto de partida devolve uma posição em relação ao começo da etiqueta, não uma posição contada do primeiro separador. Em um formulário que recebe formatos variados, confira quantas partes existem antes de tentar ler a terceira. A etiqueta do exemplo tem formato conhecido.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Peça à pessoa do balcão que complete a frase “para montar a ficha, eu preciso de...”. Se ela precisa de posição, faça busca. Se precisa de um trecho final, recorte. Se precisa de todas as colunas, talvez separar as partes seja mais simples. Atente também ao tipo de resposta: posição é um número, recorte é texto e separação por marca fornece uma lista.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a operação de texto</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Descobrir se uma marca aparece e em que posição.</td><td><code>texto.indexOf(marca)</code></td><td>Quando a próxima decisão depende da primeira ocorrência ou de reconhecer a ausência indicada por menos um.</td></tr>
+<tr><td>Recortar entre o começo e uma fronteira conhecida.</td><td><code>texto.substring(inicio, fim)</code></td><td>Quando você já sabe a primeira posição que deverá ficar de fora. O fim não entra no resultado.</td></tr>
+<tr><td>Recortar uma quantidade conhecida.</td><td><code>texto.substr(inicio, quantidade)</code></td><td>Quando o formulário diz quantos caracteres são necessários, não em que posição o trecho termina.</td></tr>
+<tr><td>Ler um único caractere de posição conhecida.</td><td><code>texto.charAt(i)</code></td><td>Quando a pergunta se refere a uma marca específica. Nesta aula usamos posições válidas em etiquetas simples.</td></tr>
+<tr><td>Separar várias colunas por uma marca.</td><td><code>texto.split(&quot;/&quot;)</code></td><td>Quando você quer receber uma sequência de partes e pode conferir seu tamanho antes de usar índices específicos.</td></tr>
+</tbody></table></div>
+<p>Quando a exigência muda de “os dois primeiros dígitos” para “tudo até a próxima barra”, pode ser que o método de recorte continue o mesmo, mas a maneira de descobrir o limite mude. Separe a localização da marca do recorte que a usa. Isso permite imprimir os índices numa investigação e conferir no papel se a fonte realmente segue o formato que o balcão prometeu aceitar.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Alguns erros são recusados antes da execução porque a operação não existe ou porque a posição chegou com o tipo errado. Outros produzem tranquilamente um trecho de texto que omite a última letra ou conserva uma marca que não deveria sair. Diante de um conteúdo inesperado, reconstrua as posições em uma tira curta antes de mudar valores ao acaso.</p>
+<h3>Escrevi como texto a posição de início</h3>
+<p>A posição três ficou entre aspas. Uma etiqueta pode conter o algarismo três como texto, mas o método de recorte espera um índice inteiro nesta posição da chamada.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var faixa = &quot;AB-4927&quot;;
+    Sys.println(faixa.substring(&quot;3&quot;, 5));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 33-36 : String should be Int
+Main.hx:4: characters 33-36 : ... For function argument &#39;startIndex&#39;</pre>
+<p>O compilador apontou uma incompatibilidade entre a informação recebida e o tipo que descreve posições. A correção fornece o número quando o índice já é conhecido. Em outro projeto o índice poderia vir de uma entrada textual; nesse caso seria preciso validar e converter a entrada antes de entregá-la ao método. Remover as aspas aqui corrige a escrita do exemplo, não cria uma regra geral de conversão de dados externos.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var faixa = &quot;AB-4927&quot;;
+    Sys.println(faixa.substring(3, 5));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+49</pre>
+</details>
+<h3>Pedi a busca sem informar o que procurar</h3>
+<p>A variável guarda a etiqueta correta, porém a chamada a indexOf não indica qual marca deve ser localizada. Compare a lista de argumentos com a pergunta original da escola.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var etiqueta = &quot;P:Sul&quot;;
+    Sys.println(etiqueta.indexOf());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-35 : Not enough arguments, expected str:String, startIndex:Null&lt;Int&gt;</pre>
+<p>A etiqueta sobre a qual se faz a operação já está à esquerda do ponto. Ainda falta o trecho a procurar, que entra nos parênteses. Não forneça uma palavra qualquer só para a chamada ser aceita; forneça a marca que realmente separa as partes no formato do relatório. O número um da correção aponta para os dois-pontos logo depois do P.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var etiqueta = &quot;P:Sul&quot;;
+    Sys.println(etiqueta.indexOf(&quot;:&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre>
+</details>
+<h3>Usei um nome intuitivo que a String não possui</h3>
+<p>A pessoa traduziu recortar para a fonte como se pudesse escolher o nome de todos os métodos. A grafia das operações da biblioteca precisa corresponder à sua documentação.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var faixa = &quot;AB-4927&quot;;
+    Sys.println(faixa.recortar(3, 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-31 : String has no field recortar</pre>
+<p>Para este pedido queremos dois caracteres a partir de uma posição. Substr corresponde a essa combinação. Escolher substring apenas pela semelhança do nome e manter os mesmos argumentos não preservaria o significado do segundo argumento. Interprete o diagnóstico de operação inexistente e também a intenção do recorte antes de escolher o substituto.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var faixa = &quot;AB-4927&quot;;
+    Sys.println(faixa.substr(3, 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+49</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A função de recorte produziu um trecho, mas o programa não o guardou nem o exibiu. No terminal a única linha é o comando, não uma representação de texto vazio.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var etiqueta = &quot;Sala:Azul&quot;;
+    etiqueta.substring(5);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Obter um novo texto não escreve uma linha nem altera a etiqueta que serviu de origem. Guardar o retorno e imprimir com marcas nas bordas torna o trecho observável. Se o resultado fosse realmente vazio, as marcas apareceriam encostadas, como na etiqueta que terminava em dois-pontos. É uma situação diferente de nunca ter pedido uma impressão.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var etiqueta = &quot;Sala:Azul&quot;;
+    var trecho = etiqueta.substring(5);
+    Sys.println(&quot;[&quot; + trecho + &quot;]&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[Azul]</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao consultar a tabela de métodos, confira o retorno e o significado de cada argumento. Duas operações com número inicial e outro número podem interpretar o segundo de modos bem diferentes.</p>
+<dl><dt>Posição</dt><dd>Índice contado desde o início do texto. A busca pode devolver zero para uma ocorrência na primeira posição; menos um indica ausência.</dd>
+<dt>Limite excluído</dt><dd>Primeira posição que não pertence ao recorte. No uso de substring com começo e fim, as posições do início até antes do fim compõem a resposta.</dd>
+<dt>Comprimento do trecho</dt><dd>Quantidade de caracteres a tomar nos exemplos simples desta aula. No uso de substr, não é o número da posição final no texto.</dd>
+<dt>Lista de partes</dt><dd>Resultado de separar por uma marca. Os índices dessa lista contam pedaços, não posições individuais do texto original.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o método que procura a primeira posição de um trecho e devolve menos um se ele não existir.</p><div class="ex-code">etiqueta.<input aria-label="Método que busca uma posição no texto" data-answer="indexOf">(&quot;:&quot;)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Ao chamar substring com início dois e fim cinco em uma etiqueta simples e longa o bastante, quais posições entram?</p>
+<label><input type="radio" name="revisao-metodos-string"> Dois, três e quatro.</label>
+<label><input type="radio" name="revisao-metodos-string"> Dois, três, quatro e cinco.</label>
+<label><input type="radio" name="revisao-metodos-string"> Somente a posição cinco.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O começo entra e o limite final não entra. Você pode conferir contando a distância entre as duas marcas.</p>
+<p>A resposta seria diferente se a chamada pedisse cinco caracteres por comprimento. Identifique o método antes de interpretar o segundo número.</p>
+</details>
+<h3>Investigue um formulário com uma parte faltando</h3>
+<p>Chegaram as etiquetas P:Verde, P: e P. A escola exige uma mensagem diferente para cor vazia e para etiqueta sem o separador. Uma pessoa propõe mostrar a mesma mensagem sempre que o trecho final não tiver caracteres. Que observação precisa ser feita antes do recorte para respeitar a regra? Qual caso produziria uma moldura vazia no relatório de conferência?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Primeiro procure a posição dos dois-pontos e trate sua ausência. A etiqueta P não contém a marca. Em P: a marca foi encontrada no fim, portanto o trecho depois dela é vazio e pode ser mostrado com colchetes encostados. Em P:Verde o trecho contém a palavra Verde. Verificar só o resultado final esconderia parte da evidência necessária para distinguir um formato inválido de um campo sem conteúdo.</p>
+</details>
+<h3>Experimente: distinguir etiqueta inválida de sufixo vazio</h3>
+<p>As marcas de conferência formam parte da saída do relatório de teste, não da função em si. Elas fazem uma distinção de formato ficar visível até quando o trecho devolvido não tem caractere algum.</p>
+<div class="tryhaxe" data-goal="sem separador&#10;[]"><p class="try-task"><strong>Missão:</strong> A função lado já distingue falta de marca e marca no fim. Faça uma chamada com Livre e outra com Cor: para que o relatório mostre sem separador e depois []. Mantenha a moldura da segunda impressão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function lado(etiqueta:String):String {
+    var pos = etiqueta.indexOf(&quot;:&quot;);
+    if (pos == -1) return &quot;sem separador&quot;;
+    return etiqueta.substring(pos + 1);
+  }
+  static function main() {
+    Sys.println(lado(&quot;Livre&quot;));
+    Sys.println(&quot;[&quot; + lado(&quot;Cor:Azul&quot;) + &quot;]&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function lado(etiqueta:String):String {
+    var pos = etiqueta.indexOf(&quot;:&quot;);
+    if (pos == -1) return &quot;sem separador&quot;;
+    return etiqueta.substring(pos + 1);
+  }
+  static function main() {
+    Sys.println(lado(&quot;Livre&quot;));
+    Sys.println(&quot;[&quot; + lado(&quot;Cor:&quot;) + &quot;]&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>No primeiro caso não há dois-pontos. No segundo, eles existem e não há caractere depois deles.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem separador
+[Azul]</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem separador
+[]</pre>
+<p>Se as duas linhas disserem sem separador, o programa está confundindo presença da marca com presença de texto depois dela. O teste protege exatamente essa distinção.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Procure a marca para descobrir uma posição; recorte para obter texto. Não trate o sinal de ausência como índice de uma parte válida.</p>
+<p>Ao conferir uma etiqueta, desenhe os limites, identifique o primeiro caractere que deve entrar e o primeiro que deve ficar de fora. Se estiver contando partes separadas, não as confunda com posições do texto original. Essas distinções evitam erros que por vezes deixam o programa compilando e o relatório quase, mas não exatamente, correto.</p>
+<p>A próxima aula apresenta StringTools, com utilitários para outras tarefas de tratamento de texto.</p>
+<p>Para consultar: <a href="https://api.haxe.org/String.html">API do Haxe 4.3.7: String</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

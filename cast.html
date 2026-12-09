@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testar um tipo com cast e reconhecer a forma sem teste | Guia Haxe</title>
+<meta name="description" content="Compare cast verificado e não verificado, falha em execução e conversão verdadeira sem confundir uma anotação com prova.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Testar um tipo com cast e reconhecer a forma sem teste</h1><p class="lead">Um carimbo escrito “é um selo” não transforma uma chave num selo verdadeiro. Nesta aula você vai distinguir examinar um objeto, assumir um tipo e transformar um valor. São três pedidos diferentes, embora a palavra converter costume aparecer nos três.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Na mesa do museu chegam peças com uma ficha geral. Toda peça tem um lugar no inventário, mas só um selo tem uma cor de tinta para consultar. Se o visitante pedir a cor, o programa precisa saber mais do que o nome da categoria geral. O operador cast pode recuperar esse olhar mais específico. Ele não fabrica uma peça.</p>
+<p>Há duas grafias. A que escreve o valor e um tipo entre parênteses verifica se o valor serve para o tipo pedido durante a execução. Quando o teste não passa, ocorre uma exceção. A outra grafia coloca cast na frente de uma expressão e deixa o tipo esperado por conta do contexto. Ela pede confiança sem fazer a mesma verificação. O compilador aceitar a linha não é uma prova de que a suposição era verdadeira. Não use essa saída para silenciar um diagnóstico que você ainda não entendeu.</p>
+<p>Observe duas perguntas que parecem iguais no começo. “Esta caixa realmente contém uma palavra?” é uma pergunta sobre o objeto que já existe. “Que número está escrito nesta palavra?” pede que o programa leia caracteres e produza um novo valor. Se o material contém a escrita de um algarismo, uma pergunta sobre o tipo encontra texto. Somente um analisador pode interpretar a escrita como quantidade. Vamos usar entradas conhecidas e resultados pequenos para enxergar a diferença no terminal.</p>
+</section>
+<section id="passo-1"><h2>1. Pedir um tipo com verificação</h2>
+<p>Um visitante entregou uma palavra. A portaria guardou o conteúdo com um tipo que não preserva essa certeza para o restante do arquivo. Antes de usar uma operação de texto, peça ao Haxe que confira o tipo String. Os dois argumentos do cast têm papéis diferentes: o primeiro é o que chegou agora, e o segundo é uma exigência sobre ele.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var pacote:Dynamic = &quot;jardim&quot;;
+    var palavra = cast(pacote,String);
+    Sys.println(palavra.toUpperCase());
+  }
+}</pre>
+<dl class="anatomy"><dt><code>pacote:Dynamic</code></dt><dd>Aqui a variável representa a informação ampla recebida na fronteira. Isso não muda a palavra que o programa colocou dentro dela.</dd>
+<dt><code>cast(pacote,String)</code></dt><dd>A forma de dois argumentos pede a verificação do valor real em execução. O segundo argumento não é uma etiqueta escrita entre aspas.</dd>
+<dt><code>var palavra</code></dt><dd>Recebe o valor após a verificação. Por causa do resultado do cast, o compilador conhece operações de String neste nome.</dd>
+<dt><code>toUpperCase()</code></dt><dd>A consulta sobre a palavra ocorre depois do teste. Em caso de falha na tentativa, a linha não seria executada normalmente.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+JARDIM</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>A variável palavra recebe a mesma string, agora através de um tipo que permite consultar seus métodos com segurança estática. Nada precisou traduzir “jardim” para outra representação. Repare que o nome do tipo não está entre aspas. A palavra String é uma referência a um tipo do programa; uma frase que contivesse as letras da palavra String seria mais um valor de texto. A linha final só é alcançada quando o teste anterior termina normalmente. Guarde essa ordem para entender o próximo caso.</p>
+</section>
+<section id="passo-2"><h2>2. Tratar a tentativa que não passa</h2>
+<p>Atribuímos uma instância de Chave a uma variável declarada como Ficha. Ela pode carregar qualquer peça dessa família. O código tenta recuperar um Selo e separa a tentativa numa área de tratamento. Assim podemos observar uma resposta previsível sem depender da forma como cada alvo escreve exceções não tratadas. Leia as três classes curtas antes de acompanhar a chamada em main.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Ficha { public function new() {} }
+class Selo extends Ficha { public function cor():String return &quot;verde&quot;; }
+class Chave extends Ficha {}
+class Main {
+  static function main() {
+    var item:Ficha = new Chave();
+    try {
+      var selo = cast(item, Selo);
+      Sys.println(selo.cor());
+    } catch (e:Dynamic) {
+      Sys.println(&quot;não é selo&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+não é selo</pre>
+<p>A palavra extends estabelece que um Selo é uma Ficha e que uma Chave também é uma Ficha. Não estabelece parentesco no sentido contrário entre os dois tipos específicos. Na primeira linha da tentativa, a peça real não corresponde a Selo. O fluxo salta para o bloco catch. O pedido de cor não chegou a executar. A mensagem em português é escrita por nosso tratamento, não é o texto bruto do compilador. Em uma aplicação, restrinja a tentativa ao trecho que pode falhar; um bloco grande pode esconder uma exceção de outra causa.</p>
+</section>
+<section id="passo-3"><h2>3. Preferir uma pergunta quando as duas alternativas são normais</h2>
+<p>No balcão misto é comum receber tanto selos quanto chaves. Ser uma chave não significa que o sistema quebrou. Uma condição permite anunciar as duas rotas com clareza. O primeiro ramo usa a informação que acabou de verificar. O segundo segue sem insistir na cor. Veja os dois objetos reais no pequeno conjunto de teste.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Ficha { public function new() {} }
+class Selo extends Ficha { public function cor():String return &quot;verde&quot;; }
+class Chave extends Ficha {}
+class Main {
+  static function main() {
+    var bandeja:Array&lt;Ficha&gt; = [new Selo(),new Chave()];
+    for (p in bandeja) {
+      if (Std.isOfType(p,Selo)) {
+        var s:Selo = cast p;
+        Sys.println(s.cor());
+      } else {
+        Sys.println(&quot;sem tinta&quot;);
+      }
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+verde
+sem tinta</pre>
+<p>O cast sem um segundo argumento não repetiu o exame. Quem justificou o acesso foi a pergunta anterior, aplicada sobre a própria peça e sem uma troca de valor entre verificação e uso. A anotação Selo da nova variável fornece o tipo esperado pelo contexto. Se fosse possível trocar p depois da pergunta e antes da atribuição, a justificativa deixaria de valer para o novo conteúdo. Em código curto, prefira deixar o teste e o uso próximos. Assim quem revisa pode apontar exatamente a evidência que sustenta a operação.</p>
+<h3>Experimente: Enviar uma peça que realmente tem tinta</h3>
+<p>Um tratamento bem escrito pode estar funcionando mesmo quando o resultado não cumpre o pedido do usuário. Identifique se o erro atual pertence à peça de entrada ou à decisão sobre o destino.</p>
+<div class="tryhaxe" data-goal="verde"><p class="try-task"><strong>Missão:</strong> Conserve o teste e seu tratamento. Troque apenas a peça construída na bandeja para que o balcão consiga mostrar a cor de um selo.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Ficha { public function new() {} }
+class Selo extends Ficha { public function cor():String return &quot;verde&quot;; }
+class Chave extends Ficha {}
+class Main {
+  static function main() {
+    var item:Ficha = new Chave();
+    try {
+      var selo = cast(item, Selo);
+      Sys.println(selo.cor());
+    } catch (e:Dynamic) {
+      Sys.println(&quot;não é selo&quot;);
+    }
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Ficha { public function new() {} }
+class Selo extends Ficha { public function cor():String return &quot;verde&quot;; }
+class Chave extends Ficha {}
+class Main {
+  static function main() {
+    var item:Ficha = new Selo();
+    try {
+      var selo = cast(item, Selo);
+      Sys.println(selo.cor());
+    } catch (e:Dynamic) {
+      Sys.println(&quot;não é selo&quot;);
+    }
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Procure o nome da classe logo após new na função principal; não altere a mensagem de tratamento.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+não é selo</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+verde</pre>
+<p>A chamada de cor só ocorre na versão em que a construção obedece à exigência. No outro caso, o programa não falhou na compilação: tomou o caminho de atendimento alternativo.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Interpretar algarismos em vez de trocar o rótulo</h2>
+<p>Um armário tem a etiqueta de papel “12”. A tinta desenha dois caracteres; o próximo armário é o de número treze. Para descobrir o próximo precisamos de uma quantidade. A função que lê inteiros de um texto faz o trabalho de interpretação e informa a falta de resultado com null. Este exemplo usa uma entrada inteira simples, não uma validação geral de todo formato de etiqueta.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var etiqueta = &quot;12&quot;;
+    Sys.println(Std.isOfType(etiqueta,String));
+    var medida = Std.parseInt(etiqueta);
+    if (medida != null) Sys.println(medida + 1);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+13</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A primeira linha da saída informa o tipo que a etiqueta já possuía. A segunda depende de outra operação, que leu os caracteres. Não havia um inteiro escondido dentro da string esperando um cast. Aqui o teste contra null protege a soma quando a leitura não entrega um inteiro. Para exigir que todo um campo tenha apenas algarismos, acrescente uma validação de formato adequada ao requisito; não conclua de um exemplo de sucesso que toda entrada será aceita ou rejeitada segundo a política do seu formulário.</p>
+<h3>Experimente: Separar uma escrita numérica de uma quantidade</h3>
+<p>Compare o que o olho vê com o que o programa recebe. Um algarismo sem aspas e o mesmo algarismo dentro de uma palavra podem aparecer iguais numa impressão simples.</p>
+<div class="tryhaxe" data-goal="7"><p class="try-task"><strong>Missão:</strong> A missão pede que o balcão receba o inteiro seis de verdade. Corrija o valor entregue, sem trocar o alvo do cast nem escrever o resultado diretamente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var recebido:Dynamic = &quot;6&quot;;
+    try {
+      var n = cast(recebido,Int);
+      Sys.println(n + 1);
+    } catch (e:Dynamic) {
+      Sys.println(&quot;separar&quot;);
+    }
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var recebido:Dynamic = 6;
+    try {
+      var n = cast(recebido,Int);
+      Sys.println(n + 1);
+    } catch (e:Dynamic) {
+      Sys.println(&quot;separar&quot;);
+    }
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Aspas marcam uma string. Removê-las do literal muda o tipo entregue pelo criador, não a regra que examina o pacote.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+separar</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>O caso inicial foi tratado sem derrubar o programa. É a substituição do valor recebido que permite passar pelo teste e observar a soma na solução.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Conferir o recipiente sem prometer o conteúdo de todas as posições</h2>
+<p>Saindo de um formulário, os dados podem incluir uma sequência. Reconhecer um recipiente não mostra o tipo de cada item. Examine a lista em duas etapas. Primeiro a forma externa é conferida com um tipo de elemento aberto. Depois cada posição é lida sob sua própria condição. Essa diferença aparece quando a primeira posição é texto e a segunda é inteira.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var enviado:Dynamic = [&quot;folha&quot;, cast 4];
+    var itens = cast(enviado,Array&lt;Dynamic&gt;);
+    for (v in itens) {
+      if (Std.isOfType(v,String)) Sys.println(&quot;palavra&quot;);
+      else Sys.println(&quot;outro&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+palavra
+outro</pre>
+<p>A forma Array com parâmetro Dynamic evita uma promessa que o teste do recipiente não consegue realizar sobre todos os elementos. Ela também não é uma licença para chamar qualquer método de cada posição. O segundo teste protege o trabalho que depende do tipo individual. O cast curto na construção do exemplo só permite obter uma lista mista; não é necessário em uma aplicação que já recebe a coleção de uma fonte externa. Se você tem controle sobre a origem, uma anotação explícita da coleção costuma comunicar melhor o contrato.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Antes de escolher a grafia, descreva em português o resultado que o chamador espera. Ele quer aproveitar um recurso de uma subclasse real? Quer calcular com uma quantidade que só chegou escrita como texto? Ou está lidando com alternativas igualmente comuns? Cada necessidade escolhe uma ferramenta diferente. A alternativa que deixa o trecho menor nem sempre deixa a garantia mais fácil de examinar.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: pergunta, afirmação ou conversão</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>O objeto tem uma classe geral, e somente uma espécie serve aqui.</td><td>Cast de dois argumentos com um destino válido.</td><td>A exigência precisa ser verificada em execução e você decidiu o que fazer caso ela não se cumpra.</td></tr>
+<tr><td>Várias espécies são entradas normais do fluxo.</td><td>Perguntar o tipo e separar os ramos.</td><td>Cada possibilidade tem uma ação aceitável e não deve ser confundida com defeito do programa.</td></tr>
+<tr><td>Uma etapa imediatamente anterior já garantiu a espécie.</td><td>Assumir o tipo apenas onde a prova ainda vale.</td><td>A relação entre prova e uso é curta, visível e não houve troca no valor.</td></tr>
+<tr><td>O conteúdo precisa virar outro valor.</td><td>Usar a operação própria de leitura ou conversão.</td><td>A pergunta envolve interpretar caracteres ou fazer uma transformação real, e não verificar uma identidade.</td></tr>
+</tbody></table></div>
+<p>Outra alternativa é reorganizar as classes para que a própria peça saiba produzir sua descrição. Se todo chamador precisa perguntar a mesma coisa e fazer os mesmos desvios, um método comum pode expressar melhor a responsabilidade. Isso não dá uma operação de selo a todas as peças; dá a cada peça o direito de responder segundo suas características. A decisão depende de quem possui a regra no desenho do seu programa.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Verificar o tipo em execução só acontece quando a expressão é válida para o compilador. Há erros que impedem chegar a esse ponto. Os três arquivos abaixo falham na compilação por motivos diferentes. Compare-os com a chave que entrou no catch: ali o programa tinha sido aceito e chegou a executar. Na última tentativa desta seção temos ainda um terceiro caso, o término normal sem texto.</p>
+<h3>Exigir o tipo interno no cast de uma lista</h3>
+<p>A declaração tenta pedir ao teste de execução que garanta de uma só vez o recipiente e a natureza de todos os itens. Leia a exigência entre os sinais de menor e maior.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var x:Dynamic = [3];
+    var n = cast(x,Array&lt;Int&gt;);
+    Sys.println(n.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 20-30 : Cast type parameters must be Dynamic</pre>
+<p>Para testar o recipiente, use o parâmetro Dynamic onde o teste pede um tipo aberto. A solução abaixo só precisa da quantidade de posições, portanto não precisa provar o tipo interno. Se você depois somar as posições, acrescente uma verificação para cada uma delas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var x:Dynamic = [3];
+    var n = cast(x,Array&lt;Dynamic&gt;);
+    Sys.println(n.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre>
+</details>
+<h3>Tratar uma descrição de campos como classe testável</h3>
+<p>O registro possui o campo nome. Isso não transforma uma descrição de campos entre chaves em um destino aceito para o cast verificado. O problema desta tentativa aparece antes de qualquer leitura do conteúdo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var x:Dynamic = {nome:&quot;pia&quot;};
+    var n = cast(x, {nome:String});
+    Sys.println(n.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 21-34 : Cast type must be a class or an enum</pre>
+<p>Quando o próprio programa cria o registro e conhece sua estrutura, declare esse contrato na variável; não esconda a informação só para tentar recuperá-la. Dados arbitrários de fora exigiriam uma validação dos campos, que não é realizada por essa anotação de um objeto conhecido.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var n:{nome:String} = {nome:&quot;pia&quot;};
+    Sys.println(n.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pia</pre>
+</details>
+<h3>Pedir um destino que o programa não conhece</h3>
+<p>O nome do segundo argumento precisa resolver para um tipo disponível. Escrever uma nova palavra com letra maiúscula não é o mesmo que declarar uma classe ou trazer um tipo que já existe em outro módulo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var x:Dynamic = &quot;rio&quot;;
+    var n = cast(x,Bilhete);
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 20-27 : Type not found : Bilhete</pre>
+<p>Neste caso a entrada e a expectativa dizem que chegou uma palavra. Use String como destino de verdade e confira seu conteúdo. Se um projeto de fato precisar de uma classe chamada Bilhete, ela deve existir e ser usada pelos produtores das peças apropriadas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var x:Dynamic = &quot;rio&quot;;
+    var n = cast(x,String);
+    Sys.println(n);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+rio</pre>
+</details>
+<h3>Fazer o teste e esquecer de mostrar o resultado</h3>
+<p>O tipo existe, a entrada serve e a atribuição termina. Mesmo assim, o terminal não confirma nada por conta própria. Procure a diferença entre obter um valor na memória e torná-lo visível para o usuário.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var caixa:Dynamic = &quot;azul&quot;;
+    var cor = cast(caixa,String);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A variável cor contém a palavra após o teste, mas ninguém pediu sua impressão. Uma chamada colocada depois do teste permite distinguir o sucesso do caminho que não chega até ali. Acrescentar outro cast não resolveria a ausência de uma ação de saída.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var caixa:Dynamic = &quot;azul&quot;;
+    var cor = cast(caixa,String);
+    Sys.println(cor);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Leia cada linha como uma promessa: quem a faz, em qual momento ela é conferida e qual é a consequência de estar errada?</p>
+<dl><dt>Forma verificada</dt><dd>Recebe uma expressão e um destino testável. Quando o valor não serve, a falha acontece durante a execução; não aparece um valor alternativo automático.</dd>
+<dt>Forma que confia</dt><dd>Recebe uma expressão e usa o tipo esperado pelo restante do código. Não cria a garantia que faltava quando a suposição é falsa.</dd>
+<dt>Transformação de conteúdo</dt><dd>Produz outro valor mediante uma regra como a leitura de um número escrito. O requisito precisa dizer o que fazer quando a leitura não funciona.</dd>
+<dt>Diferença entre construção e teste</dt><dd>Declarar uma classe ou criar um objeto é diferente de perguntar se uma instância existente pertence ao tipo.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra que inicia o teste de tipo com dois argumentos.</p><div class="ex-code">var palavra = <input aria-label="Operador de verificação" data-answer="cast">(caixa,String);</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Qual operação interpreta os caracteres de uma etiqueta como número?</p>
+<label><input type="radio" name="revisao-cast"> O cast sem destino expresso.</label>
+<label><input type="radio" name="revisao-cast"> Apenas escrever Int depois dos dois pontos.</label>
+<label><input type="radio" name="revisao-cast"> Uma função destinada a analisar o texto, com tratamento da falha.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>Olhar para o tipo de uma string encontra uma string. Uma leitura numérica precisa interpretar seu conteúdo e pode não entregar o número desejado.</p>
+<p>Se você escrever no papel as palavras receber, verificar e transformar, fica mais fácil notar que cada resposta descreve uma ação diferente.</p>
+</details>
+<h3>Construa um teste que possa contrariar sua hipótese</h3>
+<p>Uma função promete mostrar a cor de um selo recebido como peça geral. Descreva dois objetos que você entregaria. Em cada caso, anote se a consulta da cor é alcançada e o que o atendente pode relatar. Depois diga se usar apenas o primeiro objeto revelaria uma falha no tratamento da entrada errada.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Entregue um selo real e uma chave real. O selo passa na verificação e permite consultar a tinta. A chave não vira um selo por fazer parte da mesma coleção; precisa seguir um ramo alternativo ou provocar a falha tratada da verificação. Um ensaio só com selos mostra o caminho feliz e não verifica o tratamento. Para testar escrita numérica seria preciso outro par de entradas e outro requisito.</p>
+</details>
+<h3>Experimente: Ler uma etiqueta e contabilizar duas unidades</h3>
+<p>Separe a fase de interpretação da fase de cálculo. A primeira já está pronta. A missão altera apenas o que é feito quando o texto forneceu uma quantidade.</p>
+<div class="tryhaxe" data-goal="20"><p class="try-task"><strong>Missão:</strong> Depois que a leitura produz um inteiro, acrescente duas unidades à quantidade, mantendo o tratamento de ausência de número.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var n = Std.parseInt(&quot;18&quot;);
+    if (n != null) Sys.println(n);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var n = Std.parseInt(&quot;18&quot;);
+    if (n != null) Sys.println(n + 2);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A conta pertence ao resultado da leitura. Juntar um caractere ao texto de origem tem outro sentido.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+18</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+20</pre>
+<p>A diferença entre as saídas vem de uma conta, não de uma mudança de rótulo do valor. O teste de ausência continua protegendo o ramo que faz a impressão.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Um cast verificado testa. Um cast sem destino explícito assume. Nenhum dos dois interpreta por si os algarismos de um texto.</p>
+<p>Antes de usar um desses recursos, tente descrever a garantia disponível e o momento em que ela deixa de valer. Um diagnóstico na compilação, uma exceção em execução e um programa sem saída têm causas e correções distintas. Observar exemplos com sucesso e com falha ajuda a não misturar as três situações.</p>
+<p>Na próxima aula você vai organizar nomes e arquivos em pacotes, outra parte importante da pergunta sobre quais tipos estão disponíveis.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/expression-cast.html">Manual Haxe: cast, com acesso às duas formas</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

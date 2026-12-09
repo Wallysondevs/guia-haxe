@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limitar parâmetros de tipo com restrições | Guia Haxe</title>
+<meta name="description" content="Escreva funções genéricas que podem confiar em campos ou métodos específicos e conservam o tipo concreto da resposta. Confira restrições simples e compostas em Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · TIPOS COMPOSTOS</p><h1>Limitar parâmetros de tipo com restrições</h1><p class="lead">A escola quer escolher, entre duas fichas do mesmo tipo, aquela com mais vagas. A ficha pode guardar também sala, cor ou código. Como comparar vagas sem perder esses outros campos no resultado?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma restrição diz o que um tipo usado como parâmetro genérico deve oferecer. A função continua reutilizável, mas já não promete funcionar com qualquer tipo imaginável. Ela exige uma capacidade concreta e pode confiar nessa capacidade ao verificar seu corpo.</p>
+<p>Um funcionário compara duas fichas olhando o campo vagas. Não precisa saber como se escreve o campo endereço e nem sequer precisa que ele exista. Para devolver a ficha escolhida, contudo, seria ruim mandar de volta apenas a quantidade. O próximo funcionário talvez precise do endereço completo que estava na ficha original. Uma restrição permite anunciar “aceito um tipo que tenha vagas inteiras” e ainda expressar “devolvo o mesmo tipo concreto que recebi”. As duas promessas trabalham juntas e respondem a necessidades diferentes.</p>
+<p>Desenhe um contorno pequeno para as exigências mínimas e um contorno maior para a ficha inteira. Dentro da função genérica, só é legítimo usar o que o contrato garante. Fora dela, quando a resposta conserva o tipo concreto conhecido pelo chamador, os detalhes daquela ficha podem continuar disponíveis. Não confunda uma restrição de tipo com uma regra de funcionamento do balcão. Ter um campo inteiro chamado vagas não garante que haja vagas abertas nem que a quantidade seja positiva; será preciso verificar essas condições com operações sobre os valores.</p>
+</section>
+<section id="passo-1"><h2>1. Exigir um campo e devolver uma das fichas inteiras</h2>
+<p>Duas oficinas informaram as vagas e a sala. A função só vai consultar as vagas para escolher a maior e, em caso de empate, manterá a primeira. O programa principal quer escrever a sala da escolhida. Leia onde cada informação é usada e por que a função não precisou declarar sala na forma mínima para devolvê-la junto com o restante da ficha.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">typedef ComVagas = {vagas:Int};
+class Main {
+  static function maior&lt;T:ComVagas&gt;(a:T, b:T):T {
+    return a.vagas &gt;= b.vagas ? a : b;
+  }
+  static function main() {
+    var a = {sala: &quot;Azul&quot;, vagas: 3};
+    var b = {sala: &quot;Verde&quot;, vagas: 6};
+    var escolhida = maior(a, b);
+    Sys.println(escolhida.sala);
+    Sys.println(escolhida.vagas);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>typedef ComVagas = {vagas:Int}</code></dt><dd>Descreve a capacidade mínima usada pela comparação. Não diz que a ficha terá somente esse campo.</dd>
+<dt><code>T:ComVagas</code></dt><dd>Depois do nome do parâmetro de tipo, os dois-pontos anunciam a restrição. Todo T aceito nesta definição deve permitir ler vagas do tipo esperado.</dd>
+<dt><code>a:T, b:T</code></dt><dd>As duas entradas compartilham o parâmetro de tipo. O uso que devolve a ficha inteira fica mais útil quando os candidatos têm um formato concreto conhecido em comum.</dd>
+<dt><code>:T no retorno</code></dt><dd>Comunica que a função conserva a relação com o tipo concreto escolhido, em vez de reduzir a resposta à descrição mínima de vagas.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Verde
+6</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>A restrição ComVagas autoriza a consulta a vagas nos dois argumentos. A função não constrói uma terceira ficha contendo só esse número. Ela devolve um dos valores recebidos, e o retorno T mantém a ligação com o tipo que o chamador usou. Aqui os dois argumentos têm também sala, por isso o chamador consegue apresentar Verde. Se dentro da função escrevêssemos uma consulta a sala sem ampliar a restrição, estaríamos supondo uma informação que outro uso legítimo da mesma receita pode não fornecer.</p>
+</section>
+<section id="passo-2"><h2>2. Reutilizar a regra com outro formato de ficha</h2>
+<p>O depósito não registra salas de aula. Registra caixas com um código e uma quantidade de vagas para divisórias. A decisão ainda é escolher a maior capacidade. Use a função anterior sem acrescentar um campo sala artificial aos recipientes. Observe também o empate, pois a comparação inclui a igualdade e deve preservar o primeiro recipiente nesses casos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">typedef ComVagas = {vagas:Int};
+class Main {
+  static function maior&lt;T:ComVagas&gt;(a:T, b:T):T {
+    return a.vagas &gt;= b.vagas ? a : b;
+  }
+  static function main() {
+    var a = {codigo: &quot;P1&quot;, vagas: 5};
+    var b = {codigo: &quot;P2&quot;, vagas: 5};
+    var escolhida = maior(a, b);
+    Sys.println(escolhida.codigo);
+    Sys.println(maior(b, a).codigo);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+P1
+P2</pre>
+<p>As duas respostas diferem porque a entrada mudou de ordem e a política de empate manteve o primeiro argumento. Não foi o texto do código que decidiu a comparação. Esse código não faz parte de ComVagas e não é examinado dentro de maior. Quem conhece as caixas é o chamador e ele pode ler a propriedade do resultado. Assim você verifica de uma vez a reutilização da capacidade mínima e a regra de valores escolhida para o empate. A restrição sozinha não estabeleceria essa preferência.</p>
+</section>
+<section id="passo-3"><h2>3. Exigir duas capacidades sem exigir todos os campos das fichas</h2>
+<p>O bilhete da gráfica precisa de nome e vagas. Algumas fichas têm endereço, outras têm um identificador; nenhuma dessas informações extras é necessária para montar o texto. Em Haxe 4, o sinal e comercial entre duas restrições indica que o mesmo tipo deve atender às duas. Isso não significa “escolha uma delas” e não cria duas fichas distintas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">typedef ComNome = {nome:String};
+typedef ComVagas = {vagas:Int};
+class Main {
+  static function cartao&lt;T:ComNome &amp; ComVagas&gt;(f:T):String {
+    return f.nome + &quot;: &quot; + f.vagas;
+  }
+  static function main() {
+    var oficina = {nome: &quot;Som&quot;, vagas: 2, sala: &quot;Norte&quot;};
+    var grupo = {nome: &quot;Coral&quot;, vagas: 4, codigo: 7};
+    Sys.println(cartao(oficina));
+    Sys.println(cartao(grupo));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som: 2
+Coral: 4</pre>
+<p>O corpo pode ler nome porque ComNome o garante e pode ler vagas porque ComVagas o garante. O endereço da primeira ficha e o código da segunda não são parte da exigência. Elas passam em chamadas diferentes e não precisam se transformar em um único formulário universal. Se o cartão precisasse apenas do nome, a segunda restrição seria um custo desnecessário imposto a quem não possui contagem. Um bom contrato mínimo permite tudo o que o corpo realmente precisa e evita exigir dados que ele nunca consulta.</p>
+<h3>Experimente: escolher a ficha de maior capacidade</h3>
+<p>As duas fichas passam na verificação de tipo, então a expressão errada pode compilar. A sala impressa ajuda a conferir qual objeto voltou, além de conferir qual número foi maior.</p>
+<div class="tryhaxe" data-goal="Grande"><p class="try-task"><strong>Missão:</strong> O contrato já permite consultar vagas nas duas fichas. Ajuste a comparação para devolver a que tem mais vagas, preservando a ficha inteira. A impressão da sala deve ser Grande.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">typedef ComVagas = {vagas:Int};
+class Main {
+  static function maior&lt;T:ComVagas&gt;(a:T, b:T):T {
+    return a.vagas &lt;= b.vagas ? a : b;
+  }
+  static function main() {
+    var a = {sala: &quot;Pequena&quot;, vagas: 2};
+    var b = {sala: &quot;Grande&quot;, vagas: 5};
+    Sys.println(maior(a, b).sala);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">typedef ComVagas = {vagas:Int};
+class Main {
+  static function maior&lt;T:ComVagas&gt;(a:T, b:T):T {
+    return a.vagas &gt;= b.vagas ? a : b;
+  }
+  static function main() {
+    var a = {sala: &quot;Pequena&quot;, vagas: 2};
+    var b = {sala: &quot;Grande&quot;, vagas: 5};
+    Sys.println(maior(a, b).sala);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A escolha do operador decide se o maior ou o menor candidato será devolvido; a restrição só garante que ambos oferecem vagas.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Pequena</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Grande</pre>
+<p>O retorno continua com o tipo que inclui sala. A mudança na saída foi causada pela escolha do candidato, não por um campo novo inserido no contrato.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Limitar pela capacidade de executar um método</h2>
+<p>Nem toda exigência útil é um campo de dados. A expedição pode aceitar objetos que sabem produzir seu próprio rótulo através de um método. Neste exemplo a interface indica o compromisso e uma classe o implementa. A função genérica chama a operação garantida, mas não precisa conhecer como cada placa guarda internamente sua mensagem.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">interface Rotulavel {
+  public function rotulo():String;
+}
+class Placa implements Rotulavel {
+  var texto:String;
+  public function new(t:String) { texto = t; }
+  public function rotulo():String { return &quot;[&quot; + texto + &quot;]&quot;; }
+}
+class Main {
+  static function anunciar&lt;T:Rotulavel&gt;(item:T):String {
+    return item.rotulo();
+  }
+  static function main() {
+    var p = new Placa(&quot;Luz&quot;);
+    Sys.println(anunciar(p));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[Luz]</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>Dentro de anunciar, a chamada a rotulo é autorizada pelo contrato. A função não acessa o campo de armazenamento da classe Placa nem precisa saber que o método vai usar colchetes. Outra classe que cumpra o mesmo compromisso pode adotar outra apresentação. Como este exemplo retorna apenas String, uma função recebendo diretamente a interface também seria uma alternativa simples. O parâmetro genérico se torna particularmente útil quando precisamos manter uma relação com o tipo concreto noutra parte da assinatura, como aconteceu no retorno da função maior.</p>
+<h3>Experimente: usar as duas capacidades no cartão</h3>
+<p>Uma assinatura com duas exigências não faz o relatório usar os dois dados automaticamente. A pessoa que prepara a frase ainda precisa selecionar o campo correspondente a cada coluna.</p>
+<div class="tryhaxe" data-goal="Luz: 7"><p class="try-task"><strong>Missão:</strong> A entrada já cumpre ComNome e ComVagas. Corrija a montagem do texto para que o segundo dado use a quantidade e não repita o nome. A meta é Luz: 7.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">typedef ComNome = {nome:String};
+typedef ComVagas = {vagas:Int};
+class Main {
+  static function cartao&lt;T:ComNome &amp; ComVagas&gt;(f:T):String {
+    return f.nome + &quot;: &quot; + f.nome;
+  }
+  static function main() {
+    Sys.println(cartao({nome: &quot;Luz&quot;, vagas: 7}));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">typedef ComNome = {nome:String};
+typedef ComVagas = {vagas:Int};
+class Main {
+  static function cartao&lt;T:ComNome &amp; ComVagas&gt;(f:T):String {
+    return f.nome + &quot;: &quot; + f.vagas;
+  }
+  static function main() {
+    Sys.println(cartao({nome: &quot;Luz&quot;, vagas: 7}));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Leia uma vez cada campo garantido. O tipo extra da ficha não é necessário neste recibo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz: Luz</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Luz: 7</pre>
+<p>A segunda posição passou a mostrar a quantidade que realmente veio na ficha. Isso comprova o uso das duas partes mínimas sem exigir dados que a gráfica não lê.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Separar o que o tipo garante do que precisa ser decidido na execução</h2>
+<p>O coordenador pede só oficinas que tenham vagas de fato. A declaração ComVagas permite ler uma quantidade, mas aceita fichas com qualquer inteiro naquele campo. Para saber se uma oficina pode receber inscrições, escreva uma pergunta que examine o valor. Não atribua à restrição a capacidade de bloquear todos os números que a escola considera inválidos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">typedef ComVagas = {vagas:Int};
+class Main {
+  static function recebe&lt;T:ComVagas&gt;(f:T):Bool {
+    return f.vagas &gt; 0;
+  }
+  static function main() {
+    Sys.println(recebe({vagas: 3}));
+    Sys.println(recebe({vagas: 0}));
+    Sys.println(recebe({vagas: -1}));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+false</pre>
+<p>As três chamadas foram aceitas pelo compilador porque todas forneceram uma quantidade inteira sob o nome exigido. Só uma passou na decisão do programa. Se a política fosse rejeitar números negativos como dados de cadastro inválidos, talvez fosse necessário apresentar um diagnóstico do próprio serviço, diferente de simplesmente dizer que não há vagas. O ponto importante é separar as duas perguntas: o tipo oferece o campo certo? O valor concreto atende à regra de abertura? Tratar o primeiro sim como resposta garantida para o segundo esconderia problemas no cadastro.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Comece pelo corpo que precisa ser verificado. Se ele só devolve o argumento sem examiná-lo, possivelmente um T sem restrição basta. Se consulta vagas, precisa de uma garantia sobre vagas. Se monta texto usando nome e vagas, precisa das duas. Se retorna apenas um texto e a relação com o tipo concreto não tem utilidade, um parâmetro de tipo mínimo direto pode ser mais legível.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a garantia necessária</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Devolver qualquer valor sem inspecioná-lo.</td><td><code>manter&lt;T&gt;(x:T):T</code></td><td>Quando nenhuma operação própria de campos ou métodos específicos é necessária.</td></tr>
+<tr><td>Comparar fichas e devolver a escolhida inteira.</td><td><code>maior&lt;T:ComVagas&gt;(a:T, b:T):T</code></td><td>Quando é necessário consultar uma capacidade mínima e manter o tipo concreto no resultado.</td></tr>
+<tr><td>Usar nome e quantidade no corpo.</td><td><code>T:ComNome &amp; ComVagas</code></td><td>Quando as duas capacidades são exigidas ao mesmo tempo. Não use o sinal como se representasse alternativas.</td></tr>
+<tr><td>Produzir apenas um texto a partir de um rotulável.</td><td>Receber o contrato Rotulavel diretamente também é possível.</td><td>Quando nenhum outro parâmetro nem retorno precisa lembrar a identidade do tipo concreto recebido.</td></tr>
+</tbody></table></div>
+<p>Anunciar menos requisitos não significa tornar a operação irresponsável. Significa não pedir uma sala ao cadastro de caixas quando a função só vai comparar vagas. Anunciar requisitos de menos, por outro lado, impede o compilador de comprovar as consultas que o corpo tenta fazer. Ajuste o contrato para a atividade real do balcão e deixe as verificações sobre valores na parte que realmente os examina.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Há três lugares importantes para investigar: a definição que tenta fazer algo não garantido, uma chamada que não atende ao requisito e uma expressão que entrega um tipo diferente do prometido. Eles podem mencionar o mesmo nome de campo na mensagem, mas a solução não é escrever mais restrições ao acaso.</p>
+<h3>O corpo tentou ler vagas sem anunciar a capacidade</h3>
+<p>A função foi declarada para um T irrestrito. Embora a chamada mostrada tenha vagas, a definição promete aceitar tipos para os quais a leitura não é garantida.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function contar&lt;T&gt;(f:T):Int {
+    return f.vagas;
+  }
+  static function main() {
+    Sys.println(contar({vagas: 4}));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 14-19 : contar.T has no field vagas</pre>
+<p>A recusa está na definição genérica. A correção anuncia a propriedade que o corpo já pretendia usar. Acrescentar apenas mais campos à ficha da chamada não resolveria a promessa geral sobre T, pois a definição inteira ainda se apresentaria como válida para tipos sem vagas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">typedef ComVagas = {vagas:Int};
+class Main {
+  static function contar&lt;T:ComVagas&gt;(f:T):Int {
+    return f.vagas;
+  }
+  static function main() {
+    Sys.println(contar({vagas: 4}));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>A chamada não ofereceu todos os requisitos combinados</h3>
+<p>O cartão da gráfica exige nome e vagas. Esta ficha identificou o setor, mas não forneceu a quantidade necessária para o segundo requisito.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">typedef ComNome = {nome:String};
+typedef ComVagas = {vagas:Int};
+class Main {
+  static function cartao&lt;T:ComNome &amp; ComVagas&gt;(f:T):String {
+    return f.nome + &quot;: &quot; + f.vagas;
+  }
+  static function main() {
+    var parcial = {nome: &quot;Som&quot;};
+    Sys.println(cartao(parcial));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:9: characters 24-31 : { nome : String } should be { vagas : Int, nome : String }
+Main.hx:9: characters 24-31 : ... { nome : String } has no field vagas
+Main.hx:9: characters 24-31 : ... For function argument &#39;f&#39;</pre>
+<p>O compilador não pode comprovar a restrição para o tipo apresentado na chamada. A mensagem complementar aponta para a parte do contrato que falta. Se a gráfica realmente precisa mostrar vagas, informe o dado medido. Apagar a exigência para aceitar a ficha parcial deixaria o corpo tentando montar uma frase com uma informação ainda indisponível.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">typedef ComNome = {nome:String};
+typedef ComVagas = {vagas:Int};
+class Main {
+  static function cartao&lt;T:ComNome &amp; ComVagas&gt;(f:T):String {
+    return f.nome + &quot;: &quot; + f.vagas;
+  }
+  static function main() {
+    var completa = {nome: &quot;Som&quot;, vagas: 3};
+    Sys.println(cartao(completa));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som: 3</pre>
+</details>
+<h3>A restrição garante nome como texto, não como quantidade</h3>
+<p>O corpo pode acessar o campo nome sem dificuldade. O erro acontece depois: a assinatura tenta prometer um inteiro para um resultado que usou um campo de texto.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">typedef ComNome = {nome:String};
+class Main {
+  static function numero&lt;T:ComNome&gt;(f:T):Int {
+    return f.nome;
+  }
+  static function main() {
+    Sys.println(numero({nome: &quot;Som&quot;}));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-18 : String should be Int</pre>
+<p>Garantir a presença do campo não o converte em qualquer tipo pedido no retorno. A correção dá à função o trabalho que realiza na prática: devolver um nome de texto para o relatório. Se a finalidade fosse contar algo, seria necessário escolher e calcular uma informação numérica de verdade, não mudar apenas as letras da anotação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">typedef ComNome = {nome:String};
+class Main {
+  static function rotulo&lt;T:ComNome&gt;(f:T):String {
+    return f.nome;
+  }
+  static function main() {
+    Sys.println(rotulo({nome: &quot;Som&quot;}));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>As duas fichas cumprem a restrição. A função escolhe corretamente uma delas, mas a chamada isolada não publica nenhuma informação no terminal.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">typedef ComVagas = {vagas:Int};
+class Main {
+  static function maior&lt;T:ComVagas&gt;(a:T, b:T):T {
+    return a.vagas &gt;= b.vagas ? a : b;
+  }
+  static function main() {
+    maior({vagas: 2}, {vagas: 4});
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Não há diagnóstico porque o contrato foi respeitado. Também não há relatório porque ninguém pediu uma impressão. Guardar a resposta e mostrar suas vagas verifica a decisão sem alterar o tipo nem o critério de escolha. Se desejar provar também a preservação de campos extras, repita o primeiro passo com as salas e consulte a sala no chamador.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">typedef ComVagas = {vagas:Int};
+class Main {
+  static function maior&lt;T:ComVagas&gt;(a:T, b:T):T {
+    return a.vagas &gt;= b.vagas ? a : b;
+  }
+  static function main() {
+    var e = maior({vagas: 2}, {vagas: 4});
+    Sys.println(e.vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Uma restrição descreve o que a função pode pressupor de todo tipo aceito. Ela não é uma lista de exemplos que você espera que usuários educados forneçam.</p>
+<dl><dt>Tipo mínimo</dt><dd>Contrato com as capacidades realmente necessárias à operação. Uma ficha concreta pode trazer outros campos além dos exigidos.</dd>
+<dt>Restrição simples</dt><dd>Ligação entre um parâmetro de tipo e uma capacidade necessária, como o campo vagas. Ela permite que o corpo use essa capacidade com verificação.</dd>
+<dt>Restrição composta</dt><dd>Combinação de exigências que devem valer simultaneamente para o mesmo tipo. Cumprir apenas uma das partes não basta para aquela chamada.</dd>
+<dt>Regra sobre o valor</dt><dd>Decisão examinada durante a execução, como aceitar apenas uma quantidade positiva. Ter um campo inteiro não informa antecipadamente se ele contém zero, negativo ou positivo.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Que sinal combina duas restrições que devem valer ao mesmo tempo no Haxe 4?</p><div class="ex-code">T:ComNome <input aria-label="Sinal da combinação de restrições" data-answer="&amp;"> ComVagas</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma função recebe T:ComVagas e devolve T. Por que isso pode ser mais útil que devolver apenas ComVagas?</p>
+<label><input type="radio" name="revisao-restricoes"> Porque todo tipo passa a ganhar um campo sala automaticamente.</label>
+<label><input type="radio" name="revisao-restricoes"> Porque o chamador pode conservar as informações do tipo concreto escolhido para T.</label>
+<label><input type="radio" name="revisao-restricoes"> Porque o compilador garante que vagas sempre será maior que zero.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A restrição dá o mínimo usado internamente e o retorno T conserva a relação com o tipo conhecido no uso. Nenhuma sala nem uma quantidade positiva são criadas por isso.</p>
+<p>Releia o caso das caixas com código. O corpo não sabia o que era código, mas o chamador conhecia o tipo da caixa que entregou e recebeu de volta.</p>
+</details>
+<h3>Desenhe um contrato mínimo para a fila</h3>
+<p>Uma função precisa escolher o item com o menor prazo inteiro entre dois objetos do mesmo tipo. Algumas fichas têm prazo e cor; outras têm prazo e número de sala. Que campo entraria na restrição mínima? Por que a cor não deveria ser obrigatória? Que teste separado decidiria se um prazo negativo é uma entrada aceitável para a escola?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O contrato mínimo precisa do campo prazo como inteiro. Exigir cor excluiria fichas de sala mesmo quando a comparação de prazos pode ser feita sem nenhuma cor. Para conservar o objeto inteiro, o retorno pode estar ligado ao parâmetro de tipo dos candidatos. Um prazo negativo continua sendo inteiro, então a regra de negócio deve compará-lo com zero ou tratá-lo de outra forma explícita conforme a política escolhida.</p>
+</details>
+<h3>Experimente: atender apenas fichas com vagas positivas</h3>
+<p>Nesta missão não troque o tipo de vagas nem o formato das fichas. O problema é uma política sobre o valor exato zero, não uma incapacidade do programa de encontrar o campo.</p>
+<div class="tryhaxe" data-goal="true&#10;false"><p class="try-task"><strong>Missão:</strong> Mantenha a restrição estrutural. Altere somente o teste sobre o valor para que a oficina com uma vaga possa abrir e a oficina com zero não possa. A meta é true e depois false.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">typedef ComVagas = {vagas:Int};
+class Main {
+  static function abre&lt;T:ComVagas&gt;(f:T):Bool {
+    return f.vagas &gt;= 0;
+  }
+  static function main() {
+    Sys.println(abre({vagas: 1}));
+    Sys.println(abre({vagas: 0}));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">typedef ComVagas = {vagas:Int};
+class Main {
+  static function abre&lt;T:ComVagas&gt;(f:T):Bool {
+    return f.vagas &gt; 0;
+  }
+  static function main() {
+    Sys.println(abre({vagas: 1}));
+    Sys.println(abre({vagas: 0}));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O zero é um inteiro perfeitamente compatível com o campo. A decisão de recusá-lo precisa estar na comparação do corpo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>As duas entradas ainda compilam e só uma satisfaz a regra de abertura. Esse é precisamente o resultado esperado de separar tipo de conteúdo.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma restrição torna explícitas as capacidades que o corpo precisa. O parâmetro ainda pode representar tipos concretos diferentes que respeitem esse mínimo.</p>
+<p>Ao analisar um erro, separe três perguntas: a promessa da definição permite ler o que o corpo lê? A chamada trouxe todos os requisitos? O valor encontrado atende à política do serviço? Uma resposta positiva sobre tipo não substitui um teste de quantidade, e um teste de quantidade não fabrica um campo que falta.</p>
+<p>Na aula seguinte, unificação explica mais amplamente quando um tipo pode ser usado no lugar que exige outro.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-type-parameter-constraints.html">Manual do Haxe: restrições em parâmetros de tipo</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

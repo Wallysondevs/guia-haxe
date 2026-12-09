@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capturar variáveis com closures | Guia Haxe</title>
+<meta name="description" content="Entenda o que uma função conserva de seu contexto, por que duas regras podem compartilhar uma contagem e como criar contadores independentes."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · FUNÇÕES</p><h1>Capturar variáveis com closures</h1><p class="lead">O balcão de um festival precisa distribuir senhas. A função que imprime a próxima senha será chamada depois, quando quem a preparou já terminou o trabalho. Onde ela encontra a última contagem?</p></header><p>Imagine dois balcões, recepção e oficinas. Cada um pode precisar de uma sequência própria. Com exemplos pequenos vamos separar três ideias: receber um parâmetro a cada chamada, consultar um valor externo capturado e criar uma nova contagem quando se chama novamente a função que prepara o balcão.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>A recepção instala uma maquininha de senhas. Quem a monta precisa indicar com qual número o atendimento começou. Depois vai trabalhar em outro lugar, mas quem aperta o botão espera que a maquininha ainda saiba o número anterior. Uma função pode ser preparada junto de uma variável local e continuar usando essa variável quando for chamada. A combinação de função e acesso ao ambiente em que ela foi criada é o que interessa ao estudar closures.</p>
+<p>A comparação com uma maquininha ajuda, mas não significa que seja obrigatório construir uma classe nem persistir os números em disco. Os exemplos vivem na memória durante uma única execução. Antes de programar, desenhe um botão e um pequeno quadrado para o número. Aponte do botão para o quadrado que ele consulta. Se houver um botão novo, pergunte se ele ganhou outro quadrado ou se apenas recebeu outra maneira de acessar o mesmo.</p>
+<p>A palavra captura também pode enganar. Algumas pessoas imaginam uma fotografia tirada do número no instante em que a função nasce. Vamos medir situações em que a variável externa muda antes da chamada e situações em que se faz deliberadamente uma cópia do inteiro. O resultado deixa claro qual informação foi preservada. Não se trata de decorar uma tradução da palavra, e sim de prever o que acontecerá na próxima vez que alguém apertar o botão.</p>
+</section>
+<section id="passo-1"><h2>1. Ver de onde vem o dado que não é parâmetro</h2>
+<p>Comece por um balcão que só precisa informar a fila escolhida. A função de consulta não recebe argumentos. Mesmo assim ela consegue ler uma variável criada na parte externa que a contém. Para descobrir a origem do número, procure primeiro a declaração do nome usado no corpo da função. Ele não brotou dentro da seta nem foi entregue entre os parênteses da chamada.</p>
+<h3>Consultar o número guardado no contexto</h3>
+<p>Há uma função de consulta e duas chamadas. Entre elas muda o valor da variável externa. Escreva sua previsão para a segunda consulta antes de olhar o resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var fila = 3;
+    var consultar = () -&gt; fila;
+    Sys.println(consultar());
+    fila = 7;
+    Sys.println(consultar());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+7</pre>
+<p>A função observou a mudança. O parâmetro não foi alterado porque neste caso nem existe parâmetro de entrada. As duas chamadas consultam a variável à qual o corpo da função já tinha acesso quando foi definido.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>fila</dt><dd>É uma variável local ao trecho que prepara a consulta. Ela foi declarada antes da função e tem um valor que pode mudar enquanto alguém ainda a utiliza.</dd>
+<dt>() -&gt; fila</dt><dd>Cria uma função sem argumentos cuja expressão lê o nome externo. Esse uso é a captura que estamos observando; a sintaxe curta não é o que produz a mudança de valor.</dd>
+<dt>consultar()</dt><dd>Executa a leitura naquele momento. A linha em que a função foi criada e a linha em que ela entrega a resposta são momentos diferentes.</dd>
+<dt>fila = 7</dt><dd>Atualiza a mesma variável capturada. O resultado da consulta posterior mostra que o corpo não ficou preso à primeira quantidade lida.</dd>
+</dl>
+<p>Faça a comparação com uma conta pronta. Se você tivesse guardado o resultado de uma consulta em outro inteiro, esse inteiro não seria recalculado sozinho quando a fila mudasse. Já uma função que observa a fila pode fazer uma leitura nova a cada chamada. No desenho, a conta pronta seria outro quadrado com um número; a função de consulta tem uma seta que leva até o quadrado original.</p>
+</section>
+<section id="passo-2"><h2>2. Distinguir ler mais tarde de guardar uma fotografia</h2>
+<p>O cartaz da abertura precisa conservar a quantidade inicial, enquanto o painel de espera precisa acompanhar o valor atual. As duas tarefas falam da mesma fila e parecem iguais na primeira leitura. Escolha um acontecimento que as separe: depois de abrir com três pessoas, chega mais uma. O painel deve mudar; a informação da abertura deve continuar como estava. Faça uma cópia explícita para guardar a quantidade de abertura.</p>
+<h3>Conservar a abertura e observar a fila atual</h3>
+<p>Desenhe duas caixas numéricas antes de desenhar os botões. Uma função lê a caixa da fila atual e outra lê a caixa feita como fotografia da abertura.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var fila = 3;
+    var naAbertura = fila;
+    var painel = () -&gt; fila;
+    var arquivo = () -&gt; naAbertura;
+    fila = 4;
+    Sys.println(painel());
+    Sys.println(arquivo());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+4
+3</pre>
+<p>O que ficou estável foi a cópia inteira guardada no segundo nome e não alterada depois. Ambas as funções continuam consultando seus respectivos nomes. Nada na palavra closure manda congelar indistintamente todos os valores.</p>
+<h3>Separar o argumento do valor capturado</h3>
+<p>A mesma quantidade de ingressos entra duas vezes como argumento. A taxa vem de fora e muda entre as chamadas. Identifique no papel o dado enviado pelo balcão e o dado consultado no contexto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var taxa = 2;
+    var total = (ingressos:Int) -&gt; ingressos + taxa;
+    Sys.println(total(3));
+    taxa = 4;
+    Sys.println(total(3));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5
+7</pre>
+<p>A diferença dos resultados veio da taxa. Repetir o mesmo argumento não garante a mesma resposta quando a função usa um valor externo que pode mudar. Isso importa ao testar uma regra reutilizada por vários balcões.</p>
+<h3>Experimente: mostrar a contagem da abertura</h3>
+<div class="tryhaxe" data-goal="3">
+<p class="try-task"><strong>Missão:</strong> A folha de prestação de contas recebeu a função que ainda olha para a fila atual. Mantenha a cópia já feita antes da mudança e altere a leitura da função para usar a fotografia correta.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fila = 3;
+    var abertura = fila;
+    var consultar = () -&gt; fila;
+    fila = 8;
+    Sys.println(consultar());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fila = 3;
+    var abertura = fila;
+    var consultar = () -&gt; abertura;
+    fila = 8;
+    Sys.println(consultar());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A função continua sem argumentos. O que precisa mudar é a variável externa que o corpo consulta.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Devolver uma função que continua com a contagem</h2>
+<p>A recepção quer um preparador de maquininhas. Ele recebe a quantidade de partida e devolve a função que produz cada senha seguinte. Depois que o preparador termina, a pessoa da fila não precisa conhecer o nome interno da contagem. Ela só chama a função devolvida. A variável local capturada continua disponível para esse corpo; não precisamos mudá-la para uma variável compartilhada por todo o programa.</p>
+<h3>Montar uma sequência e usá-la depois</h3>
+<p>Leia as ações em dois tempos. No primeiro, senhas recebe dez e cria a variável atual. No segundo, a função devolvida é chamada duas vezes por main. O aumento está dentro dessa função, não na hora de entregá-la.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var chamar = senhas(10);
+    Sys.println(chamar());
+    Sys.println(chamar());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+11
+12</pre>
+<p>A primeira senha saiu como onze porque o código aumenta antes de devolver. A segunda observou a mudança preservada pela primeira. Sem essa ligação à contagem anterior, cada aperto voltaria ao mesmo número.</p>
+<h3>Montar não é distribuir</h3>
+<p>Neste arquivo a montagem acontece, mas ninguém aperta o botão. Há um incremento e um retorno escritos na definição; procure se alguma chamada realmente entra nesse corpo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var chamar = senhas(10);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não significa que a construção deu erro. Nenhuma senha foi solicitada e nenhuma resposta foi impressa. Se o evento quer um comprovante de instalação, isso é outro pedido, separado da distribuição de senhas.</p>
+<p>Observe os tipos de retorno em dois níveis. O preparador devolve uma função; a função devolvida, quando chamada, entrega um inteiro. Guardar o primeiro resultado permite pedir muitas senhas. Guardar apenas o inteiro da primeira chamada deixa você com uma senha existente, não com a ferramenta capaz de produzir a próxima. Essa distinção ajuda a entender os erros de tipo que veremos adiante.</p>
+</section>
+<section id="passo-4"><h2>4. Escolher entre balcões independentes e botões compartilhados</h2>
+<p>O festival oferece recepção geral e oficina de desenho. Às vezes cada serviço precisa de sua própria sequência; outras vezes duas pessoas atendem a mesma fila e precisam distribuir senhas diferentes em ordem. Os dois arranjos podem usar a mesma definição de preparador, mas diferem em quantas vezes ele é chamado. Conte as montagens separadamente das chamadas que distribuem senhas.</p>
+<h3>Dois preparadores ativados separadamente</h3>
+<p>Cada chamada a senhas cria sua própria variável atual. Desenhe um quadrado para a recepção e outro para a oficina, ainda que ambos comecem com zero.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var recepcao = senhas(0);
+    var oficina = senhas(0);
+    Sys.println(recepcao());
+    Sys.println(recepcao());
+    Sys.println(oficina());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1
+2
+1</pre>
+<p>A primeira senha da oficina não herdou o ritmo da recepção. A mesma declaração de função é reutilizada, mas as chamadas que a prepararam ocorreram separadamente e forneceram estados distintos.</p>
+<h3>Duas pessoas chamando a mesma sequência</h3>
+<p>A segunda pessoa não pediu uma montagem nova. Recebeu a função que já estava pronta para a primeira porta. Quantos quadrados de contagem há agora no desenho?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var portaA = senhas(0);
+    var portaB = portaA;
+    Sys.println(portaA());
+    Sys.println(portaB());
+    Sys.println(portaA());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1
+2
+3</pre>
+<p>As três senhas pertencem a uma única sequência. Copiar o valor função para outro nome não executa novamente o preparador e não duplica a variável capturada. É útil quando os dois atendentes trabalham na mesma fila.</p>
+<h3>Experimente: não consumir a senha da oficina na recepção</h3>
+<div class="tryhaxe" data-goal="1&#10;1">
+<p class="try-task"><strong>Missão:</strong> A primeira abertura já preparou a fila da recepção. A oficina deveria começar sua própria sequência em zero, mas recebeu a mesma função. Mude apenas a preparação da oficina.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var recepcao = senhas(0);
+    var oficina = recepcao;
+    Sys.println(recepcao());
+    Sys.println(oficina());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var recepcao = senhas(0);
+    var oficina = senhas(0);
+    Sys.println(recepcao());
+    Sys.println(oficina());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Para criar outra variável interna atual não basta trocar o nome externo. Faça outra chamada ao trecho que monta a sequência.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Testar uma captura olhando a sequência inteira</h2>
+<p>Uma primeira senha correta é prova fraca. Uma função que devolvesse sempre o primeiro número também passaria nesse teste. Para examinar uma closure, escolha uma sequência em que a história das chamadas faça diferença. Misture consultas e alterações de propósito. O teste precisa revelar se os botões certos estão ligados ao mesmo estado e se uma consulta inocente está modificando a próxima resposta.</p>
+<h3>Um botão consulta e outro altera a mesma fila</h3>
+<p>As duas funções capturam a mesma variável externa. Uma só lê; a outra altera. Preveja o resultado da quarta linha considerando o que a terceira função realmente fez.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var atual = 20;
+    var ver = () -&gt; atual;
+    var avancar = () -&gt; { atual++; return atual; };
+    Sys.println(ver());
+    Sys.println(ver());
+    Sys.println(avancar());
+    Sys.println(ver());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+20
+20
+21
+21</pre>
+<p>As consultas repetidas não avançaram a fila. Já a alteração se tornou visível quando a outra função fez uma nova leitura. Compartilhar a variável não significa que todos os botões tenham o mesmo efeito.</p>
+<p>Em uma investigação, preserve também o momento em que cada função foi obtida. Se criar uma maquininha nova dentro do teste toda vez que pedir o próximo número, você estará examinando várias primeiras senhas, não uma sequência real. Se reutilizar a mesma função em dois testes que deveriam começar do zero, a segunda prova herdará o histórico da primeira. Prepare o estado que cada situação exige antes de comparar respostas.</p>
+<p>A captura é útil quando o estado pertence naturalmente a uma pequena família de operações ou precisa acompanhar uma regra preparada para depois. Se o dado é sempre fornecido claramente pelo balcão, um parâmetro explícito pode tornar a dependência mais fácil de ver. Não esconda um valor importante no contexto só para encurtar a lista de argumentos; use a forma que permite a outra pessoa prever a resposta.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Usar uma quantidade diferente a cada pedido, fornecida por quem chama.</td><td>Declare um parâmetro normal e passe o argumento na chamada.</td><td>O dado da chamada não precisa ser procurado no lugar em que a regra foi preparada.</td></tr><tr><td>Consultar uma informação local quando a função rodar depois.</td><td>Capture a variável que a função precisa observar.</td><td>Se essa variável mudar, uma consulta posterior pode ver o valor novo.</td></tr><tr><td>Conservar o inteiro da abertura.</td><td>Faça uma cópia deliberada e consulte essa cópia.</td><td>Não atribua à captura uma promessa automática de fotografia.</td></tr><tr><td>Abrir uma sequência independente para outro balcão.</td><td>Execute novamente o preparador que cria a variável local.</td><td>Copiar a função já pronta serve ao caso oposto, quando as duas pessoas devem dividir a sequência.</td></tr></tbody></table></div>
+<p>Descreva a diferença em termos de propriedade do estado. Quando a informação é responsabilidade de uma chamada específica, o argumento pode ser o lugar mais claro. Quando deve acompanhar o pequeno mecanismo durante várias chamadas, a variável capturada oferece continuidade. Quando o estado tem muitas operações e regras, uma classe também pode ser uma organização melhor. A escolha não muda a necessidade de testar qual histórico foi preservado.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Procurar na entrada o nome interno do preparador</h3>
+<p>A variável atual foi declarada dentro de senhas. O corpo devolvido pode usá-la porque foi criado naquele contexto. A entrada, porém, não ganhou um nome local chamado atual.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var chamar = senhas(0);
+    Sys.println(atual);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:11: characters 17-22 : Unknown identifier : atual
+Main.hx:11: characters 17-22 : ... For function argument &#x27;v&#x27;</pre>
+<p>Peça a próxima senha pela função devolvida, como no terceiro passo. O fato de uma closure preservar acesso a uma variável não a torna visível por nome em todas as partes do programa.</p>
+<h3>Tentar chamar um número que já foi emitido</h3>
+<p>A variável numero recebeu a resposta da função e não a função em si. Um inteiro pode ser impresso, mas não pode distribuir a senha seguinte.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function senhas(inicio:Int):Void-&gt;Int {
+    var atual = inicio;
+    return () -&gt; {
+      atual++;
+      return atual;
+    };
+  }
+  static function main() {
+    var chamar = senhas(2);
+    var numero = chamar();
+    Sys.println(numero());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:12: characters 17-23 : Int cannot be called
+Main.hx:12: characters 17-23 : ... For function argument &#x27;v&#x27;</pre>
+<p>Use chamar novamente quando quiser outra senha; mostre numero sem parênteses quando quiser reproduzir aquela que já foi emitida. Escolha a correção pelo efeito esperado no atendimento.</p>
+<h3>Tentar atualizar uma contagem que foi fixada</h3>
+<p>A palavra final fixa a associação desse número e o corpo tenta atualizá-lo. Uma captura não remove as regras da declaração original.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    final atual = 0;
+    var avancar = () -&gt; { atual++; return atual; };
+    Sys.println(avancar());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 27-32 : Cannot assign to final</pre>
+<p>Para um contador que realmente precisa mudar, use a variável mutável do preparador testado. Se o valor era uma fotografia que não deve mudar, preserve a declaração e remova a tentativa de incremento.</p>
+<p>Se a tela está vazia e não há diagnóstico, reveja a experiência em que a maquininha foi montada mas não chamada. Há ainda um segundo detalhe: chamar uma função que só devolve um número não o escreve automaticamente. Para observar uma senha, o teste precisa pedir a chamada e levar a resposta a uma impressão. Não acrescente incrementos arbitrários para investigar falta de saída.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Quem forneceu este valor?</td><td>Diferencie parâmetro da chamada e variável do contexto da definição.</td><td>Desenhe uma seta até a declaração usada no corpo.</td></tr><tr><td>A função mostrou a quantidade antiga ou a nova?</td><td>Confira se ela lê a variável que mudou ou uma cópia inteira guardada antes.</td><td>A captura não garante uma fotografia; a sua organização dos nomes determina a leitura.</td></tr><tr><td>Quantas contagens independentes existem?</td><td>Conte as chamadas ao preparador que cria o estado local.</td><td>Dois nomes para a mesma função podem distribuir números da mesma fila.</td></tr><tr><td>Qual experimento revela a continuidade?</td><td>Faça mais de uma chamada sobre a função já preparada e observe a ordem.</td><td>Preparar um mecanismo novo a cada tentativa mede um comportamento diferente.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a ação que avança o contador local em uma unidade.</p>
+<div class="ex-code">atual<input aria-label="Complete a ação que avança o contador local em uma unidade." data-answer="++">;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma variável externa foi capturada e depois seu inteiro mudou. A função necessariamente guardou uma fotografia do inteiro antigo?</p><label><input type="radio" name="revisao-closures"> Sim, sempre congela o valor no momento em que foi escrita.</label>
+<label><input type="radio" name="revisao-closures"> Não; neste caso ela lê a variável capturada e pode observar a atualização.</label>
+<label><input type="radio" name="revisao-closures"> Só é possível saber pelo nome da variável da função.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O exemplo compara uma variável que muda com uma cópia inteira feita de propósito. Uma captura não transforma por si só toda leitura futura em fotografia da primeira quantidade.</p>
+</details>
+<h3>Duas portas, uma fila</h3>
+<p>Duas pessoas atendem entradas diferentes do mesmo auditório e não podem entregar senhas repetidas dentro desse processo. Qual arranjo dos exemplos representa uma sequência compartilhada e qual erro de montagem produziria duas primeiras senhas iguais?</p>
+<details><summary>Comparar o raciocínio</summary><p>As portas devem receber a mesma função preparada. Montar separadamente duas funções com a mesma contagem inicial criaria estados independentes. Este exemplo modela a sequência em uma execução; não é um mecanismo de coordenação entre computadores diferentes.</p>
+</details>
+<h3>A conferência que mexeu na fila</h3>
+<p>Uma pessoa quis apenas saber o próximo valor e apertou o botão que avança a sequência. Depois a senha seguinte saltou em relação à previsão antiga. Que separação na interface facilitaria uma conferência sem consumo?</p>
+<details><summary>Comparar o raciocínio</summary><p>Ofereça uma consulta que somente lê e uma ação que avança, com nomes diferentes. As duas podem acessar a mesma variável capturada, mas só uma deve modificar o histórico. Teste a consulta repetida antes e depois de uma única alteração.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma closure é uma função que usa informações do lugar em que foi definida. Ela pode consultar ou atualizar uma variável capturada depois. Para escolher entre estado compartilhado e independente, siga onde cada variável nasceu e quais funções receberam acesso a ela.</p>
+<p>Para explicar uma closure, não basta apontar a seta. Mostre qual variável foi capturada, quando foi criada e quem mais pode observá-la ou modificá-la. Se conseguir prever duas chamadas seguidas e uma segunda montagem, você já tem uma explicação verificável da continuidade da fila.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/expression-arrow-function.html">Funções locais no manual Haxe</a>, <a href="https://haxe.org/manual/expression-block.html">Blocos e escopo</a>.</p>
+<p>A próxima aula usa um objeto iterador para lembrar em que ponto de uma sequência a leitura parou. É outro modo de organizar um estado que muda ao longo das chamadas.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

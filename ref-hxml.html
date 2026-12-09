@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: opções usadas em arquivos HXML | Guia Haxe</title><meta name="description" content="Mapa de caminhos, entrada, alvos, definições, configurações reaproveitáveis e compilações múltiplas em arquivos HXML."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: opções usadas em arquivos HXML</h1><p class="lead">Use esta página quando você souber o que a compilação precisa fazer, mas não lembrar em que linha colocar cada opção. Um arquivo HXML guarda argumentos do compilador; ele não substitui o código Haxe nem é um roteiro genérico de terminal.</p></header>
 <p>Comece por três perguntas: de onde o compilador parte, em qual classe encontra a função principal e o que deve produzir? A combinação mais curta deste guia lê a fonte e executa a classe com o interpretador. Quando se troca a execução imediata por um alvo de arquivo, surge uma quarta pergunta: quem executará esse arquivo depois?</p>
 <p>Os conjuntos abaixo são independentes. Salve cada fonte e configuração com o nome indicado e execute na pasta que contém os arquivos HXML. Nos terminais, copie só a parte depois do cifrão. As duas atividades do editor praticam o comportamento do programa selecionado, não fingem executar um HXML dentro da caixa.</p>
-<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#mapa">Entrada e caminhos de relance</a></li><li><a href="#alvo">Alvo e saída</a></li><li><a href="#opcoes">Definições, bibliotecas e reuso</a></li><li><a href="#varios">Compartilhar opções entre duas compilações</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#mapa">Entrada e caminhos de relance</a></li><li><a href="#alvo">Alvo e saída</a></li><li><a href="#opcoes">Definições, bibliotecas e reuso</a></li><li><a href="#varios">Compartilhar opções entre duas compilações</a></li><li><a href="#raiz-do-projeto">Quando a classe existe, mas o arquivo HXML não a encontra</a></li><li><a href="#perfis">Separar uma escolha de compilação de uma escolha do cliente</a></li><li><a href="#multiplos">Descobrir se uma opção pertence a todos os produtos ou só a um</a></li><li><a href="#ensaio">Conferir uma configuração sem confundir validação e entrega</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
 <section id="mapa"><h2>Entrada e caminhos de relance</h2>
 <p>Escolha o papel de cada linha. O arquivo de configuração costuma ser mais útil que um comando muito longo quando a mesma combinação precisa ser repetida por outra pessoa.</p>
 <div class="table-wrap"><table class="ref"><caption>Da intenção à opção</caption><thead><tr><th scope="col">Quero</th><th scope="col">Linha típica</th><th scope="col">O que conferir</th></tr></thead><tbody>
@@ -121,6 +121,158 @@ src/Main.hx:3: pista</pre>
 <pre class="term" data-exemplo="conflito" data-comando="haxe erro.hxml" data-status="1" data-entrada="">ana@notebook:~$ haxe erro.hxml
 Error: Multiple targets</pre>
 <p>O compilador recusou a configuração. Para escolher um alvo, retire o outro; para produzir duas compilações, use a estrutura separada que acabou de ser demonstrada. Não tente corrigir o corpo de main para resolver esse conflito.</p>
+</section>
+<section id="raiz-do-projeto"><h2>Quando a classe existe, mas o arquivo HXML não a encontra</h2>
+<p>Imagine que você recebeu uma pasta com a lista de barracas de uma feira. A fonte mora numa pasta chamada feira, que fica dentro de outra chamada fontes. Na primeira linha do programa também aparece feira. Essas três informações não são três caminhos alternativos. O nome do pacote se encaixa debaixo da raiz de busca. Para achar a raiz, suba a partir do arquivo até a pasta que contém a primeira parte do pacote. Pare ali.</p>
+<p>Uma maneira simples de conferir é ler o nome completo da classe em voz alta: primeiro o pacote, depois o nome principal. Se a raiz de busca já terminar com o mesmo nome do pacote, você talvez tenha contado aquela parte duas vezes. Repita o teste sem renomear a classe, sem mudar a mensagem impressa e sem trocar o alvo. Assim fica claro qual mudança fez o compilador encontrar o programa.</p>
+<h3 id="caso-raiz-errada">Uma pasta a mais na raiz de busca</h3>
+<p>Os dois arquivos abaixo existem. A recusa não depende de apagar um deles. Repare que o nome do pacote aparece tanto na configuração da raiz quanto no nome completo da classe. O teste pede ao compilador que procure a partir do nível errado.</p>
+<p>Arquivo: <code>fontes/feira/Main.hx</code></p>
+<pre class="file" data-file="fontes/feira/Main.hx" data-exemplo="raiz-errada">package feira;
+class Main {
+  static function main() {
+    Sys.println(&quot;fonte: feira&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>conferir.hxml</code></p>
+<pre class="file" data-file="conferir.hxml" data-exemplo="raiz-errada">-cp fontes/feira
+-main feira.Main
+--interp</pre>
+<pre class="term" data-exemplo="raiz-errada" data-comando="haxe conferir.hxml" data-status="1" data-entrada="">ana@notebook:~$ haxe conferir.hxml
+Type not found : feira.Main</pre>
+<p>O terminal informa qual tipo não conseguiu encontrar, mas não sabe se a sua intenção era mudar o pacote ou mudar o caminho. Compare o endereço real do arquivo com o desenho descrito acima antes de escolher a correção.</p>
+<h3 id="caso-raiz-certa">Conservar a fonte e subir a raiz um nível</h3>
+<p>Mantenha o arquivo da classe no mesmo lugar. Altere apenas a linha que informa a raiz. O final do caminho que faltava é reconstruído a partir do nome do pacote e do nome da classe. A mensagem que o próprio programa imprime identifica a fonte escolhida.</p>
+<p>Arquivo: <code>fontes/feira/Main.hx</code></p>
+<pre class="file" data-file="fontes/feira/Main.hx" data-exemplo="raiz-certa">package feira;
+class Main {
+  static function main() {
+    Sys.println(&quot;fonte: feira&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>conferir.hxml</code></p>
+<pre class="file" data-file="conferir.hxml" data-exemplo="raiz-certa">-cp fontes
+-main feira.Main
+--interp</pre>
+<pre class="term" data-exemplo="raiz-certa" data-comando="haxe conferir.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe conferir.hxml
+fonte: feira</pre>
+<p>Se este segundo ensaio funcionar e o primeiro não, o problema está localizado. Leve primeiro a configuração mínima para o seu projeto e só então recoloque opções extras. Alterar o código e a configuração no mesmo teste tornaria essa conclusão menos segura.</p>
+<p>Se houver duas classes principais com nomes parecidos, imprima uma etiqueta diferente em cada uma durante a investigação. Conseguir alguma saída não comprova que o compilador escolheu a classe esperada. Um caminho de busca correto e um ponto de entrada correto respondem a perguntas diferentes. O melhor relatório de problema mostra o nome completo que se queria executar, a pasta das fontes e a chamada feita a partir dela.</p>
+</section>
+<section id="perfis"><h2>Separar uma escolha de compilação de uma escolha do cliente</h2>
+<p>Uma gráfica imprime duas versões da mesma etiqueta. A versão curta cabe numa embalagem pequena; a completa vai num cartaz. Quando os dois produtos são construídos separadamente, uma escolha de compilação pode ser apropriada. Já uma tela em que a pessoa alterna versões sem fechar o programa precisa de uma escolha durante a execução. Em ambos os casos aparece a palavra versão, mas só um deles pede uma opção no arquivo de construção.</p>
+<p>No próximo par, a fonte principal e a configuração comum estão repetidas para que cada ensaio possa ser copiado sozinho. Em um projeto de verdade você guardaria uma única cópia de cada uma. O arquivo curto apenas aponta para as regras compartilhadas e acrescenta a decisão que distingue as duas edições. Compare a palavra na configuração com a palavra usada no teste da fonte.</p>
+<div class="table-wrap"><table class="ref"><caption>Onde guardar uma escolha</caption><thead><tr><th scope="col">Situação</th><th scope="col">Decisão prática</th><th scope="col">Teste que diferencia</th></tr></thead><tbody>
+<tr><td>Duas edições serão distribuídas como produtos separados.</td><td>Monte um perfil curto para cada edição e deixe a fonte comum em uma configuração reaproveitável.</td><td>Execute os dois perfis sem editar a fonte entre as chamadas.</td></tr>
+<tr><td>Uma pessoa troca o idioma enquanto usa a mesma tela.</td><td>Guarde a escolha como dado da aplicação, não como promessa fixa do produto.</td><td>Alterne a preferência duas vezes na mesma execução.</td></tr>
+<tr><td>Um arquivo só muda de nome entre duas máquinas.</td><td>Separe o local de trabalho da regra de negócio. Escreva a partir de qual pasta cada chamada deve acontecer.</td><td>Faça a chamada a partir da pasta indicada antes de investigar a frase impressa.</td></tr>
+</tbody></table></div>
+<h3 id="caso-perfil-bolso">Selecionar um valor de definição no arquivo curto</h3>
+<p>Aqui a chave carrega uma palavra, não um número de pedido. O trecho que descreve a versão curta pertence ao programa que vai ser construído com essa escolha. Não aparece uma pergunta para quem abre o programa depois.</p>
+<p>Arquivo: <code>src/Main.hx</code></p>
+<pre class="file" data-file="src/Main.hx" data-exemplo="perfil-bolso">class Main {
+  static function main() {
+    #if (edicao == &quot;bolso&quot;)
+    Sys.println(&quot;etiqueta curta&quot;);
+    #else
+    Sys.println(&quot;etiqueta completa&quot;);
+    #end
+  }
+}</pre>
+<p>Arquivo: <code>comum.hxml</code></p>
+<pre class="file" data-file="comum.hxml" data-exemplo="perfil-bolso">-cp src
+-main Main
+--interp</pre>
+<p>Arquivo: <code>bolso.hxml</code></p>
+<pre class="file" data-file="bolso.hxml" data-exemplo="perfil-bolso">comum.hxml
+-D edicao=bolso</pre>
+<pre class="term" data-exemplo="perfil-bolso" data-comando="haxe bolso.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe bolso.hxml
+etiqueta curta</pre>
+<p>Para reproduzir o resultado, registre também o arquivo de perfil que foi chamado. Indicar apenas o nome da fonte não basta quando a mesma fonte aceita configurações diferentes. Se outra pessoa escolher a edição comum, a saída será outra sem que o código tenha mudado.</p>
+<h3 id="caso-perfil-completo">O mesmo código com outra edição explícita</h3>
+<p>A fonte continua idêntica. O nome cartaz não satisfaz a condição do primeiro ramo, então vale a alternativa. Esse resultado é uma decisão escrita no programa, não um comportamento especial que o compilador conheça sobre embalagens ou cartazes.</p>
+<p>Arquivo: <code>src/Main.hx</code></p>
+<pre class="file" data-file="src/Main.hx" data-exemplo="perfil-completo">class Main {
+  static function main() {
+    #if (edicao == &quot;bolso&quot;)
+    Sys.println(&quot;etiqueta curta&quot;);
+    #else
+    Sys.println(&quot;etiqueta completa&quot;);
+    #end
+  }
+}</pre>
+<p>Arquivo: <code>comum.hxml</code></p>
+<pre class="file" data-file="comum.hxml" data-exemplo="perfil-completo">-cp src
+-main Main
+--interp</pre>
+<p>Arquivo: <code>cartaz.hxml</code></p>
+<pre class="file" data-file="cartaz.hxml" data-exemplo="perfil-completo">comum.hxml
+-D edicao=cartaz</pre>
+<pre class="term" data-exemplo="perfil-completo" data-comando="haxe cartaz.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe cartaz.hxml
+etiqueta completa</pre>
+<p>Um erro de digitação no valor também poderia cair nessa alternativa. Para um produto importante, escolha se convém rejeitar valores desconhecidos. Durante o aprendizado vale fazer uma comparação direta: confirme que os dois perfis conhecidos produzem as duas etiquetas esperadas.</p>
+
+</section>
+<section id="multiplos"><h2>Descobrir se uma opção pertence a todos os produtos ou só a um</h2>
+<p>Pense numa ficha de encomenda com dois pedidos embaixo do mesmo cabeçalho. O endereço da gráfica e a classe de entrada se aplicam aos dois. O desenho da vitrine serve apenas para o primeiro pedido. Ao dividir um arquivo de configuração em etapas, não basta enumerar os dois destinos. A posição de cada opção decide se ela entra no cabeçalho comum ou no pedido específico.</p>
+<p>Confira a separação com mensagens diferentes, não com dois produtos que por acaso imprimem a mesma palavra. Se as saídas coincidirem quando deveriam diferir, marque no arquivo as linhas que ficam antes da divisão comum e as que ficam dentro de cada etapa. Verifique isso antes de duplicar toda a configuração ou colocar uma condição nova na lógica do programa.</p>
+<h3 id="caso-duas-edicoes">Uma definição local não vaza para a etapa seguinte</h3>
+<p>A primeira etapa recebe a definição de vitrine. A segunda recebe o cabeçalho compartilhado, mas não aquela definição. As chamadas acontecem em sequência. Os números de linha que acompanham as mensagens permitem conferir também qual ramo da fonte produziu cada uma.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="duas-edicoes">class Main {
+  static function main() {
+    #if vitrine
+    trace(&quot;vitrine&quot;);
+    #else
+    trace(&quot;balcao&quot;);
+    #end
+  }
+}</pre>
+<p>Arquivo: <code>pedidos.hxml</code></p>
+<pre class="file" data-file="pedidos.hxml" data-exemplo="duas-edicoes">-main Main
+--each
+-D vitrine
+--interp
+--next
+--interp</pre>
+<pre class="term" data-exemplo="duas-edicoes" data-comando="haxe pedidos.hxml" data-status="0" data-entrada="">ana@notebook:~$ haxe pedidos.hxml
+Main.hx:4: vitrine
+Main.hx:6: balcao</pre>
+<p>Se o primeiro ramo fosse necessário nos dois pedidos, a definição deveria estar na parte comum. Se nenhum precisasse dele, a definição deveria sair da configuração. Escolher a posição correta evita manter dois arquivos quase iguais que podem perder a sincronia.</p>
+<p>Um teste com duas etapas também pode apontar uma confusão de linguagem: não se trata de abrir dois programas paralelos que conversam entre si. Cada etapa compila a fonte conforme suas opções. Para compartilhar dados produzidos durante a execução, você precisaria de uma decisão da aplicação. Compartilhar uma opção de compilação não transfere a memória nem o resultado de uma execução anterior.</p>
+</section>
+<section id="ensaio"><h2>Conferir uma configuração sem confundir validação e entrega</h2>
+<p>Antes de enviar um arquivo de configuração, experimente descrevê-lo com uma frase verificável. “O arquivo funciona” não diz o bastante. Uma frase melhor informa se a chamada deve conferir os tipos, executar uma classe imediatamente ou gerar um arquivo que outra ferramenta abrirá. Prepare um teste diferente para cada promessa. Às vezes o mesmo compilador termina sem mensagem em dois casos que entregam resultados diferentes.</p>
+<h3 id="caso-somente-validar">Configuração de conferência que não entrega JavaScript</h3>
+<p>Este ensaio começa numa pasta sem o produto. O programa de terminal que verifica a ausência do arquivo só é chamado quando o compilador termina com sucesso. A última frase é uma confirmação escrita pela nossa chamada, não uma mensagem automática do compilador.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="somente-validar">class Main {
+  static function main() {
+    trace(&quot;lote validado&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>tipos.hxml</code></p>
+<pre class="file" data-file="tipos.hxml" data-exemplo="somente-validar">-main Main
+--js etiqueta.js
+--no-output</pre>
+<pre class="term" data-exemplo="somente-validar" data-comando="haxe tipos.hxml &amp;&amp; test ! -e etiqueta.js &amp;&amp; printf &quot;conferido, sem produto\n&quot;" data-status="0" data-entrada="">ana@notebook:~$ haxe tipos.hxml &amp;&amp; test ! -e etiqueta.js &amp;&amp; printf &quot;conferido, sem produto\n&quot;
+conferido, sem produto</pre>
+<p>Um arquivo antigo com o mesmo nome poderia enganar quem apenas olha a pasta. Para repetir o ensaio sem apagar seu trabalho, escolha uma pasta nova para as cópias. Use o mesmo cuidado antes de comparar duas versões de uma configuração.</p>
+<h3 id="caso-conferir-entrega">Configuração de entrega: verificar e rodar o resultado</h3>
+<p>Neste caso a saída precisa existir e conter bytes. Mesmo isso não garante que o programa vai fazer o trabalho pedido. Por isso a chamada inclui uma etapa de execução com um resultado visível escrito pela nossa fonte.</p>
+<p>Arquivo: <code>Main.hx</code></p>
+<pre class="file" data-file="Main.hx" data-exemplo="conferir-entrega">class Main {
+  static function main() {
+    trace(&quot;lote validado&quot;);
+  }
+}</pre>
+<p>Arquivo: <code>entrega.hxml</code></p>
+<pre class="file" data-file="entrega.hxml" data-exemplo="conferir-entrega">-main Main
+--js etiqueta.js</pre>
+<pre class="term" data-exemplo="conferir-entrega" data-comando="haxe entrega.hxml &amp;&amp; test -s etiqueta.js &amp;&amp; node etiqueta.js" data-status="0" data-entrada="">ana@notebook:~$ haxe entrega.hxml &amp;&amp; test -s etiqueta.js &amp;&amp; node etiqueta.js
+Main.hx:3: lote validado</pre>
+<p>Ao entregar o projeto a outra pessoa, informe quem executa o produto e qual pequena saída deverá aparecer. Uma conferência de tipos que não gera nada pode compor seu processo, mas não substitui a demonstração de que a entrega abre e funciona.</p>
+<p>Uma última pergunta ajuda a revisar o arquivo: seria possível repetir essa chamada em uma pasta de trabalho nova, tendo apenas os arquivos aqui listados e as ferramentas indicadas? Se faltar uma dependência, identifique-a antes de trocar o alvo ou a fonte. Se a chamada depender de um diretório específico, anote o ponto de partida em palavras. Assim a configuração deixa de ser uma sequência que só funciona na máquina onde nasceu.</p>
 </section>
 <section id="praticar"><h2>Experimente: confira o entendimento</h2>
 <p>As opções e os arquivos HXML foram executados nos ensaios de terminal. As caixas seguintes trabalham com fontes Haxe fornecidas: uma distingue classe de entrada e classe auxiliar e outra verifica o resultado final de uma escolha no código. Elas não abrem uma linha de comando do navegador.</p>

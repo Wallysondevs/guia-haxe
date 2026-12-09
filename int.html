@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Números inteiros: Int | Guia Haxe</title>
+<meta name="description" content="Guarde contagens, zero e saldos negativos em Int. Leia exemplos testados e reconheça quando texto ou fração não cabe no tipo.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Números inteiros: Int</h1>
+<p class="lead">Sobram sete cadernos em uma caixa e três saem para a sala. Não faz sentido entregar meio caderno nessa contagem. Como deixar isso claro ao compilador?</p></header>
+<p>Int é o tipo dos números inteiros. Ele serve para contagens e para diferenças sem parte fracionária: quatro itens, zero itens ou um saldo de menos dois. Usaremos números pequenos para concentrar a atenção no tipo.</p>
+<h2 id="exemplo-1">Registre um estoque inteiro</h2>
+<p>Crie o arquivo abaixo. O mesmo nome guarda duas contagens em momentos diferentes; a impressão só ocorre depois da retirada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var cadernos:Int = 7;
+    cadernos = cadernos - 3;
+    Sys.println(cadernos);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>var cadernos</code></dt><dd>Cria um nome que pode receber uma contagem atualizada.</dd>
+<dt><code>:Int</code></dt><dd>Declara que o nome guarda um inteiro. A inicial é maiúscula.</dd>
+<dt><code>7</code></dt><dd>Literal inteiro: o número aparece diretamente, sem aspas.</dd>
+<dt><code>cadernos - 3</code></dt><dd>Consulta o número e subtrai três; a atribuição guarda o resultado.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>O programa começou com sete unidades, retirou três e imprimiu quatro. A anotação Int fica no código para o compilador: o terminal mostra o valor, não o nome do tipo.</p>
+<aside class="note"><strong>Dígitos entre aspas são texto.</strong> <code>&quot;007&quot;</code> pode ser a etiqueta de uma gaveta; <code>7</code> é uma quantidade. Se o zero à esquerda é parte do identificador, não o trate como contagem.</aside>
+<h2 id="pratica-1">Experimente: conte as páginas restantes</h2>
+<div class="tryhaxe" data-goal="9">
+<p class="try-task"><strong>Missão:</strong> Mantenha a quantidade inicial e desconte as três páginas já lidas antes da impressão. A meta é imprimir 9 como inteiro.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas:Int = 12;
+    Sys.println(paginas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas:Int = 12;
+    paginas = paginas - 3;
+    Sys.println(paginas);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>A diferença deve voltar para o mesmo nome; só depois a impressão a verá.</p></details>
+<h2 id="exemplo-2">Zero não é a mesma coisa que um saldo negativo</h2>
+<p>Nesta planilha, saldo mede a diferença entre o que existe e o que foi prometido. O resultado pode ficar abaixo de zero sem deixar de ser inteiro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo:Int = 0;
+    Sys.println(saldo);
+    saldo = saldo - 2;
+    Sys.println(saldo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0
+-2</pre>
+<p>A primeira linha indica equilíbrio; na segunda, faltam duas unidades para atender à promessa. Diferente de uma contagem física de cadernos, essa diferença pode ser negativa. Int não exige que o número seja positivo.</p>
+<div class="table-wrap"><table class="ref"><caption>Decida pela pergunta que o dado responde</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>Quantos estojos há na gaveta?</td><td><code>Int</code></td><td>A resposta é uma quantidade inteira.</td></tr>
+<tr><td>Qual é a variação desde ontem?</td><td><code>Int</code></td><td>Zero e diferenças negativas também cabem.</td></tr>
+<tr><td>Qual é o código impresso na gaveta?</td><td><code>String</code></td><td>Os caracteres do rótulo podem começar com zero.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: encontre o saldo</h2>
+<div class="tryhaxe" data-goal="-3">
+<p class="try-task"><strong>Missão:</strong> Há duas unidades e cinco reservas. Troque a soma por uma subtração para mostrar o saldo disponível menos reservado. A única saída deve ser -3.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Int = 2;
+    var reservas:Int = 5;
+    Sys.println(itens + reservas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Int = 2;
+    var reservas:Int = 5;
+    Sys.println(itens - reservas);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>O lado esquerdo deve ser a quantidade existente, não o número de reservas.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>Escrevi uma quantidade como se fosse uma etiqueta</h3>
+<p>Leia atentamente o lado direito da declaração. Os dígitos parecem um número, mas estão entre aspas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pecas:Int = &quot;12&quot;;
+    Sys.println(pecas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-26 : String should be Int</pre>
+<p>O diagnóstico distingue String de Int. Corrija a origem do dado: neste exemplo você controla o literal e pode escrever 12 sem aspas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pecas:Int = 12;
+    Sys.println(pecas);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+</details>
+<h3>A medida precisava de meia unidade</h3>
+<p>Uma peça pode pesar 2,5 unidades, mas isso já não é uma contagem de peças inteiras.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var peso:Int = 2.5;
+    Sys.println(peso);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-24 : Float should be Int</pre>
+<p>O compilador recebeu um Float onde se prometeu Int. Não descarte a fração para silenciar a mensagem: sendo uma medida, use Float.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var peso:Float = 2.5;
+    Sys.println(peso);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2.5</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Indique o tipo para uma contagem inteira de caixas.</p><div class="ex-code">var caixas:<input aria-label="Tipo inteiro em Haxe" data-answer="Int"> = 6;</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Qual destes valores, como escrito, é um literal Int?</p>
+<label><input type="radio" name="revisao-int"> <code>&quot;8&quot;</code></label>
+<label><input type="radio" name="revisao-int"> <code>8.5</code></label>
+<label><input type="radio" name="revisao-int"> <code>-8</code></label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>O valor negativo é inteiro (o sinal de menos é aplicado ao literal 8). As aspas criam texto e 8.5 tem parte fracionária.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Escolha Int para contagens inteiras e diferenças que podem ser negativas. Explique por que um código de armário e a quantidade de armários podem precisar de tipos diferentes, mesmo quando ambos parecem feitos de dígitos.</p>
+<p>Na próxima aula, Float permite representar uma medição com parte fracionária.</p>
+<p>Para consultar: <a href="https://api.haxe.org/Int.html">API oficial: Int</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

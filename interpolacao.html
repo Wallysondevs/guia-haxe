@@ -3,54 +3,96 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Combinar texto e valores com interpolação | Guia Haxe</title>
 <meta name="description" content="Monte mensagens com $nome e ${expressao} em Haxe, distinguindo aspas simples e duplas e corrigindo nomes desconhecidos.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
-<h1>Combinar texto e valores com interpolação</h1>
-<p class="lead">Uma estante mudou de número, mas o texto do aviso ainda mostra o endereço antigo. Como fazer o aviso ler o valor atual sem escrever outra vez o número à mão?</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p><h1>Combinar texto e valores com interpolação</h1><p class="lead">Uma estante mudou de número, mas o texto do aviso ainda mostra o endereço antigo. Como fazer o aviso ler o valor atual sem escrever outra vez o número à mão?</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Interpolar é encaixar valores no meio de uma String. Em Haxe, escreva o texto entre aspas simples e marque as partes a encaixar com o cifrão. O resultado continua sendo texto; a variável que forneceu o valor não é alterada.</p>
-<h2 id="exemplo-1">Encaixe dois nomes no aviso</h2>
+<p>O aviso na estante tem duas partes. A primeira não muda: a palavra Sala, um espaço e a pontuação. A segunda depende do cadastro: cor, número de vagas, destino. Interpolar é escrever uma frase com lugares para preencher usando valores do programa. Pense numa etiqueta na qual a gráfica já imprimiu a moldura e deixou espaços para os dados. No arquivo, esses limites são indicados com sinais próprios. Na saída, o leitor recebe a frase preenchida, não os sinais que explicaram como construí-la.</p>
+<p>Fazer uma frase com valores não garante que ela permaneça atualizada para sempre. A gráfica precisa saber em que momento consultar os dados e imprimir a etiqueta. Vamos observar quais caracteres são literais, como indicar que há uma conta dentro de um espaço e o que acontece quando um nome fica colado a outra palavra. Em cada exemplo, tente ler a frase duas vezes: como alguém que vai escrevê-la no arquivo e como alguém que só vai encontrá-la na parede.</p>
+</section>
+<section id="passo-1"><h2>1. Marcar as partes que o aviso vai consultar</h2>
+<p>Antes de rodar, copie apenas o molde do aviso em papel. Faça um retângulo onde deve entrar a cor e outro onde deve entrar a quantidade. A palavra Sala e o ponto final ficam fora dos retângulos. O programa usa cifrões onde você fez as marcações. Veja a diferença entre os delimitadores usados no molde e os delimitadores usados para escrever o próprio nome da cor.</p>
 <p>Leia o aviso imaginando que os dois trechos começados por cifrão são espaços a preencher. A pontuação, as letras e os espaços restantes são texto comum.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     var sala = &quot;Azul&quot;;
     var vagas = 6;
     Sys.println(&#39;Sala $sala: $vagas vagas.&#39;);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>&#39;…&#39;</code></dt><dd>As aspas simples delimitam a mensagem e permitem que o cifrão inicie uma interpolação.</dd>
+<dl class="anatomy"><dt><code>&#39;…&#39;</code></dt><dd>As aspas simples delimitam a mensagem e permitem que o cifrão inicie uma interpolação.</dd>
 <dt><code>$sala</code></dt><dd>Lê o valor de uma variável simples chamada sala. O cifrão não aparece na mensagem final.</dd>
 <dt><code>: </code></dt><dd>Neste ponto os dois-pontos e o espaço são texto; não anotam um tipo.</dd>
-<dt><code>$vagas</code></dt><dd>O inteiro é representado em texto no interior da frase.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>$vagas</code></dt><dd>O inteiro é representado em texto no interior da frase.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 Sala Azul: 6 vagas.</pre>
 <p>A variável sala fornece Azul e vagas fornece o número 6. A mensagem resultante tem os dois valores no lugar dos marcadores. Não foi necessário mudar os valores para String antes da impressão.</p>
-<aside class="note"><strong>Um texto é produzido naquele momento.</strong> Se você guardar a mensagem em uma variável e alterar vagas mais tarde, a frase já montada não muda sozinha. Monte outra frase para refletir a nova quantidade.</aside>
-<h2 id="pratica-1">Experimente: mostre o destino da encomenda</h2>
-<div class="tryhaxe" data-goal="Destino: Norte">
-<p class="try-task"><strong>Missão:</strong> Ajuste apenas as aspas que delimitam a mensagem para que o nome da rota seja lido. Preserve a variável e o marcador $rota. A saída deve ser Destino: Norte.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>A marca diante de um nome pede o valor associado a ele naquele instante. Ela não pede que o nome seja escrito por extenso. Os dois-pontos depois de sala pertencem ao aviso e continuam na saída. O cifrão que apresentou a vaga, por outro lado, desaparece depois que o número ocupa seu lugar. Se a escola mudar a cor para outra, o mesmo molde poderá mostrar outro nome; não é preciso procurar e substituir letras entre palavras fixas da placa.</p>
+</section>
+<section id="passo-2"><h2>2. Separar um nome dos caracteres que vêm logo depois</h2>
+<p>Um rolo de papel mede doze centímetros e a etiqueta deve mostrar o número colado à abreviação cm. Coloque mentalmente o dedo entre o número e a letra c. Queremos que o compilador consulte o nome da medida e, depois desse limite, copie duas letras fixas. As chaves permitem desenhar essa fronteira sem precisar acrescentar um espaço à etiqueta.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var medida = 12;
+    Sys.println(&#39;Largura: ${medida}cm&#39;);
+    Sys.println(&#39;Largura: $medida cm&#39;);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Largura: 12cm
+Largura: 12 cm</pre>
+<p>As duas versões são válidas. Uma prepara a etiqueta compacta pedida pela gráfica; a outra usa um espaço entre o número e a unidade. Na segunda escrita, o espaço já separava o nome da letra seguinte para o compilador e também foi parar na saída. Na primeira, as chaves delimitam o nome sem imprimir nenhum caractere de separação. Esse detalhe importa quando o formato é fixo. Não acrescente um espaço que o formulário proibiu apenas para convencer o compilador a parar de ler o nome.</p>
+</section>
+<section id="passo-3"><h2>3. Entender quando o aviso recebe os dados</h2>
+<p>Às nove horas o balcão anuncia cinco senhas disponíveis. Mais tarde, duas são entregues. A atendente quer comparar o anúncio que já foi impresso com um cartaz novo. Se guardar uma frase numa variável cedo e só mandá-la para o terminal mais tarde, qual quantidade estará dentro da frase antiga? Procure primeiro a linha em que a frase foi construída.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var senhas = 5;
+    var abertura = &#39;Senhas: $senhas&#39;;
+    senhas = senhas - 2;
+    Sys.println(abertura);
+    Sys.println(&#39;Senhas: $senhas&#39;);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Senhas: 5
+Senhas: 3</pre>
+<p>Pense em duas fotografias. A primeira foi tirada quando havia cinco senhas. Guardá-la para imprimir depois não altera a imagem. A segunda frase foi construída na última chamada de impressão, depois da retirada. O número consultado já era três. Para um relatório histórico, a fotografia antiga é útil; para um aviso de vagas disponíveis, ela está desatualizada. O problema não são os delimitadores, nem as regras da subtração. É o momento da avaliação da frase em relação à atualização do estoque.</p>
+<h3>Experimente: mostre o destino da encomenda</h3>
+<p>A etiqueta de transporte recebeu um destino cadastrado. Antes de alterar qualquer nome, observe se o texto da saída inicial consulta esse destino ou apenas reproduz as letras da fonte.</p>
+<div class="tryhaxe" data-goal="Destino: Norte"><p class="try-task"><strong>Missão:</strong> Ajuste apenas as aspas que delimitam a mensagem para que o nome da rota seja lido. Preserve a variável e o marcador $rota. A saída deve ser Destino: Norte.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var rota = &quot;Norte&quot;;
     Sys.println(&quot;Destino: $rota&quot;);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var rota = &quot;Norte&quot;;
     Sys.println(&#39;Destino: $rota&#39;);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>As aspas do valor guardado em rota não precisam mudar. O que precisa aceitar a interpolação é a frase maior.</p></details>
-<h2 id="exemplo-2">Calcule antes de encaixar o resultado</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>As aspas do valor guardado em rota não precisam mudar. O que precisa aceitar a interpolação é a frase maior.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Destino: $rota</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Destino: Norte</pre>
+<p>Se a rota fosse alterada no cadastro, o molde corrigido usaria o novo valor naquela execução. Trocar as letras pelo destino fixo de hoje daria uma falsa impressão de que o problema foi resolvido.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Pôr a conta inteira dentro do campo</h2>
+<p>A biblioteca conta livros e empréstimos. A direção pede um aviso com a quantidade que restou, não um cartaz ensinando uma pessoa a fazer a subtração. Portanto, o sinal de menos deve pertencer à expressão calculada, não às palavras fixas da placa. Antes de executar, cubra as chaves com um papel e escreva por cima o resultado que cabe naquele espaço.</p>
 <p>Há sete livros e dois saíram para empréstimo. Em vez de criar um terceiro nome só para a frase, ponha a expressão que deve ser calculada entre chaves.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     var livros = 7;
     var emprestados = 2;
@@ -58,89 +100,251 @@ Sala Azul: 6 vagas.</pre>
     Sys.println(livros);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 Restam 5 livros.
 7</pre>
 <p>As chaves delimitam a subtração; o texto recebe o resultado cinco. A segunda linha mostra sete: calcular dentro da interpolação não atribuiu outro valor a livros.</p>
-<div class="table-wrap"><table class="ref"><caption>Que forma cabe na mensagem?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>Quer encaixar só o valor de uma variável.</td><td><code>$nome</code></td><td>É a forma curta para um identificador.</td></tr>
-<tr><td>Quer que o programa calcule uma expressão.</td><td><code>${base + extra}</code></td><td>As chaves indicam onde a expressão termina.</td></tr>
-<tr><td>Quer mostrar literalmente o marcador $nome.</td><td><code>&quot;$nome&quot;</code></td><td>Neste literal com aspas duplas ele permanece texto.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: imprima o total calculado</h2>
-<div class="tryhaxe" data-goal="Total: 13">
-<p class="try-task"><strong>Missão:</strong> O texto mostra o primeiro número seguido de uma conta incompleta. Coloque a soma de folhas e extras dentro de uma única interpolação. A linha final deve ser Total: 13.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>Sete menos dois deu cinco. O número sete continua disponível na segunda impressão porque calcular uma diferença para a frase não atribui o resultado ao nome livros. Essa diferença é útil quando você quer mostrar uma informação derivada sem perder as quantidades originais da planilha. Se o texto depois de montar o aviso contiver um sinal de menos, procure onde estava o sinal na fonte. Dentro do campo ele participa da conta; na parte literal pode ser apenas tinta impressa.</p>
+<h3>Experimente: imprima o total calculado</h3>
+<p>O aviso de contagem deve servir a uma pessoa que não precisa fazer conta nenhuma. Decida se o sinal de mais deve aparecer no papel ou participar de uma única expressão.</p>
+<div class="tryhaxe" data-goal="Total: 13"><p class="try-task"><strong>Missão:</strong> O texto mostra o primeiro número seguido de uma conta incompleta. Coloque a soma de folhas e extras dentro de uma única interpolação. A linha final deve ser Total: 13.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var folhas = 9;
     var extras = 4;
     Sys.println(&#39;Total: $folhas + $extras&#39;);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var folhas = 9;
     var extras = 4;
     Sys.println(&#39;Total: ${folhas + extras}&#39;);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>O sinal de adição precisa ficar dentro das chaves, não na parte literal da frase.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O sinal de adição precisa ficar dentro das chaves, não na parte literal da frase.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Total: 9 + 4</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Total: 13</pre>
+<p>Os dois números do estoque permanecem inalterados. A diferença está inteiramente no que se fez dentro do campo da mensagem.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Escolher um molde ou juntar pedaços com a mesma intenção</h2>
+<p>A equipe de expedição precisa escrever a rota de um pacote usando o setor e a prateleira. A pessoa que conhece concatenação prefere juntar cada pedaço com um sinal de mais. Outra prefere enxergar a linha quase como será impressa. Vamos executar as duas versões com os mesmos dados e perguntar se o resultado final coincide.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var setor = &quot;Norte&quot;;
+    var prateleira = 4;
+    var molde = &#39;Rota: $setor / $prateleira&#39;;
+    var pedacos = &quot;Rota: &quot; + setor + &quot; / &quot; + prateleira;
+    Sys.println(molde);
+    Sys.println(pedacos);
+    Sys.println(molde == pedacos);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Rota: Norte / 4
+Rota: Norte / 4
+true</pre>
+<p>A última linha compara os dois textos completos. A resposta verdadeira confirma, neste caso, tanto os caracteres visíveis quanto os espaços. Não significa que as formas de escrever sejam intercambiáveis letra por letra na fonte. Na concatenação, o separador precisa ser um pedaço de texto próprio. No molde, pode ficar entre os dois campos. Quando uma frase contém muitos fragmentos fixos, poder ler sua ordem quase pronta ajuda na revisão. Quando você já tem uma sequência curta de pedaços independentes, a concatenação também pode ser a forma mais clara.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>O objetivo da gráfica não é usar sempre a escrita mais curta. É permitir que a próxima pessoa reconheça o que deve ser copiado literalmente, o que deve ser lido de um nome e o que deve ser calculado. Duas formas podem produzir o mesmo resultado e ainda assim tornar erros diferentes mais fáceis de enxergar.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: Que forma cabe na mensagem?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Quer encaixar só o valor de uma variável.</td><td><code>$nome</code></td><td>É a forma curta para um identificador.</td></tr>
+<tr><td>Quer que o programa calcule uma expressão.</td><td><code>${base + extra}</code></td><td>As chaves indicam onde a expressão termina.</td></tr>
+<tr><td>Quer mostrar literalmente o marcador $nome.</td><td><code>&quot;$nome&quot;</code></td><td>Neste literal com aspas duplas ele permanece texto.</td></tr>
+<tr><td>O valor deve encostar nas letras da unidade.</td><td><code>${medida}cm</code> dentro do molde</td><td>Quando não haverá espaço para marcar o fim do nome, mas a unidade deve sair colada ao número.</td></tr>
+<tr><td>O anúncio precisa descrever um momento passado.</td><td><code>var abertura = ...</code></td><td>Quando é necessário conservar a frase já montada, mesmo que as variáveis mudem antes da impressão.</td></tr>
+</tbody></table></div>
+<p>Ao decidir, procure o trecho mais trabalhoso de revisar. Se for uma conta comprida, pode valer a pena calcular o resultado em uma linha com um nome claro e interpolar somente esse nome. Isso não muda a regra da linguagem. Torna possível conferir a conta e a ortografia da frase separadamente, como fizemos ao comparar a etiqueta antiga com o anúncio atualizado.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Um problema de interpolação pode aparecer como um diagnóstico de nome desconhecido, como um cifrão que vazou para o papel ou como uma frase perfeita com um número antigo. Investigue nesta ordem: os delimitadores permitem a interpolação? Onde termina o nome? Em que momento seu valor foi consultado? Essas perguntas apontam para causas diferentes.</p>
 <h3>Apareceu o cifrão em vez do conteúdo</h3>
 <p>Aqui não há erro de compilação: a escolha do delimitador produziu texto diferente do esperado.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     var porta = &quot;Leste&quot;;
     Sys.println(&quot;Porta: $porta&quot;);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 Porta: $porta</pre>
 <p>O programa terminou com sucesso, mas imprimiu o marcador literalmente. Mude para aspas simples em volta da frase em que deseja interpolar.</p>
+<p>Um cartaz que explica a própria sintaxe pode até querer mostrar o cifrão e o nome literalmente. No exemplo da porta, porém, há um destino cadastrado que precisa aparecer. Leia a saída como alguém que não tem acesso à fonte: ela dá informação suficiente para encontrar a porta?</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     var porta = &quot;Leste&quot;;
     Sys.println(&#39;Porta: $porta&#39;);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 Porta: Leste</pre>
 </details>
 <h3>O nome entre as chaves não existe</h3>
 <p>A interpolação aceita uma expressão de Haxe, mas os nomes que ela usa precisam estar disponíveis. Compare a declaração com a grafia usada na soma.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     var caixas = 6;
     Sys.println(&#39;Total: ${caixa + 1}&#39;);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 27-32 : Unknown identifier : caixa
 Main.hx:4: characters 27-32 : ... For function argument &#39;v&#39;</pre>
 <p>O compilador não encontrou caixa no singular. Aponte para caixas, que foi declarado no plural; a correção mantém a soma dentro da interpolação.</p>
+<p>O diagnóstico informa qual nome não pôde ser localizado. Confira singular, plural e letras maiúsculas. Acrescentar chaves não faz surgir uma variável que nunca foi declarada; elas apenas estabelecem qual expressão será avaliada dentro da frase.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     var caixas = 6;
     Sys.println(&#39;Total: ${caixas + 1}&#39;);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 Total: 7</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>A unidade virou parte do nome procurado</h3>
+<p>O rolo mede doze centímetros. Queremos que cm fique colado ao número. Veja o que acontece se a fonte não indicar onde termina o nome da medida.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var medida = 12;
+    Sys.println(&#39;Rolo: $medidacm&#39;);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 25-33 : Unknown identifier : medidacm
+Main.hx:4: characters 25-33 : ... For function argument &#39;v&#39;</pre>
+<p>O compilador procurou um nome maior, que inclui a unidade, e não encontrou sua declaração. Aponte o fim do campo com chaves. Não declare uma segunda variável só para combinar com o nome acidental: a unidade são caracteres que devem ficar no papel, não uma parte do cadastro da medida.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var medida = 12;
+    Sys.println(&#39;Rolo: ${medida}cm&#39;);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Rolo: 12cm</pre>
+</details>
+<h3>A etiqueta mostra os ingredientes em vez do preço total</h3>
+<p>A programação da feira deve exibir o total de dois grupos de fichas. O arquivo abaixo foi aceito. Pergunte a alguém que só vê a placa se ela traz uma quantidade pronta ou uma conta por fazer.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var base = 4;
+    var extra = 2;
+    Sys.println(&#39;Fichas: $base + $extra&#39;);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Fichas: 4 + 2</pre>
+<p>No primeiro arquivo cada campo contém um nome e termina antes do sinal de mais. Esse sinal foi copiado como parte da frase. No segundo, há um único campo que contém a soma inteira. A correção depende da audiência: uma aula de matemática talvez queira a conta escrita; o caixa precisa da resposta pronta.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var base = 4;
+    var extra = 2;
+    Sys.println(&#39;Fichas: ${base + extra}&#39;);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Fichas: 6</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>Neste caso os delimitadores e o campo estão corretos. O molde foi preenchido, mas o programa não pede que o aviso seja enviado para o terminal.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var ponto = &quot;Leste&quot;;
+    var aviso = &#39;Ponto: $ponto&#39;;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Uma String guardada continua sendo um dado interno. O comando sem saída mostra que o programa terminou sem escrever; não é sinal de que o ponto de entrega esteja vazio. Para conferir a etapa de apresentação, imprima o nome que guarda a frase e mantenha os dados e o molde iguais. Assim a comparação muda apenas um aspecto do programa.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var ponto = &quot;Leste&quot;;
+    var aviso = &#39;Ponto: $ponto&#39;;
+    Sys.println(aviso);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Ponto: Leste</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Leia estas quatro entradas com uma etiqueta na mão. Para cada uma, indique quais marcas desaparecerão durante a montagem e quais devem chegar ao papel.</p>
+<dl><dt>Trecho literal</dt><dd>Parte do aviso copiada como texto. Seus espaços, pontuação e palavras aparecem na saída, então entram na revisão da placa.</dd>
+<dt>Campo com nome</dt><dd>Consulta o valor disponível sob um nome. Para campos simples, o cifrão diante desse nome basta quando o caractere seguinte já delimita seu fim.</dd>
+<dt>Campo com expressão</dt><dd>As chaves permitem incluir uma conta ou marcar exatamente o fim de um nome. O resultado ocupa aquele espaço; as chaves não vão para o terminal.</dd>
+<dt>Instante da montagem</dt><dd>É quando o molde é avaliado e se transforma em texto. Uma frase guardada não consulta outra vez os dados só porque foi impressa mais tarde.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete com o símbolo que faz a frase ler a variável nome.</p><div class="ex-code">&#39;Olá, <input aria-label="Símbolo antes da variável interpolada" data-answer="$">nome!&#39;</div></div>
 <div class="mc" data-answer="2"><p class="mc-q">Qual forma calcula a soma em vez de imprimir um sinal de adição no texto?</p>
 <label><input type="radio" name="revisao-interpolacao"> <code>&#39;Total: $a + $b&#39;</code></label>
 <label><input type="radio" name="revisao-interpolacao"> <code>&#39;Total: ${a + b}&#39;</code></label>
 <label><input type="radio" name="revisao-interpolacao"> <code>&quot;Total: $a + $b&quot;</code></label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>Na segunda alternativa a soma é uma expressão entre chaves. Na primeira, o sinal de mais está em texto comum; na terceira, os próprios marcadores permanecem texto.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>Na segunda alternativa a soma é uma expressão entre chaves. Na primeira, o sinal de mais está em texto comum; na terceira, os próprios marcadores permanecem texto.</p>
+<p>Pense no que a pessoa verá ao olhar a estante sem ver a fonte. Se ela precisar mentalmente fazer uma soma, a conta não foi colocada dentro de um campo único; se vir um cifrão inesperado, verifique primeiro os delimitadores.</p>
+</details>
+<h3>Marque a fronteira num aviso de medidas</h3>
+<p>A oficina precisa de duas etiquetas para a mesma tira: uma traz doze centímetros sem espaço antes de cm; a outra diz quantos centímetros restarão depois de cortar três. Explique o que deve ser tratado como unidade literal em ambas e o que precisa ser calculado só na segunda. Se você guardar o primeiro aviso e depois alterar a medida, esse papel já guardado passará a responder à segunda pergunta?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>As letras da unidade são parte literal das duas etiquetas. Na primeira basta consultar a medida e delimitar o nome para que as letras não sejam lidas junto com ele. Na segunda é preciso calcular a diferença e depois colocar o resultado ao lado da unidade. A frase da primeira etiqueta está pronta desde que foi construída. Alterar a variável da tira não altera retroativamente aquela frase.</p>
+</details>
+<h3>Experimente: separar o aviso da chegada e o aviso atual</h3>
+<p>O estoque da gráfica permite duas observações: a ficha de entrada e a etiqueta depois de uma entrega. Leia a data implícita de cada rótulo antes de escolher qual frase reutilizar.</p>
+<div class="tryhaxe" data-goal="Chegada: 9&#10;Agora: 7"><p class="try-task"><strong>Missão:</strong> Guarde a frase da chegada antes de entregar duas peças. Mantenha a primeira impressão. Na segunda, monte um novo aviso com o número atualizado. A meta é imprimir Chegada: 9 e Agora: 7, nessa ordem.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var pecas = 9;
+    var chegada = &#39;Chegada: $pecas&#39;;
+    pecas = pecas - 2;
+    Sys.println(chegada);
+    Sys.println(chegada);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var pecas = 9;
+    var chegada = &#39;Chegada: $pecas&#39;;
+    pecas = pecas - 2;
+    Sys.println(chegada);
+    Sys.println(&#39;Agora: $pecas&#39;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A frase antiga já contém o nove. Na segunda impressão use o molde do aviso atual e consulte o nome pecas depois da retirada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Chegada: 9
+Chegada: 9</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Chegada: 9
+Agora: 7</pre>
+<p>Os números devem divergir porque a entrega aconteceu entre as duas observações. Se as duas frases continuarem iguais, procure onde cada uma foi montada, não apenas onde foi impressa.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Use aspas simples e $nome para encaixar um valor; use chaves para encaixar uma expressão. Leia a frase apontando quais caracteres irão diretamente para a tela e quais serão preenchidos pelo programa.</p>
+<p>Para revisar um molde, cubra as partes fixas e confira só os campos; em seguida cubra os campos e leia somente a pontuação e as palavras. Por fim, confira a ordem das atualizações do programa. Separar essas três leituras ajuda a distinguir uma letra copiada por engano, uma conta que ficou fora das chaves e um valor consultado antes da hora.</p>
 <p>A seguir, vamos calcular resultados com os operadores aritméticos e distinguir divisão de resto.</p>
 <p>Para consultar: <a href="https://haxe.org/manual/lf-string-interpolation.html">Manual Haxe: interpolação de strings</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

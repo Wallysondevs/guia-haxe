@@ -1,0 +1,305 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Expandir expressões curtas com inline | Guia Haxe</title><meta name="description" content="Uma função pequena dobra a quantidade de etiquetas. O programa deve continuar chamando essa operação pelo nome. Como verificar se o JavaScript produzido usa uma chamada ou se recebeu a própria expressão de soma?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Expandir expressões curtas com inline</h1><p class="lead">Uma função pequena dobra a quantidade de etiquetas. O programa deve continuar chamando essa operação pelo nome. Como verificar se o JavaScript produzido usa uma chamada ou se recebeu a própria expressão de soma?</p></header><p>Você vai comparar funções comuns e inline, usar uma constante e examinar uma linha realmente gerada pelo compilador. Também vai testar um argumento que tem efeito próprio, para não confundir expansão de código com repetir manualmente uma chamada quantas vezes um nome aparece.</p>
+<section><h2 id="ideia">A ideia</h2><p>Uma oficina separa etiquetas em pares. Na fonte, faz sentido pedir “o dobro desta quantidade” em vários pontos com uma função só. A expressão da função é pequena: somar o inteiro com ele mesmo. Marcar a função com <code>inline</code> permite ao compilador trabalhar com a expansão do corpo no ponto de uso. Quem lê a entrada continua vendo a chamada pelo nome.</p><p>Dois aspectos precisam ser verificados separadamente. O primeiro é o significado: para o mesmo número, as duas maneiras de produzir o dobro devem concordar. O segundo é a forma do código gerado: a saída do terminal não diz sozinha se houve uma chamada no JavaScript. Para a segunda pergunta, esta aula compila a fonte, executa o arquivo produzido e consulta a linha correspondente dentro dele.</p><p>Não trate a anotação como promessa genérica de velocidade. Os testes daqui não medem tempo de execução de uma aplicação. Uma alteração pode mudar a forma ou o tamanho do código gerado sem que a pequena conta mostre uma diferença perceptível de tempo. Primeiro busque uma operação clara, confirme o comportamento e só tire conclusões de desempenho quando houver uma medição adequada ao programa real.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Manter a chamada legível e conferir a conta</h2><p>A classe da conta tem uma função estática curta, com um argumento inteiro e um resultado inteiro. O corpo usa o argumento em duas parcelas da soma. Leia a linha da entrada: não aparece uma cópia escrita da fórmula ali. Ainda assim, o Haxe precisa produzir a resposta que aquela chamada significa.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(3));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><dl class="anatomy"><dt><code>static inline function dobro</code></dt><dd>A função está na classe e seu corpo pode ser expandido. Estar na classe e ser inline são decisões diferentes.</dd><dt><code>n:Int</code></dt><dd>A chamada precisa fornecer um inteiro. O corpo pode usar o parâmetro mais de uma vez sem que a entrada precise duplicar sua expressão.</dd><dt><code>return n + n</code></dt><dd>Declara a conta a preservar. O resultado observado pelo chamador precisa continuar sendo a soma das duas parcelas.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>A saída é seis para a entrada três. O teste pelo interpretador confere o valor da operação. Ele não imprime o texto do JavaScript nem mede o custo de uma chamada. Guarde essa distinção para os passos que vão inspecionar o arquivo de destino gerado pelo compilador.</p><h3>Agora mude uma coisa</h3><p>Troque três por sete e preserve a fórmula na classe. Antes de executar, identifique se a conta deve usar duas vezes o valor recebido ou simplesmente acrescentar um número fixo. Essas regras coincidem para algumas entradas pequenas e divergem para outras.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(7));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14</pre><p>Sete produz quatorze. A chamada ainda tem de cumprir o tipo de entrada e o tipo de resultado declarados. Escrever inline não torna o argumento opcional nem autoriza fornecer um texto no lugar do inteiro, como os diagnósticos vão comprovar.</p></section>
+<section><h2 id="passo-2">2. Testar um argumento que registra cada leitura</h2><p>O leitor aumenta um contador sempre que fornece a quantidade. O programa passa uma chamada desse leitor como argumento para a função do dobro. Faça duas previsões distintas: qual será o dobro e quantas vezes o leitor será acionado? Não escreva a chamada do leitor duas vezes à mão no lugar dos dois nomes do parâmetro.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(Leitor.ler()));
+    Sys.println(Leitor.chamadas);
+  }
+}
+
+class Leitor {
+  public static var chamadas:Int = 0;
+  public static function ler():Int { chamadas++; return 4; }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+1</pre><p>O retorno da leitura vale quatro e o dobro é oito. A contagem mostra uma só leitura. A experiência confere a semântica da chamada: obter o argumento uma vez e calcular com o valor recebido. Repetir a leitura manualmente seria uma alteração importante se o leitor registra cada acesso, mesmo quando ele devolve sempre o mesmo inteiro.</p><h3>Agora mude uma coisa</h3><p>Mantenha o registro, mas faça o leitor devolver sete. Agora a quantidade fornecida e o resultado do dobro precisam mudar. O número de chamadas ao leitor deveria mudar também? Procure alguma repetição nova na entrada antes de responder.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(Leitor.ler()));
+    Sys.println(Leitor.chamadas);
+  }
+}
+
+class Leitor {
+  public static var chamadas:Int = 0;
+  public static function ler():Int { chamadas++; return 7; }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14
+1</pre><p>A soma produz quatorze e o contador continua um. Esse par de observações fornece uma verificação melhor do que conferir só o resultado. Uma implementação mal copiada que lesse o aparelho duas vezes poderia produzir o mesmo dobro aparente e ainda assim registrar uma leitura a mais.</p><div class="tryhaxe" data-goal="8"><p class="try-task"><strong>Experimente: Dobrar quatro unidades.</strong> Faça a função devolver oito a partir da quantidade entregue. Preserve a expressão do dobro e não substitua a chamada por uma resposta pronta.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(2));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(4));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre></div><details><summary>Uma pista</summary><p>O argumento da entrada é a quantidade que será somada a si mesma.</p></details></section>
+<section><h2 id="passo-3">3. Usar uma constante para a capacidade conhecida</h2><p>Uma bandeja tem seis lugares. O valor é declarado como constante inline de classe e a função de vagas usa essa capacidade para subtrair os lugares já ocupados. Observe que a primeira impressão consulta a capacidade total e a segunda consulta o resultado de uma operação sobre uma quantidade diferente.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Bandeja.LUGARES);
+    Sys.println(Bandeja.vagas(2));
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+4</pre><p>A saída traz seis e quatro quando dois lugares estão ocupados. O primeiro número é uma característica fixa desta bancada. O segundo depende do argumento. A palavra inline aplicada a uma constante e aplicada a uma função aparece nos dois membros, mas cada declaração tem um papel próprio para quem usa o código.</p><h3>Agora mude uma coisa</h3><p>Forneça seis como número de usados, sem tentar mudar a capacidade declarada. Faça a conta completa, incluindo a possibilidade de zero lugares livres. O programa não deve transformar o zero em ausência de mensagem.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Bandeja.LUGARES);
+    Sys.println(Bandeja.vagas(6));
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+0</pre><p>Seis na primeira linha continua indicando capacidade e zero na segunda é uma quantidade válida de vagas. O exemplo não contém uma regra para impedir que alguém passe mais do que a capacidade; se isso precisar ser proibido, acrescente validação e um teste específico em vez de atribuir essa proteção à expansão.</p></section>
+<section><h2 id="passo-4">4. Comparar uma função comum com a versão curta</h2><p>Duas funções calculam o mesmo produto por dois. Uma é comum e a outra está marcada para expansão. A entrada passa cinco a ambas e imprime as respostas separadamente. Esta comparação começa pelo que a aplicação promete, sem tentar deduzir uma estratégia de geração apenas pelo nome do método.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Consumo.comum(5));
+    Sys.println(Consumo.curta(5));
+  }
+}
+
+class Consumo {
+  public static function comum(n:Int):Int { return n * 2; }
+  public static inline function curta(n:Int):Int { return n * 2; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+10</pre><p>As duas linhas mostram dez. Isso comprova a coincidência dos resultados para a entrada usada. Não comprova que os arquivos gerados tenham o mesmo texto ou que uma versão seja mais rápida. Para uma comparação de comportamento, mantenha os mesmos dados nas duas chamadas.</p><h3>Agora mude uma coisa</h3><p>Troque apenas o argumento da segunda chamada para um. A primeira continua usando cinco. Essa variação é proposital: ela mostra como um desenho de teste desigual pode criar a aparência de uma divergência entre duas implementações que ainda aplicam a mesma fórmula.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Consumo.comum(5));
+    Sys.println(Consumo.curta(1));
+  }
+}
+
+class Consumo {
+  public static function comum(n:Int):Int { return n * 2; }
+  public static inline function curta(n:Int):Int { return n * 2; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+2</pre><p>Dez e dois são respostas corretas para entradas diferentes. Se um relatório de desempenho ou de regressão comparar essas linhas como se o dado fosse o mesmo, estará atribuindo à marca inline um efeito causado pela troca de argumento. Confira os dados antes de investigar o compilador.</p></section>
+<section><h2 id="passo-5">5. Guardar o resultado e distinguir a observação</h2><p>A caixa precisa de uma etiqueta por item e uma adicional para o pacote. A pequena função acrescenta um. A entrada guarda o resultado em uma variável antes de imprimi-lo. Identifique o valor de entrada, a quantidade adicional e o lugar em que a resposta finalmente se torna visível.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var n = Caixa.etiquetas(3);
+    Sys.println(n);
+  }
+}
+
+class Caixa {
+  public static inline function etiquetas(itens:Int):Int { return itens + 1; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre><p>Três itens pedem quatro etiquetas. O programa não produziu uma linha durante a declaração da função. Houve uma chamada, um valor devolvido e depois uma impressão. Mesmo quando o compilador pode expandir uma expressão, o programador continua podendo raciocinar sobre esses passos pelo significado do código.</p><h3>Agora mude uma coisa</h3><p>Use zero itens mantendo a regra da etiqueta adicional. Esta entrada é útil para conferir se o modelo cobra uma etiqueta por pacote independentemente da quantidade dentro. Quem esperar que toda expressão com entrada zero produza zero estará confundindo esta soma com o dobro anterior.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var n = Caixa.etiquetas(0);
+    Sys.println(n);
+  }
+}
+
+class Caixa {
+  public static inline function etiquetas(itens:Int):Int { return itens + 1; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre><p>A saída passa a um. Se a oficina real decidir não etiquetar pacotes vazios, será necessário mudar a regra de negócio. Retirar ou acrescentar inline não deve ser o mecanismo para transformar uma soma em uma decisão sobre pacotes vazios.</p><div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Experimente: Deixar duas vagas.</strong> A bandeja tem seis lugares. Forneça a quantidade adequada de ocupados para que a função devolva duas vagas livres.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Bandeja.vagas(2));
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Bandeja.vagas(4));
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre></div><details><summary>Uma pista</summary><p>A constante permanece seis. O cálculo subtrai do total o inteiro recebido.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Considere primeiro a intenção da declaração. Uma constante nomeia uma quantidade conhecida. Uma função curta reúne uma conta que aparece em vários lugares. Uma função comum também pode ser a escolha mais legível. Se a pergunta é sobre o que um determinado alvo recebeu, compile com as configurações comparáveis e examine o produto em vez de procurar a resposta num cronômetro improvisado.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Nomear uma capacidade constante</td><td>Usar uma constante inline de classe quando a regra é fixa</td><td>O nome comunica a unidade e o código não precisa repetir o inteiro em cada cálculo.</td></tr><tr><td>Testar o que uma conta devolve</td><td>Executar a mesma entrada nas duas versões</td><td>Isso verifica o significado, mas não substitui a inspeção do código emitido pelo alvo.</td></tr><tr><td>Descobrir se a chamada permaneceu no JavaScript</td><td>Comparar a linha gerada com e sem expansão habilitada</td><td>É uma observação direta sobre esta fonte e esta compilação, não uma generalização de desempenho.</td></tr></tbody></table></div><h3>Compilar para JavaScript sem expansão e ler a linha produzida</h3><p>Este ensaio usa a definição que desativa inline. O primeiro comando compila, o segundo executa o JavaScript e o terceiro pede ao Node que leia o arquivo gerado. Essa última consulta localiza a linha com a chamada de console e a mostra sem os espaços iniciais. Não é a saída do programa original uma segunda vez: é conteúdo do arquivo produzido.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    js.Syntax.code(&quot;console.log({0})&quot;, Conta.dobro(n));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main -D no-inline -js programa.js
+ana@notebook:~$ node programa.js
+6
+ana@notebook:~$ node -p &#x27;require(&#x27;&quot;&#x27;&quot;&#x27;node:fs&#x27;&quot;&#x27;&quot;&#x27;).readFileSync(&#x27;&quot;&#x27;&quot;&#x27;programa.js&#x27;&quot;&#x27;&quot;&#x27;,&#x27;&quot;&#x27;&quot;&#x27;utf8&#x27;&quot;&#x27;&quot;&#x27;).split(&#x27;&quot;&#x27;&quot;&#x27;\n&#x27;&quot;&#x27;&quot;&#x27;).find(s=&gt;s.includes(&#x27;&quot;&#x27;&quot;&#x27;console.log(&#x27;&quot;&#x27;&quot;&#x27;)).trim()&#x27;
+console.log(Conta.dobro(n));</pre><p>O programa ainda responde seis, mas a linha examinada conserva a chamada à função da conta. Guarde essa transcrição para compará-la ao exercício com expansão habilitada. Use exatamente a mesma fonte nos dois testes e mantenha as aspas mostradas no comando de inspeção. A consulta só lê o arquivo local criado pelo passo de compilação.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Entregar texto à função de dobro</h3><p>A expressão passa o algarismo três entre aspas. O argumento declarado é inteiro, e o compilador informa a incompatibilidade. Tornar a função curta ou elegível para expansão não muda o tipo que ela aceita. A indicação adicional aponta o nome do parâmetro para ajudar a encontrar o problema.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(&quot;3&quot;));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 29-32 : String should be Int
+Main.hx:3: characters 29-32 : ... For function argument &#x27;n&#x27;</pre><p>Na correção a entrada entrega três como inteiro e a função pode somar os valores. Se você recebesse texto vindo de uma tela, converter e validar a entrada seria uma etapa separada. Não confunda a responsabilidade da conversão com a decisão de expandir o corpo da função.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(3));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre></details><h3>Tentar escrever na capacidade constante</h3><p>A bandeja declara sua capacidade como uma constante inline, mas o arquivo tenta atribuir-lhe sete na entrada. O compilador informa que a expressão não admite escrita. O problema não está na subtração de vagas: a tentativa falha antes da observação pretendida.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    Bandeja.LUGARES = 7;
+    Sys.println(Bandeja.LUGARES);
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 13-20 : This expression cannot be accessed for writing</pre><p>O arquivo corrigido consulta a capacidade e calcula vagas a partir de um número de ocupados. Se diferentes bandejas precisam de capacidades configuráveis durante o uso, a declaração fixa desta experiência deixou de corresponder ao requisito. Nesse caso, modele o dado configurável, não uma atribuição ilegal a uma constante.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Bandeja.LUGARES);
+    Sys.println(Bandeja.vagas(2));
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+4</pre></details><h3>Chamar a conta sem fornecer a quantidade</h3><p>Falta o argumento inteiro. O compilador cita o parâmetro esperado. Mesmo que a função seja curta e tenha um único uso, ela continua tendo uma assinatura. O Haxe não inventa um zero implícito para preencher um argumento obrigatório.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro());
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-30 : Not enough arguments, expected n:Int</pre><p>A correção fornece dois e deixa a função produzir quatro. Escolha o inteiro de acordo com a quantidade que você realmente precisa dobrar. Colocar qualquer número só para permitir a compilação não é uma verificação da regra.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(2));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details><h3>Quando não aparece nada</h3><p>A função de etiquetas devolve um valor e a entrada o guarda. Não há instrução de impressão. O terminal vazio não prova que o compilador descartou indevidamente a conta; a aplicação não pediu um efeito visível. Compare a ausência normal de texto com os diagnósticos que interromperam os arquivos anteriores.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var total = Caixa.etiquetas(4);
+  }
+}
+
+class Caixa {
+  public static inline function etiquetas(itens:Int):Int { return itens + 1; }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo exemplo usa o mesmo cálculo e imprime a resposta guardada. Chegar ao número esperado verifica a conta. Para descobrir como a conta apareceu no JavaScript, você precisará do ensaio que também lê o arquivo de destino.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var total = Caixa.etiquetas(4);
+    Sys.println(total);
+  }
+}
+
+class Caixa {
+  public static inline function etiquetas(itens:Int):Int { return itens + 1; }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Função inline</dt><dd>Conserve o significado dos parâmetros e do retorno. A chamada na fonte pode dar lugar ao corpo no código gerado.</dd><dt>Argumento que produz efeito</dt><dd>Confira quantas vezes a expressão de entrada realmente foi avaliada, não quantas vezes o nome do parâmetro aparece no corpo.</dd><dt>Constante inline</dt><dd>Uma leitura fornece seu valor. Uma tentativa de atribuição em código de uso é uma questão diferente e pode ser recusada.</dd><dt>Inspeção de alvo</dt><dd>Registre as opções, o alvo e a fonte antes de comparar linhas geradas. Saídas numéricas iguais não provam que o texto gerado é idêntico.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Conferir vagas da bandeja</h3><p>As seis execuções usam bandejas com a mesma capacidade fixa. Somente a quantidade de usados muda. A consulta devolve a diferença. Preveja os extremos antes de ler os números: nenhuma ocupação deve deixar toda a capacidade livre e ocupação total deve chegar a zero.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Bandeja.vagas(0));
+  }
+}
+
+class Bandeja {
+  public static inline var LUGARES:Int = 6;
+  public static inline function vagas(usados:Int):Int { return LUGARES - usados; }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>6</code></td><td>Sem lugares ocupados, a diferença reproduz a capacidade completa e não precisa de um ramo especial.</td></tr><tr><td>1</td><td><code>5</code></td><td>Uma ocupação deixa uma vaga a menos que a linha anterior. O argumento informa usados, não a quantidade de vagas desejada.</td></tr><tr><td>2</td><td><code>4</code></td><td>Dois ocupados reproduzem a primeira experiência da bandeja e permitem conferir a conta no mesmo ponto.</td></tr><tr><td>4</td><td><code>2</code></td><td>Quatro ocupados deixam duas vagas. Compare com dois ocupados para não inverter o significado da entrada e da saída.</td></tr><tr><td>5</td><td><code>1</code></td><td>Cinco deixam apenas um lugar livre. É o vizinho inferior do limite de capacidade desta demonstração.</td></tr><tr><td>6</td><td><code>0</code></td><td>Seis atingem a lotação e deixam zero vagas. O zero é uma linha legítima de saída, não silêncio.</td></tr></tbody></table></div><p>Escolha duas entradas vizinhas e descreva quanto muda a resposta quando se ocupa outro lugar. Essa propriedade da conta é testável nos valores da tabela. Ela não depende de observar uma instrução específica no destino de compilação.</p><div class="exercise"><p>Complete o modificador usado na declaração da função curta.</p><div class="ex-code">public static <input aria-label="Complete a instrução" data-answer="inline"> function dobro(n:Int):Int</div></div><div class="mc" data-answer="2"><p class="mc-q">Ver o resultado seis no interpretador basta para afirmar que uma chamada foi removida do arquivo JavaScript?</p><label><input type="radio" name="q-inline"> Sim, qualquer resultado numérico comprova a expansão.</label><label><input type="radio" name="q-inline"> Não, para responder sobre o JavaScript é preciso conferir o código produzido nessa configuração.</label><label><input type="radio" name="q-inline"> Sim, desde que a função use soma.</label></div><details><summary>Conferir o raciocínio</summary><p>O teste de resultado responde se a aplicação calculou seis. A comparação com as duas linhas de JavaScript responde a uma pergunta diferente sobre a forma concreta de geração.</p></details><h3>Confrontar com a expansão habilitada</h3><p>Repita a compilação e a execução da mesma fonte, agora sem a definição que desativava inline. Use a mesma consulta de leitura do JavaScript para obter a linha de console. Compare com o ensaio visto em Formas diferentes de fazer.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    js.Syntax.code(&quot;console.log({0})&quot;, Conta.dobro(n));
+  }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+6
+ana@notebook:~$ node -p &#x27;require(&#x27;&quot;&#x27;&quot;&#x27;node:fs&#x27;&quot;&#x27;&quot;&#x27;).readFileSync(&#x27;&quot;&#x27;&quot;&#x27;programa.js&#x27;&quot;&#x27;&quot;&#x27;,&#x27;&quot;&#x27;&quot;&#x27;utf8&#x27;&quot;&#x27;&quot;&#x27;).split(&#x27;&quot;&#x27;&quot;&#x27;\n&#x27;&quot;&#x27;&quot;&#x27;).find(s=&gt;s.includes(&#x27;&quot;&#x27;&quot;&#x27;console.log(&#x27;&quot;&#x27;&quot;&#x27;)).trim()&#x27;
+console.log((n + n));</pre><p>O programa novamente mostra seis. A linha encontrada no arquivo agora contém a soma de duas ocorrências de seu valor local no lugar da chamada que vimos na outra configuração. Essa observação veio do arquivo produzido, não de tentar adivinhar a expansão a partir do seis.</p><div class="tryhaxe" data-goal="8&#10;1"><p class="try-task"><strong>Experimente: Mostrar também a quantidade de leituras.</strong> O inicial já apresenta o dobro de uma leitura que devolve quatro. Acrescente a linha que permita verificar a quantidade de chamadas feitas ao leitor sem chamá-lo de novo.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(Leitor.ler()));
+  }
+}
+
+class Leitor {
+  public static var chamadas:Int = 0;
+  public static function ler():Int { chamadas++; return 4; }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Conta.dobro(Leitor.ler()));
+    Sys.println(Leitor.chamadas);
+  }
+}
+
+class Leitor {
+  public static var chamadas:Int = 0;
+  public static function ler():Int { chamadas++; return 4; }
+}
+
+class Conta {
+  public static inline function dobro(n:Int):Int { return n + n; }
+}</pre></div><details><summary>Uma pista</summary><p>Consulte seu contador depois de imprimir o resultado. Uma chamada extra para investigar alteraria a própria medida.</p></details><p>Não use o número de caracteres dessa única linha como medida de desempenho. O compilador, o alvo e outras transformações podem produzir formas diferentes em programas diferentes. Para uma revisão de correção, registre resultado e efeitos; para uma revisão de geração, guarde a comparação do produto real.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Uma função inline continua sendo uma função com dados, tipos e resultado. Compare entradas iguais, preserve os efeitos do argumento e não confunda ausência de impressão com uma falha de expansão. Para saber a forma do JavaScript, examine o arquivo específico que sua compilação produziu.</p><p>Na próxima aula, uma macro será executada durante a compilação para construir uma expressão. Essa é uma operação diferente da expansão de uma função curta, embora ambas afetem a relação entre o texto escrito e o programa produzido.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

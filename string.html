@@ -3,18 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Texto: String | Guia Haxe</title>
 <meta name="description" content="Use String para nomes e etiquetas. Preserve zeros à esquerda, junte textos e diferencie uma string vazia de um espaço.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
-<h1>Texto: String</h1>
-<p class="lead">Na prateleira há uma caixa com a etiqueta 007. Se o programa guardar apenas o número sete, o que acontece com os dois zeros que fazem parte do rótulo?</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p><h1>Texto: String</h1><p class="lead">Na prateleira há uma caixa com a etiqueta 007. Se o programa guardar apenas o número sete, o que acontece com os dois zeros que fazem parte do rótulo?</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Quando a escrita importa, guarde texto. String é o tipo de uma sequência de caracteres, como letras, dígitos, sinais e espaços. Um literal de texto começa e termina com aspas. As aspas delimitam o conteúdo, mas não são impressas como parte dele.</p>
-<h2 id="exemplo-1">Mantenha a etiqueta inteira</h2>
+<p>O armário da escola tem três gavetas com etiquetas parecidas: sete, zero sete e zero zero sete. Para uma conta, todos esses registros poderiam indicar a quantidade sete. Para entregar a chave certa, os caracteres escritos na porta importam. Uma String guarda texto. Esse texto pode conter letras, algarismos, espaços e sinais. Não deixa de ser texto só porque alguém seria capaz de pronunciá-lo como um número.</p>
+<p>Examine uma etiqueta como quem revisa uma placa que será impressa. Aponte a ordem dos caracteres, onde termina um pedaço e começa outro, e se existe espaço entre os dois. Você vai conferir tanto os caracteres que aparecem quanto a ausência deles. Às vezes um programa calcula bem a quantidade de caixas, mas gera um código de retirada que não existe. Vamos separar a tarefa de contar da tarefa de reproduzir uma inscrição.</p>
+</section>
+<section id="passo-1"><h2>1. Conservar a grafia que identifica uma caixa</h2>
+<p>Imagine duas notas no balcão: “há sete caixas” e “procure a caixa zero zero sete”. A primeira pode ser respondida com uma contagem; a segunda precisa de uma inscrição exata. O arquivo a seguir começa com a inscrição e monta a mensagem que a pessoa deve levar até a prateleira. Repare que as aspas fazem parte da escrita do programa, não da pintura da etiqueta.</p>
 <p>Monte uma mensagem a partir de duas partes. Antes de executar, observe exatamente onde está o espaço que separa a palavra do código.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     var codigo:String = &quot;007&quot;;
     var mensagem = &quot;Caixa &quot; + codigo;
@@ -22,37 +22,81 @@
     Sys.println(mensagem);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>String</code></dt><dd>Escrito com S maiúsculo, é o nome do tipo texto.</dd>
+<dl class="anatomy"><dt><code>String</code></dt><dd>Escrito com S maiúsculo, é o nome do tipo texto.</dd>
 <dt><code>&quot;007&quot;</code></dt><dd>As aspas dizem que os três símbolos são caracteres; os dois zeros permanecem.</dd>
 <dt><code>codigo</code></dt><dd>Sem aspas, consulta a variável; com aspas, a palavra codigo seria impressa literalmente.</dd>
-<dt><code>&quot;Caixa &quot; + codigo</code></dt><dd>Concatena, isto é, coloca um texto logo após o outro.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>&quot;Caixa &quot; + codigo</code></dt><dd>Concatena, isto é, coloca um texto logo após o outro.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 007
 Caixa 007</pre>
 <p>Os zeros foram preservados porque fazem parte do texto. Na segunda linha, o operador + uniu os trechos: a palavra Caixa já tinha um espaço no fim. O sinal não coloca espaços entre eles por conta própria.</p>
-<aside class="note"><strong>Aspas dentro do texto.</strong> Para incluir aspas duplas em um texto já delimitado por aspas duplas, use uma barra invertida antes da aspa interna: <code>\&quot;</code>. Outra opção é delimitar esse texto com aspas simples. Na aula de interpolação veremos quando aspas simples têm um papel adicional.</aside>
-<h2 id="pratica-1">Experimente: mantenha o zero da sala</h2>
-<div class="tryhaxe" data-goal="Sala 04">
-<p class="try-task"><strong>Missão:</strong> Na impressão da lista de salas falta um zero: a etiqueta deve ser Sala 04. Corrija somente o conteúdo do texto atribuído a numero, mantendo a concatenação.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>A primeira impressão funciona como uma prova simples: os dois zeros chegaram ao terminal. A segunda combina o texto que descreve o objeto com o código observado. O espaço depois da palavra Caixa foi escolhido por quem montou a mensagem. O computador não sabe como os funcionários costumam formatar uma placa e não insere um separador por conta própria. Se a etiqueta tiver de aparecer no leitor de um balcão, compare a saída caractere por caractere com a inscrição entregue pela escola.</p>
+</section>
+<section id="passo-2"><h2>2. Separar códigos de contagens, mesmo quando os dígitos coincidem</h2>
+<p>A gaveta sete contém sete fichas. Uma pessoa acrescenta duas fichas. Outra cola o dígito dois ao fim do código para identificar uma subdivisão da gaveta. As duas dizem “acrescentar dois”, mas fazem trabalhos diferentes. Faça duas previsões: quantas fichas passam a existir e qual nova etiqueta ficará na subdivisão.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var fichas = 7;
+    var codigo = &quot;007&quot;;
+    Sys.println(fichas + 2);
+    Sys.println(codigo + &quot;2&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9
+0072</pre>
+<p>Na primeira linha do relatório houve soma de números. Na segunda houve uma junção de textos: copiamos o primeiro pedaço seguido do segundo sem cortar os zeros. A palavra usada em programação para essa junção é concatenação. Ela não pede que o compilador leia a etiqueta, descubra um número e faça uma soma. Para distinguir os casos, imagine a operação no papel. Você contaria objetos reais ou escreveria mais um caractere depois do que já estava impresso? Escolher um nome que lembre essa ação reduz a chance de escolher o tipo errado.</p>
+</section>
+<section id="passo-3"><h2>3. Compor uma placa com separadores visíveis</h2>
+<p>A gráfica vai imprimir um bilhete com o nome do setor, um separador e a identificação da mesa. Em vez de espalhar espaços invisíveis pelas pontas dos dois nomes, podemos guardar o separador em um pedaço próprio. Isso ajuda a trocar amanhã um traço por uma barra sem alterar os nomes dos setores. Leia o primeiro e o último caractere de cada trecho.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var setor = &quot;Oficina&quot;;
+    var mesa = &quot;Mesa 04&quot;;
+    var separador = &quot; / &quot;;
+    var placa = setor + separador + mesa;
+    Sys.println(placa);
+    Sys.println(mesa);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Oficina / Mesa 04
+Mesa 04</pre>
+<p>A barra veio acompanhada de um espaço de cada lado. O zero continua presente no texto da mesa. A segunda impressão demonstra que montar a placa gerou um novo texto; o nome da mesa não passou a conter a placa inteira. Marque três partes no relatório com um lápis: uma veio do setor, outra veio do separador e a última veio da mesa. Se alguém reclamar de uma barra colada na primeira palavra, investigue o pedaço separador antes de editar cada setor cadastrado.</p>
+<h3>Experimente: mantenha o zero da sala</h3>
+<p>O desenho da placa é parte da exigência. A quantidade de salas no prédio não importa nesta missão; o que importa é a grafia que uma pessoa deve procurar na porta.</p>
+<div class="tryhaxe" data-goal="Sala 04"><p class="try-task"><strong>Missão:</strong> Na impressão da lista de salas falta um zero: a etiqueta deve ser Sala 04. Corrija somente o conteúdo do texto atribuído a numero, mantendo a concatenação.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var numero:String = &quot;4&quot;;
     Sys.println(&quot;Sala &quot; + numero);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var numero:String = &quot;04&quot;;
     Sys.println(&quot;Sala &quot; + numero);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>O valor é um rótulo, não uma quantidade. Inclua o zero dentro das aspas.</p></details>
-<h2 id="exemplo-2">Veja a diferença entre vazio e espaço</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O valor é um rótulo, não uma quantidade. Inclua o zero dentro das aspas.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sala 4</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sala 04</pre>
+<p>O quarto andar poderia conter muitas salas; isso não interfere no fato de que esta identificação tem dois algarismos. Conservar o zero é um requisito de apresentação.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Tornar perceptíveis o vazio e o espaço</h2>
+<p>Numa ficha, a linha em que ninguém escreveu nada e a linha em que alguém apertou uma vez a barra de espaço parecem iguais à primeira vista. Para um programa, são conteúdos diferentes. Em vez de pedir a duas pessoas que decidam olhando uma área branca da tela, coloque marcas visíveis imediatamente antes e depois do conteúdo que vai investigar.</p>
 <p>Uma caixa sem legenda e outra com uma legenda formada por um espaço podem parecer iguais numa tela. Ponha marcadores em volta de cada valor para enxergar onde o conteúdo começa e termina.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     var vazio:String = &quot;&quot;;
     var espaco:String = &quot; &quot;;
@@ -60,88 +104,236 @@ Caixa 007</pre>
     Sys.println(&quot;[&quot; + espaco + &quot;]&quot;);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 []
 [ ]</pre>
 <p>Na primeira linha os colchetes se encostam. Na segunda há um espaço entre eles. As duas variáveis têm tipo String; o conteúdo, e não o tipo, explica a diferença.</p>
-<div class="table-wrap"><table class="ref"><caption>Escolha a representação antes de escrever</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>Identificador com zeros à esquerda.</td><td><code>&quot;007&quot;</code></td><td>Continue tratando os dígitos como caracteres.</td></tr>
-<tr><td>Contagem para uma soma.</td><td><code>7</code></td><td>Sem aspas, é possível calcular um total numérico.</td></tr>
-<tr><td>Legenda sem nenhum caractere.</td><td><code>&quot;&quot;</code></td><td>Não confunda com um espaço digitado entre as aspas.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: componha a placa de saída</h2>
-<div class="tryhaxe" data-goal="Saida Norte">
-<p class="try-task"><strong>Missão:</strong> Una os textos das duas partes da placa, acrescentando entre eles um espaço. A única linha produzida deve ser Saida Norte, com a grafia sem acento usada neste letreiro.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>Os colchetes são caracteres que escolhemos para a investigação; eles não fazem parte do texto original. Na primeira linha se encostam porque não havia nada entre as duas marcas. Na segunda sobra um espaço. Esse é um teste mais confiável que tentar medir com os olhos o começo de uma linha sem moldura. Use-o quando um código parece correto no relatório, mas não coincide com o código da etiqueta. Um espaço no começo ou no fim pode fazer parte do dado sem aparecer claramente numa impressão comum.</p>
+<h3>Experimente: componha a placa de saída</h3>
+<p>Leia em voz alta o trecho que vem da ação e o que vem do lado do prédio. Entre as duas palavras há uma pausa. Para que a pausa seja visível na placa, algum pedaço de texto precisa fornecer o espaço.</p>
+<div class="tryhaxe" data-goal="Saida Norte"><p class="try-task"><strong>Missão:</strong> Una os textos das duas partes da placa, acrescentando entre eles um espaço. A única linha produzida deve ser Saida Norte, com a grafia sem acento usada neste letreiro.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var acao = &quot;Saida&quot;;
     var lado = &quot;Norte&quot;;
     Sys.println(acao + lado);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var acao = &quot;Saida&quot;;
     var lado = &quot;Norte&quot;;
     Sys.println(acao + &quot; &quot; + lado);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>Um espaço sozinho pode ser uma String e participar da concatenação.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Um espaço sozinho pode ser uma String e participar da concatenação.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+SaidaNorte</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Saida Norte</pre>
+<p>A mudança pertence à fronteira entre os nomes. A versão corrigida não acrescenta espaços antes da primeira palavra nem depois da última, o que evita levar sujeira para uma segunda etiqueta.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Escolher os delimitadores quando a mensagem contém aspas</h2>
+<p>Um aviso diz que a palavra Fim precisa aparecer entre aspas. Se as mesmas aspas forem usadas para marcar todo o texto no arquivo, pode ficar difícil saber onde a mensagem termina. Neste exemplo há duas maneiras de escrever a mesma placa: delimitar o texto com o outro tipo de aspas ou marcar as aspas internas com uma barra invertida.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var primeira = &#39;Leia &quot;Fim&quot;&#39;;
+    var segunda = &quot;Leia \&quot;Fim\&quot;&quot;;
+    Sys.println(primeira);
+    Sys.println(segunda);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Leia &quot;Fim&quot;
+Leia &quot;Fim&quot;</pre>
+<p>O terminal mostra aspas na mensagem, mas não mostra os delimitadores de cada literal. Também não mostra a barra invertida usada para permitir as aspas dentro da segunda escrita. A barra atuou na interpretação da fonte; ela não era um caractere a acrescentar à placa final. Para escolher a forma mais legível, conte de que tipo são as aspas que realmente precisam aparecer no aviso. Nesta aula os exemplos com aspas simples têm texto fixo. Na aula de interpolação veremos por que a presença de um cifrão muda a escolha ao montar frases com valores.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>As três decisões mais frequentes da gráfica são preservar uma grafia, juntar pedaços sem inventar conteúdo e investigar uma diferença quase invisível. A tabela liga cada decisão a uma escrita. Antes de copiá-la, pergunte se o resultado irá para alguém ler ou se ainda participará de uma operação de estoque.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: Escolha a representação antes de escrever</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Identificador com zeros à esquerda.</td><td><code>&quot;007&quot;</code></td><td>Continue tratando os dígitos como caracteres.</td></tr>
+<tr><td>Contagem para uma soma.</td><td><code>7</code></td><td>Sem aspas, é possível calcular um total numérico.</td></tr>
+<tr><td>Legenda sem nenhum caractere.</td><td><code>&quot;&quot;</code></td><td>Não confunda com um espaço digitado entre as aspas.</td></tr>
+<tr><td>A regra exige uma barra cercada por espaços.</td><td><code>setor + &quot; / &quot; + mesa</code></td><td>Quando o separador faz parte do formato e os nomes podem mudar sem que ele mude.</td></tr>
+<tr><td>O aviso contém aspas que a pessoa precisa ler.</td><td><code>&#39;Leia &quot;Fim&quot;&#39;</code></td><td>Quando usar o outro delimitador na fonte facilita enxergar as aspas que devem permanecer na saída.</td></tr>
+</tbody></table></div>
+<p>Se houver duas informações diferentes, não sacrifique uma para preservar a outra. Você pode guardar a quantidade como número e a identificação como texto. A placa pode usar as duas informações em uma frase, sem que o número de objetos se transforme para sempre em um código de gaveta. Isso também ajuda a revisar os testes: um testa a conta, outro testa a impressão.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Observe de onde vem a primeira pista. Quando há um diagnóstico, a posição informada pode apontar para um nome ou uma operação que não existe. Quando o arquivo é aceito, mas a placa sai estranha, compare como os pedaços foram juntados e onde entrou cada caractere. Não tente consertar uma diferença de espaço mudando a quantidade de caixas.</p>
 <h3>Escrevi o conteúdo sem os delimitadores</h3>
 <p>A cor verde deveria ser texto. Sem aspas, o compilador vai procurar outro significado para a palavra.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     var cor:String = verde;
     Sys.println(cor);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 22-27 : Unknown identifier : verde</pre>
 <p>O diagnóstico indica um identificador desconhecido. Nenhuma variável verde foi declarada. Delimite a palavra com aspas se ela é o conteúdo que se deseja guardar.</p>
+<p>Se a cor tivesse sido apresentada antes como variável, ler o nome sem aspas significaria consultar o valor daquela variável. O diagnóstico ocorreu porque, neste arquivo, não houve tal declaração. Por isso a correção depende da intenção: mostrar a palavra ou procurar um conteúdo guardado sob um nome.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     var cor:String = &quot;verde&quot;;
     Sys.println(cor);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 verde</pre>
 </details>
 <h3>Dei um inteiro ao nome que promete texto</h3>
 <p>O número 4, sem aspas, não tem o mesmo tipo que a etiqueta 4.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     var sala:String = 4;
     Sys.println(sala);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-25 : Int should be String</pre>
 <p>O compilador encontrou Int onde a declaração pediu String. Ao escrever o texto diretamente no código, ponha os dígitos entre aspas. O exemplo corrigido preserva também o zero inicial da etiqueta original.</p>
+<p>O fato de uma pessoa saber ler o algarismo da sala não obriga o compilador a escolher a apresentação desejada. Pergunte se a escola usa dois caracteres na porta. Se sim, guarde o texto que corresponde à porta, em vez de tentar descobrir depois quantos zeros foram perdidos.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     var sala:String = &quot;04&quot;;
     Sys.println(sala);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 04</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>Tentei chamar o comprimento como uma função</h3>
+<p>O tamanho de uma etiqueta simples pode ajudar a conferir se os zeros ficaram. Aqui o nome do comprimento foi seguido de parênteses.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var codigo = &quot;AB7&quot;;
+    Sys.println(codigo.length());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-30 : Int cannot be called
+Main.hx:4: characters 17-30 : ... For function argument &#39;v&#39;</pre>
+<p>Nesta consulta, length já fornece um valor inteiro. Os parênteses extras tentaram chamar esse inteiro como se fosse uma operação. O laboratório recusou a chamada. Retirando o par de parênteses depois de length, a impressão passa a receber o número procurado. Mantenha os parênteses externos de println: esses pertencem à operação que escreve o resultado.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var codigo = &quot;AB7&quot;;
+    Sys.println(codigo.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<h3>Juntei palavras, mas esqueci a separação da placa</h3>
+<p>O código está registrado corretamente. O que falta aparece entre a última letra do rótulo e o primeiro algarismo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var codigo = &quot;04&quot;;
+    Sys.println(&quot;Sala&quot; + codigo);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sala04</pre>
+<p>O sinal de mais apenas coloca um conteúdo imediatamente depois do outro. Os espaços escritos em volta do sinal para arrumar a fonte não entram no texto. Ponha o espaço dentro do literal se ele deve aparecer no bilhete. Agora compare as duas versões olhando a fronteira entre as palavras, não os números na direita.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var codigo = &quot;04&quot;;
+    Sys.println(&quot;Sala &quot; + codigo);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Sala 04</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>O programa montou um texto completo, mas não o mandou para a tela. O arquivo abaixo termina sem produzir nem mesmo uma linha vazia.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var placa = &quot;Mesa &quot; + &quot;04&quot;;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Produzir uma String e exibi-la são operações diferentes. Acrescentar a impressão com colchetes confirma ao mesmo tempo que o nome foi lido e quais caracteres chegaram às suas bordas. Se a intenção era imprimir um texto vazio, a impressão ainda seria necessária e escreveria uma quebra de linha. No arquivo sem impressão não há sequer essa quebra.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var placa = &quot;Mesa &quot; + &quot;04&quot;;
+    Sys.println(&quot;[&quot; + placa + &quot;]&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[Mesa 04]</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao revisar uma placa, leia estas expressões como ações sobre a grafia. Mostre com o dedo o que pertence à fonte e o que pertence à saída.</p>
+<dl><dt>Literal de texto</dt><dd>É uma sequência indicada diretamente no arquivo, cercada por delimitadores. Os delimitadores informam onde o conteúdo começa e termina, mas normalmente não são exibidos.</dd>
+<dt>Concatenação</dt><dd>Junta pedaços pela ordem em que aparecem. Não adivinha espaços, hífens, barras nem quais dígitos deveriam ser convertidos em números.</dd>
+<dt>Texto vazio</dt><dd>Não contém caracteres. Um texto com um espaço contém algo, por mais que as duas opções pareçam igualmente brancas quando faltam marcas ao redor.</dd>
+<dt>Conteúdo e nome</dt><dd>Um texto entre aspas representa aqueles caracteres. Um nome sem aspas pode consultar uma variável, desde que ela tenha sido declarada no ponto em que a consulta acontece.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete com o tipo adequado a um código de sala que começa por zero.</p><div class="ex-code">var codigo:<input aria-label="Tipo de um rótulo" data-answer="String"> = &quot;02&quot;;</div></div>
 <div class="mc" data-answer="2"><p class="mc-q">Qual linha representa um texto sem nenhum caractere?</p>
 <label><input type="radio" name="revisao-string"> <code>var nome = &quot; &quot;;</code></label>
 <label><input type="radio" name="revisao-string"> <code>var nome = &quot;&quot;;</code></label>
 <label><input type="radio" name="revisao-string"> <code>var nome = &quot;0&quot;;</code></label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>As duas aspas juntas delimitam um texto vazio. As alternativas contêm um espaço e um algarismo, respectivamente.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>As duas aspas juntas delimitam um texto vazio. As alternativas contêm um espaço e um algarismo, respectivamente.</p>
+<p>Considere o que aconteceria com uma segunda gaveta cuja etiqueta tem outro número de zeros. Uma solução que preserva a grafia precisa continuar distinguindo as duas identificações sem olhar apenas para seu possível valor numérico.</p>
+</details>
+<h3>Revise a prova antes de enviar para impressão</h3>
+<p>A gráfica recebeu o setor Azul e o código 009. A regra diz “setor, espaço, barra, espaço, código”. Um bilhete saiu com a inscrição Azul/9. Identifique duas diferenças independentes. Se alguém acrescentar espaços em volta da barra, a identificação da gaveta também estará consertada? Explique quais dados você verificaria antes de pedir nova impressão.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A primeira diferença está no separador: os espaços exigidos não aparecem. A segunda está no código, que perdeu dois zeros. Corrigir só a barra não recupera caracteres perdidos no dado da gaveta. Confira primeiro se a variável da identificação ainda contém os três algarismos como texto; depois confira a montagem do bilhete. Assim uma falha não esconde a outra.</p>
+</details>
+<h3>Experimente: montar a etiqueta de retirada</h3>
+<p>A funcionária da gráfica conferirá cada caractere na etiqueta de retirada. Não substitua as duas partes por uma frase decorada; a montagem precisa continuar servindo quando mudar o número da gaveta.</p>
+<div class="tryhaxe" data-goal="[A-03]"><p class="try-task"><strong>Missão:</strong> O setor é A e o código da gaveta é 03. Preserve os dois dados e monte a saída [A-03], com um hífen entre os pedaços e sem espaços extras.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var setor = &quot;A&quot;;
+    var gaveta = &quot;03&quot;;
+    Sys.println(&quot;[&quot; + setor + gaveta + &quot;]&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var setor = &quot;A&quot;;
+    var gaveta = &quot;03&quot;;
+    Sys.println(&quot;[&quot; + setor + &quot;-&quot; + gaveta + &quot;]&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Use os colchetes como moldura de conferência e forneça o hífen como um pedaço de texto, não como uma subtração.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[A03]</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[A-03]</pre>
+<p>As próprias marcas do relatório tornam visível se houver espaço a mais fora do código. Uma montagem curta pode funcionar como um pequeno teste de impressão.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Use String quando quiser preservar os caracteres tal como foram escritos. Ao concatenar, confira os espaços e os delimitadores. Explique por que 007 pode ser uma ótima etiqueta sem ser uma boa maneira de escrever uma contagem.</p>
+<p>Preservar texto é preservar escolhas que uma conta poderia descartar. A direção da etiqueta, os zeros, as aspas que devem aparecer e a posição dos espaços fazem parte do pedido. Quando a impressão parecer quase certa, divida-a em pedaços e acrescente molduras de conferência: esse pequeno gesto localiza diferenças que costumam escapar aos olhos.</p>
 <p>A seguir veremos como o compilador reconhece o tipo de uma variável mesmo quando você não o escreve.</p>
 <p>Para consultar: <a href="https://api.haxe.org/String.html">API oficial: String</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

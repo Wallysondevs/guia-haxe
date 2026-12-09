@@ -1,0 +1,196 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Glossário Haxe: do termo ao exemplo | Guia Haxe</title><meta name="description" content="Dicionário de consulta rápida com conceitos, distinções e pequenos programas reais para quem está começando em Haxe."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Glossário Haxe: do termo ao exemplo</h1><p class="lead">Procure pela inicial do termo. A coluna do meio explica a ideia; a última mostra uma pergunta que ajuda a reconhecê-la no programa. Para aliviar uma confusão, procure também a palavra vizinha: parâmetro não é argumento, pacote não é módulo e tipo não é o valor que ele descreve.</p></header>
+<p>As definições são curtas para servir durante a leitura de outras aulas. Elas descrevem o uso dos termos neste guia com Haxe 4.3.7. Quando houver uma escolha entre uma frase geral e uma saída dependente do ambiente, a frase explica o conceito e os terminais mostram o que realmente aconteceu com a fonte apresentada.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#a-c">A até C: do abstract ao contrato</a></li><li><a href="#d-h">D até H: de diagnóstico a HXML</a></li><li><a href="#i-m">I até M: inferência, instância, módulo</a></li><li><a href="#n-r">N até R: de null ao runtime</a></li><li><a href="#s-z">S até Z: representação, tipos e valores</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="a-c"><h2>A até C: do abstract ao contrato</h2>
+<p>Neste grupo aparecem o que o valor representa, onde o programa será executado e como ele pede uma operação. Use a última coluna para formular uma pequena pergunta sobre a sua própria fonte.</p>
+<div class="table-wrap"><table class="ref"><caption>Vocabulário A–C</caption><thead><tr><th scope="col">Termo</th><th scope="col">Em palavras simples</th><th scope="col">Pergunta ou contraste</th></tr></thead><tbody>
+<tr><td>Abstract</td><td>Tipo próprio definido sobre uma representação existente, com as operações e conversões que a declaração oferece.</td><td>Pontos e Minutos podem usar Int por baixo sem ser a mesma unidade para o compilador.</td></tr>
+<tr><td>Alvo</td><td>Plataforma ou modo para o qual o Haxe prepara a execução ou a saída.</td><td>Gerar JavaScript é uma etapa; executá-lo no navegador adequado é outra.</td></tr>
+<tr><td>API</td><td>Conjunto de operações públicas e contratos com os quais outro código pode trabalhar.</td><td>Qual nome posso chamar, que argumentos ele exige e o que devolve?</td></tr>
+<tr><td>Argumento</td><td>Valor ou expressão entregue numa chamada.</td><td>Em <code>dobro(3)</code>, três é o argumento daquela visita; o parâmetro é declarado na definição da função.</td></tr>
+<tr><td>Array</td><td>Coleção ordenada com posições acessíveis por índice.</td><td>A primeira posição é zero. O comprimento conta elementos e não é o último índice válido.</td></tr>
+<tr><td>Atribuição</td><td>Ação que associa um resultado a um nome ou a uma posição.</td><td>O sinal de igualdade simples numa atribuição não pergunta se os dois lados são iguais.</td></tr>
+<tr><td>Bool</td><td>Tipo de valores lógicos, verdadeiro ou falso.</td><td>Uma condição usa uma decisão lógica; uma string com a palavra verdadeiro ainda é texto.</td></tr>
+<tr><td>Bytecode</td><td>Produto destinado a uma máquina virtual compatível.</td><td>Neko e HashLink usam formatos diferentes; não basta mudar a extensão para trocar de runtime.</td></tr>
+<tr><td>Campo</td><td>Membro com nome em uma classe ou estrutura. Pode representar dado ou outro recurso declarado.</td><td>Uma leitura de campo conhecido é diferente de procurar pelo nome recebido como texto.</td></tr>
+<tr><td>Classe</td><td>Declaração que define uma espécie de objeto, seus campos e comportamentos.</td><td>O molde não é a instância criada em determinada linha.</td></tr>
+<tr><td>Closure</td><td>Função que pode manter acesso a valores do contexto em que foi criada.</td><td>Uma função devolvida por outra pode continuar utilizando uma variável daquele contexto.</td></tr>
+<tr><td>Compilação</td><td>Etapa em que o compilador analisa o programa e prepara o alvo escolhido.</td><td>Ser aceito pelo compilador não garante que a conta do usuário foi implementada corretamente.</td></tr>
+<tr><td>Construtor</td><td>Operação usada para criar e inicializar um valor conforme a declaração do tipo.</td><td>Na expressão <code>new Caixa()</code>, qual estado inicial a implementação fornece?</td></tr>
+<tr><td>Contrato</td><td>Regras sobre entradas, saídas e comportamento que produtor e consumidor precisam respeitar.</td><td>Receber um inteiro é uma regra de tipo; exigir que ele não seja negativo também é parte possível do contrato.</td></tr>
+</tbody></table></div>
+<h3>Ver um parâmetro receber dois argumentos diferentes</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="argumento">class Regras { public static function dobro(n:Int):Int return n * 2; }
+class Main {
+  static function main() {
+    Sys.println(Regras.dobro(3));
+    Sys.println(Regras.dobro(5));
+  }
+}</pre>
+<pre class="term" data-exemplo="argumento" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+6
+10</pre>
+<p>n é o nome do parâmetro na definição. Três e cinco são argumentos de chamadas diferentes. O retorno é o valor que cada chamada entrega à impressão.</p>
+</section>
+<section id="d-h"><h2>D até H: de diagnóstico a HXML</h2>
+<p>Quando o editor aponta uma linha, descubra se ele reclama da fonte ou se foi o programa que produziu uma mensagem em execução. Estes termos ajudam a localizar essa fronteira.</p>
+<div class="table-wrap"><table class="ref"><caption>Vocabulário D–H</caption><thead><tr><th scope="col">Termo</th><th scope="col">Em palavras simples</th><th scope="col">Pergunta ou contraste</th></tr></thead><tbody>
+<tr><td>Definição condicional</td><td>Nome consultável durante a compilação, por exemplo com #if e uma opção -D.</td><td>Não é automaticamente um argumento disponível ao usuário quando o aplicativo já está rodando.</td></tr>
+<tr><td>Diagnóstico</td><td>Mensagem do compilador sobre a fonte ou a configuração. Pode ser erro ou aviso.</td><td>Procure a primeira causa concreta; uma segunda linha pode só explicar o argumento envolvido.</td></tr>
+<tr><td>Dynamic</td><td>Tipo que permite adiar certas decisões de tipagem para a execução.</td><td>Conseguir escrever um acesso dinâmico não comprova que a entrada possui o campo esperado.</td></tr>
+<tr><td>Enum</td><td>Tipo que descreve alternativas nomeadas, algumas com dados associados.</td><td>Um pedido pode estar Aberto ou Fechado; isso não é uma coleção de duas strings soltas.</td></tr>
+<tr><td>Escopo</td><td>Região do código em que determinado nome está disponível.</td><td>Uma variável declarada dentro de um bloco pode não existir pelo mesmo nome fora dele.</td></tr>
+<tr><td>Estrutura anônima</td><td>Conjunto de campos com nomes e tipos sem exigir uma classe nominal própria para aquele registro.</td><td>Um objeto com nome e caixas pode atender a um contrato que pede tais campos.</td></tr>
+<tr><td>Exceção</td><td>Sinal que desvia o fluxo normal de execução e pode ser tratado.</td><td>Uma fonte com erro de compilação não chegou à etapa em que um catch do programa poderia fazer algo.</td></tr>
+<tr><td>Expressão</td><td>Trecho que produz um valor ou participa da construção de outro valor.</td><td>Em <code>a + 1</code>, a expressão da soma não muda o nome a por si só.</td></tr>
+<tr><td>Final</td><td>Declaração que impede nova atribuição ao nome depois da ligação inicial nos exemplos do guia.</td><td>Se o valor for uma coleção mutável, a ligação ser final não congela automaticamente o conteúdo.</td></tr>
+<tr><td>Float</td><td>Tipo usado para números que podem representar frações.</td><td>A aparência de uma impressão sem casas decimais não prova que o tipo era Int.</td></tr>
+<tr><td>Função</td><td>Trecho chamável que recebe os parâmetros definidos e pode devolver um resultado.</td><td>Definir ou guardar a função não é a mesma coisa que executar uma chamada dela.</td></tr>
+<tr><td>Genérico</td><td>Declaração parametrizada por um tipo, como uma caixa que mantém o vínculo com o tipo guardado.</td><td>Em Array de String, o tipo do elemento restringe o que a coleção aceita.</td></tr>
+<tr><td>Haxelib</td><td>Ferramenta e ecossistema de bibliotecas usados por projetos Haxe.</td><td>Instalar ou associar uma biblioteca e selecioná-la na compilação são ações separadas.</td></tr>
+<tr><td>HXML</td><td>Arquivo que guarda opções do compilador em uma configuração reproduzível.</td><td>Não é uma fonte Haxe nem um roteiro geral de comandos do sistema.</td></tr>
+</tbody></table></div>
+<h3>Manter o nome final e alterar uma coleção mutável</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="final">class Main {
+  static function main() {
+    final nomes = [&quot;uva&quot;];
+    nomes.push(&quot;lima&quot;);
+    Sys.println(nomes.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="final" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+uva,lima</pre>
+<p>O nome continuou apontando para a mesma coleção. A mudança de conteúdo demonstrada não seria o mesmo que atribuir outro array ao nome final.</p>
+<h3>Uma recusa real de atribuição</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="diagnostico">class Main {
+  static function main() {
+    final q = 2;
+    q = 3;
+  }
+}</pre>
+<pre class="term" data-exemplo="diagnostico" data-comando="haxe -main Main --interp" data-status="1" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-6 : Cannot assign to final</pre>
+<p>Aqui o programa tenta fazer outra atribuição ao nome final. O diagnóstico ilustra uma diferença real de contrato, e não uma nova regra inventada pelo glossário.</p>
+</section>
+<section id="i-m"><h2>I até M: inferência, instância, módulo</h2>
+<p>Várias palavras deste grupo descrevem onde uma informação está disponível. Uma aparece no sistema de tipos, outra na memória durante a execução e outra na organização física das fontes.</p>
+<div class="table-wrap"><table class="ref"><caption>Vocabulário I–M</caption><thead><tr><th scope="col">Termo</th><th scope="col">Em palavras simples</th><th scope="col">Pergunta ou contraste</th></tr></thead><tbody>
+<tr><td>Inferência de tipo</td><td>Processo pelo qual o compilador determina informação de tipo a partir do contexto.</td><td>Omitir uma anotação não significa automaticamente escolher Dynamic.</td></tr>
+<tr><td>Instância</td><td>Valor concreto de uma classe criado ou recebido pelo programa.</td><td>Duas fichas podem pertencer à mesma classe e guardar dados diferentes.</td></tr>
+<tr><td>Int</td><td>Tipo para quantidades inteiras.</td><td>Os dígitos entre aspas são uma String e não passam a ser inteiros só por parecerem números.</td></tr>
+<tr><td>Interface</td><td>Contrato nominal de operações que uma implementação se compromete a fornecer.</td><td>Descreve o que o cliente pode pedir, sem exigir uma única implementação para todos os tipos.</td></tr>
+<tr><td>Iterador</td><td>Objeto ou protocolo usado para avançar pelos elementos de uma sequência.</td><td>Uma iteração segue os passos disponíveis; não implica que qualquer coleção ofereça índices numéricos.</td></tr>
+<tr><td>Literal</td><td>Valor escrito diretamente na fonte, como um inteiro, uma string ou true.</td><td>Um literal aparece no código; uma entrada do terminal só chega durante a execução.</td></tr>
+<tr><td>Macro</td><td>Código empregado durante a compilação para examinar ou produzir construções do programa.</td><td>A fase de macro não é uma função comum executada pelo usuário ao abrir o aplicativo final.</td></tr>
+<tr><td>Mapa</td><td>Coleção de associações entre chaves e valores.</td><td>Consultar uma chave é diferente de pedir o elemento numa posição de array.</td></tr>
+<tr><td>Metadado</td><td>Anotação associada a uma declaração para um leitor ou fase específica.</td><td>Pergunte se o consumidor é o compilador, uma ferramenta ou a reflexão em execução.</td></tr>
+<tr><td>Método</td><td>Função declarada como membro de um tipo.</td><td>Um método de instância é chamado no objeto; uma operação estática usa o tipo como fornecedor.</td></tr>
+<tr><td>Módulo</td><td>Unidade ligada a um arquivo .hx, que pode declarar um ou mais tipos.</td><td>Quando uma declaração secundária tem outro nome, seu caminho pode incluir pacote, módulo e tipo.</td></tr>
+</tbody></table></div>
+<h3>Mesmo tipo, duas fichas com dados diferentes</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="instancia">class Ficha {
+  public var nome:String;
+  public function new(nome:String) this.nome = nome;
+}
+class Main {
+  static function main() {
+    var a = new Ficha(&quot;lima&quot;);
+    var b = new Ficha(&quot;uva&quot;);
+    Sys.println(a.nome);
+    Sys.println(b.nome);
+  }
+}</pre>
+<pre class="term" data-exemplo="instancia" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima
+uva</pre>
+<p>A declaração é uma só, mas os resultados pertencem às instâncias construídas com argumentos diferentes. O teste não precisa imprimir um endereço de memória.</p>
+</section>
+<section id="n-r"><h2>N até R: de null ao runtime</h2>
+<p>Este é o grupo que costuma aparecer em relatos de integração: o nome do pacote pode estar certo e o valor estar ausente; a fonte pode ter compilado e o runtime correto ainda não ter sido iniciado.</p>
+<div class="table-wrap"><table class="ref"><caption>Vocabulário N–R</caption><thead><tr><th scope="col">Termo</th><th scope="col">Em palavras simples</th><th scope="col">Pergunta ou contraste</th></tr></thead><tbody>
+<tr><td>Null</td><td>Valor de ausência; Null com parâmetro expressa uma possibilidade de nulidade nos contextos apropriados.</td><td>Ausência de informação não é a mesma coisa que zero, false ou string vazia.</td></tr>
+<tr><td>Objeto</td><td>Valor com estrutura e campos, como uma instância de classe ou um registro simples conforme o contexto.</td><td>Dois valores com campos equivalentes não precisam compartilhar identidade em memória.</td></tr>
+<tr><td>Operador</td><td>Sinal ou construção que aplica uma operação a um ou mais operandos.</td><td>Somar quantidades e juntar textos podem usar sinais parecidos com significados distintos.</td></tr>
+<tr><td>Pacote</td><td>Parte do espaço de nomes e do caminho que agrupa módulos.</td><td>O pacote feira e o módulo Etiqueta são partes diferentes de feira.Etiqueta.</td></tr>
+<tr><td>Parâmetro</td><td>Nome e contrato declarados por uma função para receber um argumento.</td><td>Uma função pode definir um parâmetro e receber muitos argumentos diferentes ao ser chamada em momentos distintos.</td></tr>
+<tr><td>Pilha</td><td>Política em que a remoção recupera primeiro a inserção mais recente.</td><td>É diferente da fila de atendimento comum, que preserva a ordem de chegada.</td></tr>
+<tr><td>Ponto de entrada</td><td>Local de onde começa a aplicação segundo a configuração escolhida.</td><td>Informar Main ao compilador não exige escrever todo o sistema dentro de main.</td></tr>
+<tr><td>Propriedade</td><td>Campo que pode controlar acesso e atualização pela forma declarada.</td><td>Uma leitura com aparência de campo pode passar por regras próprias de acesso.</td></tr>
+<tr><td>Referência</td><td>Forma de um nome ou valor apontar para algo já existente, conforme o contexto.</td><td>Diferencie mudar o conteúdo de um objeto compartilhado de atribuir outro objeto à variável.</td></tr>
+<tr><td>Retorno</td><td>Valor entregue pela chamada ao código que a solicitou.</td><td>Retornar uma string não é automaticamente enviá-la ao terminal.</td></tr>
+<tr><td>Runtime</td><td>Ambiente que executa o programa ou o produto gerado.</td><td>Node executa certos programas JS de console; uma página com DOM exige um ambiente de navegador.</td></tr>
+</tbody></table></div>
+<h3>Distinguir ausência de zero</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="nulo">class Main {
+  static function main() {
+    var quantidade:Null&lt;Int&gt; = null;
+    Sys.println(quantidade == null);
+    quantidade = 0;
+    Sys.println(quantidade == null);
+  }
+}</pre>
+<pre class="term" data-exemplo="nulo" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>Zero é um valor conhecido de contagem; null representa ausência nos termos deste exemplo. A diferença é observável sem examinar a aparência de um objeto.</p>
+</section>
+<section id="s-z"><h2>S até Z: representação, tipos e valores</h2>
+<p>Consulte este grupo quando duas palavras parecerem sinônimas por mostrarem a mesma saída para um caso pequeno. O que cada uma promete ao próximo trecho do programa?</p>
+<div class="table-wrap"><table class="ref"><caption>Vocabulário S–Z</caption><thead><tr><th scope="col">Termo</th><th scope="col">Em palavras simples</th><th scope="col">Pergunta ou contraste</th></tr></thead><tbody>
+<tr><td>Serialização</td><td>Transformação de valores em uma representação que outro componente compatível poderá guardar ou interpretar.</td><td>Gerar uma string não salva, criptografa nem valida automaticamente seu conteúdo.</td></tr>
+<tr><td>String</td><td>Tipo para texto.</td><td>O código de etiqueta 04 pode precisar permanecer como texto para preservar o zero inicial.</td></tr>
+<tr><td>Tipo</td><td>Informação que descreve quais valores e operações podem participar de determinado contrato.</td><td>O tipo informa o que é permitido; um valor concreto informa o que chegou nesta execução.</td></tr>
+<tr><td>Typedef</td><td>Nome alternativo para um tipo ou para uma forma estrutural declarada.</td><td>Dar outro nome não cria por si uma unidade incompatível com o tipo original, como poderia fazer um abstract.</td></tr>
+<tr><td>Unificação</td><td>Processo que verifica ou estabelece compatibilidades de tipo requeridas em um contexto.</td><td>Ao fornecer uma estrutura a uma função, quais garantias a entrada exige e o valor oferecido possui?</td></tr>
+<tr><td>Valor</td><td>Dado concreto que uma expressão produz ou que uma variável contém.</td><td>O valor sete pode viajar entre funções sem que a palavra Int seja impressa no terminal.</td></tr>
+<tr><td>Variável</td><td>Nome ligado a um valor no escopo correspondente, com regras de declaração e mudança.</td><td>Uma nova atribuição substitui o valor associado ao nome, não reescreve todas as impressões antigas.</td></tr>
+<tr><td>Vetor</td><td>Nesta referência, haxe.ds.Vector é uma coleção de comprimento fixado na construção.</td><td>Não confunda o número de casas com as chaves inteiras dispersas de um IntMap.</td></tr>
+<tr><td>Void</td><td>Tipo de retorno usado quando a operação não fornece um valor útil ao chamador.</td><td>Ela ainda pode ter um efeito, como escrever no terminal ou alterar um acumulador.</td></tr>
+</tbody></table></div>
+<h3>Dar um nome à forma de uma ficha</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="typedef">typedef Ficha = { var nome:String; var caixas:Int; }
+class Main {
+  static function main() {
+    var f:Ficha = {nome:&quot;lima&quot;,caixas:2};
+    Sys.println(f.nome + &quot;:&quot; + f.caixas);
+  }
+}</pre>
+<pre class="term" data-exemplo="typedef" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima:2</pre>
+<p>O typedef dá nome a uma estrutura com dois campos. A saída comunica dados concretos e não pretende exibir a identidade de uma classe.</p>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>Use as caixas para distinguir os significados em código. Na primeira, a função e o argumento têm papéis diferentes. Na segunda, a chave de um mapa não é a posição em que sua entrada foi cadastrada.</p>
+<h3>Trocar o argumento sem alterar a definição</h3><div class="tryhaxe" data-goal="10" data-stdin=""><p class="try-task"><strong>Missão:</strong> A função já multiplica por dois. A nova chamada precisa produzir dez. Altere o argumento, não a fórmula que define o comportamento de todas as chamadas.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">class Regras { public static function dobro(n:Int):Int return n*2; }
+class Main {
+  static function main() {
+    Sys.println(Regras.dobro(3));
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Regras { public static function dobro(n:Int):Int return n*2; }
+class Main {
+  static function main() {
+    Sys.println(Regras.dobro(5));
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>O valor entre os parênteses no ponto de chamada será recebido pelo parâmetro n.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+10</pre></details>
+<h3>Escolher a chave, não a ordem de chegada</h3><div class="tryhaxe" data-goal="uva" data-stdin=""><p class="try-task"><strong>Missão:</strong> Consulte a chave nove do mapa, mantendo as duas associações originais e a política de consulta. Não escreva o nome da fruta diretamente na impressão.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var m = new haxe.ds.IntMap&lt;String&gt;();
+    m.set(3,&quot;lima&quot;); m.set(9,&quot;uva&quot;);
+    Sys.println(m.get(3));
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var m = new haxe.ds.IntMap&lt;String&gt;();
+    m.set(3,&quot;lima&quot;); m.set(9,&quot;uva&quot;);
+    Sys.println(m.get(9));
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>Os inteiros são identificadores das entradas. Um mapa com duas entradas não precisa limitar suas chaves a zero e um.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+uva</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete a palavra que dá outro nome à forma estrutural deste exemplo.</p><div class="ex-code"><input aria-label="Declaração de nome de tipo" data-answer="typedef"> Ficha = { var nome:String; }</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">A função entregou texto com return e o terminal ficou vazio. Qual distinção explica isso?</p><label><input type="radio" name="q-glossario"> Pacote e módulo são sempre a mesma coisa.</label><label><input type="radio" name="q-glossario"> Retornar um valor e imprimi-lo são ações diferentes.</label><label><input type="radio" name="q-glossario"> O valor não pode ser de tipo String.</label></div><details><summary>Por quê?</summary><p>O chamador precisa escolher um destino para o valor devolvido. O retorno por si não é um comando de apresentação.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Para fixar um termo, escreva uma frase usando seu contraste mais próximo e faça um pequeno teste que possa separar as duas ideias. Se precisar da sintaxe completa ou da abrangência por plataforma, consulte a aula especializada ou a API em vez de esticar uma definição curta além de seu propósito.</p><ul><li><a href="ref-tipos.html">Referência de tipos</a></li><li><a href="ref-palavras.html">Referência de palavras-chave</a></li><li><a href="ref-stdlib.html">Biblioteca padrão</a></li><li><a href="https://haxe.org/manual/types.html">Manual Haxe: tipos</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

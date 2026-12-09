@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serializar valores com haxe.Serializer | Guia Haxe</title>
+<meta name="description" content="Gere a representação Haxe de um valor ou de uma sequência, entenda o papel de toString e confira o conteúdo sem depender da ordem de campos.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Serializar valores com haxe.Serializer</h1><p class="lead">A banca fecha, mas a contagem precisa continuar amanhã. Serializar é transformar os dados em uma representação que pode ser guardada ou transportada. É uma etapa antes de salvar: produzir uma string não grava um arquivo, não protege o conteúdo e não substitui um contrato entre quem escreve e quem lê.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Vamos empacotar pequenas fichas da feira usando o formato próprio de Haxe. O escritor será haxe.Serializer. O leitor complementar aparecerá brevemente para verificar nossas saídas e terá sua própria aula em seguida. Os exemplos usam valores simples e fontes conhecidas. Não existe serviço de rede nem armazenamento permanente escondido por trás das chamadas.</p>
+<p>A palavra serializar costuma lembrar uma sequência. Aqui ela descreve a mudança de uma forma que seu programa utiliza em memória para outra forma, escrita como caracteres, que outra etapa pode receber. Ver o número doze na tela e criar uma representação que um leitor Haxe pode reconhecer como inteiro não são a mesma coisa. O protocolo carrega informação de estrutura e de tipo, não apenas um desenho bonito para pessoas.</p>
+<p>O formato próprio de Haxe também não é JSON. Um consumidor que espera JSON não compreenderá automaticamente o resultado deste escritor. Antes de escolher o formato, pergunte quem vai ler os dados, que tipos devem sobreviver à viagem e por quanto tempo produtor e consumidor precisarão manter compatibilidade. Para a oficina da aula, ambos os lados são programas Haxe conhecidos. A string não oferece sigilo por estar menos legível. Não use a serialização como substituta de autorização, privacidade ou validação do conteúdo.</p>
+</section>
+<section id="passo-1"><h2>1. Gerar a representação de um valor por vez</h2>
+<p>A forma mais curta é chamar run na classe do serializador. Cada chamada recebe um valor independente e devolve uma string pronta. Execute três chamadas separadas para comparar um inteiro zero, um inteiro diferente de zero e uma palavra curta. O pedido de impressão está fora da função do serializador. Pergunte se as três representações precisam começar da mesma forma apenas porque serão mostradas no mesmo terminal.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run(0));
+    Sys.println(haxe.Serializer.run(12));
+    Sys.println(haxe.Serializer.run(&quot;lua&quot;));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>haxe.Serializer</code></dt><dd>Classe que produz uma representação no formato de serialização Haxe. Está na biblioteca padrão, sem precisar solicitar uma instalação adicional.</dd>
+<dt><code>run(...)</code></dt><dd>Forma conveniente de receber um valor único e obter sua representação pronta. As chamadas independentes não partilham um fluxo acumulado por nós.</dd>
+<dt><code>0, 12 e &quot;lua&quot;</code></dt><dd>Três entradas escolhidas para mostrar que o formato distingue valores e espécies. O desenho humano de um valor não é uma descrição suficiente de sua codificação.</dd>
+<dt><code>Sys.println</code></dt><dd>Mostra o documento gerado para fins de estudo. O programa continuaria podendo usar a string sem mostrar nada e sem gravá-la automaticamente em disco.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+z
+i12
+y3:lua</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>As três grafias foram obtidas do Haxe real. Zero tem uma representação compacta própria neste formato, o inteiro doze aparece com seu indicador e a string conserva informação de texto. Não é necessário decorar uma tabela inteira de marcas para usar a biblioteca. A comparação serve para mostrar que imprimir simplesmente doze como relatório humano não é uma regra geral para produzir um documento do serializador. Os exemplos de palavra usam caracteres simples; não transforme a aparência do três em uma fórmula caseira para medir ou codificar qualquer sequência Unicode.</p>
+</section>
+<section id="passo-2"><h2>2. Preservar a ordem de uma lista</h2>
+<p>A rota da banca visita primeiro o setor da lima e depois o da uva. Outra rota faz o contrário. As duas possuem exatamente os mesmos elementos, mas não representam a mesma sequência. Vamos serializar as listas separadamente. Ao comparar as saídas, procure as duas palavras no interior de cada representação sem assumir que toda estrutura Haxe será percorrida na mesma ordem que uma lista.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run([&quot;lima&quot;,&quot;uva&quot;]));
+    Sys.println(haxe.Serializer.run([&quot;uva&quot;,&quot;lima&quot;]));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ay4:limay3:uvah
+ay3:uvay4:limah</pre>
+<p>A ordem das posições do array é parte dos dados. O resultado conserva a diferença entre iniciar pela lima e iniciar pela uva. Você não precisa cortar pedaços da string para recuperar os elementos; o leitor complementar conhece o formato. Separar o texto usando dois pontos ou procurar o primeiro h seria frágil, pois caracteres também podem fazer parte dos dados e o protocolo contém outras representações. Para um objeto com campos nomeados, a pergunta de teste deve ser diferente: verifique as associações pelo nome, não uma ordem arbitrária de propriedades.</p>
+</section>
+<section id="passo-3"><h2>3. Escrever dois valores em uma única sequência</h2>
+<p>O depósito decidiu enviar uma contagem seguida da palavra que identifica a prateleira. Na forma com instância, crie um serializador e faça duas chamadas a serialize no mesmo objeto. A primeira não precisa devolver uma string, pois a instância mantém o resultado acumulado. Quando a sequência estiver completa, consulte toString. Antes de rodar, indique qual instrução de fato produz a linha que o terminal mostra.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var gravador = new haxe.Serializer();
+    gravador.serialize(2);
+    gravador.serialize(&quot;lua&quot;);
+    var documento = gravador.toString();
+    Sys.println(documento);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+i2y3:lua</pre>
+<p>Há um único fluxo com dois valores em uma ordem escolhida. O consumidor correspondente precisa saber que a primeira leitura representa uma quantidade e a segunda representa o nome. Um único run é uma boa ferramenta para um valor principal; para mensagens que crescem, você também pode organizar os dados em um registro com campos nomeados em vez de depender de posições consecutivas. Não junte manualmente resultados de instâncias diferentes esperando imitar todo o estado de um serializador que trabalhou continuamente. O serviço de escrita já conhece o contexto correspondente à sua própria sequência.</p>
+<h3>Experimente: Registrar o inteiro e não a palavra com o mesmo desenho</h3>
+<p>As representações da string formada por algarismos e do inteiro correspondente devem ser diferentes para que o leitor possa recuperar os significados corretos. A primeira tentativa é um documento válido, mas sobre o valor errado.</p>
+<div class="tryhaxe" data-goal="i12"><p class="try-task"><strong>Missão:</strong> O relatório quer o documento que representa o inteiro doze. Mantenha a chamada ao serializador e troque a natureza do valor entregue, sem escrever as marcas do formato diretamente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run(&quot;12&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run(12));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Algarismos dentro de aspas formam texto. O consumidor precisa receber uma contagem inteira nesta atividade.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+y2:12</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+i12</pre>
+<p>A versão corrigida entrega um inteiro ao mesmo escritor. O protocolo escolhe as marcas adequadas sem pedir que o programador imite seu formato à mão.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Entender por que uma palavra repetida não precisa ser copiada por extenso</h2>
+<p>A lista do balcão guarda a palavra uva duas vezes, em duas posições reais. O escritor do formato pode registrar o texto uma vez e fazer referência a uma ocorrência anterior quando a mesma string aparece outra vez. Observe o documento e depois a lista restaurada, exibida pelas duas posições. O formato observado no laboratório e a informação da aplicação são coisas relacionadas, mas não idênticas.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var origem = [&quot;uva&quot;,&quot;uva&quot;];
+    var documento = haxe.Serializer.run(origem);
+    Sys.println(documento);
+    var volta:Array&lt;String&gt; = haxe.Unserializer.run(documento);
+    Sys.println(volta.length);
+    Sys.println(volta.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ay3:uvaR0h
+2
+uva,uva</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>A palavra visível uma única vez dentro do documento não significa que a segunda posição foi perdida. A sequência restaurada contém dois elementos e a ordem continua definida. Contar ocorrências de um pedaço de texto na representação não é um teste confiável para medir a quantidade de dados de um programa. Este exemplo fala da representação de strings repetidas nesse formato. Ele não exige compartilhar uma instância de objeto nem usa a identidade em memória como resultado esperado. O teste observa valores que o domínio consegue explicar.</p>
+<h3>Experimente: Escrever a segunda peça da sequência</h3>
+<p>O pedido determina quantidade e ordem de valores. Marque os dois lugares do fluxo no papel antes de escolher onde inserir a nova chamada.</p>
+<div class="tryhaxe" data-goal="i2y3:lua"><p class="try-task"><strong>Missão:</strong> O contrato exige primeiro o inteiro dois e depois a palavra lua no mesmo fluxo. Acrescente a escrita da palavra antes de consultar a instância. Não concatene representações feitas por chamadas separadas.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var g = new haxe.Serializer();
+    g.serialize(2);
+    Sys.println(g.toString());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var g = new haxe.Serializer();
+    g.serialize(2);
+    g.serialize(&quot;lua&quot;);
+    Sys.println(g.toString());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Encontre a posição entre a primeira chamada a serialize e a consulta final com toString.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+i2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+i2y3:lua</pre>
+<p>Agora ambas as escritas pertencem à mesma instância, em ordem. Consultar a representação antes da segunda escrita teria observado apenas o trecho já acumulado naquele momento.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Conferir dados de um registro sem exigir uma ordem física de chaves</h2>
+<p>A ficha final tem um setor e uma contagem. Vamos gerar o documento, lê-lo do lado de conferência e escolher explicitamente quais campos produzirão o relatório. Não vamos comparar a string inteira desse objeto com uma sequência de propriedades escrita de memória. Pergunte qual informação o consumidor precisa conservar, e transforme essa informação em duas verificações legíveis.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var origem = {setor:&quot;sul&quot;,caixas:2};
+    var escrito = haxe.Serializer.run(origem);
+    var volta:Dynamic = haxe.Unserializer.run(escrito);
+    Sys.println(volta.setor);
+    Sys.println(volta.caixas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul
+2</pre>
+<p>A saída confirma o texto do setor e a contagem. Ela não significa que a variável restaurada esteja no mesmo endereço, nem que qualquer outro programa de qualquer versão aceitará o documento automaticamente. Uma mudança no modelo pode exigir política de migração e testes com exemplos antigos. Se os dados precisarem sobreviver a muitas versões, registre quais campos são obrigatórios e como lidar com os que não existiam em versões anteriores. Um teste de ida e volta entre escritor e leitor da mesma versão é útil, mas não prova toda compatibilidade futura.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Escolha o contrato antes da API. Um cliente fora do ecossistema Haxe pode já ter um leitor JSON, mas não conhecer este formato. Dois programas Haxe controlados pela mesma equipe podem se beneficiar de uma representação adequada aos tipos que trocarão. Uma sequência de valores independentes exige acordo de ordem; uma ficha com nomes explícitos facilita certas mudanças. A familiaridade com um método curto não é justificativa para escolher um formato inadequado ao consumidor.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: um valor, uma sequência ou outro formato</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Há um único valor Haxe para enviar a um leitor compatível.</td><td>Usar a operação run e guardar a string devolvida.</td><td>A mensagem se explica como uma raiz única e não exige acumular etapas diferentes de escrita.</td></tr>
+<tr><td>O protocolo foi definido como uma série ordenada de valores.</td><td>Usar uma instância, chamar serialize na ordem e consultar toString.</td><td>O leitor sabe quantos valores ler e qual papel atribuir a cada um.</td></tr>
+<tr><td>O objetivo é conversar com ferramentas que falam JSON.</td><td>Preferir um formato combinado com essas ferramentas.</td><td>A interoperabilidade importa mais que a conveniência das marcas de serialização próprias de Haxe.</td></tr>
+<tr><td>O consumidor precisa de campos nomeados com vida longa.</td><td>Planejar um registro e testar a restauração dos campos de negócio.</td><td>Uma comparação textual de detalhes internos não substitui o contrato dos dados ou a compatibilidade entre versões.</td></tr>
+</tbody></table></div>
+<p>Não use a aparência compacta como garantia de tamanho mínimo em todas as entradas. Tipos de dados, repetições e a forma da estrutura influenciam o resultado. Se o custo de armazenamento for importante, meça com amostras do uso real sem incluir dados pessoais nem depender da identidade de objetos. Aqui o critério principal é mais simples: um leitor compatível deve reconstruir a informação que os exercícios pedem.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Uma falha no compilador pode indicar que a escrita foi solicitada de uma forma que a API não oferece. Nenhuma das três tentativas recusadas abaixo chega a produzir um documento válido. Leia a assinatura antes de investigar a representação. No último caso o documento é criado, mas o programa fica silencioso porque não definiu o destino do texto.</p>
+<h3>Esperar que a operação acumuladora devolva a string pronta</h3>
+<p>O serializador com estado recebeu um inteiro. A tentativa usa o retorno de serialize como se ele já fosse uma string. Na forma com instância, porém, a operação escreve no estado interno e não fornece um valor textual como retorno.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var s = new haxe.Serializer();
+    var texto:String = s.serialize(3);
+    Sys.println(texto);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-39 : Void should be String</pre>
+<p>Faça a escrita em uma instrução e consulte a representação em outra. No exemplo corrigido, toString devolve o conteúdo acumulado. Essa separação permite acrescentar outros valores antes de decidir que o documento está pronto para um destino. A forma curta run também seria possível para este único inteiro.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var s = new haxe.Serializer();
+    s.serialize(3);
+    var texto = s.toString();
+    Sys.println(texto);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+i3</pre>
+</details>
+<h3>Solicitar a forma curta sem indicar o conteúdo</h3>
+<p>O método run precisa de um valor principal. Não informar nenhum argumento não significa serializar zero, false, null ou uma lista vazia. Essas alternativas são dados diferentes e o programa deve indicar qual deles escolheu.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-38 : Not enough arguments, expected v:Dynamic</pre>
+<p>Forneça explicitamente o valor que faz parte do contrato. A correção usa zero porque pretende registrar uma contagem nula no sentido numérico de nenhuma unidade, e não uma ausência de dado. Se a aplicação distinguisse zero de null, misturar os dois valores seria um erro importante.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run(0));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+z</pre>
+</details>
+<h3>Confundir serializar com um método de gravação de arquivo</h3>
+<p>A classe foi encontrada, mas o cliente pede uma função chamada gravar que ela não oferece. Além da grafia, existe uma diferença de responsabilidade: produzir o documento e persistir um arquivo são etapas diferentes.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.gravar(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 33-39 : Class&lt;haxe.Serializer&gt; has no field gravar</pre>
+<p>Para obter a representação de um valor, use run. Se o projeto de fato precisar de armazenamento permanente, outra camada da aplicação deve receber a string e gravá-la no lugar autorizado. Este programa só demonstra a geração, de modo que sua saída aparece no terminal e nenhuma escrita de arquivo é necessária.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    Sys.println(haxe.Serializer.run(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+i3</pre>
+</details>
+<h3>Produzir o documento e não escolher um destino</h3>
+<p>O valor foi entregue ao escritor e o resultado foi guardado em uma variável local. O trabalho ocorreu sem que o texto saísse do programa. Não confunda uma execução sem linha de terminal com uma impossibilidade de serializar o valor.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var texto = haxe.Serializer.run(&quot;lua&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Acrescente uma impressão da variável para observar a representação nesta atividade. Um programa real poderia comparar a string, entregá-la a outro componente ou persistir seus dados com autorização; nenhuma dessas ações é uma consequência automática de chamar o serializador.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var texto = haxe.Serializer.run(&quot;lua&quot;);
+    Sys.println(texto);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+y3:lua</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao diagnosticar o fluxo, anote o dado de entrada, o escritor escolhido, a string resultante e o consumidor que deve interpretá-la.</p>
+<dl><dt>Valor principal</dt><dd>É o argumento da forma curta run. A representação produzida pertence ao formato Haxe, não a JSON nem à saída humana padrão de cada objeto.</dd>
+<dt>Instância acumuladora</dt><dd>Mantém as escritas sucessivas. O método serialize faz a escrita, enquanto toString permite consultar o material acumulado.</dd>
+<dt>Sequência acordada</dt><dd>Quando vários valores entram em ordem, o leitor precisa respeitar esse acordo. Um registro nomeado pode ser mais fácil de evoluir em alguns protocolos.</dd>
+<dt>Prova de comportamento</dt><dd>Verifique os valores relevantes que retornam da leitura, não a identidade em memória nem a ordem acidental de propriedades nomeadas.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a operação que consulta o texto acumulado por uma instância do escritor.</p><div class="ex-code">gravador.<input aria-label="Método de consulta da representação" data-answer="toString">()</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Qual fato está garantido logo depois de run devolver sua string?</p>
+<label><input type="radio" name="revisao-serializer"> Um arquivo permanente foi criado na máquina.</label>
+<label><input type="radio" name="revisao-serializer"> Os dados ficaram secretos por estarem codificados.</label>
+<label><input type="radio" name="revisao-serializer"> Existe uma representação em memória que pode ser entregue a outra etapa.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O escritor transforma o valor e devolve uma string. Persistência e proteção são responsabilidades separadas, com seus próprios contratos e verificações.</p>
+<p>Uma boa revisão deve conseguir mostrar a linha que escreve o arquivo se o requisito exigir persistência. A presença de uma string local não basta para demonstrar esse efeito.</p>
+</details>
+<h3>Escolha um contrato que sobreviva à troca de turno</h3>
+<p>O turno da manhã quer deixar para a tarde o nome da banca, a quantidade de caixas e uma lista ordenada de paradas. Proponha uma estrutura para a mensagem e diga quais pontos o teste de ida e volta deveria comparar. Depois explique por que comparar somente o tamanho da string escrita seria uma prova fraca de que a entrega está correta.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Uma ficha com campos nomeados para banca, quantidade e paradas torna o contrato mais legível. O teste deve conferir a palavra da banca, a quantidade inteira e a sequência das paradas por posição. Duas mensagens diferentes podem ter o mesmo tamanho; uma representação mais curta também pode preservar dados repetidos corretamente. A prova relevante está no significado recuperado, não na coincidência do número de caracteres ou no endereço de uma lista antiga em memória.</p>
+</details>
+<h3>Experimente: Verificar a quantidade depois da viagem</h3>
+<p>Uma restauração válida pode ainda alimentar um relatório incorreto se o cliente perguntar pelo campo errado. Este exercício mantém produção e leitura fixas e muda somente a verificação final.</p>
+<div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Missão:</strong> O documento contém setor e caixas. O teste pede a contagem restaurada. Altere a consulta final ao campo apropriado, sem depender de como os nomes foram ordenados no documento.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var o = {setor:&quot;sul&quot;,caixas:2};
+    var d = haxe.Serializer.run(o);
+    var volta:Dynamic = haxe.Unserializer.run(d);
+    Sys.println(volta.setor);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var o = {setor:&quot;sul&quot;,caixas:2};
+    var d = haxe.Serializer.run(o);
+    var volta:Dynamic = haxe.Unserializer.run(d);
+    Sys.println(volta.caixas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A comparação é sobre um dado de negócio. Você não precisa recortar nem reescrever a string intermediária para obter o resultado.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>A resposta numérica vem da propriedade caixas depois da restauração. Não foi feita nenhuma suposição sobre o primeiro campo escrito no documento.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O serializador produz uma representação Haxe. Uma chamada curta atende um valor, e uma instância permite acumular uma sequência antes de consultar seu texto.</p>
+<p>Escolha o formato pensando no leitor. Não use serialização como sinônimo de gravação, de criptografia ou de garantia ilimitada de compatibilidade. Testes com valores simples revelam o tipo e a ordem sem depender de detalhes instáveis. Quando o contrato tiver campos nomeados, verifique esses campos por nome e teste explicitamente a sequência apenas onde ela for parte da informação.</p>
+<p>Na próxima aula usaremos o leitor complementar para restaurar valores e tratar registros próprios incompletos ou incompatíveis.</p>
+<p>Para consultar: <a href="https://api.haxe.org/haxe/Serializer.html">API Haxe 4.3.7: haxe.Serializer</a> (documentação oficial).</p>
+<p>Veja também: <a href="https://api.haxe.org/haxe/Unserializer.html">API Haxe 4.3.7: haxe.Unserializer</a>.</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

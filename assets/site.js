@@ -198,6 +198,10 @@ var NIVEIS = [
             "Procurar e recortar texto com métodos de String"
           ],
           [
+            "stringtools.html",
+            "Tratar espaços e prefixos com StringTools"
+          ],
+          [
             "conversoes.html",
             "Converter valores com Std"
           ],
@@ -499,6 +503,10 @@ var NIVEIS = [
           [
             "json.html",
             "Ler e gerar dados com haxe.Json"
+          ],
+          [
+            "reflect-type.html",
+            "Inspecionar campos e tipos com Reflect e Type"
           ],
           [
             "serializer.html",

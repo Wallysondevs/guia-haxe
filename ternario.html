@@ -1,15 +1,14 @@
-<!doctype html>
-<html lang="pt-BR"><head>
+<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>O operador condicional ternário | Guia Haxe</title><meta name="description" content="O painel da oficina precisa guardar uma de duas palavras: “agora” ou “esperar”. Você não quer desenhar duas telas nem executar duas tarefas; só precisa escolher o texto que vai na mesma etiqueta.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · ESCOLHAS E REPETIÇÕES</p>
-<h1>O operador condicional ternário</h1><p class="lead">O painel da oficina precisa guardar uma de duas palavras: “agora” ou “esperar”. Você não quer desenhar duas telas nem executar duas tarefas; só precisa escolher o texto que vai na mesma etiqueta.</p></header><p>O operador ternário é uma expressão de três partes: condição, valor para verdadeiro e valor para falso. Ele devolve o valor escolhido, que você pode guardar ou passar a outra função. Vamos observar também qual parte realmente é executada.</p>
-<section><h2 id="primeiro">Escolher um valor e guardá-lo</h2><p>A fila começa sem espera e depois passa a oito minutos. O programa preenche a mesma variável duas vezes, decidindo a etiqueta a partir do número de minutos naquele momento.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>O operador condicional ternário</h1><p class="lead">O painel da oficina precisa guardar uma de duas palavras: “agora” ou “esperar”. Você não quer desenhar duas telas nem executar duas tarefas; só precisa escolher o texto que vai na mesma etiqueta.</p></header>
+<p>O operador ternário é uma expressão de três partes: condição, valor para verdadeiro e valor para falso. Ele devolve o valor escolhido, que você pode guardar ou passar a outra função. Vamos observar também qual parte realmente é executada.</p>
+<section><h2 id="ideia">A ideia</h2><p>A oficina imprime uma etiqueta para cada pedido. Se ele está pronto, a etiqueta diz “retirar”. Se ainda está em preparo, diz “aguardar”. Nos dois casos o passo seguinte é o mesmo: guardar a palavra escolhida para imprimir no recibo. Não há necessidade de manter duas listas de recibos. Existe uma informação de entrada, a situação do pedido, e um valor de saída, o texto que corresponde àquela situação.</p>
+<p>O operador ternário se chama assim porque tem três partes. A primeira é a pergunta. A segunda é o valor escolhido quando a resposta é verdadeira. A terceira é o valor escolhido quando a resposta é falsa. A expressão inteira produz um valor. Ela não escreve sozinha no terminal e não fica observando a entrada depois da escolha. Para aprender a lê-la, anote cada parte em sua própria linha no papel antes de tentar resumir tudo numa só frase.</p></section>
+<section><h2 id="passo-1">1. Escolher um valor e guardá-lo</h2><p>A fila começa sem espera e depois passa a oito minutos. O programa preenche a mesma variável duas vezes, decidindo a etiqueta a partir do número de minutos naquele momento.</p><p>Olhe para o ponto de interrogação e encontre a pergunta completa à sua esquerda. Vá até os dois-pontos para descobrir o primeiro texto. Só depois leia a alternativa restante. Na segunda metade do arquivo o tempo de espera muda. O nome que guarda a etiqueta é o mesmo. Procure qual instrução pede uma escolha nova, em vez de supor que alterar os minutos já alteraria também o texto.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
   static function main() {
     var minutos = 0;
     var etiqueta = minutos == 0 ? &quot;agora&quot; : &quot;esperar&quot;;
@@ -18,34 +17,39 @@
     etiqueta = minutos == 0 ? &quot;agora&quot; : &quot;esperar&quot;;
     Sys.println(etiqueta);
   }
-}</pre>
-<dl class="anatomy"><dt>minutos == 0</dt><dd>Primeira parte: a pergunta. A condição deve produzir <code>true</code> ou <code>false</code>.</dd>
-<dt>? &quot;agora&quot;</dt><dd>O ponto de interrogação abre a segunda parte: escolha este texto quando a resposta for verdadeira.</dd>
-<dt>: &quot;esperar&quot;</dt><dd>Os dois-pontos separam a terceira parte: este texto é usado quando a resposta for falsa.</dd></dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre><dl class="anatomy"><dt>minutos == 0</dt><dd>Primeira parte: a pergunta. A condição deve produzir <code>true</code> ou <code>false</code>.</dd><dt>? &quot;agora&quot;</dt><dd>O ponto de interrogação abre a segunda parte: escolha este texto quando a resposta for verdadeira.</dd><dt>: &quot;esperar&quot;</dt><dd>Os dois-pontos separam a terceira parte: este texto é usado quando a resposta for falsa.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
 agora
-esperar</pre><p>Na primeira avaliação, a espera é zero e a expressão produz “agora”. Depois que <code>minutos</code> muda, a linha de atribuição calcula a expressão outra vez. É por isso que a etiqueta passa a “esperar”: uma variável de texto não acompanha automaticamente as mudanças do número.</p></section>
-<section><h2 id="missao-1">Experimente: Escolher a placa da sala</h2>
-<div class="tryhaxe" data-goal="livre">
-<p class="try-task"><strong>Missão:</strong> Quando a atividade termina, a placa deve dizer <code>livre</code>, e não <code>ocupada</code>. Troque os dois valores de posição; mantenha o valor de <code>terminou</code>.</p>
-<pre class="script" data-file="Main.hx">class Main {
+esperar</pre><p>Na primeira avaliação, a espera é zero e a expressão produz “agora”. Depois que <code>minutos</code> muda, a linha de atribuição calcula a expressão outra vez. É por isso que a etiqueta passa a “esperar”: uma variável de texto não acompanha automaticamente as mudanças do número.</p><p>Se a fila estivesse parada em oito minutos quando o programa terminasse, o primeiro aviso ainda documentaria a abertura sem espera. Ele não volta atrás para mudar uma linha que já foi impressa. A etiqueta armazenada no fim corresponde à segunda avaliação. Para produzir um histórico do painel seria preciso registrar cada escolha. Para mostrar só a situação atual basta consultar depois que os dados mais recentes tiverem sido aplicados.</p></section>
+<section><h2 id="passo-2">2. Distinguir uma etiqueta guardada de uma condição atual</h2><p>Há dois lugares disponíveis quando o painel escolhe sua primeira palavra. Depois eles são ocupados. O arquivo imprime o texto antigo antes de calcular outro. Tente prever as duas palavras olhando em qual momento a condição de lugares positivos foi avaliada. Não procure uma mudança automática no nome que contém a etiqueta: ele guarda o resultado escolhido na última atribuição.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 2;
+    var sala = lugares &gt; 0 ? &quot;aberta&quot; : &quot;lotada&quot;;
+    lugares = 0;
+    Sys.println(sala);
+    sala = lugares &gt; 0 ? &quot;aberta&quot; : &quot;lotada&quot;;
+    Sys.println(sala);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aberta
+lotada</pre><p>A primeira impressão ainda mostra a resposta da abertura. A segunda reflete que agora não há lugares. Se o aplicativo exibir o texto antigo depois de registrar uma inscrição, não troque de posição as palavras sem investigar. Talvez a ordem das palavras esteja correta e só falte calcular a expressão de novo. Esse teste ajuda a separar dois defeitos que podem produzir uma mensagem inadequada na tela.</p><div class="tryhaxe" data-goal="livre"><p class="try-task"><strong>Experimente: Escolher a placa da sala.</strong> Quando a atividade termina, a placa deve dizer <code>livre</code>, e não <code>ocupada</code>. Troque os dois valores de posição; mantenha o valor de <code>terminou</code>.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
   static function main() {
     var terminou = true;
     var placa = terminou ? &quot;ocupada&quot; : &quot;livre&quot;;
     Sys.println(placa);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
   static function main() {
     var terminou = true;
     var placa = terminou ? &quot;livre&quot; : &quot;ocupada&quot;;
     Sys.println(placa);
   }
-}</pre>
-</div><details><summary>Uma pista</summary><p>Leia do começo: “terminou? então…; caso contrário…”. O primeiro texto vem logo depois do ponto de interrogação.</p></details></section>
-<section><h2 id="segundo">Só o lado escolhido é avaliado</h2><p>A função <code>anotar</code> escreve a cor que recebeu e devolve a mesma cor. Com isso você pode contar quantos lados da expressão foram avaliados. A última impressão apenas mostra o resultado que ficou guardado.</p>
-<pre class="file" data-file="Main.hx">class Main {
+}</pre></div><details><summary>Uma pista</summary><p>Leia do começo: “terminou? então…; caso contrário…”. O primeiro texto vem logo depois do ponto de interrogação.</p></details></section>
+<section><h2 id="passo-3">3. Só o lado escolhido é avaliado</h2><p>A função <code>anotar</code> escreve a cor que recebeu e devolve a mesma cor. Com isso você pode contar quantos lados da expressão foram avaliados. A última impressão apenas mostra o resultado que ficou guardado.</p><p>A função de anotação escreve primeiro a cor que recebeu e devolve essa mesma cor. Isso permite distinguir uma parte que foi apenas escrita no arquivo de uma parte realmente executada. Conte as duas chamadas possíveis dentro da expressão. Depois conte as mensagens de anotação que aparecem no terminal. Se você esperava duas, volte à pergunta: a expressão deve escolher uma cor, não preparar todos os resultados possíveis.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
   static function anotar(cor:String):String {
     Sys.println(&quot;separei &quot; + cor);
     return cor;
@@ -56,18 +60,33 @@ esperar</pre><p>Na primeira avaliação, a espera é zero e a expressão produz 
     Sys.println(cor);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
 separei verde
-verde</pre><p>A condição é falsa: apenas <code>anotar(&quot;verde&quot;)</code> é chamada. Por isso há uma única linha começando com “separei”. Se escolher um valor exigir várias ações encadeadas, escreva <code>if</code> e <code>else</code> em blocos; fica mais fácil localizar as ações do que escondê-las dentro de expressões compridas.</p></section>
-<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
-<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
-<tbody><tr><td>Colocar um rótulo entre dois textos</td><td><code>aberto ? &quot;sim&quot; : &quot;não&quot;</code></td><td>Os dois caminhos produzem texto.</td></tr>
-<tr><td>Calcular uma quantidade entre duas opções</td><td><code>faltou ? diferenca : 0</code></td><td>Os dois caminhos fornecem um número.</td></tr>
-<tr><td>Executar várias tarefas diferentes</td><td>Use <code>if</code> e <code>else</code> com chaves.</td><td>Cada ação ganha uma linha e fica visível.</td></tr></tbody></table></div>
-<section><h2 id="missao-2">Experimente: Calcular o que falta sem total negativo</h2>
-<div class="tryhaxe" data-goal="0&#10;2">
-<p class="try-task"><strong>Missão:</strong> O saldo pode ser igual ao necessário ou menor. Ajuste as duas expressões para devolver zero quando já houver o suficiente e a diferença quando faltar. A saída deve ter <code>0</code> e <code>2</code>, nessa ordem.</p>
-<pre class="script" data-file="Main.hx">class Main {
+verde</pre><p>A condição é falsa: apenas <code>anotar(&quot;verde&quot;)</code> é chamada. Por isso há uma única linha começando com “separei”. Se escolher um valor exigir várias ações encadeadas, escreva <code>if</code> e <code>else</code> em blocos; fica mais fácil localizar as ações do que escondê-las dentro de expressões compridas.</p><p>Quando a condição é falsa, a expressão não chama a função do lado verdadeiro só para depois jogar fora sua resposta. Essa diferença interessa quando as alternativas têm uma ação visível, como registrar uma reserva. Para simples etiquetas, valores diretos costumam ser mais fáceis de ler. Se a operação escolhida exigir avisos, alterações e verificações distintas, os blocos com comandos separados deixam o trabalho de cada caminho mais explícito.</p></section>
+<section><h2 id="passo-4">4. Escolher um cálculo em vez de uma palavra</h2><p>A transportadora precisa saber quantas caixas excedem a franquia. Quando o total não passa do limite, o excesso deve ser zero. Quando passa, o excesso é a diferença. Identifique o valor de saída: não é a quantidade total de caixas, nem uma palavra que afirme se houve excesso. É uma contagem numérica que será usada no cálculo da cobrança.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 14;
+    var limite = 10;
+    var excede = total &gt; limite ? total - limite : 0;
+    Sys.println(excede);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre><p>O total quatorze ultrapassa a franquia de dez em quatro. A alternativa verdadeira calcula a diferença a partir dos dois dados. Se no dia seguinte entrar outro total, a mesma fórmula continuará funcionando. Uma solução que simplesmente escrevesse quatro passaria no primeiro exemplo, mas falharia com uma entrega de outro tamanho. Por isso o exercício final usa duas medições e a tabela separa o limite de sua vizinhança.</p></section>
+<section><h2 id="passo-5">5. Conferir a escrita longa e a escrita curta</h2><p>O pedido comum recebe o código N e o urgente recebe R. O arquivo mostra a escolha com dois caminhos completos e depois com um ternário. As duas formas trabalham com o mesmo dado. Verifique a correspondência: o ramo do primeiro caso precisa usar o mesmo código que aparece após o ponto de interrogação. A alternativa restante deve concordar com o texto após os dois-pontos.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var urgente = false;
+    var codigo:String;
+    if (urgente) codigo = &quot;R&quot;;
+    else codigo = &quot;N&quot;;
+    Sys.println(codigo);
+    Sys.println(urgente ? &quot;R&quot; : &quot;N&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+N
+N</pre><p>As duas impressões dão o código de um pedido comum. Isso não prova sozinho que as duas versões concordem em todos os pedidos. Se alguém invertesse apenas a palavra do caminho urgente, o teste atual não perceberia. Ao trocar uma escrita por outra em um programa verdadeiro, teste um caso de cada lado. Se ambas forem curtas, escolha aquela que outra pessoa entenda sem precisar contar os sinais com o dedo.</p><div class="tryhaxe" data-goal="0&#10;2"><p class="try-task"><strong>Experimente: Calcular o que falta sem total negativo.</strong> O saldo pode ser igual ao necessário ou menor. Ajuste as duas expressões para devolver zero quando já houver o suficiente e a diferença quando faltar. A saída deve ter <code>0</code> e <code>2</code>, nessa ordem.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
   static function main() {
     var saldo = 5;
     var necessario = 5;
@@ -78,7 +97,7 @@ verde</pre><p>A condição é falsa: apenas <code>anotar(&quot;verde&quot;)</cod
     Sys.println(falta);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
   static function main() {
     var saldo = 5;
     var necessario = 5;
@@ -88,34 +107,123 @@ verde</pre><p>A condição é falsa: apenas <code>anotar(&quot;verde&quot;)</cod
     falta = saldo &lt; necessario ? necessario - saldo : 0;
     Sys.println(falta);
   }
+}</pre></div><details><summary>Uma pista</summary><p>No caminho em que <code>saldo &lt; necessario</code> é verdadeiro, a falta é <code>necessario - saldo</code>; no outro é zero.</p></details>
+<h3>Medir o excesso sem cobrar pela franquia</h3><p>O limite desta bancada é dez. A tabela executa uma variedade de entregas usando a mesma expressão do primeiro arquivo. Para cada uma, marque se a condição escolhe a diferença ou o zero. Depois compare o número impresso com a quantidade realmente acima da franquia. A empresa não deve cobrar por uma unidade que apenas alcançou o limite.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 0;
+    var limite = 10;
+    Sys.println(total &gt; limite ? total - limite : 0);
+  }
 }</pre>
-</div><details><summary>Uma pista</summary><p>No caminho em que <code>saldo &lt; necessario</code> é verdadeiro, a falta é <code>necessario - saldo</code>; no outro é zero.</p></details></section>
-<section><h2 id="diagnostico">A condição deve fazer uma pergunta</h2><p>O programador queria mostrar se a caixa ainda tem peças. Escrever uma quantidade antes do ponto de interrogação não explica qual quantidade significa “cheio”.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Caixas recebidas</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0</code></td><td><code>0</code></td><td>Não há caixas. A pergunta sobre ultrapassar o limite é falsa. O resultado da operação de cobrança é zero, e não uma diferença negativa entre zero e dez. A alternativa existe para impedir essa cobrança sem sentido.</td></tr>
+<tr><td>2.</td><td><code>9</code></td><td><code>0</code></td><td>O pedido tem uma unidade a menos que a franquia. Ainda não há excesso. Esse teste mostra que estar perto do limite não é suficiente para selecionar a conta do lado verdadeiro.</td></tr>
+<tr><td>3.</td><td><code>10</code></td><td><code>0</code></td><td>A quantidade coincide com a franquia. A regra diz ultrapassar, não alcançar. O resultado numérico zero também surgiria de uma diferença entre valores iguais; por isso essa linha sozinha não mostra qual caminho foi escolhido.</td></tr>
+<tr><td>4.</td><td><code>11</code></td><td><code>1</code></td><td>Há uma unidade acima. É o primeiro caso em que o sistema deve cobrar. Se a expressão mostrar o total onze, os caminhos podem estar na posição certa, mas a conta do excesso ainda está errada.</td></tr>
+<tr><td>5.</td><td><code>13</code></td><td><code>3</code></td><td>Três caixas ficam fora da franquia. A resposta deve acompanhar a diferença real, não repetir uma constante escolhida para o exemplo anterior. A mudança de entrada verifica que a regra continua útil para outra entrega.</td></tr>
+<tr><td>6.</td><td><code>20</code></td><td><code>10</code></td><td>A entrega tem o dobro da franquia. Mesmo assim só metade está acima do limite. Use o caso para conferir se o número usado numa cobrança é o excesso ou o total recebido.</td></tr></tbody></table></div><p>O ensaio da quantidade exatamente igual exige cuidado. Escolher qualquer um de dois cálculos diferentes pode produzir o mesmo número zero. Para descobrir o caminho, você pode anotar a decisão separadamente, como fizemos no exemplo das cores, ou testar uma entrada logo acima e outra logo abaixo. Um único resultado correto não garante que a condição foi escrita com o sentido desejado.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Quando uma escolha cresce, leia a expressão completa em voz alta. Se a primeira opção depende de outra pergunta e a segunda executa ações diferentes, a economia de uma linha pode custar clareza. Outra opção é dar um nome à condição ou ao cálculo antes de escolher. A tabela distingue os casos em que uma expressão fornece um valor simples daqueles em que você precisa organizar várias instruções em cada caminho.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Colocar um rótulo entre dois textos</td><td><code>aberto ? &quot;sim&quot; : &quot;não&quot;</code></td><td>Os dois caminhos produzem texto.</td></tr><tr><td>Calcular uma quantidade entre duas opções</td><td><code>faltou ? diferenca : 0</code></td><td>Os dois caminhos fornecem um número.</td></tr><tr><td>Executar várias tarefas diferentes</td><td>Use <code>if</code> e <code>else</code> com chaves.</td><td>Cada ação ganha uma linha e fica visível.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos três arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>A condição deve fazer uma pergunta</h3><p>O programador queria mostrar se a caixa ainda tem peças. Escrever uma quantidade antes do ponto de interrogação não explica qual quantidade significa “cheio”.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
   static function main() {
     var caixas = 2;
     var etiqueta = caixas ? &quot;cheio&quot; : &quot;vazio&quot;;
     Sys.println(etiqueta);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-Main.hx:4: characters 20-46 : Int should be Bool</pre><p>“Int should be Bool” aponta para a condição: <code>caixas</code> vale dois, não verdadeiro ou falso. Se a definição aqui é “cheio quando há alguma caixa”, pergunte <code>caixas &gt; 0</code>. Os rótulos não precisam mudar. Em um programa que exigisse lotação máxima, a pergunta seria outra; o compilador não consegue adivinhar essa regra.</p>
-<details><summary>Ver o arquivo corrigido e o resultado</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 20-46 : Int should be Bool</pre><p>“Int should be Bool” aponta para a condição: <code>caixas</code> vale dois, não verdadeiro ou falso. Se a definição aqui é “cheio quando há alguma caixa”, pergunte <code>caixas &gt; 0</code>. Os rótulos não precisam mudar. Em um programa que exigisse lotação máxima, a pergunta seria outra; o compilador não consegue adivinhar essa regra.</p><p>Uma sala chamada cheia pode significar que contém ao menos uma caixa ou que atingiu a capacidade máxima. São condições diferentes. No arquivo de correção, a regra combinada é que a sala contém alguma caixa. O compilador não sabe qual sentido a etiqueta deveria ter. Ele só pode exigir que o primeiro trecho seja uma pergunta com resposta booleana.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
   static function main() {
     var caixas = 2;
     var etiqueta = caixas &gt; 0 ? &quot;cheio&quot; : &quot;vazio&quot;;
     Sys.println(etiqueta);
   }
-}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
 cheio</pre></details>
-<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
-<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Qual sinal abre o valor usado quando a resposta é verdadeira?</p>
-<div class="ex-code">aberta <input data-answer="?" aria-label="Complete a instrução"> &quot;entre&quot; : &quot;espere&quot;</div></div>
-<div class="mc" data-answer="2"><p class="mc-q">Em <code>pronto ? separarA() : separarB()</code>, o que acontece quando <code>pronto</code> é falso?</p>
-<label><input type="radio" name="q-ternario"> Só <code>separarA()</code> é chamada.</label>
-<label><input type="radio" name="q-ternario"> Só <code>separarB()</code> é chamada.</label>
-<label><input type="radio" name="q-ternario"> As duas são chamadas, mas o segundo resultado é guardado.</label></div>
-<details><summary>Conferir o motivo da resposta</summary><p>A expressão escolhe um caminho antes de executá-lo. A função do outro caminho não roda.</p></details></section>
-<section><h2 id="resumo">Resumo</h2><p>Leia da esquerda para a direita: pergunta, valor para sim, valor para não. Se não conseguir ler a frase sem voltar ao começo, prefira blocos com <code>if</code> e <code>else</code>. A clareza da regra é mais importante do que economizar linhas.</p><p>Para escolher a partir de vários códigos ou rótulos conhecidos, o próximo recurso é <code>switch</code>.</p></section>
+<h3>Fornecer tipos incompatíveis para a quantidade</h3><p>A variável de vagas foi declarada como inteira. Um caminho fornece o número três; o outro fornece uma palavra escrita por extenso. O dado inicial escolhe o primeiro caminho. Mesmo assim o compilador precisa verificar o que a expressão poderia fornecer nos dois caminhos possíveis.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var aberto = true;
+    var vagas:Int = aberto ? 3 : &quot;zero&quot;;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 34-40 : String should be Int</pre><p>O diagnóstico diz que foi encontrado texto onde o destino pede inteiro. Se a variável mede vagas, use o número zero para a alternativa sem vagas. Se a variável fosse uma etiqueta para a tela, a solução poderia usar dois textos, mas seria outra finalidade. O fato de o caso de hoje não usar o texto errado não elimina o problema de tipo.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var aberto = true;
+    var vagas:Int = aberto ? 3 : 0;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre></details>
+<h3>Oferecer só um dos dois resultados</h3><p>A pessoa escreveu a pergunta e o primeiro texto, mas terminou a instrução ali. Não há valor para uma resposta falsa. Isso seria aceitável em um comando que simplesmente não faz nada em certas condições. Não é suficiente para uma expressão que precisa preencher o nome da cor.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var aberto = false;
+    var cor = aberto ? &quot;verde&quot;;
+    Sys.println(cor);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 31-32 : Expected :</pre><p>A mensagem espera os dois-pontos que abrem a alternativa falsa. Complete com um valor que faça sentido quando a sala estiver fechada. O exemplo corrigido usa cinza. Não coloque uma segunda palavra qualquer só para terminar a instrução. A cor escolhida é justamente a informação que o operador deveria fornecer a quem usa o painel.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var aberto = false;
+    var cor = aberto ? &quot;verde&quot; : &quot;cinza&quot;;
+    Sys.println(cor);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cinza</pre></details>
+<h3>E quando não aparece nada?</h3><p>O programa escolhe uma cor e a guarda na variável. Ele não pede ao terminal que a mostre. O sucesso da execução não transforma automaticamente o valor devolvido pela expressão em uma mensagem. Este caso não tem o mesmo significado de um diagnóstico do compilador.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var ativa = true;
+    var cor = ativa ? &quot;verde&quot; : &quot;cinza&quot;;
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Acrescente uma impressão do nome que guardou a escolha. Não troque a condição nem o texto das alternativas para tentar provocar uma saída. Uma alteração de cada vez permite saber se o problema era o cálculo da cor ou apenas a ausência da chamada de impressão.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var ativa = true;
+    var cor = ativa ? &quot;verde&quot; : &quot;cinza&quot;;
+    Sys.println(cor);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+verde</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Condição</dt><dd>Primeiro trecho da expressão. Precisa fornecer verdadeiro ou falso. Quantidades e palavras exigem uma pergunta explícita se serão usadas como critério.</dd><dt>Alternativa verdadeira</dt><dd>É o valor à direita do ponto de interrogação e antes dos dois-pontos. Só será avaliada quando a condição for verdadeira.</dd><dt>Alternativa falsa</dt><dd>É o valor depois dos dois-pontos. Ela também precisa ser compatível com o uso que o restante da instrução fará do resultado.</dd><dt>Avaliação</dt><dd>Momento em que a escolha acontece. Guardar o resultado não faz com que a expressão volte a ser avaliada sempre que os dados de origem mudarem.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Qual sinal abre o valor usado quando a resposta é verdadeira?</p><div class="ex-code">aberta <input aria-label="Complete a instrução" data-answer="?"> &quot;entre&quot; : &quot;espere&quot;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Em <code>pronto ? separarA() : separarB()</code>, o que acontece quando <code>pronto</code> é falso?</p><label><input type="radio" name="q-ternario"> Só <code>separarA()</code> é chamada.</label><label><input type="radio" name="q-ternario"> Só <code>separarB()</code> é chamada.</label><label><input type="radio" name="q-ternario"> As duas são chamadas, mas o segundo resultado é guardado.</label></div><details><summary>Conferir a explicação</summary><p>A expressão escolhe um caminho antes de executá-lo. A função do outro caminho não roda.</p></details>
+<h3>Incluir uma taxa opcional no preço</h3><p>A compra tem duas unidades de três. Há uma taxa de entrega de quatro que não deve ser incluída quando a opção de entrega está desativada. Descubra qual parte da expressão contém o preço dos itens e qual escolhe o valor acrescentado pelo serviço. Os parênteses deixam claro que a escolha produz apenas a parcela da taxa.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var unidades = 2;
+    var preco = 3;
+    var pagaEntrega = false;
+    var total = unidades * preco + (pagaEntrega ? 4 : 0);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>Nesta compra o total é seis. A taxa escolhida é zero, não o preço inteiro do pedido. Se uma segunda compra usasse entrega, a base dos itens não deveria desaparecer nem ser somada duas vezes. Quando uma expressão estiver difícil de ler, guarde a taxa escolhida em seu próprio nome e faça a soma em outra linha. A escolha e a conta total são conceitos distintos.</p>
+<div class="tryhaxe" data-goal="0&#10;3"><p class="try-task"><strong>Experimente: Cobrar só as caixas realmente excedentes.</strong> A franquia é quatro caixas. Primeiro entram quatro e depois sete. Corrija o cálculo para que as cobranças por excesso sejam <code>0</code> e <code>3</code>, nessa ordem. Não altere a franquia e não escreva os resultados diretamente nas impressões.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 4;
+    var limite = 4;
+    Sys.println(caixas &gt;= limite ? caixas : 0);
+    caixas = 7;
+    Sys.println(caixas &gt;= limite ? caixas : 0);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 4;
+    var limite = 4;
+    Sys.println(caixas &gt; limite ? caixas - limite : 0);
+    caixas = 7;
+    Sys.println(caixas &gt; limite ? caixas - limite : 0);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O caminho com quantidade acima do limite deve fornecer a diferença, não o total. O outro precisa devolver zero.</p></details><p>Explique por que uma única entrega com quatro caixas não é prova suficiente. O zero poderia surgir de mais de uma decisão. A entrega de sete obriga o cálculo a distinguir a franquia do excesso. Esse par de entradas é especialmente útil quando alguém troca o sinal da condição ou retorna a quantidade total no caminho que deveria devolver apenas a diferença.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Leia da esquerda para a direita: pergunta, valor para sim, valor para não. Se não conseguir ler a frase sem voltar ao começo, prefira blocos com <code>if</code> e <code>else</code>. A clareza da regra é mais importante do que economizar linhas.</p><p>Para revisar um ternário, escreva uma tabela pequena com a pergunta, o primeiro resultado e o segundo. Leia uma linha em que a condição é verdadeira e outra em que é falsa. Verifique não apenas a palavra ou o número, mas também que o valor seja apropriado para o local em que será usado.</p><p>Para escolher a partir de vários códigos ou rótulos conhecidos, o próximo recurso é <code>switch</code>.</p></section>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

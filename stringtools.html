@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tratar espaços e prefixos com StringTools | Guia Haxe</title>
+<meta name="description" content="Aprenda a limpar as bordas de etiquetas, reconhecer prefixos e substituir trechos sem perder o original."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1 · TEXTO</p><h1>Tratar espaços e prefixos com StringTools</h1><p class="lead">Na sala de figurinos há uma caixa marcada com duas palavras. A etiqueta parece correta aos olhos da equipe, mas a busca pelo prefixo não a encontra. O que está escondido no começo do texto?</p></header><p>Vamos trabalhar com etiquetas fictícias guardadas no próprio programa. Você não precisa abrir arquivos nem digitar dados enquanto o exemplo roda. Para acompanhar, basta reconhecer uma variável que guarda texto e uma chamada que escreve o resultado. Em cada teste há uma etiqueta de entrada e uma pergunta pequena; mantenha as duas separadas antes de escolher uma ferramenta.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Quem recebe caixas de figurinos registra o setor e a peça numa etiqueta. Uma etiqueta escrita à mão pode ter sobrado com dois espaços antes do nome e um depois do ponto final. A pessoa do estoque mal nota. Já um programa que precisa reconhecer as primeiras letras não ignora essa diferença por cortesia. O que está antes do primeiro caractere visível também faz parte do texto. Antes de culpar a busca, precisamos transformar uma diferença invisível em algo que possamos conferir.</p>
+<p>Ponha duas barras verticais no papel e escreva a etiqueta entre elas, mantendo os espaços como foram entregues. A distância entre a primeira barra e a primeira letra mostra o excesso à esquerda. A distância até a última barra mostra o excesso à direita. Esses sinais serão apenas uma moldura de observação: não pertencem ao nome que será enviado ao catálogo. Essa distinção evita consertar o texto e depois recolocar sem querer os sinais usados no teste.</p>
+<p>StringTools reúne operações prontas para trabalhar com textos. Algumas entregam outro texto; outras respondem a uma pergunta com verdadeiro ou falso. Não use a resposta de uma pergunta como se ela contivesse uma etiqueta corrigida. Neste roteiro vamos guardar o original, preparar a versão de uso e escolher o destino somente depois que o início e o fim estiverem claros.</p>
+</section>
+<section id="passo-1"><h2>1. Tornar as bordas visíveis</h2>
+<p>A pessoa do figurino diz que a etiqueta contém Sala Azul. Antes de aparar qualquer coisa, peça para observar o que foi realmente recebido, incluindo os espaços. Se você só imprimir o conteúdo livre na tela, o terminal pode dar a impressão de que a frase já está encostada no lugar certo. Coloque a moldura dos dois lados e compare cada parte com o desenho no papel.</p>
+<h3>Comparar a entrada com a versão aparada</h3>
+<p>Neste arquivo os dois nomes têm papéis diferentes. O primeiro preserva o que veio da caixa. O segundo recebe a resposta da ferramenta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var recebida = &quot;  Sala Azul  &quot;;
+    var limpa = StringTools.trim(recebida);
+    Sys.println(&quot;|&quot; + recebida + &quot;|&quot;);
+    Sys.println(&quot;|&quot; + limpa + &quot;|&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+|  Sala Azul  |
+|Sala Azul|</pre>
+<p>As letras não sofreram alteração. O espaço entre Sala e Azul também ficou. Os únicos espaços que desapareceram foram os das bordas. Volte ao original: ele ainda tem as folgas que permitiriam conferir o que foi recebido.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>StringTools</dt><dd>É a classe que reúne essas operações. Escreva o nome com a mesma combinação de maiúsculas e minúsculas indicada no exemplo; não é uma palavra do letreiro.</dd>
+<dt>trim</dt><dd>Escolhe a operação de aparar as bordas. Ela devolve um texto; não é uma ordem para reescrever a variável usada como entrada.</dd>
+<dt>recebida</dt><dd>O valor entre os parênteses é o texto de partida. Mantê-lo em um nome separado ajuda quando alguém precisa conferir a diferença entre o registro entregue e o registro tratado.</dd>
+<dt>limpa</dt><dd>É onde guardamos o resultado que será lido a seguir. Se voltar a imprimir apenas o original, parecerá que a operação não fez nada, embora o texto aparado tenha sido calculado.</dd>
+</dl>
+<p>Um pedido de limpeza tem seu limite. A ferramenta não sabe que Sala e Azul são palavras diferentes e não corrige ortografia. Ela não coloca uma letra em maiúscula nem decide como o catálogo deveria escrever o setor. Sua utilidade vem justamente de executar uma alteração estreita. Quando o resultado ainda estiver errado, identifique em que região do texto ficou o defeito antes de ampliar a limpeza.</p>
+</section>
+<section id="passo-2"><h2>2. Escolher qual margem pode mudar</h2>
+<p>Nem todo espaço na extremidade é excesso. Imagine um formulário que guarda um recuo combinado para alinhar a impressão. A pessoa responsável só autorizou retirar a folga do lado direito. Se aplicarmos a mesma limpeza das duas pontas, a etiqueta pode ficar mais bonita no terminal e ainda assim violar o combinado. Desenhe a primeira margem que precisa permanecer. Depois escolha uma operação que deixe essa margem quieta.</p>
+<h3>Aparar só a entrada ou só a saída</h3>
+<p>Os nomes das operações lembram esquerda e direita em inglês. No papel aponte para o lado que perde a folga em cada transcrição.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;  Ala A  &quot;;
+    Sys.println(&quot;|&quot; + StringTools.ltrim(nome) + &quot;|&quot;);
+    Sys.println(&quot;|&quot; + StringTools.rtrim(nome) + &quot;|&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+|Ala A  |
+|  Ala A|</pre>
+<p>A primeira operação retirou a folga antes de Ala. A segunda retirou a de depois de A. A moldura deixa as duas respostas distinguíveis, mesmo quando a janela do terminal alinha as linhas pela esquerda.</p>
+<h3>Experimente: preservar o recuo do formulário</h3>
+<div class="tryhaxe" data-goal="|  Ala Sul|">
+<p class="try-task"><strong>Missão:</strong> O cartão do setor precisa continuar com dois espaços à esquerda, mas não com espaços depois da última letra. Troque a operação de limpeza sem mudar a etiqueta ou a moldura.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;  Ala Sul  &quot;;
+    Sys.println(&quot;|&quot; + StringTools.trim(nome) + &quot;|&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;  Ala Sul  &quot;;
+    Sys.println(&quot;|&quot; + StringTools.rtrim(nome) + &quot;|&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Mantenha na folha a borda que deve sobreviver; procure a operação que trabalha na borda oposta.</p>
+</details>
+<p>Se uma coluna do catálogo ainda parecer desalinhada, compare as molduras antes de repetir a limpeza. Talvez o espaço esteja no interior, logo depois da primeira palavra, e não na ponta. Talvez o recuo seja parte de um formato que não deveria ter chegado ao campo de busca. O importante é resolver uma regra de cada vez: a folha para exibição e a chave usada para procurar uma caixa podem precisar de versões diferentes.</p>
+</section>
+<section id="passo-3"><h2>3. Perguntar se o setor está no início</h2>
+<p>Para separar caixas do palco e do arquivo, a equipe combina que etiquetas do palco começarão com uma marca específica, seguida de dois-pontos. Essa é uma pergunta sobre a posição inicial, não sobre a presença da palavra em qualquer lugar. Uma etiqueta pode mencionar palco na descrição e pertencer a outro setor. Confira a regra usando uma etiqueta válida e outra em que a palavra aparece depois.</p>
+<h3>Conferir o começo sem procurar pelo meio</h3>
+<p>Não envie o texto à função de impressão como se a busca fosse modificá-lo. Aqui queremos observar as duas respostas à pergunta sobre o começo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(StringTools.startsWith(&quot;PALCO: azul&quot;, &quot;PALCO:&quot;));
+    Sys.println(StringTools.startsWith(&quot;ARQ: PALCO:&quot;, &quot;PALCO:&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>A primeira resposta é verdadeira e a segunda é falsa. Os dois textos contêm a palavra procurada, mas só um abre com ela. Nenhum deles foi recortado ou transformado pela pergunta.</p>
+<h3>Testar antes e depois da limpeza</h3>
+<p>Este teste conserva a mesma marca procurada nas duas linhas. A única mudança é fornecer a etiqueta original ou a etiqueta aparada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var ficha = &quot;  PALCO: azul &quot;;
+    Sys.println(StringTools.startsWith(ficha, &quot;PALCO:&quot;));
+    Sys.println(StringTools.startsWith(StringTools.trim(ficha), &quot;PALCO:&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre>
+<p>O espaço escondia o início esperado. A resposta mudou porque a segunda consulta recebeu outro texto, não porque a procura passou a aceitar qualquer posição. Separar as etapas torna essa causa observável.</p>
+<p>Se decidir usar uma marca padronizada, combine também como escrever as letras. Uma conferência literal não adivinha que uma etiqueta toda em minúsculas deveria pertencer ao mesmo setor. Nem sempre é correto mudar as letras automaticamente; o nome oficial pode distinguir grafias. Escolha uma política da equipe antes de tratar como equivalentes duas entradas que o código consegue distinguir.</p>
+</section>
+<section id="passo-4"><h2>4. Conferir o fim e substituir apenas o trecho combinado</h2>
+<p>O catálogo usa uma marca no início para o setor e uma terminação no fim para o tipo da ficha. São duas perguntas independentes sobre o mesmo texto. Um nome pode começar pelo setor certo mas ter sido salvo com outra terminação. Não tente resolver a pergunta do fim recortando manualmente uma quantidade de letras sem perguntar com o que você está comparando.</p>
+<h3>Um final verdadeiro e outro só aparente</h3>
+<p>A palavra txt está nos dois nomes. Leia cada nome da esquerda para a direita e marque onde ele realmente termina antes de prever o resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(StringTools.endsWith(&quot;ensaio.txt&quot;, &quot;.txt&quot;));
+    Sys.println(StringTools.endsWith(&quot;ensaio.txt.copia&quot;, &quot;.txt&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>No segundo caso existe outro trecho depois da extensão procurada. Reconhecer que uma sequência aparece no meio não autoriza enviar o arquivo para o grupo de nomes que terminam com ela.</p>
+<h3>Preparar uma etiqueta para outra impressão</h3>
+<p>A equipe quer imprimir palavras separadas por espaços, mas conservar o código usado na gaveta. A operação recebe o texto, a sequência a encontrar e a sequência que entra no lugar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;azul_escuro_longo&quot;;
+    Sys.println(StringTools.replace(nome, &quot;_&quot;, &quot; &quot;));
+    Sys.println(nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+azul escuro longo
+azul_escuro_longo</pre>
+<p>As duas ocorrências do sinal foram substituídas na versão mostrada. O texto guardado no nome inicial continua com seus sinais. A substituição não é uma operação de aparar e também alcança o interior.</p>
+<p>Não use substituição de todos os espaços para corrigir as bordas da primeira etiqueta. Essa solução esconderia o excesso antes de Sala, mas colaria Sala em Azul, que a equipe precisa continuar lendo como palavras separadas. O lugar do problema determina a ferramenta adequada. Se a regra pede somente testar uma extremidade, não é necessário criar uma etiqueta diferente só para descobrir a resposta.</p>
+</section>
+<section id="passo-5"><h2>5. Organizar as operações na ordem do balcão</h2>
+<p>O procedimento completo começa preservando a entrada. Depois ajusta as margens necessárias. Em seguida faz as perguntas que decidem o destino. Só por último prepara o texto visível para a etiqueta da caixa. Mudar a ordem pode dar um resultado válido e ainda mandar o figurino ao armário errado. Faça uma previsão mostrando qual versão do texto entra em cada pergunta.</p>
+<h3>Usar a versão limpa na decisão</h3>
+<p>A chamada na condição usa o nome da versão aparada. A impressão usa a mesma versão como origem para trocar o separador da cor.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var original = &quot;  PALCO: azul_marinho  &quot;;
+    var limpa = StringTools.trim(original);
+    if (StringTools.startsWith(limpa, &quot;PALCO:&quot;)) {
+      Sys.println(StringTools.replace(limpa, &quot;_&quot;, &quot; &quot;));
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+PALCO: azul marinho</pre>
+<p>O destino foi reconhecido antes da apresentação. Se consultar o original na condição, a limpeza feita antes não ajuda: o primeiro caractere observado continua sendo o espaço da etiqueta recebida.</p>
+<h3>Experimente: reconhecer a ficha apesar das margens</h3>
+<div class="tryhaxe" data-goal="true">
+<p class="try-task"><strong>Missão:</strong> A caixa já tem uma marca válida. O programa limpa sua etiqueta, mas consulta a versão errada. Edite apenas a consulta para entregar a resposta verdadeira; não troque as letras da entrada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var recebida = &quot;  PALCO: A &quot;;
+    var pronta = StringTools.trim(recebida);
+    Sys.println(StringTools.startsWith(recebida, &quot;PALCO:&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var recebida = &quot;  PALCO: A &quot;;
+    var pronta = StringTools.trim(recebida);
+    Sys.println(StringTools.startsWith(pronta, &quot;PALCO:&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A nova variável guarda o que interessa à busca. Criá-la não altera o valor associado ao nome antigo.</p>
+</details>
+<p>Em programas maiores você pode ver estas operações escritas como extensões depois de uma declaração de uso. Aqui preferimos a forma que exibe o nome da ferramenta e todos os valores entregues a ela. Assim fica fácil identificar se a função recebeu a versão correta. A aula posterior de extensões explicará a outra escrita; não é necessário aprendê-la para organizar as entradas do figurino hoje.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Conservar as palavras e tirar só a folga externa.</td><td>Use a operação de aparar as duas margens.</td><td>Mostre o antes e o depois entre marcas; os espaços internos devem continuar visíveis.</td></tr><tr><td>Manter um recuo que o formulário exige.</td><td>Apare apenas o lado que tem excesso.</td><td>A margem do lado oposto não deve desaparecer da versão tratada.</td></tr><tr><td>Classificar a etiqueta por setor ou terminação.</td><td>Faça perguntas sobre o início ou o fim.</td><td>A resposta é verdadeira ou falsa; ela não contém um nome reescrito.</td></tr><tr><td>Trocar um separador interno combinado pela equipe.</td><td>Substitua a sequência escolhida por outra.</td><td>Verifique ocorrências no meio e conserve a entrada original quando ela servir como prova.</td></tr></tbody></table></div>
+<p>Não há uma limpeza universalmente melhor. A versão usada para busca pode descartar uma margem que a versão impressa deve preservar. A forma curta de decidir é descrever, em português, o que pode mudar e o que precisa permanecer intacto. Se não consegue completar a segunda parte dessa frase, ainda não tem informação suficiente para transformar as etiquetas de uma remessa inteira.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Foi escolhida a operação, mas não a etiqueta</h3>
+<p>A chamada informa que deseja aparar, mas não entrega texto algum. Uma etiqueta que contém somente espaços seria uma entrada existente; nenhum argumento é outra situação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(StringTools.trim());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-35 : Not enough arguments, expected s:String</pre>
+<p>Passe o nome da variável ou um texto entre aspas dentro dos parênteses. O exemplo das duas margens mostra a correção com uma entrada real. Não tente reparar o erro acrescentando um espaço fora da chamada.</p>
+<h3>Um número foi tratado como se já fosse texto</h3>
+<p>Aqui existe um argumento, mas ele representa uma quantidade inteira. Marque a diferença entre receber o número e receber os caracteres de uma etiqueta que desenha esse número.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(StringTools.trim(42));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 34-36 : Int should be String
+Main.hx:3: characters 34-36 : ... For function argument &#x27;s&#x27;</pre>
+<p>Se o dado for realmente uma etiqueta, forneça texto. Se for uma quantidade, pense se há qualquer margem para aparar antes de decidir convertê-la. Trocar uma ferramenta de texto não muda por si só o tipo da informação.</p>
+<h3>A ferramenta não tem a operação pedida</h3>
+<p>Uma pessoa lembrou de um nome usado em outra linguagem. O texto existe e está no tipo certo. A dúvida é a grafia da operação dentro da classe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(StringTools.strip(&quot; Ala &quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 29-34 : Class&lt;StringTools&gt; has no field strip</pre>
+<p>Consulte o nome de aparar mostrado na referência e repita o primeiro exemplo. Não crie uma variável chamada strip para contornar a mensagem: o que faltou foi um campo com esse nome na ferramenta escolhida.</p>
+<h3>A versão limpa ficou guardada, mas não foi exibida</h3>
+<p>A chamada é válida e sua resposta foi associada a um nome. Não foi pedido que ninguém mostre esse nome no terminal.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var limpa = StringTools.trim(&quot; Caixa &quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A execução silenciosa não informa que o resultado está vazio. Acrescente uma impressão com moldura para distinguir um texto aparado, um texto realmente vazio e uma experiência em que você simplesmente não observou o resultado.</p>
+<p>Quando a resposta de uma busca vier falsa sem diagnóstico, não use a lista de erros de compilação para tentar corrigi-la. Ela já é uma resposta válida. Observe a etiqueta exata entregue à pergunta e confirme a extremidade procurada. Quando houver diagnóstico real, descubra se faltou uma entrada, se foi entregue um tipo errado ou se o nome da ferramenta não corresponde à API.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Como mostro espaços difíceis de ver?</td><td>Coloque marcas visíveis antes e depois do texto numa impressão de teste.</td><td>As marcas são de observação; não as guarde na chave definitiva do catálogo.</td></tr><tr><td>O que vai no primeiro argumento?</td><td>A etiqueta que você escolheu como ponto de partida.</td><td>Depois da limpeza, confira se as próximas consultas usam a versão preparada, não a original por engano.</td></tr><tr><td>Por que a palavra existe mas a busca falha?</td><td>Veja se a pergunta é sobre começo, fim ou outra posição.</td><td>Uma sequência no meio não satisfaz as perguntas sobre extremidades.</td></tr><tr><td>Devo usar texto ausente como etiqueta vazia?</td><td>A API não especifica resultado para um primeiro argumento nulo.</td><td>Trate a ausência separadamente antes de chamar a ferramenta; texto vazio e ausência têm significados diferentes.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o nome da operação que limpa as duas bordas.</p>
+<div class="ex-code">StringTools.<input aria-label="Complete o nome da operação que limpa as duas bordas." data-answer="trim">(etiqueta)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Uma etiqueta deve conservar o espaço entre as duas palavras do setor. O que escolher para remover espaços extras só das bordas?</p><label><input type="radio" name="revisao-stringtools"> Aparar as bordas com trim.</label>
+<label><input type="radio" name="revisao-stringtools"> Substituir todos os espaços por texto vazio.</label>
+<label><input type="radio" name="revisao-stringtools"> Buscar um prefixo sem olhar o início.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Aparar não é substituir cada espaço do conteúdo. A separação no interior do nome continua lá.</p>
+</details>
+<h3>Uma caixa, duas versões</h3>
+<p>A etiqueta enviada pela equipe contém um recuo obrigatório para impressão, mas o sistema de busca deve ignorar esse recuo. Como você nomearia os dois valores e qual forneceria ao teste de prefixo?</p>
+<details><summary>Comparar o raciocínio</summary><p>Guarde uma versão recebida para o formulário e uma versão aparada para a busca. Mostre ambas com moldura. O teste de prefixo deve ler a versão aparada; imprimir essa mesma versão na ficha do formulário perderia o recuo que a equipe pediu para manter.</p>
+</details>
+<h3>O pedido mudou</h3>
+<p>A equipe agora quer aceitar somente nomes que terminam com a terminação da ficha. Uma pessoa sugere substituir essa terminação por texto vazio e ver se o nome encolheu. Qual contraexemplo usaria para revisar a proposta?</p>
+<details><summary>Comparar o raciocínio</summary><p>Escolha um nome que contenha a terminação no meio e continue com outro sufixo. A substituição o encurtaria mesmo que o fim fosse diferente do exigido. Uma pergunta direta sobre a extremidade expressa o combinado sem modificar o conteúdo nem depender da diferença de comprimento.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use o conjunto StringTools quando precisar aparar um texto, testar seu início ou seu fim, ou substituir trechos. Escolha a operação a partir da diferença concreta entre a etiqueta recebida e a que a equipe consegue usar.</p>
+<p>Em cada transformação mantenha à vista as duas perguntas do estoque: qual texto entrou e qual resultado foi prometido. Às vezes o resultado é outro texto; às vezes é apenas uma decisão sobre ele. Essa separação evita misturar uma etiqueta bonita com uma chave de busca inválida e prepara a leitura das conversões na aula seguinte.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/v/4.3.7/StringTools.html">API de StringTools no Haxe 4.3.7</a>, <a href="https://haxe.org/manual/lf-static-extension.html">Extensões estáticas no manual</a>.</p>
+<p>A próxima aula transforma textos e números com Std. Antes de tentar ler um número, já sabe como verificar se está lidando com uma etiqueta ajustada ou com a entrada original.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operadores aritméticos | Guia Haxe</title>
+<meta name="description" content="Resolva contas de soma, subtração, multiplicação, divisão e resto em Haxe. Entenda quando usar / ou % com exemplos e diagnósticos reais.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
+<h1>Operadores aritméticos</h1>
+<p class="lead">Uma oficina prepara quatro conjuntos com três pincéis cada, recebe dois extras e empresta um. Que contas descrevem essas três mudanças sem perder o sentido das quantidades?</p></header>
+<p>Um operador aritmético é um sinal que pede um cálculo. Os valores dos dois lados são os operandos. Nesta aula usaremos números para acompanhar soma, diferença, produto, divisão e resto; a pergunta do problema ajuda a escolher o sinal.</p>
+<h2 id="exemplo-1">Conte os pincéis por etapas</h2>
+<p>Uma linha representa cada acontecimento: montar os conjuntos, juntar os extras e retirar o empréstimo. Preveja o que acontecerá com o total em cada impressão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var conjuntos = 4;
+    var porConjunto = 3;
+    var total = conjuntos * porConjunto;
+    Sys.println(total);
+    total = total + 2;
+    Sys.println(total);
+    total = total - 1;
+    Sys.println(total);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>conjuntos * porConjunto</code></dt><dd>A multiplicação dá o total formado por grupos de mesmo tamanho. Use o asterisco, não a letra x.</dd>
+<dt><code>total + 2</code></dt><dd>Soma duas unidades ao número consultado. Por si só a expressão não atualiza a variável.</dd>
+<dt><code>total - 1</code></dt><dd>Subtrai o operando da direita do operando da esquerda. Trocar a ordem muda o resultado.</dd>
+<dt><code>total =</code></dt><dd>Atribui de volta o resultado. A próxima linha lê o valor atualizado.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+12
+14
+13</pre>
+<p>O asterisco calcula quatro vezes três: doze pincéis. A soma leva o total a catorze e a subtração o reduz a treze. Os operadores calculam valores; são as atribuições que guardam os novos totais.</p>
+<aside class="note"><strong>As unidades continuam sendo sua responsabilidade.</strong> O compilador pode somar dois inteiros, mas não sabe se um deles conta pincéis e o outro mede metros. Dê nomes que ajudem a distinguir o que cada valor representa.</aside>
+<h2 id="pratica-1">Experimente: monte a caixa de materiais</h2>
+<div class="tryhaxe" data-goal="20">
+<p class="try-task"><strong>Missão:</strong> Cinco fileiras trazem quatro potes cada. Troque apenas o operador da impressão para contar todos os potes. A saída deve ser 20.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fileiras = 5;
+    var porFileira = 4;
+    Sys.println(fileiras + porFileira);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fileiras = 5;
+    var porFileira = 4;
+    Sys.println(fileiras * porFileira);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>Não estamos juntando duas pilhas de cinco e quatro. Cada uma das cinco fileiras contém quatro potes.</p></details>
+<h2 id="exemplo-2">Uma divisão responde a duas perguntas diferentes</h2>
+<p>Há dez metros de fita e cada rolo comporta quatro metros. Que valor expressa a razão entre as medidas? E quantos metros sobram se você formar apenas rolos completos?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var metros = 10;
+    var porRolo = 4;
+    Sys.println(metros / porRolo);
+    Sys.println(metros % porRolo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2.5
+2</pre>
+<p>A barra produz a razão 2.5, isto é, dois rolos e meio de medida. O sinal de porcentagem aplicado a esses inteiros produz o resto 2: cabem dois rolos inteiros e sobram dois metros. Aqui % não calcula porcentagem.</p>
+<div class="table-wrap"><table class="ref"><caption>Escolha o sinal pela operação desejada</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>Agrupar ou retirar unidades.</td><td><code>+</code> e <code>-</code></td><td>Com números, indicam adição e subtração.</td></tr>
+<tr><td>Repetir a mesma quantidade.</td><td><code>*</code></td><td>Três pacotes de quatro itens dão um produto.</td></tr>
+<tr><td>Medir uma razão ou uma sobra inteira.</td><td><code>/</code> e <code>%</code></td><td>A divisão numérica produz Float; com inteiros positivos, o resto conta o que não completa o próximo grupo.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: encontre as peças que ficam soltas</h2>
+<div class="tryhaxe" data-goal="2">
+<p class="try-task"><strong>Missão:</strong> Há 17 peças para separar em trios. Mantenha os valores e troque a divisão pela operação que mostra apenas a sobra; a única linha deve ser 2.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var pecas = 17;
+    var porGrupo = 3;
+    Sys.println(pecas / porGrupo);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var pecas = 17;
+    var porGrupo = 3;
+    Sys.println(pecas % porGrupo);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>Cinco trios usam 15 peças. O operador que retorna o restante é diferente da barra.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>A divisão não coube no tipo prometido</h3>
+<p>Mesmo com dois inteiros à direita, a divisão não é automaticamente uma contagem inteira.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var porPessoa:Int = 7 / 2;
+    Sys.println(porPessoa);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-31 : Float should be Int</pre>
+<p>O compilador encontrou Float onde o nome foi anotado como Int. Se você quer a porção fracionária, não corte o valor: guarde o resultado em Float.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var porPessoa:Float = 7 / 2;
+    Sys.println(porPessoa);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3.5</pre>
+</details>
+<h3>A conta funcionou, mas respondeu a outra pergunta</h3>
+<p>A intenção é descobrir quanto sobra ao empacotar treze peças em grupos de cinco. Este arquivo compila, porém usa a razão em vez do resto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pecas = 13;
+    Sys.println(pecas / 5);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2.6</pre>
+<p>Receber um número com parte fracionária é coerente com a barra: não é um erro do compilador. Como a pergunta pede peças soltas após montar grupos inteiros, use o operador de resto.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var pecas = 13;
+    Sys.println(pecas % 5);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Qual sinal retorna a sobra de 14 itens ao formar pacotes de quatro?</p><div class="ex-code">var sobra = 14 <input aria-label="Operador para obter o resto" data-answer="%"> 4;</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual conta calcula o total de três bandejas com seis copos em cada uma?</p>
+<label><input type="radio" name="revisao-aritmetica"> <code>3 * 6</code></label>
+<label><input type="radio" name="revisao-aritmetica"> <code>3 + 6</code></label>
+<label><input type="radio" name="revisao-aritmetica"> <code>6 % 3</code></label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>Seis copos se repetem três vezes. A soma juntaria dois valores isolados e o resto teria outra unidade de interpretação.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Use + para somar, - para subtrair e * para multiplicar. Divisão com / e resto com % respondem a perguntas diferentes. Para conferir uma conta, explique com suas palavras o que significa o resultado e em qual unidade ele deveria estar.</p>
+<p>A próxima aula usa operadores de comparação para transformar perguntas sobre valores em respostas do tipo Bool.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/expression-operators.html">Manual Haxe: operadores</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

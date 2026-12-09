@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valores padrão: combinar a escolha habitual sem esconder as exceções | Guia Haxe</title>
+<meta name="description" content="Aprenda a declarar e testar valores padrão em funções Haxe com requisições de uma gráfica, chamadas explícitas e diagnósticos nativos.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · FUNÇÕES</p><h1>Valores padrão: combinar a escolha habitual sem esconder as exceções</h1><p class="lead">Na gráfica da escola, o pedido normal tem duas cópias de cada página. Uma professora às vezes pede uma só. Como evitar repetir o número dois em todos os pedidos sem perder a possibilidade de fazer uma exceção?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Um valor padrão é a escolha usada quando o chamador não fornece um argumento para aquela posição. Ele é combinado na definição da função. Uma chamada pode aceitar o combinado ou informar outro valor para seu próprio pedido.</p>
+<p>Pense em um formulário com a observação “duas cópias, salvo indicação diferente”. Uma folha que chega sem o campo de cópias preenchido não fica incompleta. Nesse serviço, a regra já diz o que fazer. Isso é diferente de uma ficha em que a ausência precisa ser registrada para uma decisão posterior. Quando há um padrão, a função pode trabalhar desde o início com um valor útil. Quando é preciso saber que ninguém escolheu, pode ser melhor deixar o parâmetro apenas opcional e tratar a ausência.</p>
+<p>O padrão descreve uma política, não uma verdade universal. Duas cópias podem ser a regra da gráfica da escola e uma cópia a da biblioteca. A vantagem de guardar a regra na definição aparece quando ela muda: as chamadas que pedem o normal seguem a definição, enquanto uma chamada que exige quantidade específica continua exigindo exatamente o que informou. Ao ler os exemplos, procure saber se a exceção muda só aquele pedido ou se a escola está anunciando uma regra nova para todos os próximos pedidos.</p>
+</section>
+<section id="passo-1"><h2>1. Escrever o combinado na própria definição</h2>
+<p>Pegue um trabalho de três páginas. A gráfica imprime o trabalho normal em duplicata, mas uma cópia única também pode ser pedida. Desenhe três folhas, depois marque ao lado de cada uma quantas vezes deverá sair da máquina em cada cenário. O resultado da função será o total de folhas, não o número de páginas diferentes que existiam no trabalho.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas(3));
+    Sys.println(folhas(3, 1));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>paginas:Int</code></dt><dd>O pedido não existe sem informar quantas páginas tem. Este parâmetro obrigatório é a primeira entrada da multiplicação.</dd>
+<dt><code>copias:Int = 2</code></dt><dd>O tipo limita os valores aceitos para as cópias. O número após o sinal de atribuição diz qual valor usar quando a chamada não fornece esse argumento.</dd>
+<dt><code>paginas * copias</code></dt><dd>Multiplica a quantidade de páginas diferentes pela quantidade de cópias de cada uma. O resultado é o número total de folhas desse pedido.</dd>
+<dt><code>folhas(3, 1)</code></dt><dd>O segundo argumento descreve uma exceção explícita para este pedido. Não substitui o número dois na definição para os outros pedidos.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+3</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>Na primeira chamada não aparece um segundo argumento. A definição preenche o número de cópias com o valor habitual e a multiplicação usa três vezes dois. Na segunda, a indicação explícita de uma cópia substitui o habitual apenas naquele cálculo. As duas chamadas ficaram próximas de propósito: assim fica fácil conferir a parte que não mudou, as três páginas, e a única escolha que explica a diferença entre seis folhas impressas e três.</p>
+</section>
+<section id="passo-2"><h2>2. Comprovar que uma exceção não altera os pedidos seguintes</h2>
+<p>A pessoa que atende fez um pedido normal, recebeu uma encomenda especial e depois voltou ao atendimento comum. Um erro de interpretação seria imaginar que a encomenda especial reprogramou o balcão inteiro. Use três chamadas sucessivas e veja se a última herda a escolha da segunda. O pedido sempre tem o mesmo número de páginas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas(4));
+    Sys.println(folhas(4, 3));
+    Sys.println(folhas(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+12
+8</pre>
+<p>As duas chamadas curtas são iguais e voltaram a produzir oito folhas. A do meio pediu três cópias por página, por isso produziu doze. Não há uma linha alterando a definição da função. A cada nova chamada os parâmetros representam aquele conjunto de argumentos. Para explicar o resultado a alguém, compare os três pedidos no papel e não os pense como botões permanentes de configuração de uma impressora. O que foi excepcional foi o pedido do meio.</p>
+</section>
+<section id="passo-3"><h2>3. Manter um valor informado mesmo que seja zero</h2>
+<p>Às vezes a secretaria acrescenta uma folha de rosto ao pacote. O habitual é uma folha extra. Em um material já encadernado a escola pede explicitamente zero folhas extras. Seria um erro tratar zero como “ninguém preencheu o campo” e repor a folha de rosto. Neste arquivo, veja se os dois pedidos realmente terminam com quantidades diferentes.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function pedido(base:Int, extra:Int = 1):Int {
+    return base + extra;
+  }
+  static function main() {
+    Sys.println(pedido(5));
+    Sys.println(pedido(5, 0));
+    Sys.println(pedido(5, 2));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+5
+7</pre>
+<p>A primeira chamada usou um extra por omissão. Na segunda, zero foi informado e o total continuou cinco. A terceira reforça que o parâmetro da direita é uma quantidade, não um botão que apenas liga ou desliga os extras. Testar o zero é uma maneira de verificar se uma regra escrita para ajudar não apagou uma escolha legítima do usuário. A questão não é se o valor é pequeno: é se ele foi efetivamente fornecido.</p>
+<h3>Experimente: pedir um exemplar único</h3>
+<p>A secretaria atende muitos pedidos normais. Corrigir este pedido individual trocando a regra geral causaria uma surpresa nos outros balcões.</p>
+<div class="tryhaxe" data-goal="4"><p class="try-task"><strong>Missão:</strong> Há quatro páginas e a solicitação pede uma única cópia de cada. Ajuste a chamada, sem mexer na regra de duas cópias da gráfica. O total deve ser 4.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas(4));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas(4, 1));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Informe a exceção na posição que normalmente ficaria implícita.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>A solução dá quatro porque há quatro páginas e uma única cópia de cada. A definição continua permitindo que o próximo pedido de quatro páginas saia em oito folhas.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Escolher o padrão de texto para uma etiqueta impressa</h2>
+<p>Nem todo padrão é um número. A gráfica também combinou que o formato habitual será A5, salvo quando a escola indicar outro na ficha. O formato é um código de papel, portanto ficará entre aspas. Faça três bilhetes: um sem escolha de formato, um com a escolha explícita de A4 e outro que volta ao habitual.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function bilhete(setor:String, formato:String = &quot;A5&quot;):String {
+    return setor + &quot; / &quot; + formato;
+  }
+  static function main() {
+    Sys.println(bilhete(&quot;Artes&quot;));
+    Sys.println(bilhete(&quot;Artes&quot;, &quot;A4&quot;));
+    Sys.println(bilhete(&quot;Som&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Artes / A5
+Artes / A4
+Som / A5</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A barra e os espaços fazem parte da apresentação. O tipo String descreve que espécie de informação o formato recebe, e o texto A5 fornece o valor escolhido quando não há indicação. Anotar só o tipo não teria escolhido aquele papel. Também não é preciso escrever um teste sobre todas as salas para aplicar o combinado: o padrão pertence à posição do formato em cada chamada, não a um cadastro secreto de nomes de setor.</p>
+<h3>Experimente: pedir a embalagem sem folha adicional</h3>
+<p>A escola quer comparar duas situações da mesma remessa: material comum e material já encadernado. Uma informação que vale zero pode expressar uma escolha tão deliberada quanto um valor maior.</p>
+<div class="tryhaxe" data-goal="7&#10;6"><p class="try-task"><strong>Missão:</strong> O primeiro pedido deve usar o extra habitual; o segundo deve pedir zero extras. Use o mesmo lote de seis nos dois e mantenha a definição. A saída deve ser 7 e 6.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function pedido(base:Int, extra:Int = 1):Int {
+    return base + extra;
+  }
+  static function main() {
+    Sys.println(pedido(6));
+    Sys.println(pedido(6));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function pedido(base:Int, extra:Int = 1):Int {
+    return base + extra;
+  }
+  static function main() {
+    Sys.println(pedido(6));
+    Sys.println(pedido(6, 0));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Não omita um argumento que representa uma decisão explícita de zero.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+7</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+6</pre>
+<p>As duas chamadas pediram a mesma base. O que as distingue é a presença do segundo argumento. Esse pequeno teste protege o caso do cliente que recusou os extras.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Distinguir padrão fixo de uma conta que depende do pedido</h2>
+<p>A regra mudou para outro serviço. Quando ninguém informa a quantidade de cartões de reforço, a escola quer o dobro das páginas daquele pedido. O dobro de uma página não é o mesmo valor que o dobro de quatro. Não há um único número constante para escrever como padrão nesse campo. Neste caso, use um opcional sem valor padrão e faça a conta dentro da função, onde o número de páginas é conhecido.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function reforcos(paginas:Int, ?escolha:Int):Int {
+    if (escolha == null) return paginas * 2;
+    return escolha;
+  }
+  static function main() {
+    Sys.println(reforcos(3));
+    Sys.println(reforcos(5));
+    Sys.println(reforcos(5, 1));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+10
+1</pre>
+<p>A primeira e a segunda chamada omitiram o mesmo campo, mas deram respostas diferentes porque receberam números de páginas diferentes. A terceira forneceu sua escolha e não precisou do cálculo habitual. Essa experiência esclarece a fronteira desta aula: use um valor padrão na assinatura para uma escolha constante e calcule no corpo uma regra que depende dos dados. Tentar transformar uma conta dependente do pedido em uma escolha fixa perderia justamente a relação entre páginas e cartões.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Pergunte à pessoa da gráfica o que seria correto fazer se uma ficha chegasse sem a segunda informação. Se a resposta for sempre o mesmo valor, você tem um bom candidato a padrão. Se a resposta for consultar a quantidade de páginas antes de decidir, essa decisão pertence ao corpo da função. E se for perguntar de volta ao cliente, talvez aquele parâmetro não deva ser opcional.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: declarar uma escolha fixa ou pedir uma decisão</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>O setor deve sempre ser indicado.</td><td><code>setor:String</code></td><td>Quando não existe escolha razoável para preencher o dado ausente. É melhor recusar um pedido incompleto do que inventar a identidade do setor.</td></tr>
+<tr><td>O habitual são duas cópias.</td><td><code>copias:Int = 2</code></td><td>Quando o mesmo valor constante deve servir a qualquer chamada que não peça uma quantidade diferente.</td></tr>
+<tr><td>O pedido exige uma cópia única.</td><td><code>folhas(3, 1)</code></td><td>Quando aquela chamada precisa comunicar uma exceção explícita, mesmo que o padrão geral mude no futuro.</td></tr>
+<tr><td>O habitual depende das páginas.</td><td><code>?escolha:Int</code> e uma decisão no corpo</td><td>Quando a falta de escolha exige um cálculo a partir de dados recebidos no próprio pedido.</td></tr>
+</tbody></table></div>
+<p>Pense numa mudança futura para três cópias normais. Um formulário que diz “usar a regra da gráfica” deve acompanhar a mudança. Um formulário que diz “exatamente duas cópias” não deve. Hoje ambos produzem a mesma quantidade. O significado da escolha é que distingue omitir o argumento de escrever explicitamente o número que por coincidência vale como padrão.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>A mensagem de erro pode apontar para o valor combinado na definição, para um dado obrigatório que faltou ou para uma chamada que tentou desrespeitar o tipo. Localize primeiro qual das duas pontas do acordo está sob investigação. Alterar uma chamada não resolve um valor padrão que já é inválido na própria definição.</p>
+<h3>Dei ao padrão o tipo errado</h3>
+<p>A descrição promete uma quantidade inteira, mas a definição oferece como padrão um texto formado pelo algarismo dois. Mesmo uma chamada curta precisa que o combinado seja válido.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function vias(copias:Int = &quot;2&quot;):Int {
+    return copias;
+  }
+  static function main() {
+    Sys.println(vias());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:2: characters 37-40 : String should be Int</pre>
+<p>O compilador não transforma a etiqueta de texto numa quantidade só porque os caracteres parecem um número. A correção preserva a intenção de contar cópias e dá ao parâmetro um padrão inteiro. Se a função estivesse construindo identificações como zero dois, a escolha poderia ser texto; seria outro campo do formulário.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function vias(copias:Int = 2):Int {
+    return copias;
+  }
+  static function main() {
+    Sys.println(vias());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+</details>
+<h3>Tentei usar uma chamada de função como padrão</h3>
+<p>A regra do exercício depende de quantidade e tenta usar uma operação na própria assinatura. Veja a indicação de valor constante no diagnóstico nativo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function nivel(q:Int = Std.int(Math.sqrt(16))):Int {
+    return q;
+  }
+  static function main() {
+    Sys.println(nivel());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:2: characters 33-55 : Default argument value should be constant</pre>
+<p>O padrão da assinatura precisa ser uma expressão constante aceita pelo compilador. A chamada a uma operação de raiz e a conversão foram rejeitadas nessa posição. Para um quatro que é realmente fixo, escrevê-lo diretamente também torna a regra mais evidente para a gráfica. Se o resultado precisar ser calculado com dados de cada chamada, faça esse trabalho no corpo, como no exemplo dos reforços.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function nivel(q:Int = 4):Int {
+    return q;
+  }
+  static function main() {
+    Sys.println(nivel());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>O último campo tem padrão, mas esqueci o primeiro</h3>
+<p>O número de cópias pode faltar. O número de páginas continua indispensável para calcular o total. Observe a mensagem ao pedir um lote sem nenhum argumento.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 17-25 : Not enough arguments, expected paginas:Int, copias:Int</pre>
+<p>O compilador informa qual argumento ainda é esperado. Um valor padrão para uma posição não preenche posições vizinhas. A correção fornece as páginas reais e mantém as cópias na regra habitual. Não escolha zero como número de páginas somente para calar o erro: isso produziria um lote vazio mesmo quando o pedido real tem material.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>O total pode ter sido calculado usando o padrão sem que a gráfica chegue a ler o recibo. Compare as duas execuções, prestando atenção somente a quem recebe o resultado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    folhas(3);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A primeira chamada foi válida, mas devolveu o total a um lugar que não fez nada com ele. Adicionar uma impressão permite conferir o total sem fornecer um argumento extra nem mudar a regra das cópias. O silêncio do terminal não prova que o padrão era zero ou que ele não funcionou.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function folhas(paginas:Int, copias:Int = 2):Int {
+    return paginas * copias;
+  }
+  static function main() {
+    Sys.println(folhas(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Use estas frases para descrever o contrato do balcão com as próprias palavras antes de digitar uma assinatura.</p>
+<dl><dt>Regra habitual</dt><dd>Escolha constante usada quando a chamada omite o argumento correspondente. Ao ler uma chamada curta, consulte a definição para descobrir qual escolha ela aceita.</dd>
+<dt>Exceção explícita</dt><dd>Valor que uma chamada fornece para aquele pedido. Ela não configura a função para as chamadas futuras e pode inclusive coincidir hoje com o padrão.</dd>
+<dt>Dado essencial</dt><dd>Informação da qual a função precisa e para a qual não foi combinado padrão. Outros campos opcionais não a tornam dispensável.</dd>
+<dt>Regra calculada</dt><dd>Escolha que depende dos dados disponíveis durante a chamada. Um teste de ausência e uma conta no corpo representam essa política melhor que um número fixo.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o sinal que apresenta o valor padrão de um parâmetro.</p><div class="ex-code">copias:Int <input aria-label="Sinal que apresenta o valor padrão" data-answer="="> 2</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">A gráfica muda sua regra de duas para três cópias. Que chamada deve continuar solicitando exatamente duas?</p>
+<label><input type="radio" name="revisao-valores-padrao"> A que omite o argumento de cópias.</label>
+<label><input type="radio" name="revisao-valores-padrao"> A que escreve duas cópias explicitamente.</label>
+<label><input type="radio" name="revisao-valores-padrao"> Todas as chamadas, porque o padrão nunca pode ser alterado na fonte.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A chamada explícita não delegou a quantidade ao padrão. O valor omitido é que acompanha o novo combinado.</p>
+<p>Pense no contrato assinado hoje para uma encomenda que será impressa amanhã. Escrever “normal” e escrever “duas cópias” podem deixar de significar a mesma coisa se houver uma nova regra.</p>
+</details>
+<h3>Separe uma escolha automática de uma informação desconhecida</h3>
+<p>A gráfica tem dois campos: formato do papel e cor escolhida pelo cliente. Na falta de formato, usa A5. Na falta de cor, precisa ligar para a escola, pois nenhuma cor pode ser presumida. Você daria um padrão aos dois campos? Explique que informação seria perdida se cada cor ausente virasse automaticamente azul.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O formato tem uma regra explícita, portanto A5 pode ser padrão. Para a cor importa distinguir ausência de escolha de uma escolha consciente de azul. Inventar azul esconderia os pedidos que ainda precisam de confirmação. As duas decisões parecem semelhantes na tela do formulário, mas uma permite preencher de imediato e a outra exige preservar a falta de informação.</p>
+</details>
+<h3>Experimente: alterar a política da gráfica, não a exceção</h3>
+<p>A coordenação anunciou uma regra nova para a escola inteira. Desta vez o defeito não é uma chamada excepcional feita de modo errado; é o valor habitual que ficou antigo.</p>
+<div class="tryhaxe" data-goal="Som / A6&#10;Som / A4"><p class="try-task"><strong>Missão:</strong> O formato habitual agora é A6. O pedido explícito em A4 tem de continuar em A4. Altere só o padrão na definição e mantenha as duas chamadas para que saiam Som / A6 e Som / A4.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function bilhete(setor:String, formato:String = &quot;A5&quot;):String {
+    return setor + &quot; / &quot; + formato;
+  }
+  static function main() {
+    Sys.println(bilhete(&quot;Som&quot;));
+    Sys.println(bilhete(&quot;Som&quot;, &quot;A4&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function bilhete(setor:String, formato:String = &quot;A6&quot;):String {
+    return setor + &quot; / &quot; + formato;
+  }
+  static function main() {
+    Sys.println(bilhete(&quot;Som&quot;));
+    Sys.println(bilhete(&quot;Som&quot;, &quot;A4&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>As duas chamadas contam histórias diferentes: uma aceita o combinado, a outra já indica sua escolha.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som / A5
+Som / A4</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Som / A6
+Som / A4</pre>
+<p>A saída da chamada explícita ficou idêntica. Isso confirma que a alteração respeitou os pedidos que não dependiam do formato habitual.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O padrão economiza repetição quando há uma regra habitual verdadeira. Ele não deve esconder uma informação que o serviço precisava confirmar.</p>
+<p>Leia a definição para descobrir o combinado e leia a chamada para descobrir se houve exceção. Depois teste o serviço com um pedido normal, um excepcional e pelo menos um valor pequeno legítimo, como zero. Essa pequena bateria documenta o que a escola quis combinar sem confundir silêncio do chamador com desconhecimento de quem programa.</p>
+<p>A próxima aula acompanha o caminho de volta: como a função entrega o resultado a quem fez a chamada usando return.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/types-function-default-values.html">Manual do Haxe: valores padrão dos parâmetros</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

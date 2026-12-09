@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Produzir arrays por compreensão | Guia Haxe</title>
+<meta name="description" content="Transforme, filtre e combine entradas numa nova lista sem confundir o percurso de origem com o que será guardado."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · SEQUÊNCIAS</p><h1>Produzir arrays por compreensão</h1><p class="lead">A equipe de uma gráfica recebe páginas numeradas e precisa montar as etiquetas de impressão. Pode produzir uma etiqueta por página, pular páginas sem tinta ou combinar páginas e cores. Qual coleção sai de cada pedido?</p></header><p>Uma compreensão de array descreve dentro de colchetes um percurso e a expressão que fornece os elementos do resultado. Vamos escrever primeiro o equivalente com um laço e inserções explícitas. Assim a forma curta terá um significado concreto para quem ainda está aprendendo a ler listas.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Coloque três cartões sobre a mesa da gráfica e deixe espaço ao lado para uma pilha nova. A tarefa é ler cada cartão e decidir o que colocar na pilha de saída. Para uma etiqueta simples, entra um texto para cada cartão. Para a separação de lotes, certos cartões podem não produzir etiqueta nenhuma. Uma compreensão descreve essa coleta. Ela não é apenas uma forma bonita de escrever um laço que faz qualquer ação; o resultado central é o array que ficará disponível depois.</p>
+<p>Imagine duas perguntas que parecem iguais: quais páginas a gráfica recebeu e quais etiquetas precisa imprimir? A primeira pode ser respondida pela coleção de entrada. A segunda depende também de uma transformação e talvez de uma regra de seleção. Se você modificar a coleção original para fazê-la se parecer com a resposta, pode perder a lista que o cliente enviou. Manter a entrada e a saída em nomes diferentes deixa as duas perguntas respondíveis.</p>
+<p>Para prever uma compreensão, faça no papel uma tabela de visitas. Na primeira coluna escreva a entrada daquela visita. Na segunda marque se ela passa pela regra. Na terceira escreva o valor a emitir, quando houver. Copie para a margem somente os valores da terceira coluna em ordem. Esse procedimento funciona desde o exemplo mais simples até a combinação de duas listas no fim da aula.</p>
+</section>
+<section id="passo-1"><h2>1. Comparar a coleta por extenso com a forma curta</h2>
+<p>A gráfica recebeu três números de página e quer o dobro de cópias indicado por cada número para um exercício de treino. Comece com um laço que você possa acompanhar linha por linha. Ele começa com um array vazio, percorre a origem e acrescenta um valor a cada visita. Só depois leia a compreensão equivalente. O teste compara os dois resultados sem depender de como o terminal representa um array inteiro.</p>
+<h3>Fazer a mesma coleta de duas maneiras</h3>
+<p>O separador usado na impressão serve para tornar visível a ordem. Não é parte do valor inteiro que entra no array. Conte as três visitas em cada percurso antes de comparar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas = [1, 2, 3];
+    var longa:Array&lt;Int&gt; = [];
+    for (p in paginas) longa.push(p * 2);
+    var curta = [for (p in paginas) p * 2];
+    Sys.println(longa.join(&quot;,&quot;));
+    Sys.println(curta.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2,4,6
+2,4,6</pre>
+<p>As duas pilhas guardaram os mesmos números na mesma ordem. Na forma longa a inserção aparece como uma chamada. Na compreensão, a expressão depois do percurso fornece o valor que deve entrar na nova lista.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>[ ... ]</dt><dd>Os colchetes envolvem a construção do novo array. O resultado pode ser guardado em uma variável, consultado pelo tamanho ou percorrido depois.</dd>
+<dt>for (p in paginas)</dt><dd>Escolhe a origem e dá um nome temporário ao elemento da visita atual. Esse nome pode ser usado para decidir o que vai para a saída.</dd>
+<dt>p * 2</dt><dd>É o valor produzido nesta visita. Nenhum pedido de impressão é necessário para que um valor seja guardado no resultado.</dd>
+<dt>join</dt><dd>Aqui serve apenas para observar o conteúdo em uma linha legível. Separar a apresentação da coleta evita confundir uma etiqueta impressa com o item realmente guardado.</dd>
+</dl>
+<p>Não desenhe uma seta que transforme automaticamente o primeiro array no segundo. O exemplo cria resultados novos. Para conferir isso, preserve a origem e tente imprimi-la depois da compreensão. Se os elementos são inteiros como aqui, uma transformação aritmética para a saída não altera por si só os inteiros da entrada. Mais adiante faremos uma ressalva quando os elementos forem referências.</p>
+</section>
+<section id="passo-2"><h2>2. Escolher o valor que cada visita produz</h2>
+<p>Na oficina real, o valor recebido é um número de página, mas a etiqueta final deve incluir uma letra para indicar o caderno de provas. Isso mostra que o tipo de saída não precisa ser o mesmo tipo da coleção de entrada. Para cada número a expressão pode produzir um texto. O percurso continua visitando os números na ordem em que chegaram, sem ordenar, somar ou deduplicar por conta própria.</p>
+<h3>Gerar um texto por número sem alterar a origem</h3>
+<p>A repetição da página três é intencional. Ela permite conferir se uma compreensão age como um conjunto ou mantém uma emissão por visita.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas = [3, 1, 3];
+    var etiquetas = [for (p in paginas) &quot;P&quot; + p];
+    Sys.println(etiquetas.join(&quot; | &quot;));
+    Sys.println(paginas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+P3 | P1 | P3
+3,1,3</pre>
+<p>As duas visitas ao três produziram duas etiquetas. A ordem três, um, três permaneceu visível na origem e na saída. Não conclua que o comando fará etiquetas únicas ou em ordem crescente sem uma regra adicional.</p>
+<h3>Experimente: produzir o rótulo de cada página</h3>
+<div class="tryhaxe" data-goal="F2,F4">
+<p class="try-task"><strong>Missão:</strong> A lista final deve conter os textos F2 e F4. A regra já percorre as páginas corretas, mas usa a palavra provisória em ambos os cartões. Mude a expressão emitida, sem trocar os números da entrada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas = [2, 4];
+    var etiquetas = [for (p in paginas) &quot;F&quot;];
+    Sys.println(etiquetas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var paginas = [2, 4];
+    var etiquetas = [for (p in paginas) &quot;F&quot; + p];
+    Sys.println(etiquetas.join(&quot;,&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O nome temporário p está disponível em cada visita. Use-o na parte que produz a etiqueta, não no nome fixo da variável de saída.</p>
+</details>
+<p>Ter o mesmo tamanho que a origem não comprova que uma transformação está certa. Um programa que emitisse sempre o mesmo rótulo produziria a quantidade correta de etiquetas e ainda enviaria a impressão para páginas erradas. Verifique o conteúdo e a ordem, além do tamanho. Use uma entrada com valores diferentes para que uma expressão fixa não passe despercebida.</p>
+</section>
+<section id="passo-3"><h2>3. Filtrar visitas antes de emitir um valor</h2>
+<p>O cliente devolveu uma ficha de quantidade com valores positivos e zeros. A gráfica só quer etiquetas para os lotes que realmente terão cópias. O zero não deve ser impresso como um marcador temporário na lista; aquela visita não deve gerar elemento. Leia o filtro como uma porteira entre a origem e a expressão de saída. A condição responde sim ou não para cada item.</p>
+<h3>Guardar somente as quantidades aceitas</h3>
+<p>Na tabela de visitas, risque a terceira coluna quando a quantidade for zero. Não escreva texto vazio nessa linha; o pedido é que não exista uma etiqueta correspondente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidades = [2, 0, 3, 0];
+    var lotes = [for (q in quantidades) if (q &gt; 0) &quot;Lote &quot; + q];
+    Sys.println(lotes.join(&quot; / &quot;));
+    Sys.println(lotes.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Lote 2 / Lote 3
+2</pre>
+<p>Quatro visitas produziram duas etiquetas. A condição não entrega um elemento lógico ao array; ela decide se a expressão seguinte deve fornecer um elemento naquela passagem.</p>
+<h3>Distinguir lista vazia de lista com texto vazio</h3>
+<p>Imprimir apenas o conteúdo com um separador discreto poderia esconder a diferença. Usamos o tamanho diretamente para distinguir não criar item de criar um item sem caracteres.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var vazia = [for (q in [0, 0]) if (q &gt; 0) &quot;lote&quot;];
+    var emBranco = [for (q in [0, 0]) &quot;&quot;];
+    Sys.println(vazia.length);
+    Sys.println(emBranco.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0
+2</pre>
+<p>A primeira coleção não tem etiquetas. A segunda tem dois elementos que são textos vazios. A gráfica contaria dois cartões em branco se os consumisse como itens de impressão.</p>
+<p>Quando o resultado parecer curto demais, confira a condição com a lista original antes de corrigir a expressão de saída. Quando o tamanho estiver certo mas as legendas vierem vazias, examine o valor que a expressão produz. São dois defeitos diferentes. A tabela de visitas permite localizar se uma linha deixou de entrar ou se entrou com um conteúdo indesejado.</p>
+</section>
+<section id="passo-4"><h2>4. Combinar duas sequências na ordem combinada</h2>
+<p>A gráfica tem duas capas e quer provar cada capa em duas cores. A tarefa não é apenas juntar o primeiro nome com a primeira cor e o segundo com a segunda. Queremos todas as combinações: para cada capa, percorra todas as cores. Faça no papel uma pequena tabela com uma linha por capa e colunas para as cores. A ordem em que você lê essa tabela explica a ordem do novo array.</p>
+<h3>Uma etiqueta por par de capa e cor</h3>
+<p>A primeira capa continua selecionada enquanto o percurso interno visita as duas cores. Só depois passamos à segunda capa e recomeçamos as cores.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var capas = [&quot;A&quot;, &quot;B&quot;];
+    var cores = [&quot;azul&quot;, &quot;verde&quot;];
+    var provas = [for (capa in capas) for (cor in cores) capa + &quot;:&quot; + cor];
+    Sys.println(provas.join(&quot; / &quot;));
+    Sys.println(provas.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A:azul / A:verde / B:azul / B:verde
+4</pre>
+<p>Dois valores em cada origem produziram quatro combinações. Isso é diferente de percorrer dois pares já prontos. Quando os conjuntos crescem, o número de resultados também pode crescer muito mais que o tamanho de cada entrada.</p>
+<h3>Mudar o percurso externo sem mudar os elementos</h3>
+<p>A etiqueta continua escrita como capa seguida de cor. A troca foi na ordem dos percursos, não no texto da etiqueta. Preveja a posição do segundo resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var capas = [&quot;A&quot;, &quot;B&quot;];
+    var cores = [&quot;azul&quot;, &quot;verde&quot;];
+    var provas = [for (cor in cores) for (capa in capas) capa + &quot;:&quot; + cor];
+    Sys.println(provas.join(&quot; / &quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A:azul / B:azul / A:verde / B:verde</pre>
+<p>Agora as provas saem agrupadas por cor. As quatro combinações continuam presentes. Uma conferência que compara apenas o tamanho não detectaria a mudança, mas ela importa para a mesa que imprime as provas por lote de tinta.</p>
+<p>Se o pedido fosse parear primeiro com primeiro, seria outra regra e talvez fosse necessário verificar os tamanhos das duas listas. Não use dois percursos aninhados por hábito. Diga em português se quer todas as combinações ou somente pares correspondentes. Isso determina tanto os elementos como o custo de construí-los.</p>
+</section>
+<section id="passo-5"><h2>5. Separar criar uma lista de apenas executar ações</h2>
+<p>Alguns programas só precisam enviar um recado a cada visita e não precisam guardar lista alguma. Nessa situação um laço comum costuma ser mais claro. Uma compreensão é útil quando a resposta precisa ser um array que outra parte consulta. Antes de escolhê-la, pergunte quem será responsável por usar a pilha nova. Se ninguém precisar dela, talvez você esteja construindo dados sem necessidade.</p>
+<h3>A consulta usa a lista que já ficou pronta</h3>
+<p>Depois de montar as etiquetas, uma página nova chega à origem. Na previsão, decida se o resultado antigo deveria mudar sozinho ou se seria necessário construir outra lista.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var base = [1, 2];
+    var etiquetas = [for (n in base) n * 10];
+    base.push(3);
+    Sys.println(base.join(&quot;,&quot;));
+    Sys.println(etiquetas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+1,2,3
+10,20</pre>
+<p>A compreensão produziu seu array quando foi executada. Acrescentar à origem mais tarde não acrescentou uma etiqueta ao array já pronto. Esse exemplo usa valores inteiros; se a expressão emitir um objeto existente, a referência a esse objeto pode continuar compartilhada.</p>
+<h3>Experimente: emitir só os lotes liberados</h3>
+<div class="tryhaxe" data-goal="2,3&#10;2">
+<p class="try-task"><strong>Missão:</strong> Há lotes com zero cópias e o consumidor precisa receber apenas o número de lotes positivos. Construa a lista filtrada de verdade, em vez de apenas ajustar a impressão do tamanho.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidades = [0, 2, 0, 3];
+    var liberados = [for (q in quantidades) q];
+    Sys.println(liberados.join(&quot;,&quot;));
+    Sys.println(liberados.length);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var quantidades = [0, 2, 0, 3];
+    var liberados = [for (q in quantidades) if (q &gt; 0) q];
+    Sys.println(liberados.join(&quot;,&quot;));
+    Sys.println(liberados.length);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Insira a decisão entre o percurso e o valor que entra. Deixe o consumidor observar a coleção que o pedido realmente exige.</p>
+</details>
+<p>Para uma prova completa, use uma entrada normal, uma entrada vazia e uma entrada em que o filtro rejeita tudo. Essas duas últimas podem produzir o mesmo resultado, embora por motivos diferentes: em uma não houve visitas; na outra houve visitas mas nenhuma emissão. Se o programa também precisar contar as tentativas, guarde essa informação deliberadamente, pois o array final sozinho não consegue reconstruir a diferença.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Produzir um elemento para cada entrada.</td><td>Use uma expressão de transformação depois do percurso.</td><td>Verifique a ordem e o conteúdo, não apenas a quantidade produzida.</td></tr><tr><td>Omitir itens que não atendem a uma condição.</td><td>Ponha o filtro antes da expressão que emite.</td><td>Uma visita rejeitada adiciona zero elementos, não um texto vazio de marcador.</td></tr><tr><td>Combinar cada valor de uma origem com todos da outra.</td><td>Use dois percursos na ordem em que os grupos devem aparecer.</td><td>Teste o segundo elemento para distinguir ordens que geram o mesmo tamanho.</td></tr><tr><td>Apenas fazer uma ação por elemento.</td><td>Prefira um laço comum quando não precisar guardar uma nova lista.</td><td>Não crie um array só para ocultar que o trabalho importante era um efeito de saída.</td></tr></tbody></table></div>
+<p>Todas as formas partem de um percurso, mas a responsabilidade final muda. Uma impressão na hora da visita produz um efeito que outra função não recebe como coleção. Uma compreensão entrega um valor que pode ser contado e passado adiante. Um filtro decide quem entra, e não o que fazer com elementos já guardados. Escolha a forma pela pergunta do próximo consumidor da gráfica.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Percorrer o total em vez da coleção</h3>
+<p>O número três pode informar quantas páginas existem, mas não se apresenta como uma sequência percorrível. A compreensão precisa de algo que forneça elementos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 3;
+    var lista = [for (p in total) p];
+    Sys.println(lista.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 28-33 : Int has no field iterator</pre>
+<p>Entregue o array das páginas ou um intervalo que expresse os números que deseja visitar. A escolha do início da numeração é sua; o total sozinho não resolve essa decisão.</p>
+<h3>Usar a quantidade onde se espera uma condição</h3>
+<p>A posição do filtro pede uma afirmação verdadeira ou falsa para cada visita. Um inteiro não diz por si só se a regra queria maior que zero, diferente de zero ou outra seleção.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lotes = [for (q in [0, 2]) if (q) q];
+    Sys.println(lotes.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 36-44 : Int should be Bool</pre>
+<p>Escreva explicitamente a comparação que o pedido da gráfica exige. O exemplo dos lotes positivos mostra a condição testada com entradas que entram e que não entram.</p>
+<h3>Prometer uma lista de números e emitir rótulos</h3>
+<p>O percurso é válido e a expressão consegue criar etiquetas. O conflito está entre o tipo prometido para os elementos da saída e o texto efetivamente produzido.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var saida:Array&lt;Int&gt; = [for (p in [1, 2]) &quot;P&quot; + p];
+    Sys.println(saida.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 47-54 : String should be Int
+Main.hx:3: characters 47-54 : ... For function argument &#x27;x&#x27;</pre>
+<p>Se a saída é um conjunto de etiquetas, use o tipo de texto. Se a próxima etapa precisa de números, emita números e deixe os rótulos para a apresentação. Não mude o tipo da coleção de origem para mascarar o contrato da saída.</p>
+<h3>A lista existe mas ninguém pediu para vê-la</h3>
+<p>A experiência constrói valores em memória e não tem instrução de saída. A expressão produzida não é uma impressão automática de cada etiqueta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var etiquetas = [for (p in [1, 2]) &quot;P&quot; + p];
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não prova que o array está vazio. Observe seu tamanho ou mostre o conteúdo depois da construção. Para investigar uma lista que ficou vazia, confira também o filtro e os elementos da origem.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que percorro?</td><td>Leia a coleção à direita da parte que escolhe as visitas.</td><td>O nome temporário representa um elemento por vez e não o array inteiro.</td></tr><tr><td>Quais visitas entram?</td><td>Procure o filtro, se houver.</td><td>Visita rejeitada não cria um marcador vazio no resultado.</td></tr><tr><td>O que fica guardado?</td><td>Leia a expressão que emite o elemento e seu tipo.</td><td>O tipo final pode ser diferente do tipo da origem.</td></tr><tr><td>Quando a lista muda?</td><td>A compreensão é avaliada na construção do array.</td><td>Alterar a origem depois não repete automaticamente uma compreensão já executada.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra que escolhe quais páginas entram no resultado.</p>
+<div class="ex-code">[for (p in paginas) <input aria-label="Complete a palavra que escolhe quais páginas entram no resultado." data-answer="if"> (p &gt; 0) p]</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma compreensão não encontrou nenhuma página que passasse no filtro. O que ela produz?</p><label><input type="radio" name="revisao-compreensoes"> Um array com um zero obrigatório.</label>
+<label><input type="radio" name="revisao-compreensoes"> Um array vazio, se nenhum elemento foi produzido.</label>
+<label><input type="radio" name="revisao-compreensoes"> O último elemento da lista de origem.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O filtro decide se será produzido um elemento para aquela passagem. Quando nenhuma passagem produz valor, a lista resultante tem comprimento zero.</p>
+</details>
+<h3>Tamanho certo, rótulos errados</h3>
+<p>Três páginas produzem três etiquetas, mas a gráfica reclama que todas têm o mesmo texto. A pessoa responsável quer tirar o filtro. Que parte da compreensão você examinaria primeiro e como faria uma previsão útil?</p>
+<details><summary>Comparar o raciocínio</summary><p>Com o tamanho esperado e os rótulos iguais, examine o valor emitido para cada visita. Veja se usa o nome do item ou uma frase fixa. Escolha páginas distintas e escreva cada rótulo previsto; a contagem isolada não detecta o erro.</p>
+</details>
+<h3>Provas agrupadas de outra forma</h3>
+<p>A gráfica precisa imprimir por cor, mas a lista vem agrupada por capa. Todos os quatro pares estão presentes. Mudar a ordem dos nomes dentro do texto de cada etiqueta atende à organização pedida?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não. Isso mudaria a aparência de cada rótulo, não a ordem das visitas. Escolha a cor no percurso externo e percorra todas as capas no interno se o objetivo for terminar um lote de cor antes de começar o seguinte.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Leia uma compreensão como três perguntas: o que percorrer, quais visitas aceitamos e qual valor emitir em cada visita aceita. O resultado é um novo array e pode ter tamanho diferente do tamanho da coleção de origem.</p>
+<p>Uma compreensão fica legível quando outra pessoa consegue reconstruir sua tabela de visitas sem executar o código. Mostre de onde vêm os itens, qual regra os seleciona e que valor cada visita aprovada deixa para trás. Assim é possível comparar a mesma tarefa com as operações sobre coleções da próxima aula.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/lf-array-comprehension.html">Compreensão de arrays no manual</a>, <a href="https://haxe.org/manual/std-Array.html">Arrays no guia da biblioteca</a>.</p>
+<p>A próxima aula usa as operações da classe Lambda sobre coleções. Você poderá comparar a leitura de uma transformação ou de um filtro pelas duas formas.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

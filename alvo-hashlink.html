@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerar bytecode para HashLink | Guia Haxe</title>
+<meta name="description" content="Prepare um .hl, execute-o na máquina virtual HashLink e diferencie esse arquivo de fonte Haxe, JavaScript e C gerado."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · ALVOS</p><h1>Gerar bytecode para HashLink</h1><p class="lead">A escola de cinema quer repetir uma pequena sessão num computador com HashLink. O programador entrega um arquivo .hl. Por que não basta abrir esse arquivo como texto nem passá-lo a qualquer leitor de bytecode?</p></header><p>Usaremos o Haxe 4.3.7 para gerar bytecode e a VM HashLink 1.16.0 do laboratório para executá-lo. O exemplo é de terminal: não precisa de janela, áudio ou módulos multimídia opcionais. Uma demonstração adicional só gera C para distinguir o modo HL/C; ela não é apresentada como um programa C compilado e executado.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine dois projetores de uma escola de cinema. Cada um aceita um formato próprio de cópia. A pessoa que escreve a história não precisa escrever outra história para cada aparelho, mas precisa preparar o produto adequado antes da sessão. O fonte Haxe representa o que foi escrito. O bytecode é um conjunto de instruções preparadas para uma máquina virtual específica. A VM é o programa que entende essas instruções e as executa no computador que receberá a sessão.</p>
+<p>Neste alvo o termo máquina virtual não quer dizer que você precisa instalar outro sistema operacional ou ligar um computador inteiro dentro do seu. Para este exercício basta pensar no comando hl como o leitor que sabe rodar o produto gerado. Ele não abre o fonte Haxe para localizar a classe de entrada. Essa escolha já foi feita quando o compilador preparou o bytecode. O formato não é um texto de roteiro que você deva revisar manualmente no lugar do fonte.</p>
+<p>No papel desenhe o caminho do trabalho: a autora salva o programa, a preparação escolhe HashLink e a cabine entrega o arquivo à VM. Depois desenhe à parte os dados que mudam conforme a sessão, como o nome da sala ou a quantidade de lugares. Se esses dados forem recebidos como argumentos, não pertencem ao arquivo de instruções fixas. Essa separação ajuda a corrigir uma sessão sem refazer a parte errada do caminho.</p>
+</section>
+<section id="passo-1"><h2>1. Verificar a dupla de ferramentas e começar a sessão</h2>
+<p>Para comprovar o caminho básico, escolha um único rastro reconhecível. Confira a versão do Haxe e a da VM antes da geração. No laboratório usado aqui, a resposta ao pedido de versão do hl não encerra por si só a linha da forma habitual; o comando do quadro acrescenta uma quebra apenas para que a transcrição fique legível. Esse detalhe de terminal não é parte da versão nem do que o projetor irá anunciar.</p>
+<h3>Identificar o compilador e a VM</h3>
+<p>As perguntas de versão não precisam de arquivo de estudo. Servem para descobrir quem responderá às duas partes da experiência e permitir uma comparação que não esconda diferenças de ambiente.</p>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ hl --version; printf &#x27;\n&#x27;
+1.16.0</pre>
+<p>A primeira resposta é da ferramenta de preparação e a segunda é do leitor do bytecode. Saber ambas não prova ainda que o programa da escola funcionou. Para isso vamos gerar e executar uma entrada pequena.</p>
+<h3>Preparar o bytecode e rodar o primeiro rastro</h3>
+<p>Salve o arquivo como Main.hx e abra o terminal na pasta dele. Primeiro peça o destino com extensão .hl; depois forneça ao leitor o mesmo caminho que escolheu na preparação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Projetor pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ hl sessao.hl
+Main.hx:3: Projetor pronto</pre>
+<p>O comando de geração não exibiu o rastro. Quem o produziu foi a execução pela VM. No alvo e na versão medidos, o trace incluiu o nome do fonte e a posição da chamada. Esse prefixo não transforma o arquivo binário em fonte.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>-main Main</dt><dd>Escolhe a classe que oferece a porta de entrada no momento em que o Haxe prepara o produto. Não indique a extensão do bytecode no lugar do tipo.</dd>
+<dt>--hl sessao.hl</dt><dd>Seleciona HashLink e pede a modalidade de bytecode deste roteiro. O arquivo de saída deve ter um caminho que você possa identificar depois.</dd>
+<dt>hl sessao.hl</dt><dd>Inicia a VM passando o arquivo de instruções já preparado. Não é outra maneira de compilar Main.hx pela primeira vez.</dd>
+<dt>bytecode</dt><dd>É a representação preparada para a VM. Diferentemente do fonte, não deve ser editada como lugar de manutenção das regras da escola.</dd>
+</dl>
+</section>
+<section id="passo-2"><h2>2. Conferir o produto sem confundir inspeção e execução</h2>
+<p>Um arquivo chamado sessão pode existir antes de você começar. Conferir a extensão é útil para se orientar, mas não é uma prova completa de que o conteúdo veio do compilador escolhido. Num diretório de treino controlado, podemos olhar uma pequena marca inicial de formato. Essa observação é deliberadamente limitada: verificar alguns bytes não testa a integridade do arquivo inteiro nem o comportamento da sessão. A prova de comportamento continua sendo uma execução real.</p>
+<h3>Ler apenas a assinatura do arquivo de teste</h3>
+<p>O minúsculo leitor Python deste quadro apenas abre o arquivo binário e mostra três bytes como letras. Python não está executando o programa da escola. A última linha de comando é que inicia HashLink.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Projetor pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ python3 -c &quot;from pathlib import Path; print(Path(&#x27;sessao.hl&#x27;).read_bytes()[:3].decode(&#x27;ascii&#x27;))&quot;
+HLB
+ana@notebook:~$ hl sessao.hl
+Main.hx:3: Projetor pronto</pre>
+<p>A marca HLB foi observada neste bytecode. O significado da abertura foi confirmado separadamente pela VM. Não use esse teste simples para aceitar a execução de arquivos não confiáveis; o exemplo foi gerado por nós a partir do fonte mostrado.</p>
+<h3>Ver a VM recusar outro bytecode criado no laboratório</h3>
+<p>Para tornar a diferença concreta, o laboratório gera uma amostra inocente para Neko e a oferece, de propósito, ao leitor HashLink. Esta é uma demonstração controlada de incompatibilidade de formato, não o procedimento normal de entrega.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Sessao&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --neko arquivo.n
+ana@notebook:~$ hl arquivo.n
+Invalid HL bytecode header</pre>
+<p>O erro é da VM ao abrir o produto, não da compilação Haxe da amostra Neko. Ambos são chamados de bytecode, mas não têm um formato intercambiável. A correção é preparar um .hl de verdade, não só trocar a terminação do nome.</p>
+<p>Quando um relatório de falha chegar, registre se o problema apareceu antes ou depois da geração. Uma mensagem sobre formato na VM leva a perguntas sobre o arquivo entregue, sua origem e a compatibilidade do leitor. Um diagnóstico sobre uma classe ausente no compilador leva de volta ao fonte e à opção de entrada. Resolver os dois casos como se fossem sempre instalação incorreta costuma desperdiçar tempo.</p>
+</section>
+<section id="passo-3"><h2>3. Passar informações novas para a mesma sessão</h2>
+<p>O anúncio de abertura pode mudar conforme a cabine que chama o programa. Para não gerar outra cópia do roteiro para cada sala, a entrada consulta os argumentos da execução. Confira a diferença entre o nome do produto, usado pela VM para localizar as instruções, e os argumentos seguintes, que o programa recebe como dados daquele pedido. Um nome de sala com espaço pode ser agrupado como um argumento pelo shell.</p>
+<h3>Anunciar os dados de duas sessões com o mesmo bytecode</h3>
+<p>O programa foi preparado uma vez. Em seguida a cabine abre duas execuções e entrega conjuntos diferentes de dados. Identifique em que etapa as palavras da sala entram no processo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(&quot;Itens: &quot; + dados.length);
+    for (d in dados) Sys.println(d);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ hl sessao.hl Azul
+Itens: 1
+Azul
+ana@notebook:~$ hl sessao.hl &quot;Sala Azul&quot; Tarde
+Itens: 2
+Sala Azul
+Tarde</pre>
+<p>A primeira execução recebeu um item. A segunda recebeu dois; Sala Azul ficou em uma única posição porque o shell preservou o grupo entre aspas. O arquivo de bytecode não precisou conter todas as salas no momento da geração.</p>
+<h3>Confirmar uma escolha específica durante a compilação</h3>
+<p>A condição deste exemplo é uma condição de compilação, não uma pergunta ao público sobre a sala atual. O compilador inclui o trecho adequado para o alvo selecionado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    #if hl
+    Sys.println(&quot;Preparado para HashLink&quot;);
+    #else
+    Sys.println(&quot;Outro destino&quot;);
+    #end
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ hl sessao.hl
+Preparado para HashLink</pre>
+<p>Essa confirmação pode ser útil num ensaio para identificar a variante preparada. Ela não substitui a resposta da VM à versão nem confere por si só as bibliotecas extras de uma aplicação maior. Retire avisos de diagnóstico que não pertencem à sessão pública.</p>
+<h3>Experimente: montar uma etiqueta portátil de sessão</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: Sala: Azul">
+<p class="try-task"><strong>Missão:</strong> Prática no interpretador de referência. A sala precisa aparecer depois de um rótulo e um espaço. Corrija o texto do Haxe, não o comando de HashLink. Os terminais de alvo mostram o fluxo separado de geração e execução.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var sala = &quot;Azul&quot;;
+    trace(&quot;Sala:&quot; + sala);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var sala = &quot;Azul&quot;;
+    trace(&quot;Sala: &quot; + sala);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O espaço que o público lê faz parte da etiqueta; o nome da sala deve conservar seu conteúdo.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Distinguir bytecode da modalidade HL/C</h2>
+<p>A família de destino HashLink também permite gerar uma representação em C. Isso não quer dizer que trocar o nome do arquivo transforme bytecode em um executável. Há outra modalidade de geração e outra etapa de construção para o produto nativo. Vamos fazer uma comparação limitada ao que o laboratório demonstrou: de um lado gerar e executar bytecode; de outro, pedir somente o fonte C e comprovar que apareceu. Nenhuma etapa desta segunda experiência instala dependências nem afirma que o C foi executado.</p>
+<h3>Uma demonstração de geração, sem compilação nativa</h3>
+<p>O destino termina em .c nesta experiência. A definição no-compilation foi usada para não pedir a etapa posterior de compilação. A última linha só verifica a existência do fonte C com o caminho escolhido.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Cena&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ mkdir -p versao-c
+ana@notebook:~$ haxe -main Main --hl versao-c/cena.c -D no-compilation
+ana@notebook:~$ test -f versao-c/cena.c &amp;&amp; echo &quot;Fonte C gerada&quot;
+Fonte C gerada</pre>
+<p>Esse resultado não é o anúncio Cena. A linha de confirmação veio do shell depois que localizou o arquivo; o programa C não foi executado. Para seguir o percurso ensinado nesta aula, volte ao produto .hl e use a VM.</p>
+<h3>Confrontar uma conta portátil nos dois caminhos</h3>
+<p>Aqui o trabalho não usa nenhuma ferramenta multimídia: é apenas uma subtração com resposta conhecida. Compare a execução interna de referência com o bytecode real.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(9 - 4);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 5
+ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ hl sessao.hl
+Main.hx:3: 5</pre>
+<p>O cinco apareceu em ambos os caminhos desta versão. A igualdade da conta e do prefixo neste caso não prova que todos os recursos de um programa maior funcionarão sem testar o alvo ou instalar bibliotecas apropriadas para aquela aplicação.</p>
+<p>Escolha palavras precisas no relatório do laboratório. Dizer gerei o arquivo .hl e executei na VM descreve a primeira modalidade completa. Dizer gerei fontes C e verifiquei sua existência descreve o segundo ensaio limitado. Substituir esse segundo relato por compilei e executei nativamente seria prometer duas etapas que o quadro não realizou.</p>
+</section>
+<section id="passo-5"><h2>5. Testar uma entrega com início, dados e saída conhecidos</h2>
+<p>Quando a equipe receber o produto, peça que reproduza um caso curto antes de abrir os ensaios maiores. Anote o arquivo .hl de verdade, a versão da VM usada e a forma de fornecer dados da sessão. Escolha também o comportamento quando a sala não foi informada. Se o programa for silencioso por projeto, use outra observação deliberada para comprovar a execução em vez de tratar qualquer silêncio como sucesso definitivo.</p>
+<h3>Definir o comportamento sem nome e com nome</h3>
+<p>As duas execuções abrem o mesmo bytecode. A falta do argumento é um caso tratado pelo programa e não uma falha ao localizar a própria VM.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    if (dados.length == 0) Sys.println(&quot;Falta a sala&quot;);
+    else Sys.println(&quot;Exibir em &quot; + dados[0]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ hl sessao.hl
+Falta a sala
+ana@notebook:~$ hl sessao.hl Verde
+Exibir em Verde</pre>
+<p>O aviso da primeira execução torna a entrega mais fácil de usar. A segunda mostra a sala informada. Se o produto nem puder ser aberto, nenhum dos dois caminhos pode falar; examine primeiro o arquivo e o leitor em vez de alterar a mensagem.</p>
+<h3>Experimente: contar os lugares anunciados</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 15">
+<p class="try-task"><strong>Missão:</strong> Prática de lógica Haxe portátil. A sala possui três fileiras de cinco. Corrija a conta que produz o número de lugares sem alterar a observação. O interpretador da caixa não fabrica um .hl; isso foi comprovado fora dela pelos comandos do laboratório.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fileiras = 3;
+    trace(fileiras + 5);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fileiras = 3;
+    trace(fileiras * 5);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O número de cadeiras por fileira multiplica a quantidade de fileiras. Uma troca de máquina virtual não corrige a regra de contagem.</p>
+</details>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Executar rapidamente a regra durante a escrita.</td><td>Use a referência interpretada de Haxe quando a regra for portátil.</td><td>Esse passo não gera o produto HashLink que a cabine deve receber.</td></tr><tr><td>Entregar bytecode à cabine da escola.</td><td>Gere para um caminho .hl identificado e rode com a VM apropriada.</td><td>Confirme o comportamento no leitor real e não apenas a presença da extensão.</td></tr><tr><td>Trocar o nome da sala a cada chamada.</td><td>Forneça argumentos depois do arquivo .hl.</td><td>O produto pode continuar o mesmo enquanto os dados da sessão mudam.</td></tr><tr><td>Investigar a modalidade de C gerado.</td><td>Separe a geração de fontes da compilação e da execução nativa.</td><td>A experiência de geração isolada não fornece por si só um binário executável confirmado.</td></tr></tbody></table></div>
+<p>Escolha a prova pelo requisito. A educadora que prepara o conteúdo precisa saber se a regra produz o anúncio correto. A pessoa que distribui o arquivo precisa conhecer o produto e a VM da cabine. Quem pretende distribuir uma modalidade nativa tem um terceiro problema e precisa verificar sua própria cadeia de compilação. Não substitua essas três responsabilidades por uma afirmação genérica de que o alvo funciona.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>A classe selecionada não está na pasta</h3>
+<p>Main.hx está presente, mas o pedido é para iniciar uma classe Cabine que o exemplo não declara. A VM ainda não foi chamada a executar nenhum produto novo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Projetor pronto&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Cabine --hl sessao.hl
+Type not found : Cabine</pre>
+<p>Volte a indicar a classe Main. Se era o arquivo para entrega que deveria ter outro nome, mantenha a classe e altere o caminho depois da opção de destino.</p>
+<h3>Uma classe de navegador não está disponível no alvo</h3>
+<p>O programa tenta alcançar um documento de página por uma API específica do alvo JavaScript. Nossa seleção atual é HashLink e a sessão de terminal não abriu página alguma.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(js.Browser.document.title);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+Main.hx:3: characters 11-21 : You cannot access the js package while targeting hl (for js.Browser)</pre>
+<p>Separe essa interface do cálculo portátil. Para o anúncio da escola use a saída de terminal testada; para uma interface gráfica real escolha e teste as dependências próprias do destino.</p>
+<h3>O erro na expressão acontece antes da geração</h3>
+<p>O texto que guarda o nome da sala não oferece um campo para a capacidade. A escolha de bytecode não altera os campos disponíveis em uma string no fonte.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var sala = &quot;Azul&quot;;
+    trace(sala.totalLugares);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+Main.hx:4: characters 16-28 : String has no field totalLugares</pre>
+<p>Modele a quantidade separadamente com um número ou com uma ficha que tenha os dois dados. Depois de corrigir o fonte, gere um produto novo antes de investigar a execução da VM.</p>
+<h3>Executar um bytecode legítimo sem anúncio</h3>
+<p>O arquivo tem uma entrada válida e não tem nenhuma instrução que escreva texto. Faça uma previsão para a geração e para a execução separadas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --hl sessao.hl
+ana@notebook:~$ hl sessao.hl</pre>
+<p>Ambos os comandos ficaram silenciosos neste exemplo. Isso não é o mesmo que falha ao ler um formato inválido. Se a cabine deveria anunciar a sala, verifique se o caminho executado contém o aviso e se o produto foi regenerado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual é a matéria-prima?</td><td>O programa Haxe é o documento que a escola edita.</td><td>Corrija a regra nele e gere um novo produto para que a VM veja a mudança.</td></tr><tr><td>Qual é o produto deste caminho?</td><td>O arquivo de bytecode preparado para HashLink.</td><td>Use a VM compatível para rodá-lo; outro leitor de bytecode não é um substituto universal.</td></tr><tr><td>A marca de formato já aprova a sessão?</td><td>Não: ela é uma evidência limitada sobre estes bytes.</td><td>Execute pelo menos um caso com entrada e resposta conhecidas.</td></tr><tr><td>Foi gerado C. Posso dizer que foi executado?</td><td>Só se também houver uma construção nativa e uma execução verificadas.</td><td>No quadro de HL/C desta aula medimos geração de fonte, e no quadro de .hl medimos execução na VM.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o programa que executa o bytecode HashLink neste laboratório.</p>
+<div class="ex-code"><input aria-label="Complete o programa que executa o bytecode HashLink neste laboratório." data-answer="hl"> sessao.hl</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">O arquivo de bytecode foi preparado na máquina de desenvolvimento. O que ainda é necessário na máquina que vai executá-lo pelo caminho demonstrado?</p><label><input type="radio" name="revisao-alvo-hashlink"> Uma VM HashLink compatível com o produto e os recursos usados.</label>
+<label><input type="radio" name="revisao-alvo-hashlink"> Somente um editor que exiba os bytes.</label>
+<label><input type="radio" name="revisao-alvo-hashlink"> Qualquer máquina virtual, porque todos os bytecodes são iguais.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O formato foi gerado para HashLink. Um produto de outra VM ou um arquivo C requer outro caminho de execução.</p>
+</details>
+<h3>O mesmo título de arquivo, outro conteúdo</h3>
+<p>Um colega sugere que trocar a extensão de um bytecode preparado para outra VM faria o projetor entendê-lo. Que experiência desta aula responde à proposta e qual seria a preparação correta?</p>
+<details><summary>Comparar o raciocínio</summary><p>O teste de formato e, sobretudo, a recusa de uma VM diante de bytecode incompatível mostram que a etiqueta do arquivo não substitui sua estrutura. Volte ao fonte Haxe e peça a geração real para HashLink. Depois execute com a VM esperada.</p>
+</details>
+<h3>A sala mudou sem trocar o arquivo</h3>
+<p>A cabine executou duas sessões com o mesmo .hl e o relatório trouxe nomes diferentes. Isso demonstra que o bytecode foi alterado entre as sessões?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não necessariamente. Se os nomes vieram pelos argumentos, o programa pode aplicar a mesma regra a dados diferentes. Confira o comando de cada execução e veja se o fonte guarda um nome fixo ou consulta os valores fornecidos naquele momento.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Para o caminho de bytecode, Haxe prepara um .hl e o comando hl executa esse produto. A geração HL/C é outra modalidade do alvo, e preparar C sem compilá-lo não equivale a obter ou rodar um executável nativo.</p>
+<p>Um caminho de entrega fica claro quando você consegue nomear o produto e o programa que o interpreta. HashLink neste exemplo recebe bytecode preparado antes da sessão. Ao mudar para um alvo nativo, preserve o hábito de distinguir arquivo de entrada, etapa de construção e execução observada.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/target-hl-getting-started.html">Começar com Haxe/HashLink</a>, <a href="https://haxe.org/manual/target-hl.html">O alvo HashLink</a>, <a href="https://github.com/HaxeFoundation/hashlink">Projeto oficial HashLink</a>.</p>
+<p>Na próxima aula o alvo C++ usará a cadeia hxcpp e um compilador nativo para produzir um executável. Não confunda esse processo com a execução do .hl pela VM que acabamos de usar.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

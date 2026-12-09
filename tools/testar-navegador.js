@@ -46,6 +46,14 @@ function server(){
     const info=await pg.evaluate(()=>{
      const q=s=>document.querySelector(s);const errs=[];
      if(!q("h1")||!q("header.topbar")||!q("#sidebar"))errs.push("estrutura");
+     if(q("#mapa-disponivel")){
+       const plano=NIVEIS.flatMap(n=>n.grupos.flatMap(g=>g.itens.map(i=>i[0])));
+       const prontas=plano.filter(p=>PAGINAS_DISPONIVEIS.includes(p)), rotulo=prontas.length+" de "+plano.length;
+       if(!q("#progresso-guia").textContent.startsWith(rotulo+" entradas"))errs.push("contagem da abertura");
+       if(q("#mapa-disponivel").querySelectorAll("details").length!==NIVEIS.length)errs.push("etapas da abertura");
+       const links=new Set([...q("#mapa-disponivel").querySelectorAll("a[href]")].map(a=>a.getAttribute("href")));
+       if(links.size!==prontas.filter(p=>p!=="index.html").length||[...links].some(p=>!prontas.includes(p)))errs.push("manifesto não coincide com os links da abertura");
+     }
      if(document.querySelectorAll(".nivel-tabs button").length!==5)errs.push("abas");
      if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1)errs.push("rolagem horizontal");
      const old=document.documentElement.dataset.theme;q("#theme-btn").click();if(old===document.documentElement.dataset.theme)errs.push("tema");

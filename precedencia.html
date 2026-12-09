@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Precedência e parênteses | Guia Haxe</title><meta name="description" content="A encomenda traz duas peças soltas e três pacotes de quatro. Outra traz cinco pacotes de quatro. As duas descrições usam os números dois, três e quatro. Como impedir que uma conta seja lida como a outra?">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
+<h1>Precedência e parênteses</h1><p class="lead">A encomenda traz duas peças soltas e três pacotes de quatro. Outra traz cinco pacotes de quatro. As duas descrições usam os números dois, três e quatro. Como impedir que uma conta seja lida como a outra?</p></header><p>A precedência define quais operadores se agrupam primeiro em uma expressão. Parênteses deixam visível o agrupamento que você quer. Você vai prever dois totais e aplicar a mesma ideia a uma regra de acesso.</p>
+<section><h2 id="primeiro">Agrupar antes de calcular</h2><p>O programa traduz as duas encomendas. Em vez de começar pela operação que aparece primeiro na linha, procure qual parte forma um grupo. Você espera que os totais sejam iguais?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var unidades = 2 + 3 * 4;
+    var pacotes = (2 + 3) * 4;
+    Sys.println(unidades);
+    Sys.println(pacotes);
+  }
+}</pre>
+<dl class="anatomy"><dt>(2 + 3)</dt><dd>Os parênteses agrupam a soma. Neste caso, o grupo vale cinco.</dd>
+<dt>*</dt><dd>Multiplica o valor à esquerda pelo valor à direita. Sem parênteses, a multiplicação se agrupa antes de uma soma.</dd>
+<dt>4</dt><dd>Cada pacote contém quatro peças. Esse fator vale para o grupo à esquerda inteiro.</dd></dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+14
+20</pre><p>A primeira expressão é lida como <code>2 + (3 * 4)</code>: são duas peças soltas, além de doze embaladas. A segunda diz <code>(2 + 3) * 4</code>: as cinco unidades são pacotes. Os parênteses mudaram a encomenda representada; não mudaram nenhum número.</p></section>
+<section><h2 id="missao-1">Experimente: Todas as caixas recebem três etiquetas</h2>
+<div class="tryhaxe" data-goal="24">
+<p class="try-task"><strong>Missão:</strong> Tanto as caixas leves quanto as pesadas recebem três etiquetas por caixa. Acrescente parênteses para a contagem resultar em <code>24</code>; mantenha os números e os operadores.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var leves = 2;
+    var pesadas = 6;
+    Sys.println(leves + pesadas * 3);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var leves = 2;
+    var pesadas = 6;
+    Sys.println((leves + pesadas) * 3);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>Primeiro descubra quantas caixas há no total. Só depois multiplique a quantidade por três.</p></details></section>
+<section><h2 id="segundo">Os parênteses também mudam uma autorização</h2><p>Agora a regra não é numérica. Uma visitante tem passe, não tem convite e o espaço está fechado. Antes de rodar, escolha o resultado que você considera certo se ninguém puder entrar com a porta fechada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var temPasse = true;
+    var temConvite = false;
+    var aberto = false;
+    Sys.println(temPasse || temConvite &amp;&amp; aberto);
+    Sys.println((temPasse || temConvite) &amp;&amp; aberto);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre><p>Sem os parênteses, <code>&amp;&amp;</code> agrupa <code>temConvite</code> com <code>aberto</code>; quem tem passe já satisfaz o <code>||</code>, mesmo com o espaço fechado. A segunda expressão primeiro reúne as duas formas de autorização e exige <code>aberto</code> para as duas. Compare as duas linhas do terminal com a regra definida em português.</p></section>
+<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
+<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
+<tbody><tr><td>Somar itens antes de aplicar o preço</td><td><code>(a + b) * preco</code></td><td>O preço vale para o total.</td></tr>
+<tr><td>Somar só o custo de um lote</td><td><code>a + b * preco</code></td><td>O produto é calculado como um grupo.</td></tr>
+<tr><td>Exigir abertura em qualquer modalidade</td><td><code>(passe || convite) &amp;&amp; aberto</code></td><td>O requisito final vale para ambas.</td></tr>
+<tr><td>Descontar duas perdas do estoque</td><td><code>(estoque - a) - b</code></td><td>Fica explícito que as duas perdas diminuem o total.</td></tr></tbody></table></div>
+<section><h2 id="missao-2">Experimente: Descontar as duas saídas</h2>
+<div class="tryhaxe" data-goal="11">
+<p class="try-task"><strong>Missão:</strong> Com dezoito itens, cinco ficam de reserva e dois foram perdidos. O programa deve informar <code>11</code>. Corrija o agrupamento, sem mudar números nem operadores.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var estoque = 18;
+    var reserva = 5;
+    var perda = 2;
+    Sys.println(estoque - (reserva - perda));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var estoque = 18;
+    var reserva = 5;
+    var perda = 2;
+    Sys.println((estoque - reserva) - perda);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>O cálculo deve tirar cinco e depois tirar dois. Hoje ele tira apenas a diferença entre cinco e dois.</p></details></section>
+<section><h2 id="diagnostico">Duas comparações não viram um intervalo sozinhas</h2><p>No caderno, uma desigualdade encadeada pode fazer sentido. O programa abaixo tenta escrever “a medida está entre quatro e nove” usando essa notação matemática.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var minimo = 4;
+    var maximo = 9;
+    var medida = 7;
+    Sys.println(minimo &lt;= medida &lt;= maximo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 17-43 : Cannot compare Bool and Int
+Main.hx:6: characters 17-43 : ... For function argument 'v'</pre><p>“Cannot compare Bool and Int” revela o agrupamento indesejado: uma comparação já produziu <code>true</code> ou <code>false</code> e o código tentou comparar essa resposta com outro número. Escreva duas perguntas completas, <code>(minimo &lt;= medida)</code> e <code>(medida &lt;= maximo)</code>, e una as respostas com <code>&amp;&amp;</code>. Não basta colocar parênteses em volta da expressão antiga.</p>
+<details><summary>Ver o arquivo corrigido e o resultado</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var minimo = 4;
+    var maximo = 9;
+    var medida = 7;
+    Sys.println((minimo &lt;= medida) &amp;&amp; (medida &lt;= maximo));
+  }
+}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+true</pre></details>
+<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
+<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Complete o total que corresponde ao agrupamento mostrado.</p>
+<div class="ex-code">(2 + 3) * 4 → <input data-answer="20" aria-label="Complete a instrução"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual expressão exige estar aberto tanto para quem tem passe quanto para quem tem convite?</p>
+<label><input type="radio" name="q-precedencia"> <code>passe || convite &amp;&amp; aberto</code></label>
+<label><input type="radio" name="q-precedencia"> <code>(passe || convite) &amp;&amp; aberto</code></label>
+<label><input type="radio" name="q-precedencia"> <code>passe || (convite &amp;&amp; aberto)</code></label></div>
+<details><summary>Conferir o motivo da resposta</summary><p>O grupo das duas autorizações precisa ser uma das partes do “e”.</p></details></section>
+<section><h2 id="resumo">Resumo</h2><p>Leia a situação como uma frase e circule os grupos antes de escrever. Uma boa conferência é escolher dados para os quais os dois agrupamentos produzam respostas diferentes, como fizemos com o passe em um local fechado.</p><p>Agora que você já constrói expressões que respondem verdadeiro ou falso, pode usá-las para escolher o trecho do programa a executar.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

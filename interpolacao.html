@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combinar texto e valores com interpolação | Guia Haxe</title>
+<meta name="description" content="Monte mensagens com $nome e ${expressao} em Haxe, distinguindo aspas simples e duplas e corrigindo nomes desconhecidos.">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
+<h1>Combinar texto e valores com interpolação</h1>
+<p class="lead">Uma estante mudou de número, mas o texto do aviso ainda mostra o endereço antigo. Como fazer o aviso ler o valor atual sem escrever outra vez o número à mão?</p></header>
+<p>Interpolar é encaixar valores no meio de uma String. Em Haxe, escreva o texto entre aspas simples e marque as partes a encaixar com o cifrão. O resultado continua sendo texto; a variável que forneceu o valor não é alterada.</p>
+<h2 id="exemplo-1">Encaixe dois nomes no aviso</h2>
+<p>Leia o aviso imaginando que os dois trechos começados por cifrão são espaços a preencher. A pontuação, as letras e os espaços restantes são texto comum.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var sala = &quot;Azul&quot;;
+    var vagas = 6;
+    Sys.println(&#39;Sala $sala: $vagas vagas.&#39;);
+  }
+}</pre>
+<dl class="anatomy">
+<dt><code>&#39;…&#39;</code></dt><dd>As aspas simples delimitam a mensagem e permitem que o cifrão inicie uma interpolação.</dd>
+<dt><code>$sala</code></dt><dd>Lê o valor de uma variável simples chamada sala. O cifrão não aparece na mensagem final.</dd>
+<dt><code>: </code></dt><dd>Neste ponto os dois-pontos e o espaço são texto; não anotam um tipo.</dd>
+<dt><code>$vagas</code></dt><dd>O inteiro é representado em texto no interior da frase.</dd>
+</dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Sala Azul: 6 vagas.</pre>
+<p>A variável sala fornece Azul e vagas fornece o número 6. A mensagem resultante tem os dois valores no lugar dos marcadores. Não foi necessário mudar os valores para String antes da impressão.</p>
+<aside class="note"><strong>Um texto é produzido naquele momento.</strong> Se você guardar a mensagem em uma variável e alterar vagas mais tarde, a frase já montada não muda sozinha. Monte outra frase para refletir a nova quantidade.</aside>
+<h2 id="pratica-1">Experimente: mostre o destino da encomenda</h2>
+<div class="tryhaxe" data-goal="Destino: Norte">
+<p class="try-task"><strong>Missão:</strong> Ajuste apenas as aspas que delimitam a mensagem para que o nome da rota seja lido. Preserve a variável e o marcador $rota. A saída deve ser Destino: Norte.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var rota = &quot;Norte&quot;;
+    Sys.println(&quot;Destino: $rota&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var rota = &quot;Norte&quot;;
+    Sys.println(&#39;Destino: $rota&#39;);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>As aspas do valor guardado em rota não precisam mudar. O que precisa aceitar a interpolação é a frase maior.</p></details>
+<h2 id="exemplo-2">Calcule antes de encaixar o resultado</h2>
+<p>Há sete livros e dois saíram para empréstimo. Em vez de criar um terceiro nome só para a frase, ponha a expressão que deve ser calculada entre chaves.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var livros = 7;
+    var emprestados = 2;
+    Sys.println(&#39;Restam ${livros - emprestados} livros.&#39;);
+    Sys.println(livros);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Restam 5 livros.
+7</pre>
+<p>As chaves delimitam a subtração; o texto recebe o resultado cinco. A segunda linha mostra sete: calcular dentro da interpolação não atribuiu outro valor a livros.</p>
+<div class="table-wrap"><table class="ref"><caption>Que forma cabe na mensagem?</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
+<tr><td>Quer encaixar só o valor de uma variável.</td><td><code>$nome</code></td><td>É a forma curta para um identificador.</td></tr>
+<tr><td>Quer que o programa calcule uma expressão.</td><td><code>${base + extra}</code></td><td>As chaves indicam onde a expressão termina.</td></tr>
+<tr><td>Quer mostrar literalmente o marcador $nome.</td><td><code>&quot;$nome&quot;</code></td><td>Neste literal com aspas duplas ele permanece texto.</td></tr>
+</tbody></table></div>
+<h2 id="pratica-2">Experimente: imprima o total calculado</h2>
+<div class="tryhaxe" data-goal="Total: 13">
+<p class="try-task"><strong>Missão:</strong> O texto mostra o primeiro número seguido de uma conta incompleta. Coloque a soma de folhas e extras dentro de uma única interpolação. A linha final deve ser Total: 13.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var folhas = 9;
+    var extras = 4;
+    Sys.println(&#39;Total: $folhas + $extras&#39;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var folhas = 9;
+    var extras = 4;
+    Sys.println(&#39;Total: ${folhas + extras}&#39;);
+  }
+}</pre></div>
+<details><summary>Uma pista</summary><p>O sinal de adição precisa ficar dentro das chaves, não na parte literal da frase.</p></details>
+<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+<h3>Apareceu o cifrão em vez do conteúdo</h3>
+<p>Aqui não há erro de compilação: a escolha do delimitador produziu texto diferente do esperado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var porta = &quot;Leste&quot;;
+    Sys.println(&quot;Porta: $porta&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Porta: $porta</pre>
+<p>O programa terminou com sucesso, mas imprimiu o marcador literalmente. Mude para aspas simples em volta da frase em que deseja interpolar.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var porta = &quot;Leste&quot;;
+    Sys.println(&#39;Porta: $porta&#39;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Porta: Leste</pre>
+</details>
+<h3>O nome entre as chaves não existe</h3>
+<p>A interpolação aceita uma expressão de Haxe, mas os nomes que ela usa precisam estar disponíveis. Compare a declaração com a grafia usada na soma.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 6;
+    Sys.println(&#39;Total: ${caixa + 1}&#39;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 27-32 : Unknown identifier : caixa
+Main.hx:4: characters 27-32 : ... For function argument &#39;v&#39;</pre>
+<p>O compilador não encontrou caixa no singular. Aponte para caixas, que foi declarado no plural; a correção mantém a soma dentro da interpolação.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 6;
+    Sys.println(&#39;Total: ${caixas + 1}&#39;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Total: 7</pre>
+</details>
+<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
+<h2 id="exercicios">Confira se você entendeu</h2>
+<div class="exercise"><p>Complete com o símbolo que faz a frase ler a variável nome.</p><div class="ex-code">&#39;Olá, <input aria-label="Símbolo antes da variável interpolada" data-answer="$">nome!&#39;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual forma calcula a soma em vez de imprimir um sinal de adição no texto?</p>
+<label><input type="radio" name="revisao-interpolacao"> <code>&#39;Total: $a + $b&#39;</code></label>
+<label><input type="radio" name="revisao-interpolacao"> <code>&#39;Total: ${a + b}&#39;</code></label>
+<label><input type="radio" name="revisao-interpolacao"> <code>&quot;Total: $a + $b&quot;</code></label>
+</div>
+<details><summary>Conferir o raciocínio</summary><p>Na segunda alternativa a soma é uma expressão entre chaves. Na primeira, o sinal de mais está em texto comum; na terceira, os próprios marcadores permanecem texto.</p></details>
+<h2 id="resumo">Resumo</h2>
+<p>Use aspas simples e $nome para encaixar um valor; use chaves para encaixar uma expressão. Leia a frase apontando quais caracteres irão diretamente para a tela e quais serão preenchidos pelo programa.</p>
+<p>A seguir, vamos calcular resultados com os operadores aritméticos e distinguir divisão de resto.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/lf-string-interpolation.html">Manual Haxe: interpolação de strings</a> (documentação oficial).</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
+</body></html>

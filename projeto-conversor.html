@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: conversor de medidas | Guia Haxe</title>
+<meta name="description" content="Faça um conversor de comprimento em versões executáveis, de metros e centímetros a uma sessão com várias entradas, validação e testes."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PROJETOS · OFICINA 1</p><h1>Projeto: conversor de medidas</h1><p class="lead">A oficina de cenografia mede o cenário em metros, o recorte em centímetros e o trajeto em quilômetros. Uma conta feita no sentido errado pode transformar uma fita curta em um rolo enorme. Vamos construir uma ferramenta para o balcão.</p></header><p>No final, a pessoa poderá digitar uma conversão por linha e encerrar com a palavra sair ou com o fim da entrada. O programa aceitará comprimentos não negativos e unidades escritas como cm, m ou km. Nenhuma rede, arquivo pessoal ou sorteio é necessário.</p>
+<section id="plano"><h2>O plano</h2>
+<p>Nosso pedido inicial é propositalmente curto: transformar dois metros em centímetros. Primeiro faremos uma conta que podemos conferir à mão; depois vamos dar um nome à regra, escolher unidades, receber dados e construir uma sessão inteira. Cada versão acrescenta uma obrigação bem identificada. Não copie a última e torça para entender tudo de uma vez.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>Entrada</dt><dd>Um valor escrito, uma unidade de origem e uma unidade de destino.</dd>
+<dt>Regra</dt><dd>Transformar em metros pelo fator da origem e dividir pelo fator do destino.</dd>
+<dt>Entrega</dt><dd>Uma resposta com unidade ou uma explicação curta de por que a conversão não entrou no total.</dd>
+</dl>
+</section>
+<section id="versao-1"><h2>Versão 1: uma conta conhecida</h2>
+<h3>Confira pelo tamanho de uma fita</h3>
+<p>Se cada metro tem cem centímetros, duas partes desse tamanho têm duzentos centímetros. Use essa conta como referência externa.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var m = 2;
+    Sys.println((m * 100) + &quot; cm&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+200 cm</pre>
+<p>A unidade no final da frase é parte da resposta. Duzentos sem unidade não informa ao balcão se está diante de um recorte ou de uma distância.</p>
+</section>
+<section id="versao-2"><h2>Versão 2: uma função, três pedidos</h2>
+<h3>Tire a regra de dentro da impressão</h3>
+<p>Uma função recebe metros e devolve centímetros. O laço fornece um pedido vazio, um fracionário e um inteiro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function centimetros(m:Float):Float return m * 100;
+  static function main() {
+    for (m in [0.0, 1.5, 2.0]) Sys.println(centimetros(m) + &quot; cm&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0 cm
+150 cm
+200 cm</pre>
+<p>Zero é uma medida válida e deve permanecer zero. O valor fracionário confirma que a regra não está limitada a números inteiros.</p>
+<h3>Experimente: Conserte a primeira etiqueta</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 50">
+<p class="try-task"><strong>Missão:</strong> A caixa usa valores fixos e roda no interpretador do editor, sem teclado do terminal. Corrija a conta para meio metro.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var metros = 0.5;
+    trace(metros * 10);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var metros = 0.5;
+    trace(metros * 100);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O fator do metro para o centímetro é cem. A expectativa vem de um metro dividido em duas metades.</p>
+</details>
+</section>
+<section id="versao-3"><h2>Versão 3: passe pelo metro para escolher unidades</h2>
+<h3>Faça a viagem em dois trechos</h3>
+<p>Os fatores indicam quantos metros existem em cada unidade. Este primeiro ensaio usa chaves conhecidas e mostra um caminho de ida e de volta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var f:Map&lt;String,Float&gt; = [&quot;cm&quot;=&gt;0.01, &quot;m&quot;=&gt;1.0, &quot;km&quot;=&gt;1000.0];
+    var metros = 2.5 * f.get(&quot;km&quot;);
+    Sys.println(metros + &quot; m&quot;);
+    Sys.println((metros / f.get(&quot;cm&quot;)) + &quot; cm&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+2500 m
+250000 cm</pre>
+<p>A primeira conversão mostra o valor intermediário. A segunda muda a unidade em que expressamos o mesmo comprimento.</p>
+<div class="table-wrap"><table class="ref"><caption>Casos de referência do balcão</caption><thead><tr><th scope="col">Pedido</th><th scope="col">Esperado</th><th scope="col">Que defeito revela?</th></tr></thead><tbody><tr><td>Dois metros para centímetros.</td><td>Duzentos centímetros.</td><td>Troca do sentido do fator.</td></tr><tr><td>Quinhentos centímetros para metros.</td><td>Cinco metros.</td><td>Supor que toda conversão multiplica por cem.</td></tr><tr><td>Zero metro para outra unidade.</td><td>Zero na unidade pedida.</td><td>Recusar uma medida válida por parecer vazia.</td></tr></tbody></table></div>
+</section>
+<section id="problemas"><h2>Os problemas que o balcão encontrou</h2>
+<p>O pedido não chega como um número confiável. Ele pode trazer letras depois dos algarismos, uma unidade desconhecida, uma vírgula decimal ou uma quantidade negativa. Definimos uma política de comprimento: zero entra; negativos ficam de fora; vírgula ou ponto separam parte fracionária, mas não representam milhares. A regra exige algarismos completos dos dois lados do separador quando ele existe.</p>
+<h3>Veja por que só converter o prefixo não basta</h3>
+<p>Sem uma verificação de formato, a conversão pode aceitar a parte numérica anterior às letras.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Std.parseFloat(&quot;12caixas&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+<p>O pedido não era um comprimento válido da oficina. O programa precisa validar a cadeia inteira antes de chamar a conversão.</p>
+</section>
+<section id="versao-4"><h2>Versão 4: valide o pedido e rode pela linha de comando</h2>
+<h3>Aceite apenas valores e unidades combinados</h3>
+<p>Salve as duas unidades de código no mesmo diretório. O comando de execução entrega três argumentos ao ponto de entrada. A classe da regra não imprime; quem chamou decide o que apresentar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.args();
+    if (a.length != 3) { Sys.println(&quot;uso: valor origem destino&quot;); return; }
+    Sys.println(Medidas.converter(a[0], a[1], a[2]).texto);
+  }
+}</pre>
+<pre class="file" data-file="Medidas.hx">class Medidas {
+  public static function converter(valor:String, de:String, para:String):{ok:Bool, texto:String} {
+    var fatores:Map&lt;String,Float&gt; = [&quot;cm&quot; =&gt; 0.01, &quot;m&quot; =&gt; 1.0, &quot;km&quot; =&gt; 1000.0];
+    if (!fatores.exists(de) || !fatores.exists(para))
+      return {ok:false, texto:&quot;unidade desconhecida&quot;};
+    if (!~/^[0-9]+([.,][0-9]+)?$/.match(valor))
+      return {ok:false, texto:&quot;valor invalido&quot;};
+    var n = Std.parseFloat(StringTools.replace(valor, &quot;,&quot;, &quot;.&quot;));
+    var resultado = n * fatores.get(de) / fatores.get(para);
+    if (!Math.isFinite(resultado)) return {ok:false, texto:&quot;valor fora da faixa&quot;};
+    return {ok:true, texto:Std.string(resultado) + &quot; &quot; + para};
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe --run Main 1,5 km m
+1500 m
+ana@notebook:~$ haxe --run Main 7 kg m
+unidade desconhecida
+ana@notebook:~$ haxe --run Main 3kg m cm
+valor invalido
+ana@notebook:~$ haxe --run Main 3 m
+uso: valor origem destino</pre>
+<p>As quatro respostas correspondem a quatro pedidos reais. Nenhum argumento vem de um arquivo ou de um campo escondido. O número de medidas aceitas só entra na próxima versão.</p>
+</section>
+<section id="versao-5"><h2>Versão 5: leia até sair e conte as entregas</h2>
+<h3>Faça uma sessão completa com entrada controlada</h3>
+<p>Abaixo está o programa final, incluindo a regra, para que a versão possa ser usada sozinha. Para jogar as linhas de exemplo no terminal sem digitar, o comando usa printf e um cano; para usar de forma interativa, rode haxe -main Main --interp e digite uma solicitação por linha.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var aceitas = 0;
+    while (true) {
+      var linha:String;
+      try { linha = StringTools.trim(Sys.stdin().readLine()); }
+      catch (_:haxe.io.Eof) { break; }
+      if (linha == &quot;sair&quot;) break;
+      if (linha == &quot;&quot;) continue;
+      var campos = ~/\s+/g.split(linha);
+      if (campos.length != 3) { Sys.println(&quot;uso: valor origem destino&quot;); continue; }
+      var r = Medidas.converter(campos[0], campos[1], campos[2]);
+      Sys.println(r.texto);
+      if (r.ok) aceitas++;
+    }
+    Sys.println(&quot;aceitas: &quot; + aceitas);
+  }
+}</pre>
+<pre class="file" data-file="Medidas.hx">class Medidas {
+  public static function converter(valor:String, de:String, para:String):{ok:Bool, texto:String} {
+    var fatores:Map&lt;String,Float&gt; = [&quot;cm&quot; =&gt; 0.01, &quot;m&quot; =&gt; 1.0, &quot;km&quot; =&gt; 1000.0];
+    if (!fatores.exists(de) || !fatores.exists(para))
+      return {ok:false, texto:&quot;unidade desconhecida&quot;};
+    if (!~/^[0-9]+([.,][0-9]+)?$/.match(valor))
+      return {ok:false, texto:&quot;valor invalido&quot;};
+    var n = Std.parseFloat(StringTools.replace(valor, &quot;,&quot;, &quot;.&quot;));
+    var resultado = n * fatores.get(de) / fatores.get(para);
+    if (!Math.isFinite(resultado)) return {ok:false, texto:&quot;valor fora da faixa&quot;};
+    return {ok:true, texto:Std.string(resultado) + &quot; &quot; + para};
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ printf &#x27;2 m cm\n3aa m cm\nsair\n&#x27; | haxe -main Main --interp
+200 cm
+valor invalido
+aceitas: 1
+ana@notebook:~$ printf &#x27;500 cm m\n&#x27; | haxe -main Main --interp
+5 m
+aceitas: 1</pre>
+<p>Na primeira sessão, sair encerra e a entrada inválida não aumenta o total. Na segunda, o fim do fluxo encerra mesmo sem a palavra de saída.</p>
+<h3>O que acontece com uma sessão sem pedidos?</h3>
+<p>Esta é a mesma versão final executada com uma entrada já encerrada. O programa não entra num laço esperando infinitamente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var aceitas = 0;
+    while (true) {
+      var linha:String;
+      try { linha = StringTools.trim(Sys.stdin().readLine()); }
+      catch (_:haxe.io.Eof) { break; }
+      if (linha == &quot;sair&quot;) break;
+      if (linha == &quot;&quot;) continue;
+      var campos = ~/\s+/g.split(linha);
+      if (campos.length != 3) { Sys.println(&quot;uso: valor origem destino&quot;); continue; }
+      var r = Medidas.converter(campos[0], campos[1], campos[2]);
+      Sys.println(r.texto);
+      if (r.ok) aceitas++;
+    }
+    Sys.println(&quot;aceitas: &quot; + aceitas);
+  }
+}</pre>
+<pre class="file" data-file="Medidas.hx">class Medidas {
+  public static function converter(valor:String, de:String, para:String):{ok:Bool, texto:String} {
+    var fatores:Map&lt;String,Float&gt; = [&quot;cm&quot; =&gt; 0.01, &quot;m&quot; =&gt; 1.0, &quot;km&quot; =&gt; 1000.0];
+    if (!fatores.exists(de) || !fatores.exists(para))
+      return {ok:false, texto:&quot;unidade desconhecida&quot;};
+    if (!~/^[0-9]+([.,][0-9]+)?$/.match(valor))
+      return {ok:false, texto:&quot;valor invalido&quot;};
+    var n = Std.parseFloat(StringTools.replace(valor, &quot;,&quot;, &quot;.&quot;));
+    var resultado = n * fatores.get(de) / fatores.get(para);
+    if (!Math.isFinite(resultado)) return {ok:false, texto:&quot;valor fora da faixa&quot;};
+    return {ok:true, texto:Std.string(resultado) + &quot; &quot; + para};
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp &lt;/dev/null
+aceitas: 0</pre>
+<p>Há uma linha de resumo e nenhuma tentativa de ler um valor que não chegou.</p>
+</section>
+<section id="testes"><h2>Teste a regra e mostre que o teste acusa uma regressão</h2>
+<h3>Rode a verificação da regra sem digitar linhas</h3>
+<p>Neste ensaio use a classe principal de teste no lugar da classe principal do balcão. A implementação de Medidas é a mesma; a expectativa é uma pequena lista escrita independentemente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function confere(valor:String, de:String, para:String, esperado:String) {
+    var obtido = Medidas.converter(valor, de, para).texto;
+    if (obtido != esperado) throw &#x27;esperado $esperado; obtido $obtido&#x27;;
+  }
+  static function main() {
+    confere(&quot;2&quot;, &quot;m&quot;, &quot;cm&quot;, &quot;200 cm&quot;);
+    confere(&quot;500&quot;, &quot;cm&quot;, &quot;m&quot;, &quot;5 m&quot;);
+    confere(&quot;1,5&quot;, &quot;km&quot;, &quot;m&quot;, &quot;1500 m&quot;);
+    confere(&quot;0&quot;, &quot;m&quot;, &quot;cm&quot;, &quot;0 cm&quot;);
+    confere(&quot;3kg&quot;, &quot;m&quot;, &quot;cm&quot;, &quot;valor invalido&quot;);
+    confere(&quot;1&quot;, &quot;kg&quot;, &quot;m&quot;, &quot;unidade desconhecida&quot;);
+    Sys.println(&quot;6 casos passaram&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Medidas.hx">class Medidas {
+  public static function converter(valor:String, de:String, para:String):{ok:Bool, texto:String} {
+    var fatores:Map&lt;String,Float&gt; = [&quot;cm&quot; =&gt; 0.01, &quot;m&quot; =&gt; 1.0, &quot;km&quot; =&gt; 1000.0];
+    if (!fatores.exists(de) || !fatores.exists(para))
+      return {ok:false, texto:&quot;unidade desconhecida&quot;};
+    if (!~/^[0-9]+([.,][0-9]+)?$/.match(valor))
+      return {ok:false, texto:&quot;valor invalido&quot;};
+    var n = Std.parseFloat(StringTools.replace(valor, &quot;,&quot;, &quot;.&quot;));
+    var resultado = n * fatores.get(de) / fatores.get(para);
+    if (!Math.isFinite(resultado)) return {ok:false, texto:&quot;valor fora da faixa&quot;};
+    return {ok:true, texto:Std.string(resultado) + &quot; &quot; + para};
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+6 casos passaram</pre>
+<p>O texto de sucesso aparece só depois das seis comparações. Os corpos da regra e dos testes estão separados.</p>
+<h3>Provoque a falha no caminho de volta</h3>
+<p>Nesta variante propositalmente errada, trocamos a divisão pelo fator de destino por multiplicação. O comando mostra a linha relevante da falha real de execução e a situação do processo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function confere(valor:String, de:String, para:String, esperado:String) {
+    var obtido = Medidas.converter(valor, de, para).texto;
+    if (obtido != esperado) throw &#x27;esperado $esperado; obtido $obtido&#x27;;
+  }
+  static function main() {
+    confere(&quot;2&quot;, &quot;m&quot;, &quot;cm&quot;, &quot;200 cm&quot;);
+    confere(&quot;500&quot;, &quot;cm&quot;, &quot;m&quot;, &quot;5 m&quot;);
+    confere(&quot;1,5&quot;, &quot;km&quot;, &quot;m&quot;, &quot;1500 m&quot;);
+    confere(&quot;0&quot;, &quot;m&quot;, &quot;cm&quot;, &quot;0 cm&quot;);
+    confere(&quot;3kg&quot;, &quot;m&quot;, &quot;cm&quot;, &quot;valor invalido&quot;);
+    confere(&quot;1&quot;, &quot;kg&quot;, &quot;m&quot;, &quot;unidade desconhecida&quot;);
+    Sys.println(&quot;6 casos passaram&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Medidas.hx">class Medidas {
+  public static function converter(valor:String, de:String, para:String):{ok:Bool, texto:String} {
+    var fatores:Map&lt;String,Float&gt; = [&quot;cm&quot; =&gt; 0.01, &quot;m&quot; =&gt; 1.0, &quot;km&quot; =&gt; 1000.0];
+    if (!fatores.exists(de) || !fatores.exists(para))
+      return {ok:false, texto:&quot;unidade desconhecida&quot;};
+    if (!~/^[0-9]+([.,][0-9]+)?$/.match(valor))
+      return {ok:false, texto:&quot;valor invalido&quot;};
+    var n = Std.parseFloat(StringTools.replace(valor, &quot;,&quot;, &quot;.&quot;));
+    var resultado = n * fatores.get(de) * fatores.get(para);
+    if (!Math.isFinite(resultado)) return {ok:false, texto:&quot;valor fora da faixa&quot;};
+    return {ok:true, texto:Std.string(resultado) + &quot; &quot; + para};
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp &gt;saida.txt 2&gt;erro.txt; codigo=$?; grep -o &#x27;esperado 200 cm; obtido [^ ]* cm&#x27; erro.txt; printf &#x27;processo: %s\n&#x27; &quot;$codigo&quot;
+esperado 200 cm; obtido 0.02 cm
+processo: 1</pre>
+<p>A falha confirma que os testes percebem a regressão; não é diagnóstico estático. A implementação do quadro anterior permanece a correta.</p>
+</section>
+<section id="continuar"><h2>Ideias para continuar</h2>
+<p>Acrescente milímetros através de um fator em metros e inclua um caso independente em cada sentido. Outra melhoria possível é apresentar um número fixo de casas decimais. Essa será uma decisão de exibição; não arredonde a medida intermediária sem que o pedido exija isso.</p>
+<h3>Experimente: Missão final: conte somente as entregas válidas</h3>
+<div class="tryhaxe" data-goal="Main.hx:5: 2">
+<p class="try-task"><strong>Missão:</strong> O resumo portátil representa três pedidos já validados: dois deram certo e um não. Corrija a contagem sem alterar o conjunto de pedidos.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var aceitas = 0;
+    for (ok in [true,false,true]) aceitas++;
+    trace(aceitas);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var aceitas = 0;
+    for (ok in [true,false,true]) if (ok) aceitas++;
+    trace(aceitas);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O contador deve ficar atrás da mesma condição que autorizou a entrega, e não fora dela.</p>
+</details>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Quantos centímetros há em um metro?</p>
+<div class="ex-code">1 m = <input aria-label="Quantos centímetros há em um metro?" data-answer="100"> cm.</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">A entrada diz dois metros para centímetros. Qual é a razão correta?</p><label><input type="radio" name="revisao-projeto-conversor"> Multiplicar pelo fator da origem e dividir pelo do destino.</label>
+<label><input type="radio" name="revisao-projeto-conversor"> Somar os dois fatores ao número digitado.</label>
+<label><input type="radio" name="revisao-projeto-conversor"> Multiplicar só pelo fator do destino em todas as conversões.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Com fatores medidos em metros, primeiro chegamos aos metros e só depois saímos dos metros para a unidade final.</p>
+</details>
+<h3>Extensão: a própria unidade</h3>
+<p>Quanto a ferramenta deve devolver para três metros em metros? Por que este teste sozinho não prova o sentido do fator?</p>
+<details><summary>Comparar o raciocínio</summary><p>Deve devolver três metros. Origem e destino iguais podem mascarar uma regra invertida; mantenha também um par em que os fatores sejam diferentes.</p>
+</details>
+<h3>Entrada inválida sem consumir uma entrega</h3>
+<p>Projete uma sessão com uma linha vazia, um pedido incorreto e um correto. O que entra no resumo?</p>
+<details><summary>Comparar o raciocínio</summary><p>A linha vazia é ignorada; o incorreto recebe uma explicação; só o correto aumenta o total. Use uma entrada controlada para poder repetir a mesma história.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Você construiu uma ferramenta que lê pedidos, valida a forma da entrada, reconhece unidades, converte e conta apenas as entregas bem-sucedidas.</p>
+<p>O conversor mostra uma estrutura que serve para outros projetos: transforme o pedido em dados validados, calcule sem depender do teclado e deixe que a camada de entrada e saída cuide de mensagens e encerramento.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/Sys.html">Leitura de entrada em Sys</a>, <a href="https://api.haxe.org/Std.html">Std e leitura de números</a>, <a href="https://api.haxe.org/EReg.html">EReg e verificação de formato</a>.</p>
+<p>Na oficina seguinte, a mesma separação entre entradas, decisão e apresentação vira um jogo de adivinhação com placar.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

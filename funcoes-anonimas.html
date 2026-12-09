@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criar funções anônimas e usá-las como valores | Guia Haxe</title>
+<meta name="description" content="Defina uma regra sem nome próprio, guarde-a em uma variável e entregue-a a outra função. Compare fornecer a receita com executá-la em Haxe.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · FUNÇÕES COMO DADOS</p><h1>Criar funções anônimas e usá-las como valores</h1><p class="lead">Duas oficinas entregam a mesma quantidade de material, mas uma acrescenta uma ficha e a outra dobra o lote. O balcão pode continuar igual e receber de cada oficina a regra que deve aplicar?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma função também pode ser um valor. Uma expressão iniciada por function pode criar uma função sem dar a ela um nome próprio na declaração. Você pode guardar esse valor em uma variável, passá-lo como argumento e chamá-lo quando tiver os dados necessários.</p>
+<p>Imagine que a oficina envie ao balcão um cartão com uma instrução e não um número já calculado. Um cartão diz “dobre a quantidade recebida”; outro diz “acrescente uma unidade”. O balcão sabe obter a quantidade, executar a instrução escolhida e entregar o resultado. Ele não precisa ter duas cópias de todas as outras etapas apenas porque a regra daquele pedaço muda. A diferença essencial é saber se você está entregando o cartão ou o número que saiu de uma execução anterior do cartão.</p>
+<p>Em Haxe a expressão que cria a função não faz o corpo rodar imediatamente. Guardar a função é uma operação; aplicar a função a uma entrada é outra. Quando uma variável se chama regra, escrever somente regra pode fornecer a função como dado. Escrever regra seguida de parênteses com uma quantidade pede sua execução e produz o valor devolvido. Nesta aula usaremos a escrita longa com function e chaves para que parâmetros e retorno fiquem bem visíveis. A notação curta com seta como expressão será tratada na aula seguinte; uma seta num tipo de função tem um papel diferente.</p>
+</section>
+<section id="passo-1"><h2>1. Guardar uma receita e executá-la duas vezes</h2>
+<p>Comece com uma mesa que dobra a quantidade de fichas. O cartão da regra não precisa conhecer a quantidade antes de ser guardado. Faça a previsão para entradas três e cinco usando a mesma instrução no papel. O código usa uma única expressão de função e duas chamadas posteriores, cada uma com seu próprio valor de parâmetro.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var dobrar = function(n:Int):Int {
+      return n * 2;
+    };
+    Sys.println(dobrar(3));
+    Sys.println(dobrar(5));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>function(n:Int):Int</code></dt><dd>Expressão que apresenta um parâmetro inteiro e anuncia retorno inteiro. Não há um nome próprio entre function e os parênteses desta expressão.</dd>
+<dt><code>return n * 2</code></dt><dd>Parte que executará quando houver uma chamada. A quantidade n só ganha seu valor de argumento naquele momento.</dd>
+<dt><code>var dobrar = ...</code></dt><dd>A variável recebe uma função como valor. Guardá-la não produz ainda o dobro de nenhum número específico.</dd>
+<dt><code>dobrar(3)</code></dt><dd>Os parênteses formam a chamada com a entrada três. A expressão inteira passa a representar o inteiro devolvido e pode ser enviada à impressão.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+10</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>O nome dobrar pertence à variável que guarda o valor criado, não a um nome escrito entre function e os parênteses. A expressão é anônima embora haja um modo prático de consultá-la por meio da variável. O corpo roda uma vez para três e outra para cinco. Dentro de cada chamada, n representa a entrada daquela vez. O ponto e vírgula depois da chave fecha a instrução de atribuição à variável. A operação de imprimir ficou do lado de fora, de modo que a regra poderia ser reaproveitada numa conta que não produz relatório.</p>
+</section>
+<section id="passo-2"><h2>2. Entregar a função a um balcão que aceita uma regra</h2>
+<p>Agora o atendente vai executar outras regras além de dobrar. A função aplicar recebe uma entrada inteira e, na segunda posição, uma função que aceita inteiro e devolve inteiro. Na anotação Int seguido de seta e Int, a seta descreve o tipo de valor esperado. Dentro do exemplo, as funções fornecidas continuam escritas com a palavra function.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function aplicar(entrada:Int, regra:Int-&gt;Int):Int {
+    return regra(entrada);
+  }
+  static function main() {
+    var maisUm = function(n:Int):Int { return n + 1; };
+    var dobro = function(n:Int):Int { return n * 2; };
+    Sys.println(aplicar(4, maisUm));
+    Sys.println(aplicar(4, dobro));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+8</pre>
+<p>As duas chamadas fornecem o mesmo quatro. A diferença de saída só pode vir da regra entregue ao segundo parâmetro. Aplicar usa o nome regra para fazer a chamada e devolve o resultado. Repare que no ponto de entrega não escrevemos maisUm com quatro entre parênteses. Isso calcularia cinco antes de o balcão receber qualquer instrução. Quem decide quando aplicar a função é o corpo de aplicar. Essa separação será útil quando uma rotina chamar a regra diversas vezes com entradas que o autor do cartão ainda não conhece.</p>
+</section>
+<section id="passo-3"><h2>3. Passar uma regra pequena diretamente no ponto de uso</h2>
+<p>Uma remessa precisa de uma margem de três unidades e esse cálculo só aparece uma vez na atividade. Você pode entregar a expressão de função diretamente no argumento em vez de criar primeiro uma variável para ela. Compare essa forma a guardar a mesma operação num nome local. O objetivo é observar o que acontece e não declarar uma vencedora para todos os programas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function aplicar(entrada:Int, regra:Int-&gt;Int):Int {
+    return regra(entrada);
+  }
+  static function main() {
+    Sys.println(aplicar(5, function(n:Int):Int {
+      return n + 3;
+    }));
+    var comMargem = function(n:Int):Int { return n + 3; };
+    Sys.println(aplicar(5, comMargem));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+8</pre>
+<p>Na primeira chamada, o segundo argumento é a própria receita. O fechamento da expressão de função não fecha o programa inteiro; ainda há parênteses pertencentes a aplicar e à impressão. Na segunda, um nome de papel claro explica a operação antes de passá-la. As duas respostas coincidiram para a mesma entrada porque as receitas fazem a mesma soma. Se a regra couber numa frase curta e for usada só ali, a forma direta pode evitar um nome solto. Se o leitor perder a pista do que os parênteses significam, separar a função numa variável pode facilitar a revisão.</p>
+<h3>Experimente: fornecer a regra de dobrar ao balcão</h3>
+<p>As duas receitas cumprem o tipo pedido pelo balcão, portanto as duas podem compilar. O defeito da tentativa inicial aparece na política aplicada, não no contrato de inteiro para inteiro.</p>
+<div class="tryhaxe" data-goal="8"><p class="try-task"><strong>Missão:</strong> O balcão já sabe aplicar uma regra a quatro. Mantenha as duas funções disponíveis e mude apenas qual delas é passada para obter 8. Não escreva o número pronto.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function aplicar(entrada:Int, regra:Int-&gt;Int):Int {
+    return regra(entrada);
+  }
+  static function main() {
+    var dobro = function(n:Int):Int { return n * 2; };
+    var maisUm = function(n:Int):Int { return n + 1; };
+    Sys.println(aplicar(4, maisUm));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function aplicar(entrada:Int, regra:Int-&gt;Int):Int {
+    return regra(entrada);
+  }
+  static function main() {
+    var dobro = function(n:Int):Int { return n * 2; };
+    var maisUm = function(n:Int):Int { return n + 1; };
+    Sys.println(aplicar(4, dobro));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O segundo argumento deve ser a função que duplica, sem uma chamada antecipada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+<p>A regra escolhida passou como valor. A operação aplicar não foi reescrita para adivinhar a política pelo número recebido.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Distinguir duas referências à receita de um resultado já calculado</h2>
+<p>A escola envia uma cópia da instrução de desconto a um segundo balcão. A primeira aplicação desconta dois de dez, mas esse oito não é a instrução. Vamos guardar separadamente uma referência à função e o retorno numérico de uma chamada. Depois a nova entrada será seis. Faça uma previsão para o segundo balcão sem tentar aplicar o número oito como se fosse uma regra.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var desconto = function(n:Int):Int { return n - 2; };
+    var noOutroBalcao = desconto;
+    var recebido = desconto(10);
+    Sys.println(recebido);
+    Sys.println(noOutroBalcao(6));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+4</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A variável noOutroBalcao recebeu a função sem disparar uma chamada. Por isso ainda pode ser usada com uma entrada diferente e produzir quatro. Recebido, em contraste, já contém um inteiro específico. Seria apropriado somá-lo a outra quantidade e imprimi-lo no recibo; não seria apropriado colocar parênteses depois dele para fornecer um novo lote. O que a operação de atribuição guarda depende da expressão à direita, não do fato de o nome escolhido parecer nome de procedimento.</p>
+<h3>Experimente: alterar uma receita e testar mais de uma entrada</h3>
+<p>Uma entrada sozinha poderia mascarar um erro se duas fórmulas coincidissem naquele número. O segundo lote ajuda a confirmar que a mesma margem vale para mais de uma situação.</p>
+<div class="tryhaxe" data-goal="5&#10;8"><p class="try-task"><strong>Missão:</strong> A regra deve acrescentar duas fichas, não repetir a quantidade. Corrija o corpo e mantenha as duas chamadas, de modo que saiam 5 e 8.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var margem = function(n:Int):Int { return n * 2; };
+    Sys.println(margem(3));
+    Sys.println(margem(6));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var margem = function(n:Int):Int { return n + 2; };
+    Sys.println(margem(3));
+    Sys.println(margem(6));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Quando a entrada muda, a margem permanece duas unidades; duplicar não tem esse efeito.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+12</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+8</pre>
+<p>A solução muda somente o corpo que descreve a transformação. O lugar das chamadas e a maneira de imprimir continuam adequados para ambas as entradas.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Aplicar a mesma função a uma série sem repetir a regra</h2>
+<p>Uma planilha recebe três contagens e precisa anunciar uma margem de duas fichas para cada uma. Seria possível escrever três vezes a soma. Em vez disso, uma rotina de percurso pode receber a coleção e a regra, visitar cada entrada e registrar o resultado correspondente. O laço controla quantas vezes chamar; a função anônima controla qual transformação fazer em cada visita.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function anunciar(xs:Array&lt;Int&gt;, regra:Int-&gt;Int):Void {
+    for (n in xs) {
+      Sys.println(regra(n));
+    }
+  }
+  static function main() {
+    var contagens = [2, 4, 7];
+    anunciar(contagens, function(n:Int):Int {
+      return n + 2;
+    });
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+6
+9</pre>
+<p>O código da soma existe uma vez, mas foi executado para cada uma das três contagens. A rotina anunciar ficou responsável pela ordem da visita e pela escrita das linhas. Se o percurso fosse chamado com uma coleção vazia, não haveria visita a fazer, o que não significaria que a função de margem estava errada. Essa divisão de tarefas aparece em muitas operações com coleções. Antes de usar funções mais sofisticadas, explique estas duas responsabilidades com palavras simples: quem decide quando chamar e quem decide o que fazer com cada elemento.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Pergunte quantos leitores precisam reconhecer a regra e em quantos lugares ela será usada. Uma pequena operação descartável pode ficar junto ao ponto de aplicação; um nome bem escolhido ajuda quando a regra reaparece ou quando sua finalidade merece destaque. Nenhuma das duas formas deve confundir uma função a ser chamada com um resultado já pronto.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher como fornecer uma regra</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Aplicar a mesma receita local a várias entradas.</td><td><code>var dobro = function(n:Int):Int { ... };</code></td><td>Quando um nome torna as chamadas seguintes curtas e permite reconhecer que todas usam a mesma operação.</td></tr>
+<tr><td>Fornecer uma transformação pequena só uma vez.</td><td>Uma expressão de função diretamente como argumento.</td><td>Quando a intenção continua clara junto à chamada e não há outra etapa que precise reutilizar a referência.</td></tr>
+<tr><td>Entregar a instrução a outra rotina.</td><td><code>aplicar(4, dobro)</code></td><td>Quando a rotina receptora deve controlar o momento da execução e oferece os argumentos necessários.</td></tr>
+<tr><td>Usar um resultado concreto em uma conta.</td><td><code>var resultado = dobro(4);</code></td><td>Quando você precisa do inteiro já calculado, não de uma função que possa ser chamada depois.</td></tr>
+<tr><td>Compartilhar uma operação extensa entre partes importantes do programa.</td><td>Considerar um método nomeado.</td><td>Quando documentação, testes e navegação ganham clareza com um lugar estável e explícito para a implementação.</td></tr>
+</tbody></table></div>
+<p>Evite escolher função anônima só para encurtar a fonte. Se uma linha passa uma coleção, abre um corpo comprido, faz diversas decisões e ainda monta toda a saída, o leitor pode perder o propósito da chamada maior. Dê um nome à operação ou separe etapas quando isso permitir dizer, em linguagem da escola, que política está viajando para o balcão.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Leia a mensagem do compilador perguntando se a expressão naquele ponto é uma função ou o retorno de uma chamada. Depois confira a quantidade e os tipos dos argumentos que a função espera e o tipo que o corpo devolve. Nenhuma dessas verificações exige adivinhar a intenção pelo nome da variável.</p>
+<h3>Tentei executar um inteiro que já era o resultado</h3>
+<p>A primeira chamada a dobro calcula seis. O nome regra recebe esse seis. Apesar do nome, ele não passa a guardar uma função à qual se possa fornecer quatro novamente.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var dobro = function(n:Int):Int { return n * 2; };
+    var regra = dobro(3);
+    Sys.println(regra(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 17-22 : Int cannot be called
+Main.hx:5: characters 17-22 : ... For function argument &#39;v&#39;</pre>
+<p>A mensagem informa que o inteiro não pode ser chamado. Para transmitir a receita, retire os parênteses de chamada no ponto da atribuição, não no ponto em que realmente quer aplicar a operação. A correção conserva a referência e só executa a função quando quatro estiver disponível como entrada.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var dobro = function(n:Int):Int { return n * 2; };
+    var regra = dobro;
+    Sys.println(regra(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+</details>
+<h3>Chamei uma operação que precisava de duas entradas com uma só</h3>
+<p>A função de saldo diferencia quantidade disponível e quantidade usada. A escrita anônima não elimina nenhum dos dois parâmetros da declaração.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var saldo = function(total:Int, usados:Int):Int { return total - usados; };
+    Sys.println(saldo(8));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-25 : Not enough arguments, expected usados:Int</pre>
+<p>O compilador identifica a ausência de um argumento exigido. Informe o dado real em sua posição. Não retire o parâmetro da definição se a conta depende dele; uma subtração de retiradas não pode ser concluída corretamente sem conhecer o que saiu. Se o serviço tivesse uma retirada normal por padrão, isso exigiria uma política declarada à parte.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var saldo = function(total:Int, usados:Int):Int { return total - usados; };
+    Sys.println(saldo(8, 3));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<h3>A receita prometeu número, mas devolveu uma frase</h3>
+<p>A variável deve guardar uma função que receba inteiro e devolva inteiro. O corpo tenta montar uma legenda. O problema está no contrato declarado para o valor a ser guardado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var regra:Int-&gt;Int = function(n:Int):Int {
+      return &quot;total: &quot; + n;
+    };
+    Sys.println(regra(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-27 : String should be Int</pre>
+<p>A expressão do retorno entrega String, mas tanto a receita quanto a variável exigem um resultado inteiro. A correção mantém a transformação numérica dentro da regra e coloca a legenda na impressão. Se a finalidade verdadeira fosse produzir um texto para cada entrada, seria possível declarar outro tipo de retorno, mas a rotina receptora precisaria esperar esse novo contrato.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var regra:Int-&gt;Int = function(n:Int):Int {
+      return n + 1;
+    };
+    Sys.println(&quot;total: &quot; + regra(4));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+total: 5</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A regra anônima foi criada e guardada. O programa não forneceu entrada nem pediu que algum resultado fosse mostrado. O terminal termina após o comando.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var regra = function(n:Int):Int { return n + 2; };
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A criação da função não executa seu corpo. Além disso, mesmo executar uma função que só devolve um inteiro não imprime automaticamente esse inteiro. A correção liga as duas etapas: chama com três e entrega à impressão o retorno. Se estiver investigando um caso próprio, procure tanto o lugar onde a receita é chamada quanto o lugar onde seu resultado se torna visível.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var regra = function(n:Int):Int { return n + 2; };
+    Sys.println(regra(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Para identificar um valor de função, desenhe duas caixas pequenas: o que ele deve receber numa chamada e o que aquela chamada deve devolver ao terminar.</p>
+<dl><dt>Expressão anônima</dt><dd>Trecho que cria uma função sem lhe dar um nome próprio na definição. Uma variável ou outro argumento pode receber esse valor.</dd>
+<dt>Referência à função</dt><dd>O valor que pode ser guardado ou passado antes de uma execução. Ele permite que outra parte escolha o momento da chamada e forneça os parâmetros.</dd>
+<dt>Chamada</dt><dd>Uso da função com argumentos. O resultado da expressão passa a ser o valor devolvido, que já não é a própria receita nos exemplos numéricos desta aula.</dd>
+<dt>Tipo de função</dt><dd>Contrato que relaciona os tipos dos argumentos e o retorno. Um receptor que espera uma transformação de inteiro em inteiro pode recusar uma regra que devolva texto.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual palavra inicia a expressão longa que cria uma função anônima nos exemplos?</p><div class="ex-code">var regra = <input aria-label="Palavra que cria a função anônima" data-answer="function">(n:Int):Int { return n + 1; };</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual escrita entrega a receita guardada em dobro sem calcular o dobro de quatro ainda?</p>
+<label><input type="radio" name="revisao-funcoes-anonimas"> dobro</label>
+<label><input type="radio" name="revisao-funcoes-anonimas"> dobro(4)</label>
+<label><input type="radio" name="revisao-funcoes-anonimas"> Sys.println(dobro(4))</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>Ler o nome sem os parênteses fornece a referência. Com os parênteses e o argumento já existe uma chamada, cujo retorno nos exemplos é um número.</p>
+<p>A diferença não é um detalhe visual. Quem recebe um número pode usá-lo imediatamente em uma conta; quem recebe a receita pode escolher outras entradas e chamá-la uma ou várias vezes.</p>
+</details>
+<h3>Planeje o balcão das etiquetas pequenas e grandes</h3>
+<p>Uma função do balcão percorre quantidades e apresenta uma linha para cada uma. Hoje ela deve aplicar desconto de uma unidade em todas; amanhã receberá uma regra diferente. Qual parte seria razoável manter na rotina de percurso e qual parte poderia ser fornecida como função anônima? Explique por que enviar apenas o desconto aplicado ao primeiro número não resolveria as demais linhas.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A rotina de percurso pode definir os itens visitados e a ordem das impressões. A função recebida pode definir como transformar cada quantidade. Um único resultado já calculado para o primeiro item perde a operação que relacionava aquele resultado à sua entrada. Para números seguintes, o balcão precisa poder chamar a regra novamente com cada valor, e não repetir a primeira resposta.</p>
+</details>
+<h3>Experimente: usar o cartão no segundo pedido</h3>
+<p>O histórico do primeiro pedido deve continuar disponível. A missão não pede sobrescrever o resultado antigo, mas distinguir aquilo que já foi calculado da operação capaz de tratar uma nova entrada.</p>
+<div class="tryhaxe" data-goal="8&#10;4"><p class="try-task"><strong>Missão:</strong> O segundo balcão guardou corretamente a função, mas seu relatório repete o retorno do primeiro pedido. Corrija só a última impressão para aplicar a regra ao novo lote de seis. As linhas devem ser 8 e 4.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var desconto = function(n:Int):Int { return n - 2; };
+    var noOutro = desconto;
+    var recebido = desconto(10);
+    Sys.println(recebido);
+    Sys.println(recebido);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var desconto = function(n:Int):Int { return n - 2; };
+    var noOutro = desconto;
+    var recebido = desconto(10);
+    Sys.println(recebido);
+    Sys.println(noOutro(6));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O nome recebido já contém um número. Use o nome que contém a receita e forneça a entrada do pedido novo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+8</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+4</pre>
+<p>Dois nomes referem-se a objetos de trabalho diferentes: a receita reutilizável e a resposta histórica. Consultar a fonte certa resolve a divergência sem inventar outro cálculo.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma função anônima é um valor que contém uma operação. A chamada executa a operação e entrega seu resultado. Guarde e passe cada um quando esse for o dado de que o próximo trabalho precisa.</p>
+<p>Leia os parênteses que pertencem à declaração e os que pertencem a uma chamada. Depois acompanhe quem oferece a entrada, quem calcula e quem imprime. Com essas três responsabilidades separadas, fica mais fácil escolher entre uma regra escrita diretamente no argumento, uma variável com nome claro e um método nomeado reutilizável.</p>
+<p>A próxima aula mostra a notação de seta para escrever algumas dessas funções de forma mais curta, preservando a diferença entre definir e chamar.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/expression-arrow-function.html">Manual do Haxe: funções locais e expressões de função</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

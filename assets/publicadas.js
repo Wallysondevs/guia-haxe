@@ -1,2 +1,30 @@
-/* Arquivos HTML construídos. Atualizar em cada lote de aulas. */
-var PAGINAS_DISPONIVEIS = ["index.html", "var.html"];
+/* Navegação desta cópia do guia. Só incluir as páginas liberadas para leitura. */
+var PAGINAS_DISPONIVEIS = [
+  "index.html",
+  "introducao.html",
+  "instalar.html",
+  "primeiro-programa.html",
+  "interpretador.html",
+  "hxml.html",
+  "trace.html",
+  "sys-println.html",
+  "comentarios.html",
+  "var.html",
+  "final.html",
+  "int.html",
+  "float.html",
+  "bool.html",
+  "string.html",
+  "inferencia.html",
+  "interpolacao.html",
+  "aritmetica.html",
+  "comparacao.html",
+  "logica.html",
+  "atribuicao.html",
+  "incremento.html",
+  "precedencia.html",
+  "if-else.html",
+  "ternario.html",
+  "switch.html",
+  "simulador.html"
+];

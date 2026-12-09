@@ -1,0 +1,289 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repetir com while | Guia Haxe</title><meta name="description" content="Restam três pedidos no balcão. A cada atendimento você reduz a contagem em um. Como pedir ao programa que continue enquanto houver pedidos e que não inicie atendimento algum se a fila já começar vazia?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Repetir com while</h1><p class="lead">Restam três pedidos no balcão. A cada atendimento você reduz a contagem em um. Como pedir ao programa que continue enquanto houver pedidos e que não inicie atendimento algum se a fila já começar vazia?</p></header>
+<p>O comando <code>while</code> testa uma condição antes de cada volta. Se ela for verdadeira, executa o bloco; se for falsa, segue depois dele. Aqui você vai prever quantas voltas acontecem, localizar a mudança que aproxima a condição do fim e separar o número de atendimentos do saldo restante.</p>
+<section><h2 id="ideia">A ideia</h2><p>O balcão registra quantos pedidos ainda não foram atendidos. Ao chegar pela manhã pode encontrar três pedidos ou nenhum. A regra é atender um pedido por vez até a fila acabar. Não se deve atender uma pessoa inexistente só para descobrir que não havia trabalho. Por isso a primeira pergunta vem antes da primeira ação: ainda resta algum pedido? A resposta pode ser diferente depois de cada atendimento.</p>
+<p>Separe a preparação da repetição. Preparar é obter o saldo inicial. Repetir é consultar o saldo, fazer o trabalho permitido e registrar a mudança. Encerrar é produzir o relatório depois que outra volta deixou de ser permitida. Se você colocar uma dessas partes no lugar de outra, o programa pode atender uma vez a mais, pular o último pedido ou não chegar ao fim. A contagem inicial não precisa ser conhecida quando se escreve a aula. Basta que o programa possa consultá-la quando for executado.</p></section>
+<section><h2 id="passo-1">1. Testar antes do atendimento</h2><p>A contagem inicial é três. O arquivo mostra quantos pedidos ainda faltam logo antes de atender um deles. A palavra final fica fora das chaves. Faça uma lista das quantidades que podem realmente chegar à impressão interna.</p><p>Comece sua previsão pelo valor três, mas não escreva automaticamente quatro linhas contando até zero. No papel, faça uma coluna chamada “antes do teste”. Em cada linha escreva a quantidade atual e marque se ela permite entrar. Só copie um número para a lista de saídas quando a impressão interna for alcançada. Depois registre a retirada de uma unidade e volte à pergunta usando o novo valor.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = 3;
+    while (faltam &gt; 0) {
+      Sys.println(faltam);
+      faltam--;
+    }
+    Sys.println(&quot;pronto&quot;);
+  }
+}</pre><dl class="anatomy"><dt>while</dt><dd>Inicia uma repetição. Nesse formato a primeira verificação acontece antes de qualquer instrução entre as chaves.</dd><dt>(faltam &gt; 0)</dt><dd>Pergunta se ainda há pedidos. Zero já deixa a condição falsa.</dd><dt>faltam--;</dt><dd>Registra um atendimento subtraindo uma unidade. Sem alguma mudança apropriada, a condição poderia continuar verdadeira indefinidamente.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+2
+1
+pronto</pre><p>O bloco recebe os saldos três, dois e um. Depois do último desconto, a condição é testada com zero. O programa não imprime zero dentro do bloco; ele já está fora. A mensagem de encerramento aparece uma vez porque foi escrita depois das chaves.</p><p>Para explicar por que o zero não aparece dentro do corpo, aponte o momento exato em que ele passou a existir. Foi depois da impressão do um. A próxima instrução não é outra impressão dentro do bloco; é a nova verificação da condição. Como ela falha, a execução prossegue até a mensagem final. Isso também explica por que deslocar a impressão para depois do desconto faria aparecer uma série diferente sem mudar a quantidade de atendimentos.</p></section>
+<section><h2 id="passo-2">2. Confirmar que uma fila vazia não inicia serviço</h2><p>O responsável pelo caixa quer distinguir “nenhum pedido chegou” de “o sistema não fez a consulta”. O arquivo começa com zero disponíveis e prepara um contador próprio para os atendimentos. O contador só aumenta dentro do corpo. Depois das chaves há duas impressões que devem funcionar ainda que o corpo seja pulado. Tente localizar por que o encerramento não depende do saldo.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var disponiveis = 0;
+    var atendimentos = 0;
+    while (disponiveis &gt; 0) {
+      atendimentos++;
+      disponiveis--;
+    }
+    Sys.println(atendimentos);
+    Sys.println(&quot;consulta encerrada&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+consulta encerrada</pre><p>A primeira pergunta falha já no início. O contador de atendimentos permanece zero e a mensagem depois do corpo confirma que o programa chegou ao fim. Isso seria um comportamento errado para uma vistoria que por regra precisasse acontecer pelo menos uma vez. Para a retirada de pedidos, é correto. Ao escolher o formato do laço, decida primeiro o que a pessoa espera quando a quantidade inicial é zero. Esse caso é pequeno e distingue duas regras que pareceriam iguais com uma fila cheia.</p><div class="tryhaxe" data-goal="1&#10;2&#10;3"><p class="try-task"><strong>Experimente: Incluir o último selo.</strong> O distribuidor precisa imprimir os selos <code>1</code>, <code>2</code> e <code>3</code>. Corrija a comparação sem mover a impressão e sem escrever os três números separadamente.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var selo = 1;
+    while (selo &lt; 3) {
+      Sys.println(selo);
+      selo++;
+    }
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var selo = 1;
+    while (selo &lt;= 3) {
+      Sys.println(selo);
+      selo++;
+    }
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A quantidade três precisa satisfazer a condição. Não retire a alteração que faz o contador avançar.</p></details></section>
+<section><h2 id="passo-3">3. Contar repetições sem confundir com a quantidade acumulada</h2><p>Uma entrega acrescenta três unidades a cada viagem. A meta é chegar a pelo menos sete. Além do volume entregue, será preciso informar quantas viagens aconteceram. O arquivo usa dois nomes porque as unidades dessas quantidades são diferentes.</p><p>Neste programa, uma viagem traz mais de uma unidade. O total vai crescendo e o número de viagens cresce em passos de um. No papel, faça essas duas colunas para não responder à pergunta sobre viagens com o valor da carga. O teste do início usa o total porque é o volume, e não o número de viagens, que determina se a entrega terminou.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var total = 0;
+    var tentativas = 0;
+    while (total &lt; 7) {
+      total += 3;
+      tentativas++;
+    }
+    Sys.println(tentativas);
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+9</pre><p>Três viagens levam o total a nove. O laço não para exatamente em sete: a meta é chegar a sete ou passar dele. Confundir o contador de viagens com o total de unidades levaria a um relatório incorreto, embora ambas as variáveis fossem inteiras.</p><p>Se o pedido dissesse que não pode entregar unidades extras, seria necessário mudar o procedimento de entrega no último percurso. O laço apenas verifica antes de sair se o volume ainda está abaixo da meta. Ele não divide automaticamente uma carga de três. Quando um resultado termina acima do objetivo, compare a regra do pedido com o tamanho de cada operação. Muitas vezes o erro está na unidade usada para o trabalho e não no número de repetições.</p></section>
+<section><h2 id="passo-4">4. Formar apenas pacotes completos</h2><p>O depósito tem cinco peças. Cada pacote exige duas. Não basta perguntar se existe pelo menos uma peça: com uma só, o próximo pacote não pode ser montado. O programa registra separadamente o saldo de peças e o número de pacotes retirados. Preveja dois resultados: quantos pacotes podem sair e quantas peças devem continuar disponíveis depois da última montagem.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 5;
+    var retirados = 0;
+    while (saldo &gt;= 2) {
+      saldo -= 2;
+      retirados++;
+    }
+    Sys.println(retirados);
+    Sys.println(saldo);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+1</pre><p>Saem dois pacotes e sobra uma peça. Essa sobra é suficiente para o saldo continuar positivo, mas não é suficiente para outra montagem. A condição foi escolhida pelo custo de cada operação. Se o teste exigisse apenas saldo positivo, a terceira volta tentaria retirar duas de uma unidade restante. A aritmética permitiria um número negativo, mas o depósito não. O teste correto protege o trabalho que virá imediatamente depois dele.</p></section>
+<section><h2 id="passo-5">5. Parar quando faltar qualquer recurso necessário</h2><p>As compras chegam em pedidos de duas unidades. Estão disponíveis cinco peças e há três pessoas aguardando. A equipe só pode atender se houver estoque para um par completo e se houver um pedido. Depois de cada atendimento, três informações mudam: o estoque, a quantidade em espera e o número de vendas. Descubra qual delas realmente fará a repetição terminar neste caso.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var estoque = 5;
+    var pedidos = 3;
+    var vendidos = 0;
+    while (estoque &gt;= 2 &amp;&amp; pedidos &gt; 0) {
+      estoque -= 2;
+      pedidos--;
+      vendidos++;
+    }
+    Sys.println(vendidos);
+    Sys.println(pedidos);
+    Sys.println(estoque);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+1
+1</pre><p>Foram concluídas duas vendas. Uma pessoa segue esperando e resta uma única peça. O laço parou por falta de um par, não por falta de clientes. Se a saída exibisse apenas a quantidade vendida, você não conseguiria distinguir essas duas causas. Quando várias condições podem decidir o fim, um bom relatório mostra o estado dos recursos relevantes. Isso também torna possível explicar por que ainda há um cliente na fila sem prosseguir com uma venda impossível.</p><div class="tryhaxe" data-goal="2"><p class="try-task"><strong>Experimente: Medir a entrega pelo tamanho certo.</strong> O copo desta oficina contém quatro medidas, não duas. Ajuste o acréscimo para contar quantos copos completam oito medidas. A única saída deve ser <code>2</code>.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var agua = 0;
+    var copos = 0;
+    while (agua &lt; 8) {
+      agua += 2;
+      copos++;
+    }
+    Sys.println(copos);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var agua = 0;
+    var copos = 0;
+    while (agua &lt; 8) {
+      agua += 4;
+      copos++;
+    }
+    Sys.println(copos);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Um contador conta recipientes; outro conta medidas. Mude o tamanho da entrega, não a linha que conta um copo.</p></details>
+<h3>Conferir estoque, pacotes e sobras em seis aberturas</h3><p>O programa de bancada sempre retira duas unidades e conta um pacote. O saldo de abertura é o único dado que muda entre as execuções. A primeira linha de saída conta pares; a segunda mostra unidades soltas. Escreva o número de pacotes esperado na mesma unidade do recibo. Não compare diretamente o número de pacotes com o saldo em peças.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 0;
+    var pares = 0;
+    while (saldo &gt;= 2) {
+      saldo -= 2;
+      pares++;
+    }
+    Sys.println(pares);
+    Sys.println(saldo);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Peças no início</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0</code></td><td><code>0</code><br><code>0</code></td><td>Com zero peças, a primeira verificação já rejeita a montagem. Não houve pacote e tampouco há sobra. São dois zeros com significados distintos; o programa imprime ambos para identificar suas unidades.</td></tr>
+<tr><td>2.</td><td><code>1</code></td><td><code>0</code><br><code>1</code></td><td>Com uma peça, o teste também falha antes do primeiro pacote. A diferença para o ensaio anterior está na sobra. Registrar apenas quantas voltas aconteceram esconderia essa diferença de estoque.</td></tr>
+<tr><td>3.</td><td><code>2</code></td><td><code>1</code><br><code>0</code></td><td>Duas peças permitem exatamente uma montagem. Depois da retirada, o saldo chega a zero e a verificação seguinte encerra. Este é o ensaio mais simples para descobrir se o limite está permitindo igualdade.</td></tr>
+<tr><td>4.</td><td><code>3</code></td><td><code>1</code><br><code>1</code></td><td>Três peças permitem uma montagem, mas sobra uma. Compare com a abertura de duas: o número de pacotes não muda, enquanto o saldo final muda. Um teste que olhe só para pacotes não confere o estoque.</td></tr>
+<tr><td>5.</td><td><code>4</code></td><td><code>2</code><br><code>0</code></td><td>Quatro peças permitem duas retiradas completas. Essa entrada é particularmente útil para testar o sinal na condição, pois a última retirada começa exatamente com duas peças disponíveis.</td></tr>
+<tr><td>6.</td><td><code>7</code></td><td><code>3</code><br><code>1</code></td><td>Sete peças resultam em três pares e uma unidade solta. Faça a conferência inversa: os três pacotes consomem seis unidades, e a unidade que ficou recompõe a abertura original.</td></tr></tbody></table></div><p>A conferência inversa funciona em todas as linhas deste exercício: dobre a quantidade de pacotes e acrescente a sobra. O resultado deve ser a quantidade inicial. Ela não substituiria o teste que garante pacotes completos; um programa poderia relatar poucos pacotes e uma sobra grande que ainda recompõe o total. Por isso confira também se a sobra final já é insuficiente para a próxima montagem.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Antes de reduzir tudo a uma expressão curta, escreva a tarefa que será feita caso o teste passe. Se ela consome dois itens, a pergunta deve impedir uma tentativa com apenas um. Se depende também de um pedido, a falta de pedido deve bloquear a volta mesmo com estoque cheio. Na tabela, cada condição responde à sua própria tarefa. Não copie a mais extensa quando uma pergunta simples descreve corretamente o atendimento.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Testar se existe trabalho antes da primeira tentativa</td><td><code>while (faltam &gt; 0)</code></td><td>Com saldo inicial zero, o bloco não roda.</td></tr><tr><td>Aceitar apenas pares completos</td><td><code>while (saldo &gt;= 2)</code></td><td>Uma unidade solta é insuficiente para outro pacote.</td></tr><tr><td>Respeitar dois recursos</td><td><code>while (estoque &gt;= 2 &amp;&amp; pedidos &gt; 0)</code></td><td>O atendimento para quando um requisito deixa de ser atendido.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Usar uma quantidade em vez de uma pergunta</h3><p>O arquivo abre o bloco com um número inteiro sem dizer em que situação ele significa que ainda existe trabalho. Observe o tipo solicitado pelo compilador.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = 2;
+    while (faltam) {
+      Sys.println(faltam);
+      faltam--;
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: lines 4-7 : Int should be Bool</pre><p>“Int should be Bool” indica que era necessária uma resposta verdadeira ou falsa. No atendimento proposto, a regra é continuar apenas enquanto restam pedidos, portanto escreva <code>faltam &gt; 0</code>. Não decida por conta própria que todo inteiro deveria ser tratado como verdadeiro.</p><p>O nome que guarda um inteiro informa quanto existe. O compilador precisa que a condição diga se esse inteiro permite outra volta. A correção não significa que toda repetição com contagem deva usar a mesma comparação. No empacotamento vimos uma regra que exige duas unidades. Escolha a pergunta depois de saber quanto trabalho a passagem realiza.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = 2;
+    while (faltam &gt; 0) {
+      Sys.println(faltam);
+      faltam--;
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+1</pre></details>
+<h3>Consultar depois um nome criado só durante a volta</h3><p>O programa recebe uma contagem, guarda a quantidade atual em uma variável chamada última e desconta o pedido. Essa variável foi apresentada dentro das chaves. A consulta depois do laço tentou encontrá-la num lugar em que ela não foi declarada. Veja se o ponto indicado corresponde à declaração ou ao relatório.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = 2;
+    while (faltam &gt; 0) {
+      var ultima = faltam;
+      faltam--;
+    }
+    Sys.println(ultima);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:8: characters 17-23 : Unknown identifier : ultima
+Main.hx:8: characters 17-23 : ... For function argument 'v'</pre><p>O diagnóstico informa que o nome não é conhecido na consulta externa. Declare uma variável adequada antes do laço e atualize-a dentro dele. No exemplo, zero é o valor inicial escolhido para a ausência de atendimentos. Com os dois pedidos realmente presentes, a última quantidade observada dentro do corpo foi um. Num relatório de produção, também seria possível guardar se houve atendimento para não confundir ausência com medição.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = 2;
+    var ultima = 0;
+    while (faltam &gt; 0) {
+      ultima = faltam;
+      faltam--;
+    }
+    Sys.println(ultima);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1</pre></details>
+<h3>Prometer que a contagem não muda e tentar diminuí-la</h3><p>A abertura foi declarada fixa e a operação dentro da repetição tenta descontar uma unidade desse mesmo nome. O compilador detecta a tentativa mesmo antes de entrar no laço. Para que a condição possa mudar, algum dado precisa representar a quantidade que resta.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    final faltam = 2;
+    while (faltam &gt; 0) {
+      faltam--;
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 7-13 : Cannot assign to final</pre><p>O diagnóstico recusa a atualização de um nome fixo. Se o saldo é de fato a quantidade em andamento, declare-o mutável. Se o valor original precisa ficar protegido para auditoria, preserve a abertura fixa e use outro nome mutável como saldo. Assim o programa pode avançar sem apagar a informação de quantos pedidos recebeu inicialmente.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = 2;
+    while (faltam &gt; 0) {
+      faltam--;
+    }
+    Sys.println(faltam);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre></details>
+<h3>E quando não aparece nada?</h3><p>Uma impressão dentro do corpo não garante uma linha no terminal. O arquivo a seguir começa sem pedidos. A única impressão está entre as chaves; por isso o programa encerra com sucesso sem mostrar nada. Esse comportamento confirma qual parte do arquivo pode ser pulada.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 0;
+    while (saldo &gt; 0) {
+      Sys.println(saldo);
+      saldo--;
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Para investigar, acrescente uma mensagem fora da repetição e mantenha o saldo inicial zero. Dessa forma você consegue observar que o encerramento foi alcançado. Se mudar o saldo para um, estará verificando um atendimento diferente em vez de esclarecer o caso da fila vazia.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 0;
+    while (saldo &gt; 0) {
+      Sys.println(saldo);
+      saldo--;
+    }
+    Sys.println(&quot;fim: &quot; + saldo);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fim: 0</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Estado inicial</dt><dd>Conjunto de dados disponíveis antes do primeiro teste. É desse estado que depende a possibilidade de zero passagens.</dd><dt>Condição de continuação</dt><dd>Pergunta feita antes de cada volta. Ela deve proteger a próxima operação, não apenas descrever que existe algum dado no sistema.</dd><dt>Atualização</dt><dd>Mudança dentro do atendimento que aproxima o estado de uma situação de encerramento. Verifique se o caminho realmente alcança essa instrução.</dd><dt>Contador e saldo</dt><dd>O contador registra quantos trabalhos foram feitos. O saldo registra quanto recurso sobrou. As unidades podem ser diferentes.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Que palavra inicia o teste que vem antes da repetição?</p><div class="ex-code"><input aria-label="Complete a instrução" data-answer="while"> (faltam &gt; 0)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Se o saldo inicial é zero e a condição é saldo maior que zero, quantas vezes o bloco roda?</p><label><input type="radio" name="q-while"> Nenhuma.</label><label><input type="radio" name="q-while"> Uma, para verificar o saldo.</label><label><input type="radio" name="q-while"> Duas, para confirmar o encerramento.</label></div><details><summary>Conferir a explicação</summary><p>A verificação ocorre antes da primeira entrada no bloco.</p></details>
+<h3>Ler o valor antes e depois da atualização</h3><p>O contador da bancada começa em um. Cada passagem imprime seu valor de entrada, acrescenta uma unidade e imprime o valor depois da alteração. Faça três pares no papel antes de rodar. Decida em qual par aparece o primeiro valor que já não satisfaz a condição de entrada.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var etapa = 1;
+    while (etapa &lt;= 3) {
+      Sys.println(&quot;entrada &quot; + etapa);
+      etapa++;
+      Sys.println(&quot;depois &quot; + etapa);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+entrada 1
+depois 2
+entrada 2
+depois 3
+entrada 3
+depois 4</pre><p>O último valor depois do incremento pode ser quatro sem que tenha existido uma passagem iniciada em quatro. Ele foi calculado dentro da passagem iniciada em três. Essa observação separa o valor que o bloco produz no fim daquele que teria permissão para iniciar uma nova volta. É uma ferramenta útil para investigar contagens aparentemente deslocadas.</p>
+<div class="tryhaxe" data-goal="2&#10;0"><p class="try-task"><strong>Experimente: Preservar o último par completo.</strong> Há quatro peças. Corrija o teste para montar todos os pacotes de duas e registrar <code>2</code> pacotes e <code>0</code> peças restantes. Não mude o saldo inicial nem a quantidade consumida por pacote.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = 4;
+    var pacotes = 0;
+    while (itens &gt; 2) {
+      itens -= 2;
+      pacotes++;
+    }
+    Sys.println(pacotes);
+    Sys.println(itens);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var itens = 4;
+    var pacotes = 0;
+    while (itens &gt;= 2) {
+      itens -= 2;
+      pacotes++;
+    }
+    Sys.println(pacotes);
+    Sys.println(itens);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A última montagem começa com exatamente duas unidades. A condição deve permitir essa igualdade.</p></details><p>Explique por que experimentar apenas uma abertura de cinco pode não revelar o defeito do teste inicial. A última montagem de uma abertura ímpar começa com três peças; uma comparação estrita com dois ainda a permite. Uma abertura par visita exatamente o limite e expõe o pacote que seria esquecido. Por isso a missão usa quatro.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Antes de escrever um laço, anote o estado inicial, a pergunta que permite outra volta e a ação que muda a resposta com o tempo. Confira o que deve acontecer se a pergunta já começar falsa.</p><p>Uma repetição está bem explicada quando você sabe prever o primeiro teste, uma passagem comum e o estado que encerra o trabalho. Para o balcão, não basta dizer que a fila acabou: diga quantos pedidos foram atendidos, o que sobrou e qual requisito impediu outra tentativa.</p><p>No formato <code>do-while</code>, que vem na próxima aula, o primeiro atendimento acontece antes do teste.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

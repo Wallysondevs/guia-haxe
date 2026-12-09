@@ -1,0 +1,515 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estender uma classe com extends | Guia Haxe</title><meta name="description" content="No cadastro de alimentos, qualquer item tem um rótulo. Um alimento perecível também informa em quantos dias deve ser usado. Como reutilizar a parte comum sem guardar duas cópias do rótulo?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Estender uma classe com extends</h1><p class="lead">No cadastro de alimentos, qualquer item tem um rótulo. Um alimento perecível também informa em quantos dias deve ser usado. Como reutilizar a parte comum sem guardar duas cópias do rótulo?</p></header><p>Você vai declarar uma classe que estende outra, construir um objeto que tem os dois conjuntos de recursos e usá-lo por um tipo mais geral. Também vai descobrir quando essa escolha de tipo deixa de permitir o acesso a um detalhe específico.</p><section><h2 id="ideia">A ideia</h2><p>Uma tela de estoque pode listar os nomes de leite, caixas e papéis. Para essa lista, basta que cada item informe um rótulo. A tela que confere alimentos tem uma necessidade adicional: conhecer o prazo de um perecível. No nosso programa, um perecível é um item, mas nem todo item precisa ter prazo. Essa direção da frase é importante antes de escrever qualquer código.</p>
+<p>Chame de classe base aquela que define o que os itens têm em comum. Chame de classe derivada a que acrescenta uma especialização. A palavra <code>extends</code> registra essa relação. O perecível continua podendo oferecer aquilo que o item oferece. Seu objeto contém também o dado declarado na classe derivada. Não criamos um item auxiliar para guardar o rótulo, nem escrevemos uma cópia do método que o apresenta.</p>
+<p>Teste a decisão com um pedido concreto. Se a tela pedir apenas “mostre o texto deste item”, o perecível consegue atendê-la. Se pedir “diga os dias de todos os objetos desta lista”, a lista de itens gerais não faz essa promessa. Essa diferença explica tanto o exemplo que compila quanto um dos diagnósticos que você vai encontrar.</p><p>Para reproduzir um terminal, salve o exemplo completo em <strong>Main.hx</strong>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section><section><h2 id="passo-1">1. Construir primeiro a parte que o item já conhece</h2><p>A entrada cria um perecível com o nome do alimento e o número de dias. Siga esses dois valores pelo construtor. Um vai para o construtor da base. O outro fica em um campo específico. Leia também o método que devolve o texto: a classe que o declara não menciona prazo algum.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var leite = new Perecivel(&quot;leite&quot;, 3);
+    Sys.println(leite.texto());
+    Sys.println(leite.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><dl class="anatomy"><dt><code>class Perecivel extends Item</code></dt><dd>Declara que um perecível também pode ser tratado como item. Os nomes depois e antes da palavra têm papéis diferentes.</dd><dt><code>super(r)</code></dt><dd>Chama o construtor da classe imediatamente superior com o rótulo recebido. Aqui o construtor da base exige um texto.</dd><dt><code>this.dias</code></dt><dd>Acessa o campo de prazo no objeto que está sendo construído. É nele que fica o argumento específico do perecível.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+leite
+3</pre><p>A saída apresenta o rótulo e depois o prazo. A consulta ao texto funcionou no objeto derivado sem repetir a declaração do método. A chamada a <code>super</code> dentro do construtor entregou o rótulo à parte responsável por guardá-lo. Não some o nome e o prazo como se fossem duas propriedades do mesmo tipo; um é texto e o outro é inteiro.</p><h3>Agora mude uma coisa</h3><p>Troque os dois argumentos por um novo nome e um novo prazo. Não altere nenhum dos construtores. Faça uma previsão linha por linha: qual parte do resultado depende do argumento que vai para a base e qual depende do que a derivada conserva?</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var leite = new Perecivel(&quot;creme&quot;, 6);
+    Sys.println(leite.texto());
+    Sys.println(leite.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+creme
+6</pre><p>O creme apareceu na primeira linha e seis na segunda. A mudança de entrada foi suficiente. Se apenas o nome tivesse mudado, não haveria motivo para o prazo acompanhar. Os dados passam por caminhos diferentes dentro da mesma construção.</p></section><section><h2 id="passo-2">2. Reutilizar uma operação ao acrescentar outra</h2><p>Um contador comum guarda um inteiro e sabe somar uma quantidade. O contador especializado oferece também a operação de acrescentar um par. Observe que ela pede uma soma de dois em vez de implementar outra maneira de atualizar o campo. Há um só número acumulado por objeto.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Duplo(5);
+    d.somarPar();
+    d.somar(1);
+    Sys.println(d.n);
+  }
+}
+
+class Contador {
+  public var n:Int;
+  public function new(n:Int) { this.n = n; }
+  public function somar(x:Int):Void { n += x; }
+}
+
+class Duplo extends Contador {
+  public function new(n:Int) { super(n); }
+  public function somarPar():Void { somar(2); }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>O objeto parte de cinco. A operação especializada acrescenta dois. A operação herdada acrescenta mais um. A leitura final chega a oito. O fato de um dos métodos ter sido definido na base não faz com que ele trabalhe em um contador diferente. A chamada continua sendo feita no objeto que você criou.</p><h3>Agora mude uma coisa</h3><p>Substitua o último pedido de soma comum por outro pedido de acrescentar um par. Não mude o valor inicial. Pergunte quais das três parcelas mudaram. Isso confere se você entendeu a ordem das chamadas e o valor que cada método fornece à base.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Duplo(5);
+    d.somarPar();
+    d.somarPar();
+    Sys.println(d.n);
+  }
+}
+
+class Contador {
+  public var n:Int;
+  public function new(n:Int) { this.n = n; }
+  public function somar(x:Int):Void { n += x; }
+}
+
+class Duplo extends Contador {
+  public function new(n:Int) { super(n); }
+  public function somarPar():Void { somar(2); }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre><p>Duas chamadas especializadas acrescentaram quatro ao cinco inicial. Se você previu dez, provavelmente dobrou o valor corrente em vez de somar um par. A palavra usada no nome da classe não define a operação matemática: quem define é o corpo do método.</p><div class="tryhaxe" data-goal="6"><p class="try-task"><strong>Experimente: Aplicar a operação do contador especializado.</strong> O contador começa em quatro. Use o método criado para acrescentar um par e mostre o valor final seis, sem alterar o início.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Duplo(4);
+    Sys.println(d.n);
+  }
+}
+
+class Contador {
+  public var n:Int;
+  public function new(n:Int) { this.n = n; }
+  public function somar(x:Int):Void { n += x; }
+}
+
+class Duplo extends Contador {
+  public function new(n:Int) { super(n); }
+  public function somarPar():Void { somar(2); }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Duplo(4);
+    d.somarPar();
+    Sys.println(d.n);
+  }
+}
+
+class Contador {
+  public var n:Int;
+  public function new(n:Int) { this.n = n; }
+  public function somar(x:Int):Void { n += x; }
+}
+
+class Duplo extends Contador {
+  public function new(n:Int) { super(n); }
+  public function somarPar():Void { somar(2); }
+}</pre></div><details><summary>Uma pista</summary><p>O objeto já está construído. Peça a ação antes da linha que consulta o campo.</p></details></section><section><h2 id="passo-3">3. Usar uma referência do tipo mais geral</h2><p>O código mantém a variável original com o tipo do perecível e atribui a mesma referência a uma variável declarada como item. Observe que há apenas uma chamada de construção. A segunda variável muda a forma como o compilador examina as consultas escritas por meio dela; não remove fisicamente dados do alimento.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;pão&quot;, 2);
+    var visto:Item = p;
+    Sys.println(visto.texto());
+    Sys.println(p.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pão
+2</pre><p>O texto pode ser solicitado pela referência geral. O prazo continua disponível pela referência específica. O número de dias não precisou ser recriado depois da atribuição. Guarde essa diferença entre qual objeto existe e quais membros uma variável permite solicitar a partir de seu tipo declarado.</p><h3>Agora mude uma coisa</h3><p>Altere o rótulo usando a referência geral. Deixe o prazo como estava. Antes de executar, identifique se você modificou um segundo cadastro ou o mesmo perecível que ainda está referenciado pela variável original. Não há outra construção que justifique um segundo registro.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;pão&quot;, 2);
+    var visto:Item = p;
+    visto.rotulo = &quot;pão doce&quot;;
+    Sys.println(visto.texto());
+    Sys.println(p.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pão doce
+2</pre><p>O novo texto aparece e os dois dias continuam no objeto. O campo modificado foi o herdado da base. Poder efetuar essa alteração não torna disponível, pela variável geral, qualquer membro que só exista em uma classe derivada.</p></section><section><h2 id="passo-4">4. Percorrer uma lista de medidas diferentes</h2><p>Massa e distância usam unidades diferentes, mas a lista precisa apenas pedir a unidade de cada medida. Ela recebe uma anotação com o tipo base. Procure o laço e marque a operação que ele pede em cada volta. Ele não precisa escolher manualmente uma classe diferente para cada posição.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var medidas:Array&lt;Medida&gt; = [new Massa(), new Distancia()];
+    for (m in medidas) Sys.println(m.ler());
+  }
+}
+
+class Medida {
+  public var unidade:String;
+  public function new(u:String) { unidade = u; }
+  public function ler():String { return unidade; }
+}
+
+class Massa extends Medida {
+  public function new() { super(&quot;kg&quot;); }
+}
+
+class Distancia extends Medida {
+  public function new() { super(&quot;m&quot;); }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+kg
+m</pre><p>A massa foi construída com quilograma e a distância com metro. O laço mostra as abreviaturas na ordem dos objetos, sem somar grandezas diferentes. A classe de medida guarda o dado comum; as classes derivadas fazem as construções concretas com os textos escolhidos.</p><h3>Agora mude uma coisa</h3><p>Inverta os primeiros elementos e acrescente uma segunda distância no fim. Mantenha a pergunta feita pelo laço. Se o resultado estiver ligado à ordem das declarações de classe no arquivo, a sequência não deveria mudar. Se estiver ligado à lista, a primeira e a última linha agora serão da distância.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var medidas:Array&lt;Medida&gt; = [new Distancia(), new Massa(), new Distancia()];
+    for (m in medidas) Sys.println(m.ler());
+  }
+}
+
+class Medida {
+  public var unidade:String;
+  public function new(u:String) { unidade = u; }
+  public function ler():String { return unidade; }
+}
+
+class Massa extends Medida {
+  public function new() { super(&quot;kg&quot;); }
+}
+
+class Distancia extends Medida {
+  public function new() { super(&quot;m&quot;); }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+m
+kg
+m</pre><p>A sequência segue a lista. Escrever a classe da massa primeiro não lhe dá prioridade de visita. Ao montar um relatório com o tipo base, controle a ordem no conjunto que você percorre e limite as consultas às operações que esse tipo oferece.</p></section><section><h2 id="passo-5">5. Separar herança de compartilhamento entre exemplares</h2><p>Agora há dois perecíveis com o mesmo rótulo inicial e prazos diferentes. A entrada muda apenas o rótulo de um deles. Antes da impressão, desenhe dois registros simples no papel com nome e dias. A palavra de herança não é uma instrução para os dois objetos compartilharem todos os seus dados.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Perecivel(&quot;uva&quot;, 2);
+    var b = new Perecivel(&quot;uva&quot;, 5);
+    a.rotulo = &quot;uva roxa&quot;;
+    Sys.println(a.texto());
+    Sys.println(b.texto());
+    Sys.println(b.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva roxa
+uva
+5</pre><p>O primeiro fica com o novo texto, o segundo conserva o texto original e o prazo de cinco dias. O campo herdado pertence a cada objeto deste programa. Declarar uma vez o formato do registro não significa guardar um único nome para todos os produtos.</p><h3>Agora mude uma coisa</h3><p>Na variação, em vez de construir o segundo perecível, guarde na segunda variável a referência do primeiro. A linha que altera o rótulo é a mesma. Refaça seus registros no papel e conte quantas construções de fato ocorreram.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Perecivel(&quot;uva&quot;, 2);
+    var b = a;
+    a.rotulo = &quot;uva roxa&quot;;
+    Sys.println(a.texto());
+    Sys.println(b.texto());
+    Sys.println(b.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva roxa
+uva roxa
+2</pre><p>O texto novo aparece nas duas leituras e o prazo lido no fim é o do primeiro produto. O resultado mudou porque agora as duas variáveis alcançam o mesmo objeto, não porque a relação de herança foi alterada. Nenhuma declaração de classe mudou entre os dois testes.</p><div class="tryhaxe" data-goal="banana&#10;4"><p class="try-task"><strong>Experimente: Relatar alimento e prazo.</strong> O programa já mostra o nome da banana. Acrescente na linha seguinte os dias guardados no mesmo perecível, sem construir outro produto.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;banana&quot;, 4);
+    Sys.println(p.texto());
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;banana&quot;, 4);
+    Sys.println(p.texto());
+    Sys.println(p.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Use a referência específica para o campo de prazo e preserve a ordem das duas impressões.</p></details></section><section><h2 id="formas">Formas diferentes de fazer</h2><p>Para decidir onde escrever um dado, pergunte se toda a família pode responder pela mesma operação. O rótulo serve para qualquer item. O prazo tem sentido para o perecível. A lista pode ser geral quando o relatório só precisa da parte comum. Se a tela depende do prazo, preserve no trecho apropriado uma referência que descreva esse tipo específico.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Todos os tipos precisam de um rótulo</td><td>Declarar o campo e a consulta na base</td><td>As operações comuns ficam disponíveis sem repetir a implementação em cada derivada.</td></tr><tr><td>Só um grupo de alimentos tem prazo</td><td>Acrescentar o campo na classe especializada</td><td>Os demais itens não precisam guardar um inteiro que não tem significado para eles.</td></tr><tr><td>Reunir massa e distância para imprimir unidades</td><td>Guardar referências do tipo base na lista</td><td>Cada objeto atende à operação comum, e o laço pode usar o mesmo pedido em todas as posições.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Separe o exemplo dos alimentos em três arquivos. A entrada pode construir o perecível sem conhecer as instruções internas que a classe base usa para guardar o texto. O arquivo da derivada indica a relação com a base pelo nome que aparece depois de estender.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var leite = new Perecivel(&quot;leite&quot;, 3);
+    Sys.println(leite.texto());
+    Sys.println(leite.dias);
+  }
+}</pre></details><details><summary>Item.hx</summary><pre class="file" data-exemplo="mult" data-file="Item.hx">class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}</pre></details><details><summary>Perecivel.hx</summary><pre class="file" data-exemplo="mult" data-file="Perecivel.hx">class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+leite
+3</pre><p>Abra os dois construtores lado a lado se o rótulo não chegar ao lugar esperado. Confira o argumento da construção na entrada e o argumento passado à base. Trocar a organização dos arquivos não cria valores padrão para parâmetros que continuam obrigatórios.</p></section><section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Omitir um argumento do construtor superior</h3><p>O registro da base exige um inteiro. O construtor da linha tenta chamar a base sem fornecer esse valor. O compilador aponta a falta do argumento e também não considera a chamada exigida como atendida corretamente. São duas mensagens relacionadas à mesma decisão.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var r = new Linha();
+  }
+}
+
+class Registro {
+  public function new(valor:Int) { Sys.println(valor); }
+}
+
+class Linha extends Registro {
+  public function new() { super(); }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:12: characters 27-34 : Not enough arguments, expected valor:Int
+Main.hx:12: characters 25-37 : Missing super constructor call</pre><p>Passe o inteiro esperado. A saída vem desta vez do corpo do construtor da base, que imprime o valor recebido. A entrada não precisou adicionar uma impressão para provar que o construtor superior foi executado.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var r = new Linha();
+  }
+}
+
+class Registro {
+  public function new(valor:Int) { Sys.println(valor); }
+}
+
+class Linha extends Registro {
+  public function new() { super(8); }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre></details><h3>Pedir dias por uma variável declarada como item</h3><p>A entrada realmente construiu um perecível. Mesmo assim, escreveu a consulta de prazo usando uma variável cujo tipo é item. O diagnóstico se refere ao tipo disponível naquele ponto. Ele não afirma que nenhum alimento pode ter prazo.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var visto:Item = new Perecivel(&quot;pão&quot;, 2);
+    Sys.println(visto.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-27 : Item has no field dias</pre><p>Conserve a referência específica para a operação que realmente depende de dias. Se o objetivo fosse apenas apresentar o nome, continuaria adequado usar a base. Não tente contornar uma escolha de tipo equivocada espalhando consultas de prazo em itens que não o possuem.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;pão&quot;, 2);
+    Sys.println(p.dias);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre></details><h3>Estender uma classe marcada como final</h3><p>A primeira declaração avisa que aquela classe não pode ser estendida. A segunda tenta declarar uma derivada mesmo assim. O diagnóstico aparece na relação entre as classes, antes de qualquer tentativa de produzir uma linha da aplicação.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var l = new LacreNovo();
+  }
+}
+
+final class Lacre { public function new() {} }
+
+class LacreNovo extends Lacre {}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:9: characters 1-33 : Cannot extend a final class</pre><p>A versão corrigida retira a restrição de uma classe que neste pequeno exemplo pertence ao próprio programa. Isso só é uma escolha adequada se o projeto permite especializações. Quando a restrição é intencional, não a remova por conveniência: use o objeto existente em vez de declarar uma derivada proibida.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new LacreNovo() != null);
+  }
+}
+
+class Lacre { public function new() {} }
+
+class LacreNovo extends Lacre {}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre></details><h3>Quando não aparece nada</h3><p>Construir o perecível de pera guarda um nome e um prazo. Nenhum dos construtores usados por esse arquivo imprime uma mensagem e a entrada também não pede texto. O terminal vazio não mostra que a chamada ao construtor superior foi ignorada.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;pera&quot;, 4);
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo arquivo consulta o texto do mesmo alimento e pede a impressão. Compare com o registro do primeiro diagnóstico corrigido, cujo próprio construtor imprimia. Cabe ao corpo do programa determinar se a construção terá alguma saída visível.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Perecivel(&quot;pera&quot;, 4);
+    Sys.println(p.texto());
+  }
+}
+
+class Item {
+  public var rotulo:String;
+  public function new(rotulo:String) { this.rotulo = rotulo; }
+  public function texto():String { return rotulo; }
+}
+
+class Perecivel extends Item {
+  public var dias:Int;
+  public function new(r:String, dias:Int) {
+    super(r);
+    this.dias = dias;
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pera</pre></section><section><h2 id="ref">Referência rápida</h2><dl><dt>Base e derivada</dt><dd>A derivada estende a base. A relação permite usar um perecível como item; ela não garante que todo item tenha prazo.</dd><dt><code>super(argumento)</code></dt><dd>Na construção, entregue à base os valores que o construtor dela exige. Confira nome, ordem e tipo dos argumentos.</dd><dt>Variável do tipo base</dt><dd>As operações acessíveis são avaliadas pelo tipo declarado, mesmo quando o objeto concreto tem outros membros.</dd><dt>Dados por objeto</dt><dd>Dois objetos novos podem conservar valores diferentes no mesmo campo herdado. Uma segunda referência ao mesmo objeto não cria um exemplar.</dd></dl></section><section><h2 id="ex">Exercícios</h2><h3>Prever a contagem de um par adicional</h3><p>Recomece sempre com um contador especializado novo. A entrada informa o valor inicial, pede uma única soma de par e imprime o campo resultante. A tabela muda somente o primeiro valor. Confira também o caso que começa em zero, pois ele separa somar dois de multiplicar por dois.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var x = new Duplo(0);
+    x.somarPar();
+    Sys.println(x.n);
+  }
+}
+
+class Contador {
+  public var n:Int;
+  public function new(n:Int) { this.n = n; }
+  public function somar(x:Int):Void { n += x; }
+}
+
+class Duplo extends Contador {
+  public function new(n:Int) { super(n); }
+  public function somarPar():Void { somar(2); }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>2</code></td><td>Partindo do zero, o par produz duas unidades. Uma multiplicação por dois manteria zero e daria uma previsão diferente.</td></tr><tr><td><code>1</code></td><td><code>3</code></td><td>Começar em um deixa a soma final ímpar. Acrescentar um par não torna obrigatoriamente o total um número par.</td></tr><tr><td><code>2</code></td><td><code>4</code></td><td>A entrada coincide com a quantidade acrescentada. Mesmo nesse caso há uma soma de duas parcelas, e não uma regra especial.</td></tr><tr><td><code>3</code></td><td><code>5</code></td><td>Compare com a entrada anterior: o começo aumentou uma unidade e o resultado também, porque a chamada final não mudou.</td></tr><tr><td><code>5</code></td><td><code>7</code></td><td>É o início usado no segundo passo, mas aqui falta a segunda chamada que aquele exemplo fazia. Confira a diferença antes de comparar totais.</td></tr><tr><td><code>8</code></td><td><code>10</code></td><td>Esta linha parte do maior valor da tabela. O método da derivada ainda reutiliza a mesma operação da base, sem repetir a construção.</td></tr></tbody></table></div><p>Tente reconstruir a entrada olhando apenas uma saída da tabela. Como a ação desta bancada foi sempre a mesma, você pode descontar dois. Isso não valeria automaticamente para uma sequência arbitrária de operações; seria preciso saber quais chamadas ocorreram.</p><div class="exercise"><p>Que palavra declara a relação entre a derivada e a base?</p><div class="ex-code">class Perecivel <input aria-label="Complete a instrução" data-answer="extends"> Item</div></div><div class="mc" data-answer="2"><p class="mc-q">A lista é declarada como lista de medidas gerais. O que o laço pode pedir com segurança neste exemplo?</p><label><input type="radio" name="q-heranca">As informações específicas de qualquer classe imaginável.</label><label><input type="radio" name="q-heranca">A operação de leitura oferecida pela base.</label><label><input type="radio" name="q-heranca">A criação de uma nova massa para cada elemento.</label></div><details><summary>Conferir o raciocínio</summary><p>Cada posição contém uma medida e por isso atende à consulta definida nesse tipo. O laço não precisou descobrir qual arquivo declarou a classe concreta para pedir a leitura comum.</p></details><h3>Atualizar por um tipo e observar pelo outro</h3><p>Um contador especializado começa em dois. A entrada guarda o mesmo objeto em uma referência geral e pede a soma de cinco usando essa referência. Faça a previsão do que será lido pela variável especializada no fim.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Duplo(2);
+    var base:Contador = p;
+    base.somar(5);
+    Sys.println(p.n);
+  }
+}
+
+class Contador {
+  public var n:Int;
+  public function new(n:Int) { this.n = n; }
+  public function somar(x:Int):Void { n += x; }
+}
+
+class Duplo extends Contador {
+  public function new(n:Int) { super(n); }
+  public function somarPar():Void { somar(2); }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre><p>O inteiro sete aparece pela referência do objeto original. O método herdado atualizado pela referência geral trabalha sobre o mesmo objeto. Se a segunda variável tivesse sido criada com outro construtor, essa conclusão não seguiria apenas do nome da classe.</p><div class="tryhaxe" data-goal="kg&#10;m"><p class="try-task"><strong>Experimente: Listar duas unidades.</strong> A lista já tem uma massa. Inclua uma distância depois dela e deixe o laço produzir as duas linhas de unidades.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Array&lt;Medida&gt; = [new Massa()];
+    for (m in itens) Sys.println(m.ler());
+  }
+}
+
+class Medida {
+  public var unidade:String;
+  public function new(u:String) { unidade = u; }
+  public function ler():String { return unidade; }
+}
+
+class Massa extends Medida {
+  public function new() { super(&quot;kg&quot;); }
+}
+
+class Distancia extends Medida {
+  public function new() { super(&quot;m&quot;); }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Array&lt;Medida&gt; = [new Massa(), new Distancia()];
+    for (m in itens) Sys.println(m.ler());
+  }
+}
+
+class Medida {
+  public var unidade:String;
+  public function new(u:String) { unidade = u; }
+  public function ler():String { return unidade; }
+}
+
+class Massa extends Medida {
+  public function new() { super(&quot;kg&quot;); }
+}
+
+class Distancia extends Medida {
+  public function new() { super(&quot;m&quot;); }
+}</pre></div><details><summary>Uma pista</summary><p>Não altere o método de leitura da base. O que falta é a segunda entrada na lista.</p></details><p>Antes de usar herança em outro cadastro, anote uma solicitação que todos os tipos derivados possam cumprir. Se a relação só aproxima palavras mas não operações concretas, reveja a escolha. Um pedido contém itens, por exemplo; isso não o torna por si só um tipo de item.</p></section><section><h2 id="resumo">Resumo</h2><p>A classe derivada aproveita aquilo que a base oferece e pode acrescentar um dado ou uma ação. O construtor passa à base as entradas necessárias. Uma referência geral permite usar a parte comum sem transformar o objeto em outro.</p><p>Na próxima aula, uma derivada mantém o nome de uma operação herdada e fornece um comportamento mais específico. Até aqui, o principal foi reutilizar e acrescentar, não substituir uma implementação.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

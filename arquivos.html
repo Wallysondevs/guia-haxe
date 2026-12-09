@@ -1,0 +1,272 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ler e escrever arquivos com sys.io.File | Guia Haxe</title><meta name="description" content="Uma ficha de pedido aparece no terminal e some quando o programa termina. Como salvar o texto, acrescentar outra linha e conferir o que foi realmente escrito em um arquivo?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Ler e escrever arquivos com sys.io.File</h1><p class="lead">Uma ficha de pedido aparece no terminal e some quando o programa termina. Como salvar o texto, acrescentar outra linha e conferir o que foi realmente escrito em um arquivo?</p></header><p>Você vai executar programas que criam arquivos de verdade em um laboratório isolado. Para repetir, use uma pasta nova e vazia só para cada exemplo. A gravação de conteúdo pode substituir um arquivo de mesmo nome; não use documentos pessoais para experimentar.</p>
+<section><h2 id="ideia">A ideia</h2><p>Imprimir e gravar são destinos diferentes. Uma impressão vai para a saída do programa. Uma gravação altera o conteúdo de um arquivo identificado por um caminho. Um programa pode escrever um pedido no disco e não mostrar nada no terminal. Para conferir a gravação, esta aula lê o arquivo que acabou de criar e observa o resultado dessa leitura, não apenas a string que a aplicação pretendia salvar.</p><p>A classe de arquivos oferece operações para texto, bytes e fluxos abertos. Uma operação completa de texto pode receber um caminho e uma string, cuidar da escrita e retornar ao programa. Um fluxo, por outro lado, permite fazer várias leituras ou escritas mantendo a posição entre elas. Quando a operação aberta terminar, feche o fluxo que você abriu.</p><p>Todos os arquivos da bancada têm nomes fictícios e são criados na pasta isolada de cada execução. Um ensaio não depende dos restos do anterior. Ao reproduzir na sua máquina, escolha outra pasta vazia para a variação em vez de improvisar sobre um arquivo importante. Essa precaução também melhora os testes: se o pedido lido surgiu da execução atual, não há dúvida de que uma ficha antiga enganou a conferência.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Salvar um texto e lê-lo de volta</h2><p>O programa pede uma gravação informando primeiro o caminho e depois o conteúdo. Em seguida consulta o mesmo caminho e guarda a resposta numa variável de texto. Localize o único ponto que chama a impressão: ele usa a variável lida, não a palavra inicial repetida diretamente.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;pedido.txt&quot;, &quot;chá&quot;);
+    var texto = File.getContent(&quot;pedido.txt&quot;);
+    Sys.println(texto);
+  }
+}</pre><dl class="anatomy"><dt><code>File.saveContent(caminho, texto)</code></dt><dd>Grava o texto no caminho indicado. Neste exercício o nome é reservado para um arquivo novo da pasta de teste.</dd><dt><code>File.getContent(caminho)</code></dt><dd>Lê o conteúdo inteiro como uma string. É adequada aqui para uma ficha curta que cabe facilmente em memória.</dd><dt><code>Sys.println(texto)</code></dt><dd>Envia ao terminal a string devolvida pela leitura. Essa instrução é independente da operação que salvou o arquivo.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+chá</pre><p>A saída mostra chá. Ela é uma evidência da leitura depois da gravação neste ambiente. O nome do arquivo não aparece na saída porque o programa não pediu sua impressão. Um caminho diz onde está o dado; o conteúdo diz o que a operação recuperou desse lugar.</p><h3>Agora mude uma coisa</h3><p>Troque a palavra salva por pão, mantendo o nome do arquivo e a linha que confere a leitura. Refaça em outra pasta de ensaio limpa. O resultado da leitura deve acompanhar a fonte da gravação sem precisar alterar o comando de impressão.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;pedido.txt&quot;, &quot;pão&quot;);
+    var texto = File.getContent(&quot;pedido.txt&quot;);
+    Sys.println(texto);
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pão</pre><p>A resposta passa a pão. Esse teste detectaria, por exemplo, uma impressão fixa que continuasse mostrando chá mesmo depois da mudança da gravação. Confirmar apenas que o arquivo passou a existir não comprovaria que seu conteúdo está correto.</p></section>
+<section><h2 id="passo-2">2. Acrescentar outra linha sem perder a primeira</h2><p>Primeiro a bancada salva o atendimento da mesa um com uma quebra de linha. Depois abre o arquivo para acrescentar, escreve a linha da mesa dois e fecha o fluxo. Só depois pede o conteúdo completo. Observe as quebras no final das duas escritas: elas fazem parte dos dados e não nascem automaticamente do nome do arquivo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;fila.txt&quot;, &quot;mesa 1\n&quot;);
+    var saida = File.append(&quot;fila.txt&quot;, false);
+    saida.writeString(&quot;mesa 2\n&quot;);
+    saida.close();
+    Sys.print(File.getContent(&quot;fila.txt&quot;));
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 1
+mesa 2</pre><p>A leitura contém os dois atendimentos em ordem. A operação de acrescentar preserva o que já existia e escreve na continuação. O fluxo é fechado antes da conferência. No final foi usada uma impressão que não acrescenta outra quebra própria, porque o texto lido já termina com a quebra gravada.</p><h3>Agora mude uma coisa</h3><p>Na segunda escrita, registre a mesa três em vez da mesa dois. Mantenha a primeira gravação e não duplique a abertura do fluxo. Preveja se a mudança deve trocar o nome do arquivo, a primeira linha ou somente a linha acrescentada.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;fila.txt&quot;, &quot;mesa 1\n&quot;);
+    var saida = File.append(&quot;fila.txt&quot;, false);
+    saida.writeString(&quot;mesa 3\n&quot;);
+    saida.close();
+    Sys.print(File.getContent(&quot;fila.txt&quot;));
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 1
+mesa 3</pre><p>A linha da mesa um permanece e a segunda passa a mencionar a mesa três. Em um relatório de eventos, use esse contraste para decidir entre substituir o conteúdo inteiro e acrescentar dados ao histórico. Nesta bancada nenhum arquivo preexistente da pessoa é usado em qualquer dos dois caminhos.</p><div class="tryhaxe" data-stdin="" data-goal="pão, chá"><p class="try-task"><strong>Experimente: Preparar o conteúdo de um registro.</strong> Esta atividade portátil trabalha só com a preparação do texto. Junte pão e chá com vírgula e espaço, sem criar arquivo. A gravação real foi exercitada nos arquivos dos passos.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var partes = [&quot;pão&quot;, &quot;chá&quot;];
+    Sys.println(partes.join(&quot;-&quot;));
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var partes = [&quot;pão&quot;, &quot;chá&quot;];
+    Sys.println(partes.join(&quot;, &quot;));
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O conjunto de palavras já está pronto. Altere o separador usado para formar o conteúdo.</p></details></section>
+<section><h2 id="passo-3">3. Consumir uma linha de cada vez</h2><p>O arquivo de cores contém duas linhas. O programa abre um fluxo de leitura e pede uma linha duas vezes usando a mesma referência. Antes de executar, identifique onde a leitura guardaria a posição. Se você abrisse um fluxo novo a cada pedido, não estaria repetindo o mesmo procedimento.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;cores.txt&quot;, &quot;azul\nverde\n&quot;);
+    var entrada = File.read(&quot;cores.txt&quot;, false);
+    Sys.println(entrada.readLine());
+    Sys.println(entrada.readLine());
+    entrada.close();
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul
+verde</pre><p>A primeira consulta devolve azul e a segunda devolve verde. As chamadas não precisaram informar um número de linha: a posição avançou no fluxo. O programa encerra a leitura fechando o recurso. O fato de estes dados terem duas linhas conhecidas não garante que qualquer arquivo externo venha a ter a mesma quantidade.</p><h3>Agora mude uma coisa</h3><p>Inverta a ordem das cores no texto salvo sem mudar as duas chamadas de leitura. Pergunte se a cor apresentada primeiro é decidida pela posição no arquivo ou pela ordem alfabética dos nomes. Não há operação de ordenação neste código.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;cores.txt&quot;, &quot;verde\nazul\n&quot;);
+    var entrada = File.read(&quot;cores.txt&quot;, false);
+    Sys.println(entrada.readLine());
+    Sys.println(entrada.readLine());
+    entrada.close();
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+verde
+azul</pre><p>O verde passa a aparecer antes do azul. O fluxo conserva a ordem física das linhas na entrada que foi gravada. Se um programa precisar ordenar uma lista depois da leitura, essa será uma operação adicional e terá de definir qual critério de comparação deseja usar.</p></section>
+<section><h2 id="passo-4">4. Contar bytes em vez de contar letras visíveis</h2><p>A palavra café será convertida para bytes e gravada. A leitura recupera os bytes, mostra quantos foram lidos e depois os interpreta novamente como texto. Compare essas duas perguntas: quantas unidades de armazenamento foram usadas e qual palavra a sequência representa?</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">import sys.io.File;
+import haxe.io.Bytes;
+
+class Main {
+  static function main() {
+    var dados = Bytes.ofString(&quot;café&quot;);
+    File.saveBytes(&quot;recado.bin&quot;, dados);
+    var lidos = File.getBytes(&quot;recado.bin&quot;);
+    Sys.println(lidos.length);
+    Sys.println(lidos.toString());
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+café</pre><p>O arquivo contém cinco bytes e a palavra recuperada continua sendo café. O resultado não diz que você precisa escrever cinco letras ao digitar a palavra. A codificação usada para converter o texto dá à letra acentuada uma representação que ocupa mais de um byte neste exemplo.</p><h3>Agora mude uma coisa</h3><p>Troque a palavra por cafe sem acento e repita a medida na mesma espécie de arquivo de teste. Não remova uma letra inteira. Queremos comparar duas palavras com quatro letras visíveis e representações de bytes diferentes.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">import sys.io.File;
+import haxe.io.Bytes;
+
+class Main {
+  static function main() {
+    var dados = Bytes.ofString(&quot;cafe&quot;);
+    File.saveBytes(&quot;recado.bin&quot;, dados);
+    var lidos = File.getBytes(&quot;recado.bin&quot;);
+    Sys.println(lidos.length);
+    Sys.println(lidos.toString());
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+cafe</pre><p>A contagem passa a quatro e a leitura textual acompanha a nova grafia. Ao limitar o tamanho de um arquivo, decida se o limite está em bytes ou em outra unidade. Uma conferência baseada apenas na quantidade de letras que você enxerga pode dar uma previsão errada.</p></section>
+<section><h2 id="passo-5">5. Copiar para um destino novo e conferir o conteúdo</h2><p>A fonte contém uma palavra curta. O programa pede uma cópia para outro nome que ainda não existe naquela pasta de ensaio e lê o destino. Circule no papel o caminho de origem e o de destino; inverter os dois mudaria completamente o pedido feito à operação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;um.txt&quot;, &quot;primeiro&quot;);
+    File.copy(&quot;um.txt&quot;, &quot;dois.txt&quot;);
+    Sys.println(File.getContent(&quot;dois.txt&quot;));
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+primeiro</pre><p>O conteúdo recuperado do destino é primeiro. Não foi necessário abrir os dois arquivos manualmente para realizar a cópia. A leitura final usa o nome do destino, o que permite observar o efeito da operação em vez de apenas reler a origem que já existia.</p><h3>Agora mude uma coisa</h3><p>Use a palavra reserva na gravação inicial, mantendo os dois caminhos e a leitura do destino. Faça o teste em outra pasta de ensaio para não lidar com um destino antigo. Preveja se o nome do segundo arquivo determina seu conteúdo ou se ele recebe os dados da origem.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;um.txt&quot;, &quot;reserva&quot;);
+    File.copy(&quot;um.txt&quot;, &quot;dois.txt&quot;);
+    Sys.println(File.getContent(&quot;dois.txt&quot;));
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+reserva</pre><p>A leitura mostra reserva. A verificação comprova o conteúdo da cópia nesta execução. Não afirma que todas as propriedades do arquivo no sistema, como informações específicas de um sistema operacional, tenham sido copiadas desta mesma forma. O objeto do ensaio é o conteúdo lido.</p><div class="tryhaxe" data-stdin="" data-goal="5"><p class="try-task"><strong>Experimente: Conferir a medida em bytes.</strong> Na atividade, use a grafia acentuada que ocupa cinco bytes na conversão demonstrada. Preserve a consulta à sequência de bytes.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = &quot;cafe&quot;;
+    Sys.println(haxe.io.Bytes.ofString(texto).length);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = &quot;café&quot;;
+    Sys.println(haxe.io.Bytes.ofString(texto).length);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Compare a palavra sem acento com o exemplo do quarto passo; a quantidade de letras visíveis não muda.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a operação pela maneira de trabalhar com os dados. Para uma ficha curta inteira, ler como texto é simples. Para atender várias linhas em sequência, um fluxo mantém posição. Para medir ou preservar bytes, use as operações de bytes. Para registrar eventos sem substituir os anteriores, preste atenção ao modo de abertura e à delimitação das linhas.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Guardar ou mostrar uma ficha textual pequena</td><td>Gravar o conteúdo completo e lê-lo como string</td><td>O programa não precisa controlar uma posição intermediária nem percorrer bytes individualmente.</td></tr><tr><td>Ler ou acrescentar partes em sequência</td><td>Abrir um fluxo adequado e fechá-lo ao terminar</td><td>A posição de leitura ou escrita acompanha o trabalho até o fim daquela operação.</td></tr><tr><td>Trabalhar com tamanho físico do conteúdo</td><td>Salvar e recuperar bytes</td><td>A medida corresponde aos bytes presentes, não a uma suposição sobre o número de letras visíveis.</td></tr></tbody></table></div><h3>Verificar a cópia sem depender da palavra impressa</h3><p>A entrada cria uma origem e copia para um destino novo. Depois lê os dois caminhos e compara os textos. O resultado solicitado agora é lógico, diferente da leitura de um único destino no quinto passo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;original.txt&quot;, &quot;papel&quot;);
+    File.copy(&quot;original.txt&quot;, &quot;copia.txt&quot;);
+    Sys.println(File.getContent(&quot;original.txt&quot;) == File.getContent(&quot;copia.txt&quot;));
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre><p>A resposta verdadeira indica que os conteúdos comparados coincidiram. Ela não quer dizer que os dois nomes sejam o mesmo caminho. Para um ensaio de cópia, observe tanto se o destino realmente foi lido quanto qual critério de igualdade foi usado na comparação.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Fornecer um inteiro no lugar do caminho</h3><p>O primeiro argumento da gravação deveria ser texto com o caminho do arquivo. O programa entrega o inteiro oito. O compilador informa o tipo esperado e aponta o parâmetro ligado ao caminho. Nenhuma gravação deve ser deduzida de um programa que não conseguiu compilar.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(8, &quot;texto&quot;);
+  }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 22-23 : Int should be String
+Main.hx:5: characters 22-23 : ... For function argument &#x27;path&#x27;</pre><p>A correção usa um nome de arquivo apropriado e confere sua leitura. Se a aplicação real tiver um número de pedido, transforme-o conscientemente em parte de um nome validado; o inteiro por si só não é um caminho.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;pedido.txt&quot;, &quot;chá&quot;);
+    var texto = File.getContent(&quot;pedido.txt&quot;);
+    Sys.println(texto);
+  }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+chá</pre></details><h3>Tratar o fluxo devolvido como texto pronto</h3><p>A operação de abrir para leitura devolve um fluxo, mas a variável do exemplo exige uma string. A mensagem indica o tipo de fluxo encontrado. Saber que um arquivo contém texto não significa que toda operação que o abre já entregue todo o conteúdo em uma string.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    var texto:String = File.read(&quot;cores.txt&quot;, false);
+    Sys.println(texto);
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 5-54 : sys.io.FileInput should be String</pre><p>Na correção o arquivo de teste é criado e a entrada pede diretamente a leitura completa de texto. Se o requisito for ler aos poucos, mantenha o fluxo e solicite as partes necessárias em vez de mudar a variável para um tipo que não corresponde à operação.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;cores.txt&quot;, &quot;azul&quot;);
+    var texto:String = File.getContent(&quot;cores.txt&quot;);
+    Sys.println(texto);
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul</pre></details><h3>Ler um caminho que não está na pasta de ensaio</h3><p>Aqui a chamada tem tipos válidos, mas ao executar não existe o arquivo pedido. A exceção real indica que o arquivo não pôde ser lido e informa o ponto da chamada. Diferentemente dos erros de tipo, este problema depende do estado efetivo da pasta durante a execução.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    var texto = File.getContent(&quot;ausente.txt&quot;);
+    Sys.println(texto);
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Uncaught exception Could not read file ausente.txt
+Main.hx:5: characters 17-47 : Called from here</pre><p>A correção cria um arquivo de teste conhecido e lê esse caminho. Em um aplicativo que recebe arquivos da pessoa, não crie um substituto silencioso para um documento importante que esteja faltando. Informe a ausência ou peça que o fluxo de trabalho escolha uma origem disponível.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;notas.txt&quot;, &quot;presente&quot;);
+    Sys.println(File.getContent(&quot;notas.txt&quot;));
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+presente</pre></details><h3>Tentar escrever usando um fluxo de leitura</h3><p>O arquivo foi aberto para ler, mas o código procura nesse objeto a operação de escrever uma string. O compilador informa que aquele tipo de entrada não oferece esse membro. O diagnóstico pode aparecer mais de uma vez porque o mesmo uso incorreto foi escrito em duas linhas.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err4" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;cores.txt&quot;, &quot;azul\nverde\n&quot;);
+    var entrada = File.read(&quot;cores.txt&quot;, false);
+    entrada.writeString(&quot;x&quot;);
+    entrada.writeString(&quot;x&quot;);
+    entrada.close();
+  }
+}</pre><pre class="term" data-exemplo="err4" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 13-24 : sys.io.FileInput has no field writeString
+Main.hx:8: characters 13-24 : sys.io.FileInput has no field writeString</pre><p>No arquivo corrigido o fluxo é usado para ler as duas linhas e depois fechado. Se o pedido real for acrescentar conteúdo, abra um fluxo de saída apropriado como no segundo passo. A escolha do tipo de acesso deve acompanhar a intenção da tarefa.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix4" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;cores.txt&quot;, &quot;azul\nverde\n&quot;);
+    var entrada = File.read(&quot;cores.txt&quot;, false);
+    Sys.println(entrada.readLine());
+    Sys.println(entrada.readLine());
+    entrada.close();
+  }
+}</pre><pre class="term" data-exemplo="fix4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+azul
+verde</pre></details><h3>Quando não aparece nada</h3><p>A gravação do recado não precisa emitir uma linha de terminal. O arquivo pode ter sido criado e preenchido apesar de não haver nenhuma impressão. Também não use a ausência de mensagem como prova de que o conteúdo desejado está correto; confira o dado pelo caminho apropriado.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;recado.txt&quot;, &quot;guardado&quot;);
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo programa lê o mesmo nome e imprime o texto que acabou de salvar. Isso torna observável a consequência da escrita. Se o programa apenas imprimisse uma mensagem genérica de sucesso sem ler nada, o teste seria mais fraco.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;recado.txt&quot;, &quot;guardado&quot;);
+    Sys.println(File.getContent(&quot;recado.txt&quot;));
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+guardado</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Caminho e conteúdo</dt><dd>O caminho identifica onde operar e o conteúdo é o que será guardado ou recuperado. Não inverta os papéis dos dois textos.</dd><dt>Fluxo de entrada ou saída</dt><dd>A operação de abertura determina o tipo de recurso recebido e as ações que ele permite.</dd><dt>Fechamento</dt><dd>Depois de terminar a sequência de ações em um fluxo que você abriu, feche-o antes de depender do resultado em outra leitura.</dd><dt>Destino de teste</dt><dd>Use nomes novos dentro de uma pasta dedicada e vazia. Uma gravação sobre um caminho existente pode substituir seu conteúdo.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Contar registros gravados sem criar uma linha imaginária</h3><p>O arquivo é escrito a partir de uma coleção de registros curtos. A operação de juntar usa a quebra entre os elementos. Depois a entrada lê o texto de volta. Se ele está vazio, a resposta é zero; caso contrário, o programa conta as partes separadas pelas quebras.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    var partes = [];
+    for (i in 0...0) partes.push(&quot;linha&quot;);
+    File.saveContent(&quot;notas.txt&quot;, partes.join(&quot;\n&quot;));
+    var txt = File.getContent(&quot;notas.txt&quot;);
+    Sys.println(txt == &quot;&quot; ? 0 : txt.split(&quot;\n&quot;).length);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>0</code></td><td>Nenhuma parte foi fornecida e o conteúdo lido está vazio. A contagem usa explicitamente o caso zero.</td></tr><tr><td>1</td><td><code>1</code></td><td>Um registro não precisa de separador entre partes e continua contando como uma linha.</td></tr><tr><td>2</td><td><code>2</code></td><td>Dois registros já criam uma quebra entre eles. Não confunda a quantidade de separadores com a de registros.</td></tr><tr><td>3</td><td><code>3</code></td><td>Três registros exigem duas separações intermediárias. A leitura volta a produzir as três partes esperadas.</td></tr><tr><td>4</td><td><code>4</code></td><td>Quatro permite conferir que a contagem acompanha o conteúdo que foi salvo, não o tamanho da palavra repetida.</td></tr><tr><td>6</td><td><code>6</code></td><td>Seis é o maior conjunto testado. Os arquivos da tabela são independentes; esta linha não acrescenta seis ao arquivo da linha anterior.</td></tr></tbody></table></div><p>Teste primeiro a coleção vazia e a de uma linha. Elas mostram por que não basta sempre dividir o texto e aceitar o tamanho da lista resultante sem pensar no formato. Esta bancada representa um conjunto vazio por texto vazio e não acrescenta uma quebra depois do último registro.</p><div class="exercise"><p>Complete o nome da operação que recupera todo o conteúdo como texto.</p><div class="ex-code">File.<input aria-label="Complete a instrução" data-answer="getContent">(&quot;pedido.txt&quot;)</div></div><div class="mc" data-answer="2"><p class="mc-q">O valor produzido por abrir um arquivo para leitura já é uma string com todo o conteúdo?</p><label><input type="radio" name="q-arquivos"> Sim, porque o nome tem extensão de texto.</label><label><input type="radio" name="q-arquivos"> Não, a operação de abertura pode devolver um fluxo que ainda precisa ser lido.</label><label><input type="radio" name="q-arquivos"> Sim, desde que só exista uma linha.</label></div><details><summary>Conferir o raciocínio</summary><p>O segundo diagnóstico mostrou o tipo do recurso de leitura. A correção escolheu uma operação de leitura completa porque a variável queria armazenar uma string.</p></details><h3>Fazer duas verificações sobre o texto recuperado</h3><p>A ficha tem três letras conhecidas. A entrada lê o arquivo guardado e depois pergunta o comprimento da string e sua primeira letra. Essa é uma inspeção do texto, não uma leitura separada de seus bytes.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">import sys.io.File;
+
+class Main {
+  static function main() {
+    File.saveContent(&quot;ficha.txt&quot;, &quot;ABC&quot;);
+    var texto = File.getContent(&quot;ficha.txt&quot;);
+    Sys.println(texto.length);
+    Sys.println(texto.charAt(0));
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+A</pre><p>A contagem três e a letra A confirmam dois aspectos do mesmo conteúdo. Para texto com acentos, não transfira a contagem obtida neste caso simples para uma regra sobre bytes. O quarto passo já mostrou por que as unidades podem divergir.</p><div class="tryhaxe" data-stdin="" data-goal="2"><p class="try-task"><strong>Experimente: Conferir a contagem após uma leitura.</strong> A atividade começa com o conteúdo já disponível como string. Prepare duas linhas para que a regra de contagem devolva dois, sem escrever o resultado pronto.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var txt = &quot;uma&quot;;
+    Sys.println(txt == &quot;&quot; ? 0 : txt.split(&quot;\n&quot;).length);
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var txt = &quot;uma\nduas&quot;;
+    Sys.println(txt == &quot;&quot; ? 0 : txt.split(&quot;\n&quot;).length);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Use uma quebra entre os registros. Esta prática isola a interpretação do conteúdo, não simula o sistema de arquivos.</p></details><p>Antes de automatizar um relatório de arquivos, anote um caso vazio, um texto com quebra e um com acento. Use sempre uma pasta de teste exclusiva e confirme o conteúdo efetivamente recuperado, não apenas que a chamada de gravação terminou.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha entre texto, bytes e fluxo conforme a pergunta que precisa responder. Confirme o efeito de uma escrita por uma leitura real em um caminho conhecido, e feche os recursos que você abrir. Diferencie erro de tipo de problema com o estado do sistema durante a execução.</p><p>Na próxima aula você vai examinar a própria pasta: saber se um caminho existe, se identifica um diretório e quais nomes estão presentes antes de escolher uma operação de conteúdo.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,309 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reificação: construir expressões com valores, nomes e código | Guia Haxe</title><meta name="description" content="Uma macro precisa produzir o texto de um turno, outra precisa encaixar uma conta do chamador e uma terceira precisa usar um nome de variável. Por que os três casos não podem ser tratados como se fossem a mesma sequência de letras?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Reificação: construir expressões com valores, nomes e código</h1><p class="lead">Uma macro precisa produzir o texto de um turno, outra precisa encaixar uma conta do chamador e uma terceira precisa usar um nome de variável. Por que os três casos não podem ser tratados como se fossem a mesma sequência de letras?</p></header><p>Você vai montar expressões reais com a sintaxe de reificação do Haxe. Os ensaios distinguem um valor conhecido da oficina, uma expressão já recebida, uma lista de expressões e um identificador. Também mostram um efeito concreto de inserir duas vezes a mesma expressão do chamador.</p>
+<section><h2 id="ideia">A ideia</h2><p>Na aula anterior, a oficina escrevia uma expressão de código para devolver ao compilador. Reificação é a forma usada aqui para escrever um trecho com aparência de código Haxe e obter sua representação sintática. Dentro desse trecho, um encaixe indica que certa parte virá de algo que a oficina já possui. Para escolher o encaixe, é preciso saber de que tipo é essa parte e o que ela deverá significar na aplicação.</p><p>Suponha que a oficina tenha o texto vagas. Ela pode querer gerar uma expressão que vale a palavra vagas. Ou pode querer gerar uma expressão que consulte a variável chamada vagas no ponto de uso. A palavra escrita pela oficina parece a mesma, mas o resultado para o programa é completamente diferente. Em um caso ele terá um texto pronto. No outro, o compilador terá de encontrar um nome válido no contexto da chamada.</p><p>Outra possibilidade é a oficina receber uma expressão como uma soma ou um incremento. Nesse caso já existe sintaxe, e a ferramenta pode encaixá-la sem ter de convertê-la numa cadeia de caracteres ou executar o cálculo durante a compilação. Ao ler os cinco passos, marque sempre o que já existe antes da construção e o que ficará para o programa avaliar depois.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Transformar um valor conhecido em expressão literal</h2><p>A oficina monta o nome de um turno unindo dois textos no seu próprio código. Essa junção acontece no trabalho da macro. Depois o encaixe de valor constrói a expressão que guarda o texto resultante. A entrada imprime o resultado da chamada sem conhecer as duas partes que a oficina tinha combinado.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Oficina.titulo());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="a" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function titulo():Expr {
+    var texto = &quot;turno &quot; + &quot;azul&quot;;
+    return macro $v{texto};
+  }
+}</pre><dl class="anatomy"><dt><code>macro</code></dt><dd>Inicia aqui a construção de uma expressão de sintaxe. O retorno da oficina continua tendo o tipo de expressão.</dd><dt><code>$v{texto}</code></dt><dd>Encaixa o valor conhecido pela macro como expressão apropriada. Neste caso esse valor é o texto do turno.</dd><dt><code>Oficina.titulo()</code></dt><dd>Ponto em que a aplicação recebe o código preparado. A impressão usa o texto produzido pela expressão, não o objeto de sintaxe da oficina.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+turno azul</pre><p>O terminal mostra o turno azul. Observe a diferença entre a variável de texto no arquivo da oficina e a expressão que ela devolve. O tipo da variável é texto, mas o retorno da macro continua sendo expressão. O mecanismo de encaixe produz a representação apropriada do valor para que a entrada possa usá-la.</p><h3>Agora mude uma coisa</h3><p>Troque apenas a cor usada pela oficina. Mantenha a entrada e o encaixe de valor. Antes de executar, preveja se a nova palavra será procurada como nome de variável da aplicação ou se fará parte do texto literal produzido pela macro.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Oficina.titulo());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="va" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function titulo():Expr {
+    var texto = &quot;turno &quot; + &quot;verde&quot;;
+    return macro $v{texto};
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+turno verde</pre><p>A palavra verde aparece como parte da mensagem. O compilador não precisou encontrar uma variável chamada verde no programa principal. A escolha do encaixe de valor é o que faz esse texto entrar como dado, e não como uma referência a algum nome disponível no chamador.</p></section>
+<section><h2 id="passo-2">2. Encaixar uma expressão trazida pelo chamador</h2><p>A entrada possui quatro caixas e envia à macro a expressão que multiplica por dois. A oficina usa o encaixe de expressão e acrescenta mais dois ao resultado. Não precisa receber o inteiro já calculado para poder preparar essa soma. Ela recebe a estrutura que representa o argumento escrito.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 4;
+    Sys.println(Oficina.somarDois(caixas * 2));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="c" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function somarDois(e:Expr):Expr {
+    return macro ($e{e} + 2);
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10</pre><p>A conta termina em dez. A multiplicação do chamador produz oito quando a aplicação executa. A soma acrescentada pela oficina produz os dois seguintes. Esse resultado não veio de concatenar textos como “quatro vezes dois mais dois”. O código resultante conserva as operações da linguagem.</p><h3>Agora mude uma coisa</h3><p>Deixe a variável em quatro, mas mude o argumento entregue à macro para somar dois em vez de multiplicar por dois. A oficina continuará acrescentando seus próprios dois. Pergunte em qual arquivo foi alterada cada uma das parcelas.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 4;
+    Sys.println(Oficina.somarDois(caixas + 2));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function somarDois(e:Expr):Expr {
+    return macro ($e{e} + 2);
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>A nova conta resulta em oito. A macro não precisou ser reescrita porque seu contrato aceitava uma expressão. Ler as duas partes separadamente ajuda quando um resultado inesperado pode ter sido causado pela expressão original ou pela operação adicional montada pela ferramenta.</p><div class="tryhaxe" data-goal="2,5"><p class="try-task"><strong>Experimente: Montar os elementos da lista resultante.</strong> Nesta atividade você usa apenas o código que executaria depois da geração de um array. Ajuste os elementos para produzir dois e cinco separados por vírgula, preservando o pedido que junta a lista.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var parcelas = [2, 4];
+    Sys.println(parcelas.join(&quot;,&quot;));
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var parcelas = [2, 5];
+    Sys.println(parcelas.join(&quot;,&quot;));
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A macro de lista real foi executada nos dois arquivos do terceiro passo. Aqui a tarefa é conferir a ordem que o array resultante deve ter.</p></details></section>
+<section><h2 id="passo-3">3. Montar uma lista de elementos a partir de expressões</h2><p>A oficina prepara uma lista de duas expressões literais. O encaixe de lista constrói uma expressão de array a partir desses elementos. Na aplicação, a variável exige um array de inteiros e a saída junta seus elementos com vírgula. Separe mentalmente a lista de expressões existente na oficina do array de valores que a aplicação recebe.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var dados:Array&lt;Int&gt; = Oficina.lista();
+    Sys.println(dados.join(&quot;,&quot;));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="b" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function lista():Expr {
+    var partes:Array&lt;Expr&gt; = [macro 2, macro 5];
+    return macro $a{partes};
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2,5</pre><p>Dois e cinco aparecem nessa ordem. A oficina não devolveu um texto com vírgula: a vírgula só entra na apresentação quando o programa chama a operação de juntar. Isso importa se outro trecho pretende somar os elementos ou acessar uma posição, porque ele continua recebendo um array com valores inteiros.</p><h3>Agora mude uma coisa</h3><p>Altere a lista de expressões para cinco, dois e oito, nessa ordem. Não toque no separador usado pela entrada. Preveja tanto o número de elementos da resposta quanto a ordem em que serão escritos. O formato construído acompanha a lista da oficina.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var dados:Array&lt;Int&gt; = Oficina.lista();
+    Sys.println(dados.join(&quot;,&quot;));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function lista():Expr {
+    var partes:Array&lt;Expr&gt; = [macro 5, macro 2, macro 8];
+    return macro $a{partes};
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5,2,8</pre><p>Três valores aparecem e a vírgula continua entre eles. A transformação mudou a estrutura que a aplicação recebeu sem confundir essa estrutura com uma mensagem previamente formatada. Um erro posterior vai demonstrar que os elementos gerados continuam sujeitos ao tipo exigido pelo array da entrada.</p></section>
+<section><h2 id="passo-4">4. Gerar uma referência por nome</h2><p>A oficina tem uma cadeia de caracteres com o nome de uma variável. O encaixe de identificador faz aparecer uma referência a esse nome no código resultante. A entrada deste teste declara essa variável e lhe dá o inteiro seis antes do ponto de chamada. Procure as duas grafias e confira se coincidem.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 6;
+    Sys.println(Oficina.ler());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="d" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function ler():Expr {
+    var nome = &quot;vagas&quot;;
+    return macro $i{nome};
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre><p>A linha mostra seis, não a palavra vagas. Essa é a diferença essencial em relação ao primeiro passo. Em vez de produzir um literal de texto, a oficina pediu ao compilador que resolvesse um identificador no contexto onde a expressão foi usada. O resultado depende do nome existir e ter um tipo apropriado naquele ponto.</p><h3>Agora mude uma coisa</h3><p>Mude o inteiro da variável de entrada para nove. Não altere o nome conhecido pela oficina. Se a macro tivesse guardado o número seis como literal, a saída não acompanharia a nova atribuição. Verifique qual das duas interpretações corresponde ao programa real.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 9;
+    Sys.println(Oficina.ler());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function ler():Expr {
+    var nome = &quot;vagas&quot;;
+    return macro $i{nome};
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9</pre><p>Nove aparece porque a expressão gerada continua apontando para a variável da aplicação. Fazer uma macro depender de um nome específico do chamador exige cuidado. Se o chamador puder fornecer explicitamente a expressão correta como argumento, isso pode tornar o contrato mais fácil de entender que uma dependência implícita de grafia.</p></section>
+<section><h2 id="passo-5">5. Avaliar o argumento uma vez antes de usá-lo duas</h2><p>A última oficina precisa duplicar uma quantidade. O argumento desta vez é um incremento posterior: ele fornece o valor anterior e altera a variável da aplicação. A macro produz um bloco que guarda a expressão recebida em uma variável temporária e só depois soma essa variável consigo mesma. Conte quantas cópias do argumento original aparecem no código gerado.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    Sys.println(Oficina.dobrar(n++));
+    Sys.println(n);
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="e" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function dobrar(e:Expr):Expr {
+    return macro { var guardado = $e{e}; guardado + guardado; };
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+4</pre><p>Partindo de três, o valor guardado é três, o contador passa a quatro e a soma produz seis. As duas impressões mostram a soma e o contador depois da operação. A temporária permite usar duas vezes o valor já calculado, sem repetir a expressão que tinha um efeito colateral.</p><h3>Agora mude uma coisa</h3><p>Mude apenas o valor inicial do contador para cinco. Faça três anotações antes do teste: qual valor o incremento fornece, quanto passa a valer a variável e quanto dá a soma dos dois valores guardados. A segunda impressão é indispensável para verificar a quantidade de efeitos.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 5;
+    Sys.println(Oficina.dobrar(n++));
+    Sys.println(n);
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function dobrar(e:Expr):Expr {
+    return macro { var guardado = $e{e}; guardado + guardado; };
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10
+6</pre><p>O programa mostra dez e depois seis. Se a macro tivesse inserido o incremento duas vezes, o valor final da variável seria diferente. O exercício mais adiante executa justamente a versão repetida para que você possa comparar os efeitos em vez de confiar apenas na aparência do código da oficina.</p><div class="tryhaxe" data-goal="10"><p class="try-task"><strong>Experimente: Conferir a conta após o encaixe.</strong> A atividade mostra uma expressão comum já montada: o dobro do número mais dois. Faça a entrada produzir dez, sem escrever o resultado literal.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var x = 2;
+    Sys.println(x * 2 + 2);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var x = 4;
+    Sys.println(x * 2 + 2);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O argumento interno precisa resultar em oito antes da última soma. Não é preciso simular o compilador.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Comece procurando o que a ferramenta já tem nas mãos. Um inteiro ou texto conhecido é um valor a representar. Um argumento escrito pelo chamador já é uma expressão. Uma coleção de expressões permite construir um array. Uma string que deve designar um nome no programa não tem a mesma intenção que uma string a mostrar para o usuário.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>A oficina já conhece o valor de um texto ou número</td><td>Usar o encaixe de valor</td><td>O chamador recebe uma expressão que representa esse dado, não uma busca pelo nome contido no texto.</td></tr><tr><td>A oficina recebeu uma expressão ou vários elementos de sintaxe</td><td>Encaixar a expressão ou construir a lista pelos encaixes adequados</td><td>O código gerado preserva operações e elementos como sintaxe que será verificada, sem montar Haxe pela concatenação de strings.</td></tr><tr><td>É realmente preciso referir-se a um identificador pelo nome</td><td>Usar o encaixe de identificador com um contrato de escopo claro</td><td>O nome precisa existir em um contexto apropriado quando o compilador verificar a expressão resultante.</td></tr></tbody></table></div><h3>Comparar a palavra e o identificador lado a lado</h3><p>O programa imprime primeiro a variável que contém o texto vagas. Depois chama a oficina que produz uma referência ao identificador de mesmo nome. A entrada declarou esse identificador como inteiro dois. Preveja as duas linhas sem aplicar mentalmente a mesma operação às duas palavras iguais.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = &quot;vagas&quot;;
+    var vagas = 2;
+    Sys.println(nome);
+    Sys.println(Oficina.ler());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function ler():Expr {
+    var nome = &quot;vagas&quot;;
+    return macro $i{nome};
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+vagas
+2</pre><p>A primeira linha é a própria palavra; a segunda é dois. Converter um texto em identificador não é uma busca livre em dados recebidos durante a execução. O compilador precisa resolver o nome no programa concreto. Use esse ensaio para decidir se a sua ferramenta deve produzir texto ou uma expressão que consulta uma variável.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Usar o encaixe de expressão para um inteiro comum</h3><p>A variável local da oficina contém o inteiro quatro. A tentativa usa o encaixe que exige uma expressão já construída. O compilador indica que recebeu inteiro onde esperava a representação de expressão. O problema está no tipo que a oficina ofereceu ao encaixe, não na possibilidade de a aplicação imprimir quatro.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Oficina.titulo());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="err" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function titulo():Expr { var n = 4; return macro $e{n}; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Oficina.hx:4: characters 75-76 : Int should be haxe.macro.Expr</pre><p>A correção usa o encaixe de valor. Ele transforma o inteiro conhecido pela oficina em uma expressão literal adequada. Não troque os encaixes por tentativa e erro: pergunte se o dado em mãos é a quantidade concreta ou a estrutura sintática que representa um cálculo.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Oficina.titulo());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function titulo():Expr { var n = 4; return macro $v{n}; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details><h3>Gerar um identificador que não existe no chamador</h3><p>A oficina ainda produz a referência com nome vagas, mas a entrada declara apenas uma variável de mesas. O compilador informa o identificador desconhecido ao verificar o código resultante. A presença da palavra na string da oficina não declara automaticamente uma variável com esse nome na aplicação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var mesas = 2;
+    Sys.println(Oficina.ler());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function ler():Expr {
+    var nome = &quot;vagas&quot;;
+    return macro $i{nome};
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Oficina.hx:6: characters 20-26 : Unknown identifier : vagas
+Oficina.hx:6: characters 20-26 : ... For function argument &#x27;v&#x27;</pre><p>Nesta pequena correção a entrada fornece a variável que o contrato da oficina esperava. Em um projeto maior, considere receber a referência como expressão explícita para evitar depender de um nome secreto. Não crie uma variável sem significado só para calar um diagnóstico de contrato mal desenhado.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var vagas = 6;
+    Sys.println(Oficina.ler());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function ler():Expr {
+    var nome = &quot;vagas&quot;;
+    return macro $i{nome};
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6</pre></details><h3>Gerar um elemento textual dentro de um array inteiro</h3><p>A oficina consegue construir uma expressão de lista que contém o inteiro dois e uma palavra. A entrada, contudo, exige um array de inteiros. A mensagem indica a incompatibilidade entre texto e inteiro e o ponto de onde veio a chamada de macro. A geração de sintaxe não desativa a verificação de tipos.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var dados:Array&lt;Int&gt; = Oficina.lista();
+    Sys.println(dados.join(&quot;,&quot;));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function lista():Expr {
+    var partes:Array&lt;Expr&gt; = [macro 2, macro &quot;cinco&quot;];
+    return macro $a{partes};
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Oficina.hx:5: characters 46-53 : String should be Int
+Main.hx:3: characters 28-43 : ... Called from macro here</pre><p>A versão corrigida fornece a expressão inteira para o segundo elemento. Depois o programa pode juntar a lista para apresentação. A operação de juntar aceita produzir texto, mas isso acontece depois de o array declarado pela aplicação já ter sido construído com elementos do tipo devido.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var dados:Array&lt;Int&gt; = Oficina.lista();
+    Sys.println(dados.join(&quot;,&quot;));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function lista():Expr {
+    var partes:Array&lt;Expr&gt; = [macro 2, macro 5];
+    return macro $a{partes};
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2,5</pre></details><h3>Quando não aparece nada</h3><p>A entrada recebe o título reificado e o guarda, mas não o envia a nenhuma saída. A macro não precisa imprimir o valor para conseguir transformá-lo em expressão literal. Terminar sem mensagem é compatível com uma construção que funcionou.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Oficina.titulo();
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function titulo():Expr {
+    var texto = &quot;turno &quot; + &quot;azul&quot;;
+    return macro $v{texto};
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>No segundo arquivo a impressão torna visível o texto preparado. Compare com um identificador inexistente: naquele caso há diagnóstico de compilação, não apenas falta de uma linha de saída. Antes de investigar o encaixe, verifique o que a aplicação fez com a expressão resultante.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Oficina.titulo());
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="show" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function titulo():Expr {
+    var texto = &quot;turno &quot; + &quot;azul&quot;;
+    return macro $v{texto};
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+turno azul</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt><code>$v{valor}</code></dt><dd>Usado aqui para construir uma expressão a partir de um valor conhecido pela oficina, como inteiro ou texto.</dd><dt><code>$e{expressao}</code></dt><dd>Insere uma expressão já disponível. Repetir esse encaixe pode repetir a execução e os efeitos do argumento no programa produzido.</dd><dt><code>$a{partes}</code></dt><dd>Constrói uma expressão de array a partir de uma lista de expressões, conservando a ordem dos elementos.</dd><dt><code>$i{nome}</code></dt><dd>Gera um identificador com o nome fornecido. A grafia e o escopo do ponto de uso precisam fazer sentido para a aplicação.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Conferir a soma construída para seis entradas</h3><p>A bancada chama a oficina que encaixa sua expressão e soma dois. Cada execução usa um inteiro literal diferente como expressão do chamador. Distinga essa construção da entrada de uma macro que retorna apenas um valor conhecido por ela. A variação vem do argumento fornecido no programa principal.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Oficina.somarDois(0));
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function somarDois(e:Expr):Expr {
+    return macro ($e{e} + 2);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>2</code></td><td>Zero expõe apenas a parcela de dois acrescentada pela oficina. Não foi necessário um caso especial para a entrada nula em quantidade.</td></tr><tr><td>1</td><td><code>3</code></td><td>Um mais dois produz o resultado seguinte. A entrada não representa a quantidade de vezes que o argumento será executado.</td></tr><tr><td>2</td><td><code>4</code></td><td>Dois coincide com a parcela fixa, mas o programa ainda faz uma soma. Não transforme esse caso isolado numa regra geral de duplicação.</td></tr><tr><td>3</td><td><code>5</code></td><td>Três permite comparar com o exemplo de incremento, que tinha um efeito adicional não presente num literal simples.</td></tr><tr><td>4</td><td><code>6</code></td><td>Quatro produz seis. No segundo passo a variável quatro estava dentro de uma multiplicação antes da mesma soma, por isso o resultado era outro.</td></tr><tr><td>7</td><td><code>9</code></td><td>Sete é o maior argumento da tabela. A macro não contém um limite máximo nem tenta reduzir valores acima de uma faixa.</td></tr></tbody></table></div><p>Escolha uma linha e reconstrua a expressão que será usada. Depois compare com a linha vizinha. Como a macro conserva o argumento uma vez e acrescenta a mesma parcela, a variação entre as saídas acompanha a variação entre as entradas.</p><div class="exercise"><p>Complete a letra usada para encaixar um valor conhecido na expressão gerada.</p><div class="ex-code">macro $<input aria-label="Complete a instrução" data-answer="v">{texto}</div></div><div class="mc" data-answer="2"><p class="mc-q">A macro encaixa um incremento posterior duas vezes sem guardá-lo. A variável original é necessariamente incrementada só uma vez?</p><label><input type="radio" name="q-reificacao"> Sim, uma macro sempre elimina efeitos repetidos.</label><label><input type="radio" name="q-reificacao"> Não, cada ocorrência da expressão gerada pode executar o incremento.</label><label><input type="radio" name="q-reificacao"> Sim, porque o argumento aparece uma vez na chamada escrita pela entrada.</label></div><details><summary>Conferir o raciocínio</summary><p>O número de cópias inserido no código resultante importa. Guardar o valor calculado em uma temporária permite somá-lo duas vezes sem executar de novo o incremento que o produziu.</p></details><h3>Executar a versão que repete o incremento</h3><p>A oficina desta bancada monta uma soma com dois encaixes da mesma expressão. A entrada começa em três e passa seu incremento posterior. Compare diretamente com a versão de temporária do quinto passo. Preveja a soma e o estado final, não apenas a primeira linha.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    Sys.println(Oficina.dobrar(n++));
+    Sys.println(n);
+  }
+}</pre><p><strong>Oficina.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Oficina.hx">import haxe.macro.Expr;
+
+class Oficina {
+  public static macro function dobrar(e:Expr):Expr {
+    return macro ($e{e} + $e{e});
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+5</pre><p>A primeira ocorrência fornece três e altera a variável para quatro. A segunda fornece quatro e altera para cinco. A soma mostra sete e a leitura final mostra cinco. A versão que guardava o argumento uma vez havia mostrado seis e quatro. A diferença foi comprovada no código gerado por duas macros reais.</p><div class="tryhaxe" data-goal="6&#10;4"><p class="try-task"><strong>Experimente: Preservar um único incremento.</strong> Nesta atividade de execução, a expressão inicial repete o incremento. Guarde seu primeiro valor e some o valor guardado duas vezes para mostrar seis e depois quatro.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    Sys.println(n++ + n++);
+    Sys.println(n);
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var n = 3;
+    var salvo = n++;
+    Sys.println(salvo + salvo);
+    Sys.println(n);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A meta verifica tanto a soma quanto o estado final do contador. Esse é o mesmo comportamento que a macro com temporária deve produzir.</p></details><p>Ao revisar uma ferramenta que repete um argumento, ensaie pelo menos uma entrada com efeito observável e uma expressão sem efeito. Um literal repetido pode esconder o defeito que aparece imediatamente quando a entrada faz uma leitura, registra um evento ou incrementa um contador.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Escolha o encaixe conforme o que a oficina tem e o que a aplicação deve receber. Valor conhecido, expressão, lista e identificador têm efeitos diferentes. Compare tipos, escopo e quantidade de avaliações com programas reais, inclusive quando a entrada tem efeito além de fornecer um valor.</p><p>Ao passar às próximas técnicas avançadas, conserve o hábito de separar três observações: o que a ferramenta recebe, que código ela produz e como esse código se comporta na aplicação.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

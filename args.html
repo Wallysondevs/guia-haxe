@@ -1,0 +1,202 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receber argumentos com Sys.args | Guia Haxe</title><meta name="description" content="Um aplicativo de pedidos deve receber o nome do produto e sua quantidade já no comando que o inicia. Quem separa palavras, o que acontece com espaços e como o Haxe sabe se algum dado ficou faltando?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Receber argumentos com Sys.args</h1><p class="lead">Um aplicativo de pedidos deve receber o nome do produto e sua quantidade já no comando que o inicia. Quem separa palavras, o que acontece com espaços e como o Haxe sabe se algum dado ficou faltando?</p></header><p>Você vai executar a entrada com argumentos reais, examinar a lista recebida e tratar três situações que costumam se misturar: ausência de argumento, argumento de texto vazio e texto que não serve como quantidade.</p>
+<section><h2 id="ideia">A ideia</h2><p>Num comando como o dos primeiros ensaios, uma parte inicia o compilador, outra indica o programa e o restante fornece dados para ele. A forma de execução usada aqui é <code>haxe --run Main</code> seguida dos argumentos da aplicação. A função <code>Sys.args()</code> entrega um array de textos nessa aplicação. Ela não transforma cada item automaticamente em inteiro, caminho ou opção conhecida pelo cadastro.</p><p>O terminal também participa do processo. No shell usado nos testes, as aspas podem manter duas palavras no mesmo argumento. Essas aspas servem para o shell agrupar o texto e não aparecem como letras do dado recebido. Um par de aspas vazio pode, inclusive, fornecer um argumento existente cujo conteúdo é vazio. Isso é diferente de não informar argumento algum.</p><p>Antes de escrever uma regra para os pedidos, observe o que chegou. Anote o tamanho da coleção e depois mostre cada elemento separado do seguinte. Um comando que parece correto à primeira vista pode ter entregado três campos quando a aplicação esperava dois. Fazer essa pequena inspeção antes de interpretar os dados torna o restante da investigação muito mais direto.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Receber a lista na ordem do comando</h2><p>O primeiro arquivo pede os argumentos sem passar nenhum parâmetro à função de consulta. Depois mostra a quantidade e percorre os textos na ordem em que aparecem no array. Olhe o comando completo e separe as palavras usadas para iniciar Haxe das duas palavras entregues ao programa.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+    for (item in dados) Sys.println(item);
+  }
+}</pre><dl class="anatomy"><dt><code>Sys.args()</code></dt><dd>Pede a lista de textos de inicialização. Não recebe um texto de exemplo como argumento próprio.</dd><dt><code>dados.length</code></dt><dd>Consulta quantos itens chegaram. Um elemento vazio ainda pode ocupar uma posição no array.</dd><dt><code>for (item in dados)</code></dt><dd>Percorre os argumentos que realmente existem. Não precisa presumir um segundo elemento quando o comando foi chamado sem dados.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe --run Main &#x27;chá&#x27; &#x27;pão&#x27;
+2
+chá
+pão</pre><p>A saída mostra dois, depois chá e pão. O nome da classe de entrada e a opção de execução não entraram como produtos. O comando usou esses elementos para iniciar o programa. Quem o escreveu passou os dois textos seguintes como dados e o laço os apresentou sem ordenar nem converter.</p><h3>Agora mude uma coisa</h3><p>Use a mesma fonte e inverta a ordem dos dois argumentos no comando. A quantidade não deve mudar. Preveja as duas linhas de conteúdo olhando o novo comando, sem tentar associar a posição de um produto a seu nome em ordem alfabética.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+    for (item in dados) Sys.println(item);
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe --run Main &#x27;pão&#x27; &#x27;chá&#x27;
+2
+pão
+chá</pre><p>As palavras aparecem na ordem invertida. O array preservou a sequência entregue à aplicação. Se o primeiro argumento for um produto e o segundo uma quantidade, trocar as posições pode mudar o significado mesmo quando o tamanho da lista permanece correto.</p></section>
+<section><h2 id="passo-2">2. Preservar um nome que contém espaço</h2><p>O comando do primeiro teste entrega “mesa azul” como um texto só e quatro como outro. O programa coloca cada argumento entre colchetes para que a separação fique visível. As aspas usadas no terminal não fazem parte do texto que aparece entre os colchetes.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+    for (item in dados) Sys.println(&quot;[&quot; + item + &quot;]&quot;);
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe --run Main &#x27;mesa azul&#x27; 4
+2
+[mesa azul]
+[4]</pre><p>Chegam dois elementos. A linha da mesa contém o espaço interno, e a linha seguinte contém a palavra quatro na forma de algarismo. Mesmo vendo o número no terminal, lembre que o segundo elemento continua sendo uma string neste momento. O programa só o juntou com os colchetes.</p><h3>Agora mude uma coisa</h3><p>No comando da variação, entregue mesa e azul sem agrupá-las no mesmo argumento. A fonte Haxe não muda. Antes de executar, marque quantas posições o terminal vai passar e qual elemento deverá ter o índice do que antes era a quantidade.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+    for (item in dados) Sys.println(&quot;[&quot; + item + &quot;]&quot;);
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe --run Main mesa azul 4
+3
+[mesa]
+[azul]
+[4]</pre><p>A contagem sobe para três. O programa mostra mesa, azul e quatro em linhas distintas. Se o cadastro espera exatamente produto e quantidade, uma simples verificação da conversão numérica pode apontar um erro no segundo campo que, na verdade, começou com a falta de agrupamento no comando.</p><div class="tryhaxe" data-stdin="" data-goal="2"><p class="try-task"><strong>Experimente: Contar os textos já recebidos.</strong> Esta atividade portátil fornece a lista diretamente para isolar o processamento depois da inicialização. Faça a consulta informar dois elementos. Os comandos verdadeiros aparecem nos cinco passos.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = [&quot;a&quot;];
+    Sys.println(dados.length);
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = [&quot;a&quot;, &quot;b&quot;];
+    Sys.println(dados.length);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Inclua outro elemento na lista. Não imprima o número pronto no lugar da consulta.</p></details></section>
+<section><h2 id="passo-3">3. Verificar ausência antes de usar a primeira posição</h2><p>Esta entrada apresenta uma saudação por nome. O comando inicial não oferece nenhum argumento. O programa examina o tamanho da lista antes de tentar usar a primeira posição. Essa ordem define uma mensagem útil para a pessoa em vez de pressupor que sempre haverá um primeiro texto.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    if (dados.length == 0) Sys.println(&quot;sem nome&quot;);
+    else Sys.println(&quot;nome: &quot; + dados[0]);
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe --run Main
+sem nome</pre><p>A saída informa sem nome. O array está presente como resultado da consulta, mas não contém elementos. Não confunda isso com um texto de nome vazio guardado dentro de um primeiro elemento existente. Há um ensaio específico no fim que torna essa diferença observável com colchetes.</p><h3>Agora mude uma coisa</h3><p>Acrescente a palavra sol depois da classe de entrada e mantenha o código. Agora a lista tem uma primeira posição válida. Faça uma previsão que inclua o prefixo escolhido pela aplicação e os caracteres que virão do argumento.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    if (dados.length == 0) Sys.println(&quot;sem nome&quot;);
+    else Sys.println(&quot;nome: &quot; + dados[0]);
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe --run Main sol
+nome: sol</pre><p>A mensagem passa a mostrar o nome fornecido. O programa não teve de consultar o terminal interativamente para obter esse texto: ele já estava disponível entre os dados utilizados ao iniciar a aplicação. Ler uma linha digitada depois da inicialização é outra forma de entrada, assunto da próxima aula.</p></section>
+<section><h2 id="passo-4">4. Converter uma quantidade depois de localizar os dois campos</h2><p>O primeiro argumento identifica a mercadoria e o segundo deve conter a quantidade. A entrada verifica se há ao menos duas posições e só então tenta interpretar o segundo texto como inteiro. Quando a conversão produz um número, o programa soma uma unidade e monta a linha do relatório.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    if (dados.length &lt; 2) Sys.println(&quot;faltam campos&quot;);
+    else {
+      var n = Std.parseInt(dados[1]);
+      if (n == null) Sys.println(&quot;quantidade inválida&quot;);
+      else Sys.println(dados[0] + &quot;: &quot; + (n + 1));
+    }
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe --run Main &#x27;chá&#x27; 4
+chá: 5</pre><p>Com chá e quatro, a saída mostra o produto e cinco. O inteiro usado na soma foi obtido pela conversão explícita, não pelo fato de o texto originalmente ter vindo da linha de comando. Sem essa separação, um programador poderia confundir juntar caracteres com somar quantidades.</p><h3>Agora mude uma coisa</h3><p>Mantenha o produto e troque o segundo argumento pela letra x. A quantidade de argumentos continua suficiente. Preveja em qual etapa a entrada deixará de ser adequada: na verificação de tamanho ou na interpretação do seu conteúdo?</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    if (dados.length &lt; 2) Sys.println(&quot;faltam campos&quot;);
+    else {
+      var n = Std.parseInt(dados[1]);
+      if (n == null) Sys.println(&quot;quantidade inválida&quot;);
+      else Sys.println(dados[0] + &quot;: &quot; + (n + 1));
+    }
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe --run Main &#x27;chá&#x27; x
+quantidade inválida</pre><p>A mensagem informa quantidade inválida. A presença de um segundo campo e a possibilidade de convertê-lo são verificações diferentes. Estes testes cobrem quatro e x; não definem uma política completa para todos os textos possíveis em um formulário. Se o programa exigir um formato estrito, defina e teste essa regra separadamente.</p></section>
+<section><h2 id="passo-5">5. Interpretar uma opção da própria aplicação</h2><p>A entrada verifica se a lista contém a palavra de opção curta, inclusive seus dois sinais iniciais. Esta é uma regra escrita pelo programa. A função de argumentos apenas entrega os textos. Ela não sabe, por conta própria, que aquele nome deveria mudar a apresentação para uma versão resumida.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    var resumo = dados.contains(&quot;--curto&quot;);
+    Sys.println(resumo ? &quot;curto&quot; : &quot;completo&quot;);
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe --run Main --curto
+curto</pre><p>Com a opção completa, o resultado é curto. O exemplo não remove a opção da lista nem tenta separar opções com valores. Ele faz uma pesquisa exata no array. Isso é suficiente para o pequeno contrato apresentado, mas não substitui todas as regras de um utilitário de linha de comando maior.</p><h3>Agora mude uma coisa</h3><p>Passe a palavra curto sem os sinais iniciais. O texto visível parece semelhante em português, mas os caracteres do argumento mudaram. Antes de rodar, veja se a consulta usa uma comparação exata ou se o programa contém alguma etapa que acrescenta os sinais ausentes.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    var resumo = dados.contains(&quot;--curto&quot;);
+    Sys.println(resumo ? &quot;curto&quot; : &quot;completo&quot;);
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe --run Main curto
+completo</pre><p>A saída passa a completo. O programa não tratou o argumento parecido como equivalente. Quando definir uma opção para outras pessoas usarem, documente a grafia aceita e a resposta para opções desconhecidas. Esta demonstração apenas deixa a indicação curta desativada quando não encontra a palavra esperada.</p><div class="tryhaxe" data-stdin="" data-goal="nome: verde"><p class="try-task"><strong>Experimente: Montar a saudação a partir de uma posição.</strong> A entrada da atividade já contém um nome. Faça a mensagem apresentar verde usando a posição existente, sem trocar o prefixo da saudação.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = [&quot;azul&quot;];
+    Sys.println(&quot;nome: &quot; + dados[0]);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = [&quot;verde&quot;];
+    Sys.println(&quot;nome: &quot; + dados[0]);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O conteúdo fornecido à lista precisa mudar; o índice do primeiro item continua o mesmo.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a forma de interpretação de acordo com o contrato da ferramenta. Um par com posições fixas precisa de verificação de tamanho e de conteúdo em cada índice. Uma opção simples pode ser procurada pelo nome. Um programa que só lista tudo pode percorrer o array inteiro, sem inventar uma obrigação para o primeiro elemento.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Apresentar cada dado que chegou</td><td>Percorrer o array em ordem</td><td>Permite inspecionar a entrada sem depender de um número fixo de argumentos.</td></tr><tr><td>Ler produto e quantidade por posição</td><td>Conferir o tamanho e depois validar a quantidade</td><td>Uma posição existente ainda pode conter texto vazio ou inútil para o cálculo desejado.</td></tr><tr><td>Ativar uma opção com grafia conhecida</td><td>Procurar a ocorrência da string exata</td><td>Os sinais e caracteres fazem parte do contrato que a aplicação implementou.</td></tr></tbody></table></div><h3>Comparar espaço interno, argumento vazio e último campo</h3><p>Neste comando, o primeiro argumento contém mesa e um número separados por espaço. O segundo é intencionalmente vazio e o terceiro contém fim. A entrada imprime a quantidade e depois cada item entre colchetes. Antes de abrir o terminal, faça três caixas no papel e marque o conteúdo de cada uma.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+    for (d in dados) Sys.println(&quot;[&quot; + d + &quot;]&quot;);
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe --run Main &#x27;mesa 2&#x27; &#x27;&#x27; fim
+3
+[mesa 2]
+[]
+[fim]</pre><p>A contagem é três e a linha de colchetes vazios aparece no meio. O campo vazio não desapareceu nem empurrou fim para a posição anterior. Esse ensaio é particularmente útil para ferramentas em que um argumento vazio deve ser rejeitado com uma mensagem diferente de campo ausente.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Guardar a lista inteira em uma variável inteira</h3><p>A consulta devolve um array de textos, mas o programa exige diretamente um inteiro. O compilador identifica os dois tipos. Mesmo se a aplicação tiver sido iniciada com um único produto, a função devolve a coleção e não o seu tamanho automaticamente.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int = Sys.args();
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe --run Main &#x27;pão&#x27;
+Main.hx:3: characters 5-28 : Array&lt;String&gt; should be Int</pre><p>A correção pede a quantidade de elementos da coleção. O resultado é um para o comando mostrado. Se a tarefa real fosse obter o primeiro texto em vez da quantidade, seria preciso conferir sua presença e então usar a posição apropriada, não apenas o tamanho.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int = Sys.args().length;
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe --run Main &#x27;pão&#x27;
+1</pre></details><h3>Usar o texto de uma posição como inteiro</h3><p>Desta vez o programa escolhe uma posição existente, mas tenta guardar seu texto diretamente em uma variável numérica. O diagnóstico aponta a incompatibilidade. A forma como os caracteres aparecem na tela não altera o tipo declarado dos elementos do array de argumentos.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    var n:Int = dados[0];
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe --run Main 4
+Main.hx:4: characters 5-26 : String should be Int</pre><p>A correção interpreta o texto com a função de conversão e só imprime o valor quando ele está disponível. No exemplo do erro foi fornecido o algarismo quatro, então a conversão é adequada. Não use esse único sucesso como prova de que qualquer entrada futura será numérica.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var v = Std.parseInt(Sys.args()[0]);
+    if (v != null) Sys.println(v);
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe --run Main 4
+4</pre></details><h3>Passar um argumento à própria consulta de argumentos</h3><p>O programa tenta entregar a palavra extra para a função que deveria apenas recuperar a lista existente. O compilador informa argumentos demais. O lugar de fornecer os textos da aplicação neste ensaio é o comando que a inicia, não os parênteses da consulta interna.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args(&quot;extra&quot;);
+    Sys.println(dados.length);
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe --run Main
+Main.hx:3: characters 26-33 : Too many arguments</pre><p>A correção chama a consulta sem parâmetros e imprime o tamanho. O comando corrigido não passa nenhum dado, por isso o resultado é zero. Para testar outro cenário, altere a linha de execução e mantenha a assinatura correta da função.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe --run Main
+0</pre></details><h3>Quando não aparece nada</h3><p>A aplicação pode receber dois argumentos e não mostrar nenhum. O exemplo apenas guarda a lista, sem imprimir seu tamanho nem percorrê-la. Um terminal que volta sem mensagem não prova que os argumentos foram descartados pelo compilador ou pelo sistema.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe --run Main a b</pre><p>Na versão seguinte há uma impressão do tamanho, usando o mesmo comando de entrada com dois textos. A mudança torna o recebimento observável sem alterar os argumentos. Isso ajuda a separar “não recebi nada” de “recebi, mas o programa não disse o que recebeu”.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe --run Main a b
+2</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Array de textos</dt><dd>O formato inicial não muda conforme a aparência dos itens. Quantidades exigem interpretação, e opções exigem regra de reconhecimento.</dd><dt>Agrupamento pelo shell</dt><dd>No comando testado, aspas conservaram um espaço interno em um único argumento. Elas não eram parte do conteúdo apresentado.</dd><dt>Tamanho antes do índice</dt><dd>Verifique se a posição exigida está presente antes de depender de seu conteúdo. Depois verifique o formato desse conteúdo.</dd><dt>Texto vazio e falta de elemento</dt><dd>Um texto vazio pode ser um elemento real. O tamanho da lista e a impressão delimitada tornam a diferença visível.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Medir quantos argumentos a aplicação realmente recebeu</h3><p>A tabela usa a mesma entrada de contagem e muda os dados na linha de comando. O número de entrada da tabela indica quantos itens distintos foram fornecidos depois da classe. Em cada execução a aplicação conta a lista verdadeira de argumentos. Ela não recebe aquele total pronto em uma variável interna.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe --run Main
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>0</code></td><td>O comando sem dados produz uma lista de tamanho zero. A classe de entrada não é contada como argumento da aplicação neste modo.</td></tr><tr><td>1</td><td><code>1</code></td><td>Um texto cria uma posição, mesmo que a aplicação decida não usar seu conteúdo.</td></tr><tr><td>2</td><td><code>2</code></td><td>Dois itens reproduzem a quantidade do primeiro passo, embora os textos de controle da bancada tenham outros nomes.</td></tr><tr><td>3</td><td><code>3</code></td><td>Três permitem comparar com a variação que dividiu mesa e azul. O tamanho não explica por si só como os itens foram formados.</td></tr><tr><td>4</td><td><code>4</code></td><td>Quatro confirma que a entrada contém todas as posições; o programa não limita a contagem às duas primeiras.</td></tr><tr><td>6</td><td><code>6</code></td><td>Seis é o maior conjunto aqui. O laço de contagem não depende de converter nenhum item em número.</td></tr></tbody></table></div><p>Para conferir um erro de agrupamento, repita primeiro um caso com dois textos simples. Só então substitua um deles por um texto com espaço e use a forma de agrupamento do segundo passo. Isso separa a regra de contagem de uma mudança feita pelo shell ao montar os argumentos.</p><div class="exercise"><p>Complete a função que recupera os argumentos da aplicação.</p><div class="ex-code">Sys.<input aria-label="Complete a instrução" data-answer="args">()</div></div><div class="mc" data-answer="2"><p class="mc-q">Um único argumento vazio e nenhum argumento produzem necessariamente o mesmo tamanho?</p><label><input type="radio" name="q-args"> Sim, o texto vazio é sempre removido.</label><label><input type="radio" name="q-args"> Não, o argumento vazio ocupa uma posição quando foi fornecido dessa forma no comando.</label><label><input type="radio" name="q-args"> Sim, porque ambos deixam o console sem letras.</label></div><details><summary>Conferir o raciocínio</summary><p>Use os colchetes para observar o conteúdo e o tamanho para observar a presença da posição. Uma aplicação que imprima apenas a string sem delimitadores pode dificultar essa distinção.</p></details><h3>Isolar o argumento vazio em um comando mínimo</h3><p>A aplicação recebe apenas um texto vazio. Ela primeiro informa a quantidade e depois imprime o item entre sinais visíveis. Não troque esse comando por outro sem argumentos: a diferença entre os dois é justamente o que se pretende experimentar.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = Sys.args();
+    Sys.println(dados.length);
+    for (d in dados) Sys.println(&quot;[&quot; + d + &quot;]&quot;);
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe --run Main &#x27;&#x27;
+1
+[]</pre><p>A saída mostra um e uma linha com colchetes vazios. Se um nome obrigatório chegar assim, a regra de quantidade pode passar e ainda será necessário rejeitar o conteúdo vazio. Isso explica por que verificar apenas o tamanho é insuficiente em muitos cadastros.</p><div class="tryhaxe" data-stdin="" data-goal="5"><p class="try-task"><strong>Experimente: Calcular a partir da quantidade textual.</strong> Prepare o segundo campo da lista para que a conversão seguida de uma soma de um resulte em cinco. Preserve o fato de que o argumento inicial é texto.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = [&quot;chá&quot;, &quot;2&quot;];
+    var n = Std.parseInt(dados[1]);
+    if (n != null) Sys.println(n + 1);
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var dados = [&quot;chá&quot;, &quot;4&quot;];
+    var n = Std.parseInt(dados[1]);
+    if (n != null) Sys.println(n + 1);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O campo precisa representar quatro como texto antes da conversão. A soma vem depois.</p></details><p>Para projetar uma mensagem de uso, liste o que deve ocorrer sem argumentos, com argumentos insuficientes, com um campo vazio e com um valor inválido. Teste cada comando real. Uma mensagem genérica não informa à pessoa o que ela precisa corrigir em cada um desses casos.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Registre o comando real ao testar argumentos. Confira agrupamento, ordem e quantidade e só depois interprete textos como nomes, opções ou números. Dados fornecidos ao iniciar um programa não são automaticamente as linhas que alguém poderá digitar depois.</p><p>A próxima aula passa da lista de inicialização para a entrada padrão. Uma aplicação poderá ler linhas sucessivas e perceber tanto uma linha vazia quanto o fim da sequência.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

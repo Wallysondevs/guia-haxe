@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comparar valores | Guia Haxe</title><meta name="description" content="A prateleira aguenta seis caixas. Se ela já tem seis, qual pergunta responde “cabe no limite”: a quantidade é menor que seis ou é menor ou igual a seis?">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · OPERAÇÕES</p>
+<h1>Comparar valores</h1><p class="lead">A prateleira aguenta seis caixas. Se ela já tem seis, qual pergunta responde “cabe no limite”: a quantidade é menor que seis ou é menor ou igual a seis?</p></header><p>Uma comparação é uma pergunta feita a dois valores. A resposta em Haxe é sempre um valor do tipo <code>Bool</code>: <code>true</code> (verdadeiro) ou <code>false</code> (falso). Você vai testar um limite, conferir duas etiquetas e descobrir por que comparar não é o mesmo que atribuir.</p>
+<section><h2 id="primeiro">O que acontece exatamente no limite?</h2><p>No arquivo abaixo, todas as perguntas leem a mesma contagem. Marque no papel quais delas incluem a igualdade antes de executar. Não há nenhuma instrução alterando o número de caixas.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var caixas = 6;
+    Sys.println(caixas &gt; 6);
+    Sys.println(caixas &gt;= 6);
+    Sys.println(caixas &lt; 8);
+    Sys.println(caixas &lt;= 6);
+  }
+}</pre>
+<dl class="anatomy"><dt>caixas</dt><dd>É o operando da esquerda: lê o inteiro guardado na variável.</dd>
+<dt>&gt;=</dt><dd>Lê-se “maior ou igual a”. Repare na ordem dos caracteres: o sinal de igual vem por último.</dd>
+<dt>6</dt><dd>É o operando da direita. Com dois números iguais, a parte “ou igual” permite que a comparação dê verdadeiro.</dd></dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+false
+true
+true
+true</pre><p>Seis não é maior que seis, mas é maior ou igual a seis. Na terceira linha, a pergunta mudou: seis é menor que oito. Na quarta, seis é menor ou igual a seis. O resultado impresso é a resposta de cada pergunta, não uma nova contagem.</p></section>
+<section><h2 id="missao-1">Experimente: Incluir o último quilo</h2>
+<div class="tryhaxe" data-goal="true">
+<p class="try-task"><strong>Missão:</strong> Um pacote de até dez quilos, inclusive, pode entrar. Troque apenas o operador entre <code>peso</code> e <code>10</code>. A meta é uma linha com <code>true</code>, sem mudar o peso.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var peso = 10;
+    Sys.println(peso &lt; 10);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var peso = 10;
+    Sys.println(peso &lt;= 10);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>Pense no que acontece no limite exato; o teste deve incluir dez.</p></details></section>
+<section><h2 id="segundo">Conferir etiquetas de texto</h2><p>Duas etiquetas podem ter o mesmo conteúdo, mesmo quando uma veio de uma variável e a outra foi escrita entre aspas. Use <code>==</code> para perguntar se os valores são iguais ou <code>!=</code> para perguntar se são diferentes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var etiqueta = &quot;azul&quot;;
+    Sys.println(etiqueta == &quot;azul&quot;);
+    Sys.println(etiqueta != &quot;azul&quot;);
+    Sys.println(etiqueta == &quot;Azul&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false
+false</pre><p>Compare as linhas um e dois do terminal. São as mesmas etiquetas, mas as perguntas são opostas. Na última linha, o <code>A</code> maiúsculo de “Azul” já torna o conteúdo diferente. O sinal simples <code>=</code> guardaria um valor; ele não faz o teste de igualdade.</p></section>
+<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
+<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
+<tbody><tr><td>Cabe sem atingir o limite</td><td><code>atual &lt; limite</code></td><td>A igualdade fica de fora.</td></tr>
+<tr><td>Cabe inclusive no último lugar</td><td><code>atual &lt;= limite</code></td><td>A igualdade conta como sucesso.</td></tr>
+<tr><td>Preciso da mesma etiqueta</td><td><code>nome == esperado</code></td><td>Pergunta se os valores coincidem.</td></tr>
+<tr><td>Quero detectar uma troca</td><td><code>nome != esperado</code></td><td>Retorna verdadeiro quando os valores são diferentes.</td></tr></tbody></table></div>
+<section><h2 id="missao-2">Experimente: Identificar a remessa correta</h2>
+<div class="tryhaxe" data-goal="true&#10;false">
+<p class="try-task"><strong>Missão:</strong> Confira se o item recebido é o esperado nos dois momentos. Troque os operadores, não as etiquetas. A saída desejada é <code>true</code> para a primeira entrega e <code>false</code> para a segunda.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var recebido = &quot;lima&quot;;
+    var esperado = &quot;lima&quot;;
+    Sys.println(recebido != esperado);
+    recebido = &quot;uva&quot;;
+    Sys.println(recebido != esperado);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var recebido = &quot;lima&quot;;
+    var esperado = &quot;lima&quot;;
+    Sys.println(recebido == esperado);
+    recebido = &quot;uva&quot;;
+    Sys.println(recebido == esperado);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p><code>!=</code> procura uma diferença. Qual operador procura igualdade?</p></details></section>
+<section><h2 id="diagnostico">O limite veio entre aspas</h2><p>Aqui a intenção é comparar duas quantidades. Uma delas, porém, foi escrita como texto. Rode exatamente o arquivo para ver onde o compilador para.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 12;
+    Sys.println(lugares &lt; &quot;8&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-30 : Cannot compare Int and String
+Main.hx:4: characters 17-30 : ... For function argument 'v'</pre><p>O trecho “Cannot compare Int and String” diz que um lado é inteiro e o outro é texto. O <code>v</code> da segunda linha é o parâmetro da função de impressão; a causa está na comparação passada a ela. Se oito é uma quantidade já conhecida, troque <code>&quot;8&quot;</code> por <code>8</code>. Se vier de um formulário, converter e validar a entrada é outra etapa.</p>
+<details><summary>Ver o arquivo corrigido e o resultado</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 12;
+    Sys.println(lugares &lt; 8);
+  }
+}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+false</pre></details>
+<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
+<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Qual operador representa “maior ou igual”, sem espaços?</p>
+<div class="ex-code">itens <input data-answer="&gt;=" aria-label="Complete a instrução"> 4</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O limite é 3 e a contagem também. Qual expressão é falsa?</p>
+<label><input type="radio" name="q-comparacao"> <code>3 &lt;= 3</code></label>
+<label><input type="radio" name="q-comparacao"> <code>3 != 3</code></label>
+<label><input type="radio" name="q-comparacao"> <code>3 == 3</code></label></div>
+<details><summary>Conferir o motivo da resposta</summary><p><code>!=</code> só responde verdadeiro quando os dois valores são diferentes.</p></details></section>
+<section><h2 id="resumo">Resumo</h2><p>Antes de escolher o sinal, formule a pergunta em voz alta. “Até seis, inclusive” vira <code>&lt;= 6</code>; “passou de seis” vira <code>&gt; 6</code>. Experimente sempre o valor da fronteira, não só um número claramente acima ou abaixo.</p><p>Combinar duas perguntas, por exemplo “tem ingresso e a porta está aberta”, é o assunto dos operadores lógicos.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

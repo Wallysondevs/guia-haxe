@@ -1,65 +1,116 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
+<html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Declarar variáveis com var | Guia Haxe</title>
-<meta name="description" content="Declare e atualize uma variável em Haxe 4.3.7. Acompanhe as vagas de uma oficina, preveja a saída e corrija erros reais do compilador.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head>
-<body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
+<title>Declarar variáveis com var: a lista de inscrições | Guia Haxe</title>
+<meta name="description" content="Acompanhe as vagas de uma oficina para aprender a declarar, ler e atualizar variáveis em Haxe, com resultados e diagnósticos reais.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside class="sidebar" id="sidebar" aria-label="Índice de aulas"></aside>
+<main id="conteudo" class="content">
 <header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
 <h1>Declarar variáveis com <code>var</code></h1>
-<p class="lead">Uma oficina de desenho abre oito vagas. Três pessoas se inscrevem. Como fazer o programa mostrar primeiro as vagas da abertura e depois as que restaram, sem trocar o nome da informação?</p></header>
-<p>Chame essa informação de <code>vagas</code>. O nome permanece; o valor que ele representa pode mudar. Em um programa, um nome que guarda um valor assim é uma <strong>variável</strong>. Nesta aula você vai criar uma, trocar seu valor e guardar uma cópia de um número antes que ele mude.</p>
+<p class="lead">Uma oficina de desenho abre oito vagas. Três pessoas se inscrevem; mais tarde, uma cancela. No balcão, alguém quer saber quanto sobrou. Na prestação de contas, querem o número da abertura. Uma única contagem consegue responder às duas perguntas?</p></header>
+<p>Você vai montar a lista, acompanhar cada mudança e descobrir em que linha uma contagem se perdeu. Basta saber salvar um arquivo de texto e abrir o terminal na pasta dele. A oficina não precisa de um banco de dados para este exercício: o relatório vai aparecer no terminal.</p>
 
-<h2 id="primeira">Da inscrição ao número de vagas</h2>
-<p>Abra um arquivo chamado <strong>Main.hx</strong> e copie o programa inteiro. O nome do arquivo corresponde ao da classe <code>Main</code>. A execução começa em <code>main()</code>. Antes de rodar, tente dizer qual das duas linhas do terminal mostrará o número menor.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<section id="ideia"><h2>A ideia</h2>
+<p>Pense no quadro ao lado da porta da oficina. Na borda há uma etiqueta escrita a tinta: “vagas livres”. No meio, um número a giz. Quando chega uma inscrição, a pessoa do balcão apaga o número e escreve outro. A etiqueta não muda. Em um programa, a <strong>variável</strong> faz esse papel: você escolhe um nome e o usa para guardar ou consultar um valor. Aqui o nome precisa sobreviver a várias inscrições; a quantidade, por definição, não.</p>
+<p>A etiqueta, o número de agora e o número que estava ali ontem são três coisas diferentes. O quadro só preserva as duas primeiras. Para responder às perguntas da prestação de contas, alguém precisa anotar o número antigo antes de apagá-lo. Mais adiante, você verá o que acontece quando esquecemos essa anotação ao trocar duas contagens.</p>
+<p>Para acompanhar os exemplos, desenhe uma coluna para cada nome que aparecer. A cada atribuição, risque o valor antigo daquela coluna e escreva o novo. A cada impressão, copie para a margem o valor que estiver visível naquele instante. No papel você ainda consegue enxergar o número riscado; no programa, não conte com isso. Se você só atualizar uma coluna e não fizer a anotação na margem, nada aparece no terminal. Essa brincadeira separa duas ações que, no início, parecem uma só: guardar e mostrar.</p>
+</section>
+<section id="passo-1"><h2>1. Dar nome à primeira contagem</h2>
+<p>Crie um arquivo de texto chamado <code>Main.hx</code>, com o M maiúsculo. Se o editor acrescenta uma extensão automaticamente, confira o nome salvo. Copie o bloco inteiro. As chaves situam a declaração dentro da classe de entrada e da função que começa a execução. Para testar outra capacidade, você só precisará alterar o número no meio do arquivo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="lista">class Main {
   static function main() {
     var vagas = 8;
-    Sys.println(vagas);
-    vagas = vagas - 3;
     Sys.println(vagas);
   }
 }</pre>
 <dl class="anatomy">
-<dt>var</dt><dd>Declara a variável: apresenta um nome novo ao compilador. Não repita essa palavra só para mudar o valor depois.</dd>
-<dt>vagas</dt><dd>É o nome que escolhemos. Ao ler <code>vagas</code>, sem aspas, o programa consulta seu valor naquele instante.</dd>
-<dt>=</dt><dd>Significa “atribua”: primeiro obtenha o valor à direita, depois guarde-o no nome à esquerda. Aqui não é uma pergunta sobre igualdade.</dd>
-<dt>8;</dt><dd>O número inteiro <code>8</code> é o primeiro valor. O ponto e vírgula termina a instrução: ele não faz parte do número.</dd>
+<dt>var</dt><dd>Apresenta um nome novo. Ao ler essa palavra, o compilador espera descobrir como você quer chamar a variável. Ela só é necessária na declaração; veremos que uma atualização começa diretamente pelo nome.</dd>
+<dt>vagas</dt><dd>É o nome escolhido para a quantidade de lugares livres. Um nome como <code>x</code> também caberia no papel, mas deixaria quem atende a oficina tentando lembrar se aquele número conta lugares, pessoas ou mesas.</dd>
+<dt>=</dt><dd>Leia como “recebe”. A expressão à direita fornece o valor que deve ir para o nome à esquerda. A linha dá uma instrução; não está perguntando se dois valores são iguais.</dd>
+<dt>8;</dt><dd>O número é a contagem inicial. O ponto e vírgula sinaliza o fim da instrução e não faz parte do valor. No quadro da oficina vai apenas o número oito.</dd>
 </dl>
-<p>Abra o terminal na pasta de <code>Main.hx</code> e rode o comando abaixo. <code>haxe</code> chama o compilador; <code>-main Main</code> escolhe a classe de entrada; <code>--interp</code> pede para executar ali mesmo, sem gerar um aplicativo separado. A parte antes do comando é só o prompt do terminal.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-8
-5</pre>
-<p>A primeira chamada a <code>Sys.println</code> escreve <code>8</code>. Na atribuição <code>vagas = vagas - 3</code>, o lado direito ainda lê o valor antigo: oito menos três dá cinco. Só então <code>vagas</code> passa a valer cinco. A segunda chamada imprime esse novo valor. O processo terminou com código <strong>0</strong> (sucesso).</p>
-<aside class="note"><strong>Atribuir não imprime.</strong> É <code>Sys.println</code> que escreve no terminal. Se seu programa só declarar ou alterar a variável, ele pode terminar normalmente sem mostrar o número. Para conferir o valor, coloque <code>Sys.println(vagas);</code> logo depois da linha que você quer investigar.</aside>
-
-<h2 id="pratica1">Experimente: entregar as fichas</h2>
+<p>Na pasta do arquivo, digite o comando depois do cifrão. A parte anterior é o prompt: não a digite. <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar outro aplicativo. A linha abaixo do comando é a resposta do Haxe 4.3.7.</p>
+<pre class="term" data-exemplo="lista" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre>
+<p>Escreva oito na coluna de vagas e oito na margem: o primeiro é o valor guardado; o segundo veio da impressão. Para mudar a capacidade da próxima oficina, ajuste o número inicial. Para registrar uma inscrição nesta oficina, mantenha a abertura e acrescente uma mudança depois dela.</p>
+</section>
+<section id="passo-2"><h2>2. Ler o conteúdo, não a etiqueta</h2>
+<p>Uma professora recebe a palavra “vagas” em vez da quantidade. O programa rodou sem reclamar. Compare os dois pedidos de impressão abaixo: ambos mencionam vagas; o que muda está dentro dos parênteses. Ao testar um novo exemplo, substitua todo o conteúdo de <code>Main.hx</code> pelo bloco mostrado. Não cole duas classes chamadas Main no mesmo arquivo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="etiqueta">class Main {
+  static function main() {
+    var vagas = 8;
+    Sys.println(&quot;vagas&quot;);
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="etiqueta" data-status="0">ana@notebook:~$ haxe -main Main --interp
+vagas
+8</pre>
+<p>Na primeira chamada, as aspas delimitam um texto. O programa escreve os caracteres do texto como foram fornecidos; não vai procurar uma variável que tenha aquele nome. Na segunda, sem aspas, é preciso consultar a variável para descobrir o que escrever. O detalhe importa até quando o resultado parece óbvio: o número desenhado na lousa pode mudar depois, enquanto uma etiqueta escrita entre aspas sempre continuará dizendo a mesma coisa.</p>
+<p>Um relatório legível pode misturar a etiqueta fixa e a contagem. Em vez de pedir a quem lê para adivinhar qual número veio primeiro, colocaremos um texto antes dele. O sinal de mais nas chamadas de impressão abaixo junta o texto ao valor para exibição. Ele não coloca texto dentro da variável numérica. Repare no espaço depois dos dois-pontos, ainda dentro das aspas; ele separa o nome da quantidade na linha que a pessoa vai ler.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="relato">class Main {
+  static function main() {
+    var vagas = 8;
+    Sys.println(&quot;Na abertura: &quot; + vagas);
+    vagas = vagas - 3;
+    Sys.println(&quot;Depois das inscrições: &quot; + vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="relato" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Na abertura: 8
+Depois das inscrições: 5</pre>
+<p>As duas linhas são fotografias de momentos diferentes. Se faltar uma delas num relatório, conte as impressões e localize cada uma em relação à inscrição. Trocar a capacidade inicial não corrige uma fotografia feita na hora errada.</p>
+</section>
+<section id="passo-3"><h2>3. Atualizar na ordem dos acontecimentos</h2>
+<p>Depois de três inscrições, uma pessoa cancela a sua. Inscrever alguém ocupa um lugar; cancelar devolve um. Deixe o oito na declaração. Anote as duas respostas que o balcão deveria dar: uma logo depois das inscrições e outra depois do telefonema.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="ordem">class Main {
+  static function main() {
+    var vagas = 8;
+    vagas = vagas - 3;
+    Sys.println(vagas);
+    vagas = vagas + 1;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="ordem" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5
+6</pre>
+<p>Na expressão <code>vagas = vagas - 3</code> o mesmo nome aparece duas vezes, mas com tarefas diferentes. À direita, o programa lê o valor que estava guardado e calcula oito menos três. À esquerda, escreve o resultado calculado. Não é uma equação de matemática propondo que oito seja igual a cinco. Depois dessa instrução só o cinco está disponível sob esse nome. A linha do cancelamento parte desse cinco, não do oito que foi escolhido na abertura.</p>
+<p>O próximo arquivo faz as mesmas duas mudanças na mesma ordem, mas emite os dois recibos só depois de terminar os serviços. Qual deles descreveria o momento anterior ao cancelamento?</p>
+<pre class="file" data-file="Main.hx" data-exemplo="atraso">class Main {
+  static function main() {
+    var vagas = 8;
+    vagas = vagas - 3;
+    vagas = vagas + 1;
+    Sys.println(vagas);
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="atraso" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+6</pre>
+<p>Os dois seis estão de acordo com o que o arquivo solicitou: cada chamada consultou a contagem já atualizada. Mas o primeiro recibo não representa a situação em que deveria ter sido emitido. Há duas correções, dependendo da necessidade. Para entregar um recibo imediatamente, imprima logo depois da inscrição. Para imprimir tudo junto no final, guarde antes uma segunda informação. Você vai experimentar a primeira correção nas fichas e construir a segunda no passo seguinte.</p>
 <div class="tryhaxe" data-goal="7">
-<p class="try-task"><strong>Missão:</strong> A mesa começou com <strong>12 fichas</strong> e entregou <strong>5</strong>. Crie uma linha entre a declaração e a impressão para descontar as fichas entregues. Mantenha o valor inicial e a chamada a <code>Sys.println</code>. A única linha de saída deve ser <code>7</code>.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p class="try-task"><strong>Experimente: Descontar as fichas entregues.</strong> A mesa começou com doze fichas e entregou cinco. O programa inicial só conta o que veio na caixa. Acrescente a atualização entre a declaração e a impressão, sem apagar a capacidade inicial nem escrever o total pronto na chamada. A única linha de saída deve ser <code>7</code>.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var fichas = 12;
     Sys.println(fichas);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var fichas = 12;
     fichas = fichas - 5;
     Sys.println(fichas);
   }
-}</pre>
-</div>
-<details><summary>Uma pista</summary><p>A declaração já existe. Escreva <code>fichas</code> dos dois lados do sinal de atribuição e use a subtração do lado direito.</p></details>
-
-<h2 id="guardar">Como preservar o número da abertura?</h2>
-<p>Imagine que alguém pergunte, no fim das inscrições, quantas vagas havia no início. Alterar <code>vagas</code> não mantém um histórico. Antes de atualizar o número, dê um segundo nome a uma cópia do valor inteiro. Troque o arquivo por este programa e rode o mesmo comando:</p>
-<pre class="file" data-file="Main.hx">class Main {
+}</pre></div>
+<details><summary>Uma pista para a missão</summary><p>O cinco descreve uma saída. Comece a sua instrução pelo nome que já existe e calcule o novo saldo a partir do valor ainda guardado.</p></details>
+</section>
+<section id="passo-4"><h2>4. Tirar uma fotografia de um número</h2>
+<p>A gráfica exige que o relatório inteiro seja impresso no fim do dia. Antecipar a impressão não resolve. Para preservar o número da abertura, copie o inteiro enquanto ele ainda está disponível. No papel, abra outra coluna: não desenhe uma seta permanente ligando as duas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="foto">class Main {
   static function main() {
     var vagas = 8;
     var naAbertura = vagas;
@@ -68,20 +119,43 @@
     Sys.println(vagas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="foto" data-status="0">ana@notebook:~$ haxe -main Main --interp
 8
 5</pre>
-<p>Quando <code>var naAbertura = vagas;</code> é executada, <code>vagas</code> vale oito. O programa copia esse inteiro para <code>naAbertura</code>. Mudar <code>vagas</code> para cinco depois não altera o número já copiado. Os números saíram na mesma ordem do primeiro exemplo, mas por outro motivo: aqui as duas impressões ocorreram <em>depois</em> da atualização.</p>
-<div class="table-wrap"><table class="ref"><caption>Escolha a linha conforme o que você precisa lembrar</caption>
-<thead><tr><th scope="col">Situação</th><th scope="col">Linha</th><th scope="col">Por quê?</th></tr></thead>
-<tbody><tr><td>É a primeira contagem.</td><td><code>var vagas = 8;</code></td><td>Ainda não existe um nome para consultar.</td></tr>
-<tr><td>Já existe uma contagem; sobraram cinco lugares.</td><td><code>vagas = 5;</code></td><td>O mesmo nome passa a guardar o novo número.</td></tr>
-<tr><td>Você quer comparar o início com o fim.</td><td><code>var naAbertura = vagas;</code></td><td>Guarde o inteiro anterior em outra variável antes de atualizar.</td></tr></tbody></table></div>
-
-<h2 id="pratica2">Experimente: imprimir antes e depois</h2>
+<p>No momento da cópia, o valor de vagas era oito. O segundo nome recebe esse inteiro, e não uma ordem para consultar eternamente o primeiro nome. Uma alteração posterior em vagas não visita a coluna da abertura. Isso explica uma pequena surpresa: as duas chamadas de impressão estão no fim do arquivo, mas entregam números diferentes. Estamos trabalhando com números inteiros; essa conclusão sobre copiar um número não é uma promessa de que todo tipo de dado seja duplicado da mesma maneira.</p>
+<p>Duas contagens precisam trocar de coluna: onde estão quatro e nove deveriam estar nove e quatro. Parece razoável copiar a verde para a azul e depois a azul para a verde. Acompanhe as duas atribuições: em que linha o programa perde a única cópia do quatro?</p>
+<pre class="file" data-file="Main.hx" data-exemplo="trocaErr">class Main {
+  static function main() {
+    var azul = 4;
+    var verde = 9;
+    azul = verde;
+    verde = azul;
+    Sys.println(azul);
+    Sys.println(verde);
+  }
+}</pre>
+<pre class="term" data-exemplo="trocaErr" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9
+9</pre>
+<p>O defeito acontece na primeira atribuição depois das declarações. A coluna azul recebe nove antes que o programa tenha guardado o quatro em qualquer outra coluna. Na linha seguinte já não existe uma fonte que forneça aquele quatro. A saída está formalmente correta para o arquivo escrito, e o compilador não tem como saber que o atendente pretendia trocar os números. Proteja o valor que vai ser substituído, como faria ao mudar duas etiquetas de lugar no balcão:</p>
+<pre class="file" data-file="Main.hx" data-exemplo="troca">class Main {
+  static function main() {
+    var azul = 4;
+    var verde = 9;
+    var guardado = azul;
+    azul = verde;
+    verde = guardado;
+    Sys.println(azul);
+    Sys.println(verde);
+  }
+}</pre>
+<pre class="term" data-exemplo="troca" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9
+4</pre>
+<p>A azul recebe nove e a variável <code>guardado</code> ainda conhece o antigo quatro. Copiá-lo para a verde termina a troca. O nome temporário serve para uma operação. No documento do fechamento prefira um nome como <code>naAbertura</code>, que indica por que o número continua guardado.</p>
 <div class="tryhaxe" data-goal="6&#10;2">
-<p class="try-task"><strong>Missão:</strong> O programa abaixo guardou uma cópia do número de lugares livres, mas imprime o valor atual duas vezes. Altere <em>só a primeira impressão</em>: as duas linhas devem mostrar <code>6</code> e <code>2</code>, nessa ordem, sem escrever esses números diretamente nas chamadas.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p class="try-task"><strong>Experimente: Consultar a coluna certa.</strong> O arquivo guardou a quantidade antiga antes da recontagem, mas consulta o saldo atual nas duas impressões. Mude apenas a primeira consulta. As duas linhas devem mostrar <code>6</code> e <code>2</code>, nessa ordem, sem substituir as variáveis por numerais.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var livres = 6;
     var antes = livres;
@@ -90,7 +164,7 @@
     Sys.println(livres);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var livres = 6;
     var antes = livres;
@@ -98,74 +172,186 @@
     Sys.println(antes);
     Sys.println(livres);
   }
-}</pre>
-</div>
-<details><summary>Uma pista</summary><p>Qual nome recebeu a cópia antes de a variável <code>livres</code> mudar? Leia esse nome na primeira impressão.</p></details>
-
-<h2 id="erros">Quando o resultado não é o esperado</h2>
-<h3>1. Apareceu a palavra “vagas”, não o número</h3>
-<p>Com aspas você escreveu um texto; sem aspas você se referiu à variável. A diferença não provoca erro de compilação. Ela só fica evidente na saída deste arquivo:</p>
-<pre class="file" data-file="Main.hx">class Main {
+}</pre></div>
+<details><summary>Uma pista para a missão</summary><p>Qual nome recebeu o valor de abertura antes de a contagem de lugares livres mudar? A primeira impressão deve consultar essa coluna.</p></details>
+</section>
+<section id="passo-5"><h2>5. Separar declaração, primeira medição e recontagem</h2>
+<p>Nem sempre a quantidade é conhecida quando se escolhe o nome. Na montagem, sabemos que o resultado será um inteiro, mas precisamos contar fileiras e cadeiras para descobri-lo. Podemos declarar primeiro e atribuir depois. A anotação após os dois-pontos descreve o tipo de valor esperado; não fornece a medição.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="adiada">class Main {
   static function main() {
-    var vagas = 8;
-    Sys.println(&quot;vagas&quot;);
-    Sys.println(vagas);
+    var conferidas:Int;
+    var fileiras = 3;
+    var porFileira = 4;
+    conferidas = fileiras * porFileira;
+    Sys.println(conferidas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-vagas
-8</pre>
-<p>Se a sua intenção era mostrar o número, use a segunda forma: <code>Sys.println(vagas)</code>.</p>
+<pre class="term" data-exemplo="adiada" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+<p>Ao declarar a quantidade conferida, nenhuma cadeira foi contada ainda. A multiplicação calcula quatro assentos em cada uma das três fileiras; a atribuição guarda o resultado. Só então há um número para imprimir. Se a quantidade já for conhecida ao escolher o nome, declará-la e inicializá-la na mesma linha torna mais fácil descobrir de onde veio.</p>
+<p>Uma recontagem é diferente de uma variação. Se uma pessoa olha a sala inteira e informa “há onze vagas”, esse onze é o total observado. Se duas pessoas se inscrevem em seguida, dois é a mudança no total. O arquivo abaixo preserva a previsão inicial, substitui a estimativa da sala por uma conferência e só depois registra as duas inscrições. Confira que a primeira linha do relatório serve para planejar a próxima turma, não para oferecer lugares agora.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="reconta">class Main {
+  static function main() {
+    var previstas = 8;
+    var abertas = previstas;
+    abertas = 11;
+    abertas = abertas - 2;
+    Sys.println(&quot;Previstas: &quot; + previstas);
+    Sys.println(&quot;Livres: &quot; + abertas);
+  }
+}</pre>
+<pre class="term" data-exemplo="reconta" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Previstas: 8
+Livres: 9</pre>
+<p>A previsão é oito e o balcão oferece nove. Anote ao lado de cada nome sua pergunta: “quanto planejamos antes da montagem?” e “quanto podemos oferecer agora?”. São perguntas sobre momentos diferentes. Preservar as duas respostas exige não usar o mesmo nome como se representasse ambas.</p>
+</section>
 
-<h3>2. Escrevi o nome ligeiramente diferente</h3>
-<pre class="file" data-file="Main.hx">class Main {
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Um aviso de capacidade, uma lista de chegadas e uma folha de conferência podem conter o mesmo numeral e pedir ações distintas. Leia a coluna “Quando usar” e identifique de onde veio o número antes de escolher uma instrução.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma de guardar uma contagem</caption>
+<thead><tr><th scope="col">O que chegou</th><th scope="col">Forma de escrever</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Uma capacidade inicial conhecida</td><td><code>var vagas = 8;</code></td><td>Quando o nome ainda não existe e você já sabe o primeiro valor. Não invente um número provisório só para escrever duas instruções.</td></tr>
+<tr><td>Uma quantidade que ainda será medida</td><td><code>var conferidas:Int;</code></td><td>Quando será possível atribuir o resultado antes de qualquer leitura. O tipo ajuda a dizer o que virá, mas o nome ainda não serve para responder a uma consulta.</td></tr>
+<tr><td>Uma recontagem completa da sala</td><td><code>abertas = 11;</code></td><td>Quando o valor informado já é o total. Somá-lo ao anterior duplicaria lugares no relatório.</td></tr>
+<tr><td>Uma mudança, como três inscrições</td><td><code>vagas = vagas - 3;</code></td><td>Quando o número descreve uma entrada ou saída, não o total final. Você precisa ler o que já estava guardado antes de calcular o novo saldo.</td></tr>
+<tr><td>Um número que será necessário no fechamento</td><td><code>var naAbertura = vagas;</code></td><td>Quando a comparação depende de um valor antigo que será substituído. Faça a cópia antes da primeira mudança que deseja documentar.</td></tr>
+</tbody></table></div></section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Se o compilador dá uma posição no arquivo, investigue primeiro esse diagnóstico. Se o programa termina e mostra um número inesperado, siga as atribuições no papel. Se não escreve nada, ainda há outra possibilidade: uma execução normal que não pediu nenhuma impressão.</p>
+
+<h3>O nome foi escrito de outro jeito</h3>
+<pre class="file" data-file="Main.hx" data-exemplo="nomes">class Main {
   static function main() {
     var vagas = 8;
     Sys.println(vaga);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="nomes" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 17-21 : Unknown identifier : vaga
 Main.hx:4: characters 17-21 : ... For function argument 'v'</pre>
-<p><code>Unknown identifier</code> quer dizer “nome desconhecido”. A primeira linha do diagnóstico aponta para a linha 4 de <code>Main.hx</code>. O programa declarou <code>vagas</code>, no plural, e tentou ler <code>vaga</code>. Corrija para <code>Sys.println(vagas);</code>. A linha seguinte do diagnóstico dá contexto: a falha aconteceu no argumento da função. O processo saiu com código <strong>1</strong> e não imprimiu o número.</p>
+<p>A declaração está no plural e a consulta no singular. A primeira linha diz que o nome é desconhecido; compare a grafia na posição indicada. A segunda situa o problema no argumento da função de impressão, a informação que você tentou passar. Não renomeie a função: falta uma letra no nome consultado. O processo terminou com código um, antes de executar o programa.</p>
+<p>A correção é a consulta no plural do <a href="#passo-1">primeiro exemplo</a>. Ali você encontra o arquivo completo e o resultado ao executar exatamente essa correção.</p>
 
-<h3>3. Dei um nome, mas esqueci de guardar algo nele</h3>
-<pre class="file" data-file="Main.hx">class Main {
+<h3>A variável foi usada antes de receber um valor</h3>
+<pre class="file" data-file="Main.hx" data-exemplo="init">class Main {
   static function main() {
     var vagas:Int;
     Sys.println(vagas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="init" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 17-22 : Local variable vagas used without being initialized</pre>
-<p><code>:Int</code> diz que o valor será um inteiro; não escolhe um número por você. A mensagem diz que a variável local foi usada sem ter recebido um valor. Para consertar, insira <code>vagas = 8;</code> imediatamente antes de <code>Sys.println(vagas);</code>. Rodando o arquivo corrigido, o laboratório mostrou:</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-8</pre>
+<p>O nome e o tipo foram reconhecidos, mas não existe um número disponível na primeira leitura. Procure uma atribuição entre a declaração e a consulta. Não escolha zero automaticamente para calar a mensagem: na oficina, uma sala medida com zero lugares e uma sala ainda não medida pedem decisões diferentes.</p>
+<details><summary>Corrigir quando o primeiro valor conhecido é oito</summary><pre class="file" data-file="Main.hx" data-exemplo="fixinit">class Main {
+  static function main() {
+    var vagas:Int;
+    vagas = 8;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="fixinit" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre></details>
 
-<h3>4. Tentei trocar um número por texto</h3>
-<pre class="file" data-file="Main.hx">class Main {
+<h3>O programa tentou guardar texto onde esperava número</h3>
+<pre class="file" data-file="Main.hx" data-exemplo="tipo">class Main {
   static function main() {
     var vagas = 8;
     vagas = &quot;cinco&quot;;
     Sys.println(vagas);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="tipo" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:4: characters 5-20 : String should be Int</pre>
-<p>A atribuição inicial guardou <code>8</code>; com isso o compilador reconheceu <code>vagas</code> como um inteiro (<code>Int</code>). A mensagem diz que encontrou texto (<code>String</code>) onde esperava um inteiro. Para guardar a quantidade, use <code>vagas = 5;</code>, sem aspas. <code>var</code> deixa trocar o <em>valor</em>; não torna o nome compatível com qualquer tipo.</p>
-<p>Os comandos, saídas e diagnósticos acima foram conferidos com Haxe 4.3.7 no alvo <code>--interp</code>. Se mover ou reindentar as linhas, a posição informada no erro pode mudar.</p>
+<p>Como a primeira atribuição forneceu um inteiro, o compilador entendeu que o nome guarda inteiros. A palavra escrita entre aspas é texto, ainda que uma pessoa saiba qual quantidade ela representa. A mensagem compara os tipos: apareceu texto onde deveria haver inteiro. Se você precisa fazer contas com o saldo, guarde o numeral sem aspas. Se precisa escrever a quantidade por extenso num cartaz, essa é uma informação de apresentação; não substitua por ela o número necessário às contas.</p>
+<details><summary>Conservar uma quantidade numérica</summary><pre class="file" data-file="Main.hx" data-exemplo="fixtipo">class Main {
+  static function main() {
+    var vagas = 8;
+    vagas = 5;
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="fixtipo" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre></details>
 
-<h2 id="exercicios">Verifique o que aprendeu</h2>
-<div class="exercise"><p>Complete a linha para <strong>apresentar um novo nome</strong> e guardar o número de participantes.</p>
-<div class="ex-code"><input aria-label="Palavra que declara uma variável" data-answer="var"> participantes = 4;</div></div>
-<div class="mc" data-answer="3"><p class="mc-q">A variável <code>lugares</code> vale 4. Qual linha faz o mesmo nome passar a valer 3?</p>
-<label><input type="radio" name="revisao-var"> <code>Sys.println(lugares);</code></label>
-<label><input type="radio" name="revisao-var"> <code>var anterior = lugares;</code></label>
-<label><input type="radio" name="revisao-var"> <code>lugares = lugares - 1;</code></label></div>
-<details><summary>Por que a terceira opção?</summary><p>Ela primeiro lê quatro à direita, subtrai um e guarda três à esquerda. A primeira só imprime; a segunda guarda uma cópia em outro nome.</p></details>
+<h3>A instrução ficou sem o sinal de término</h3>
+<pre class="file" data-file="Main.hx" data-exemplo="pontuacao">class Main {
+  static function main() {
+    var vagas = 8
+    Sys.println(vagas);
+  }
+}</pre>
+<pre class="term" data-exemplo="pontuacao" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-8 : Missing ;</pre>
+<p>O diagnóstico pede um ponto e vírgula. A posição apontada está na linha seguinte à declaração incompleta: é ali que o compilador encontra o começo de outra instrução quando ainda esperava o término da anterior. Olhar apenas para a palavra destacada pode levar você a mexer na impressão que estava correta. Releia o fim da linha de cima, acrescente o sinal depois do oito e rode novamente. Não confunda esse sinal com os dois-pontos usados para indicar o tipo.</p>
+<p>Com o ponto e vírgula reposto, o arquivo coincide com o do <a href="#passo-1">primeiro passo</a>; compare as duas linhas e a saída registrada lá.</p>
 
-<h2 id="resumo">Resumo</h2>
-<p>Declare com <code>var nome = valor;</code>. Depois, escreva <code>nome = outroValor;</code> para atualizar e use o nome sem aspas para consultar. Explique a alguém por que <code>naAbertura</code> ainda valia oito depois que <code>vagas</code> passou a valer cinco. Se conseguir prever as duas saídas sem rodar o programa, você já está lendo as atribuições na ordem certa.</p>
-<p>Na sequência do percurso, <strong>final</strong> responde à pergunta inversa: como impedir que um nome receba outro valor?</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+<h3>E quando não aparece nada?</h3>
+<p>Rode o próximo arquivo sem acrescentar uma impressão. O terminal abaixo mostra somente o comando: nenhuma linha de saída nem de erro foi registrada, e o processo terminou com código zero. Isso é diferente dos quatro programas recusados acima. A subtração aconteceu; o arquivo simplesmente não pediu que o resultado fosse escrito antes do fim.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="silencio">class Main {
+  static function main() {
+    var fichas = 12;
+    fichas = fichas - 5;
+  }
+}</pre>
+<pre class="term" data-exemplo="silencio" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Para conferir o saldo sem alterar a conta, imprima logo após a subtração. A única diferença entre os arquivos será a observação. Se ainda não aparecer o esperado, confira se você salvou o arquivo que o terminal está executando na pasta atual.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="observa">class Main {
+  static function main() {
+    var fichas = 12;
+    fichas = fichas - 5;
+    Sys.println(fichas);
+  }
+}</pre>
+<pre class="term" data-exemplo="observa" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+</section>
+
+<section id="referencia"><h2>Referência rápida</h2>
+<dl>
+<dt>Declaração</dt><dd>Apresenta um novo nome. Pode já fornecer o primeiro valor ou indicar o tipo e deixar a primeira atribuição para depois.</dd>
+<dt>Inicialização</dt><dd>É o momento em que a variável recebe seu primeiro valor. Declarar com um tipo explícito não equivale a inicializar com zero.</dd>
+<dt>Reatribuição</dt><dd>Troca o valor sob um nome que já existe. Se a informação antiga será necessária mais tarde, copie o inteiro antes de sobrescrevê-lo.</dd>
+<dt>Leitura</dt><dd>Consulta o valor disponível naquele instante. Escrever o nome entre aspas, por outro lado, cria um texto com aquelas letras.</dd>
+<dt>Saída</dt><dd>É o que o programa efetivamente escreveu. Ela não é um inventário automático de todas as variáveis que mudaram durante a execução.</dd>
+</dl></section>
+
+<section id="exercicios"><h2>Exercícios</h2>
+<h3>Complete uma declaração</h3>
+<div class="exercise"><p>O balcão começa o dia com quatro participantes confirmados. Complete a palavra que apresenta o nome pela primeira vez. Se o nome já existisse e alguém estivesse apenas corrigindo a contagem, essa palavra não deveria ser repetida.</p>
+<div class="ex-code"><input aria-label="Palavra que declara a variável" data-answer="var"> participantes = 4;</div></div>
+<h3>Leia um recibo atrasado</h3>
+<div class="mc" data-answer="2"><p class="mc-q">A pessoa do balcão escreveu as duas impressões depois das inscrições e do cancelamento, como no terceiro passo. Por que os números das duas linhas coincidiram?</p>
+<label><input type="radio" name="recibo"> O compilador ignorou a primeira atualização porque outra veio em seguida.</label>
+<label><input type="radio" name="recibo"> As duas consultas aconteceram depois da última atualização, sem nenhuma mudança no intervalo.</label>
+<label><input type="radio" name="recibo"> Duas impressões só podem mostrar valores diferentes quando usam variáveis de tipos distintos.</label></div>
+<details><summary>Conferir o raciocínio</summary><p>A primeira atualização teve efeito: sem ela o cancelamento partiria de outro saldo. O problema está na hora de ler. Para reconstruir o primeiro recibo, será necessário imprimi-lo no instante certo ou guardar uma cópia ali. Trocar o nome usado apenas na hora da impressão não recupera um número que já desapareceu.</p></details>
+<h3>Missão final: fechar a lista da oficina</h3>
+<p>Faça a conta de conferência no papel: na abertura havia dez vagas; entraram quatro inscrições e houve dois cancelamentos. O arquivo da escola precisa da abertura; o cartaz da porta precisa do saldo. Qual dessas duas informações deve ficar intacta enquanto a outra acompanha os movimentos?</p>
+<div class="tryhaxe" data-goal="Abertura: 10&#10;Agora: 8">
+<p class="try-task"><strong>Experimente: Corrigir o relatório de fechamento.</strong> No arquivo inicial, as mudanças de quatro e de duas pessoas foram escritas como se fossem totais completos. Mantenha as declarações e as duas impressões finais. Corrija as atribuições para que o relatório mostre, exatamente, <code>Abertura: 10</code> e <code>Agora: 8</code>, uma informação por linha.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var livres = 10;
+    var abertura = livres;
+    livres = 4;
+    livres = 2;
+    Sys.println(&quot;Abertura: &quot; + abertura);
+    Sys.println(&quot;Agora: &quot; + livres);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var livres = 10;
+    var abertura = livres;
+    livres = livres - 4;
+    livres = livres + 2;
+    Sys.println(&quot;Abertura: &quot; + abertura);
+    Sys.println(&quot;Agora: &quot; + livres);
+  }
+}</pre></div>
+<details><summary>Uma pista para a missão</summary><p>Comece pela abertura e faça uma operação de cada vez no saldo atual. Quem se inscreve ocupa um lugar; quem cancela devolve um. Não atualize a coluna histórica.</p></details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma variável guarda o valor que corresponde ao seu nome agora. Para entender um resultado, não basta localizar esse nome no arquivo: é preciso descobrir em que ordem ele recebeu valores e em que ponto foi consultado. No balcão, o saldo atual resolve a pergunta de quem quer se inscrever; uma cópia tirada na abertura resolve a da prestação de contas. Guarde as duas informações quando as duas perguntas puderem aparecer depois.</p>
+<p>Descreva a troca das salas sem usar código. Se souber onde o primeiro número se perderia e como preservá-lo, você entendeu o motivo das atribuições. Na próxima aula, <code>final</code> protege um nome contra a troca do próprio valor.</p>
+</section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

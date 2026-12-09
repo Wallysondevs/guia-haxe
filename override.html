@@ -1,0 +1,414 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redefinir um método com override | Guia Haxe</title><meta name="description" content="Duas tarifas recebem a mesma quantidade, mas cobram valores diferentes. A tela deve conseguir pedir o preço sem conhecer todas as regras. Quem escolhe qual conta executar?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Redefinir um método com override</h1><p class="lead">Duas tarifas recebem a mesma quantidade, mas cobram valores diferentes. A tela deve conseguir pedir o preço sem conhecer todas as regras. Quem escolhe qual conta executar?</p></header><p>Você vai manter o mesmo nome de operação em classes relacionadas e alterar a implementação utilizada por uma delas. Nos exemplos, acompanhe três coisas separadas: o tipo escrito na variável, o objeto criado e o argumento entregue na chamada.</p><section><h2 id="ideia">A ideia</h2><p>A tarifa comum cobra duas unidades por item. A social cobra uma. A tela de atendimento já sabe chamar o método de calcular o valor. Não queremos trocar a pergunta da tela toda vez que entra outra modalidade. Queremos que cada objeto de tarifa execute o cálculo que lhe cabe. A classe social estende a comum e declara explicitamente que redefine esse método.</p>
+<p>A palavra <code>override</code> indica que a declaração não está simplesmente inventando um nome novo. A classe base já oferece uma operação com aquele nome e a classe derivada fornece outra implementação compatível. O compilador confere essa relação. Isso é útil quando alguém escreve um nome parecido por engano ou tenta substituir algo que deveria permanecer fixo.</p>
+<p>Atenção à palavra “substituir”. Criar uma tarifa social não apaga o código da tarifa comum. Um objeto comum ainda faz a conta comum. Quando as duas aparecem na mesma lista, ambas podem receber o mesmo pedido. O comportamento observado em cada posição depende do objeto que recebe a chamada. Você vai testar essa decisão sem perguntar a classe do objeto dentro de um laço.</p><p>Para reproduzir um terminal, salve o exemplo completo em <strong>Main.hx</strong>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section><section><h2 id="passo-1">1. Comparar duas implementações com a mesma entrada</h2><p>A entrada cria um objeto comum e um social. Os dois recebem quatro como quantidade. Localize a fórmula em cada classe e registre duas contas antes de executar. O número recebido não é um preço pronto; ele é o valor que a implementação deve transformar segundo a regra daquela modalidade.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Tarifa();
+    var b = new TarifaSocial();
+    Sys.println(a.valor(4));
+    Sys.println(b.valor(4));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre><dl class="anatomy"><dt><code>class TarifaSocial extends Tarifa</code></dt><dd>A tarifa social pode receber os pedidos oferecidos pela base. Aqui ela muda a implementação de um desses pedidos.</dd><dt><code>override function valor</code></dt><dd>Indica que o método corresponde a uma declaração herdada. O nome, os parâmetros e o resultado precisam atender ao contrato compatível.</dd><dt><code>a.valor(4)</code> e <code>b.valor(4)</code></dt><dd>Dois pedidos com a mesma quantidade. Identifique em qual objeto cada um é feito para prever qual conta aparece.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+4</pre><p>A primeira tarifa cobra oito. A segunda cobra quatro. As duas chamadas usam o mesmo nome e a mesma quantidade de argumentos. O que mudou foi o objeto antes do ponto. Na declaração da social aparece o aviso explícito de que sua implementação ocupa o lugar da herdada quando a chamada for feita nesse objeto.</p><h3>Agora mude uma coisa</h3><p>Na segunda construção, peça uma tarifa comum em vez de social. Não altere as impressões nem os argumentos. Se a nomeação da variável, por si só, escolhesse a tarifa de desconto, a resposta inferior permaneceria quatro. Verifique o que de fato determina a resposta.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Tarifa();
+    var b = new Tarifa();
+    Sys.println(a.valor(4));
+    Sys.println(b.valor(4));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+8</pre><p>Agora são duas tarifas comuns e as duas respostas valem oito. O nome curto usado para a segunda variável não tem nenhum poder de aplicar desconto. Siga a construção realizada e a chamada recebida, em vez de atribuir significado especial ao nome da variável.</p></section><section><h2 id="passo-2">2. Manter a variável geral e receber o desconto</h2><p>A variável tem um tipo declarado que pode receber uma tarifa. À direita da atribuição aparece a construção da tarifa social. Cubra com o dedo um lado da linha de cada vez. O lado do tipo explica por que o pedido de valor é permitido. O lado da construção ajuda a prever qual implementação vai atendê-lo.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var x:Tarifa = new TarifaSocial();
+    Sys.println(x.valor(5));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre><p>A quantidade cinco resulta em cinco, não em dez. Declarar a variável pelo tipo base não cria outro objeto nem obriga a usar a conta comum. A tela consegue trabalhar por essa referência mais geral e ainda obter a resposta da modalidade social.</p><h3>Agora mude uma coisa</h3><p>Mantenha exatamente o mesmo tipo na variável e crie uma tarifa comum na atribuição. A chamada ainda pede o preço de cinco. Faça a comparação em duas colunas, com os títulos “o que a tela pede” e “quem atende ao pedido”. Só a segunda coluna precisa mudar.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var x:Tarifa = new Tarifa();
+    Sys.println(x.valor(5));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10</pre><p>A resposta ficou dez. A experiência contrasta dois programas cuja linha de impressão é idêntica. Ela mostra por que copiar condições para a tela não é necessário neste desenho: a modalidade concreta já fornece a implementação apropriada do método.</p><div class="tryhaxe" data-goal="6"><p class="try-task"><strong>Experimente: Pedir a tarifa social.</strong> Use a modalidade social para cobrar seis itens e chegar a seis, sem alterar o argumento nem escrever o preço pronto.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var t:Tarifa = new Tarifa();
+    Sys.println(t.valor(6));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var t:Tarifa = new TarifaSocial();
+    Sys.println(t.valor(6));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre></div><details><summary>Uma pista</summary><p>A variável pode continuar declarada pelo tipo geral. A construção é o ponto que escolhe o objeto.</p></details></section><section><h2 id="passo-3">3. Aproveitar a conta comum e cobrar um adicional</h2><p>A tarifa de festa não quer abandonar a regra comum. Ela quer calcular a parte comum e cobrar um adicional fixo de três por atendimento. Dentro da redefinição, a palavra <code>super</code> pede a implementação da classe superior. Identifique se o adicional entra como parte do argumento ou depois que a conta base devolve o resultado.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var t = new TarifaFesta();
+    Sys.println(t.valor(4));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+11</pre><p>Para quatro itens, a parte comum devolve oito. O método da festa acrescenta três e devolve onze. A chamada à base não acontece automaticamente toda vez que há uma redefinição. Neste caso, ela acontece porque o corpo da derivada contém esse pedido explícito. A modalidade social anterior não o continha.</p><h3>Agora mude uma coisa</h3><p>Mova o acréscimo para dentro dos parênteses da chamada superior. Agora o código entrega sete itens à conta comum, em vez de calcular o preço de quatro antes de cobrar três. A expressão contém os mesmos números, mas passa a responder a outro regulamento.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var t = new TarifaFesta();
+    Sys.println(t.valor(4));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades + 3); }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14</pre><p>A saída passa a quatorze. O adicional ficou sujeito à multiplicação por dois. Para conferir uma cobrança real, peça a regra em linguagem comum: são três unidades de preço por atendimento ou três itens adicionais? Essa diferença determina em que ponto da expressão a soma deve ficar.</p></section><section><h2 id="passo-4">4. Calcular três tarifas na ordem da lista</h2><p>O relatório junta uma tarifa comum, uma social e uma de festa. Todas recebem a quantidade três durante o laço. Faça três linhas no papel e, ao lado de cada modalidade, escreva apenas a conta que ela aplica. A lista precisa armazenar diferentes objetos que aceitam o mesmo pedido.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var lista:Array&lt;Tarifa&gt; = [new Tarifa(), new TarifaSocial(), new TarifaFesta()];
+    for (t in lista) Sys.println(t.valor(3));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+6
+3
+9</pre><p>A taxa comum produz seis, a social três e a de festa nove. Nenhum teste com o nome da modalidade aparece no corpo do laço. Ele solicita o valor em cada posição. Na terceira, a regra de festa chama a base e soma três depois do cálculo comum.</p><h3>Agora mude uma coisa</h3><p>Troque os lugares da primeira e da terceira tarifas e mantenha a social no meio. A ordem de declaração das classes no arquivo continua a mesma. Pergunte se a conta de cada tarifa foi alterada ou se só mudou o ponto em que ela aparece no relatório.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var lista:Array&lt;Tarifa&gt; = [new TarifaFesta(), new TarifaSocial(), new Tarifa()];
+    for (t in lista) Sys.println(t.valor(3));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9
+3
+6</pre><p>A sequência começa por nove e termina por seis. A conta individual de cada objeto não mudou. Esse teste é útil para distinguir um desconto errado de um relatório que apenas apresentou as modalidades em uma ordem diferente da esperada.</p></section><section><h2 id="passo-5">5. Chamar um método redefinido de dentro de outro</h2><p>Neste exemplo a base já sabe colocar um texto entre colchetes. Para saber qual texto usar, ela chama outro método do próprio objeto. O aviso urgente redefine apenas o texto e herda a montagem dos colchetes. Localize a única implementação que efetivamente escreve os sinais de abertura e fechamento.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Aviso = new Urgente();
+    Sys.println(a.linha());
+  }
+}
+
+class Aviso {
+  public function new() {}
+  public function texto():String { return &quot;pronto&quot;; }
+  public function linha():String { return &quot;[&quot; + texto() + &quot;]&quot;; }
+}
+
+class Urgente extends Aviso {
+  public override function texto():String { return &quot;urgente&quot;; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[urgente]</pre><p>A saída reúne os colchetes da regra comum e a palavra urgente da regra específica. Embora o corpo que chama a operação de texto tenha sido escrito na base, o objeto que executa o relatório é o urgente. Não foi necessário copiar a montagem inteira para a classe derivada.</p><h3>Agora mude uma coisa</h3><p>Deixe a variável com o mesmo tipo declarado e construa um aviso comum. Não toque nos colchetes nem no método que imprime a linha. Preveja quais caracteres permanecem e qual parte pertence exclusivamente à implementação de texto.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Aviso = new Aviso();
+    Sys.println(a.linha());
+  }
+}
+
+class Aviso {
+  public function new() {}
+  public function texto():String { return &quot;pronto&quot;; }
+  public function linha():String { return &quot;[&quot; + texto() + &quot;]&quot;; }
+}
+
+class Urgente extends Aviso {
+  public override function texto():String { return &quot;urgente&quot;; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+[pronto]</pre><p>O resultado conserva a moldura escrita pela base e usa a palavra do aviso comum. Se a tarefa futura for alterar todos os colchetes, o ponto de alteração é o método de montagem. Se for alterar somente a palavra de urgência, o ponto é a operação redefinida pela derivada.</p><div class="tryhaxe" data-goal="7"><p class="try-task"><strong>Experimente: Aplicar a regra de festa.</strong> A entrada comum de dois itens não atinge a cobrança de sete. Peça a modalidade que reaproveita a conta base e acrescenta o valor fixo.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Tarifa().valor(2));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new TarifaFesta().valor(2));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre></div><details><summary>Uma pista</summary><p>Não mude a quantidade de itens para compensar o adicional. Use a classe que já implementa essa regra.</p></details></section><section><h2 id="formas">Formas diferentes de fazer</h2><p>Há três intenções que merecem nomes distintos na decisão de projeto. Às vezes a derivada precisa só de uma operação inteiramente nova. Às vezes pretende responder de outro modo a um pedido já existente. Em outras situações, quer manter uma parte obrigatória do cálculo antigo e acrescentar algo. Escreva qual dessas três regras você espera antes de mexer nas declarações.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>O pedido já existe e seu comportamento precisa mudar</td><td>Redefinir o método com <code>override</code></td><td>O código cliente continua usando a mesma chamada e obtém a implementação do objeto atual.</td></tr><tr><td>A regra antiga fornece parte do novo cálculo</td><td>Redefinir e chamar o método da base com <code>super</code></td><td>O código deixa explícito onde entra o pedaço comum e em que ordem ocorre o adicional.</td></tr><tr><td>A ação não existe na base</td><td>Declarar um novo método com nome apropriado</td><td>Não há nada herdado a substituir. A anotação de redefinição seria um erro nessa situação.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Guarde a entrada, a tarifa comum e a tarifa social em arquivos separados. A classe da modalidade continua precisando indicar qual base estende. Na entrada só há criação e chamada; a expressão de preço permanece sob responsabilidade da classe que a implementa.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Tarifa();
+    var b = new TarifaSocial();
+    Sys.println(a.valor(4));
+    Sys.println(b.valor(4));
+  }
+}</pre></details><details><summary>Tarifa.hx</summary><pre class="file" data-exemplo="mult" data-file="Tarifa.hx">class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}</pre></details><details><summary>TarifaSocial.hx</summary><pre class="file" data-exemplo="mult" data-file="TarifaSocial.hx">class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+4</pre><p>Mantenha as duas construções no teste. Executar só a modalidade nova mostraria seu preço, mas não comprovaria que o objeto comum continua cobrando o valor anterior. As duas linhas formam um ensaio de comparação mais útil para uma alteração de tarifa.</p></section><section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Escrever o método herdado sem declarar a redefinição</h3><p>A classe social possui um método com o mesmo nome e assinatura do existente na base. Sem a marca de redefinição o compilador não aceita a declaração como se fosse uma operação nova. O diagnóstico menciona tanto o campo quanto a classe superior.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new TarifaSocial().valor(2));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public function valor(unidades:Int):Int { return unidades; }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:13: characters 19-24 : Field valor should be declared with 'override' since it is inherited from superclass Tarifa</pre><p>A correção declara a intenção e mantém a fórmula escolhida para o social. Não é preciso mudar o nome para evitar o conflito se o objetivo real é justamente atender ao mesmo pedido. Compare a resposta com a quantidade passada no pequeno teste.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new TarifaSocial().valor(2));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre></details><h3>Marcar uma operação que não existe na base</h3><p>A etiqueta é uma nova operação nesta tarifa. A declaração diz que está redefinindo algo, mas não há um método herdado com esse nome. Esse diagnóstico é o oposto do primeiro, mesmo que as duas soluções envolvam a mesma palavra.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Livre().etiqueta());
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class Livre extends Tarifa {
+  public override function etiqueta():String { return &quot;livre&quot;; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:13: characters 28-36 : Field etiqueta is declared 'override' but doesn't override any field</pre><p>Remova a marca somente porque a intenção confirmada é criar uma operação adicional. Se a intenção fosse trocar o cálculo de valor, retirar a marca esconderia a escolha de nome errada e a tela continuaria usando a conta herdada.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Livre().etiqueta());
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class Livre extends Tarifa {
+  public function etiqueta():String { return &quot;livre&quot;; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+livre</pre></details><h3>Substituir um método final</h3><p>A classe da etiqueta não impede qualquer especialização da classe inteira. Ela marca uma operação específica como final. A derivada pode existir, mas não pode fornecer outra implementação para esse mesmo método. Leia o local da proibição antes de decidir o reparo.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Dupla().texto());
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  public final function texto():String { return &quot;A&quot;; }
+}
+
+class Dupla extends Etiqueta {
+  public override function texto():String { return &quot;B&quot;; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:13: characters 28-33 : Cannot override final method texto</pre><p>No exemplo corrigido, a derivada oferece uma operação adicional com outro nome. A entrada pede explicitamente essa ação. Isso não altera a regra do método final. Se o requisito for alterar justamente a operação protegida, uma ação nova não atende automaticamente ao mesmo requisito.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Dupla().textoExtra());
+  }
+}
+
+class Etiqueta {
+  public function new() {}
+  public final function texto():String { return &quot;A&quot;; }
+}
+
+class Dupla extends Etiqueta {
+  public function textoExtra():String { return &quot;B&quot;; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+B</pre></details><h3>Quando não aparece nada</h3><p>O cálculo social é realizado e guardado em uma variável. O método devolve um inteiro, mas não tem a tarefa de escrevê-lo. Um terminal vazio aqui é compatível com execução bem-sucedida. Verifique se a entrada apenas armazenou o resultado.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var t:Tarifa = new TarifaSocial();
+    var v = t.valor(3);
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>No arquivo seguinte a entrada imprime o inteiro que já tinha recebido. Não se acrescentou uma chamada a outra tarifa, nem uma saída dentro da base. Essa pequena mudança deixa visível o cálculo correto sem alterar qual implementação atendeu ao pedido.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var t:Tarifa = new TarifaSocial();
+    var v = t.valor(3);
+    Sys.println(v);
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaSocial extends Tarifa {
+  public override function valor(unidades:Int):Int { return unidades; }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre></section><section><h2 id="ref">Referência rápida</h2><dl><dt>Pedido herdado</dt><dd>A base declara o nome e a forma do método que pode ser solicitado pela referência geral.</dd><dt>Implementação escolhida</dt><dd>A chamada normal a um método redefinido usa o comportamento correspondente ao objeto que recebe a chamada.</dd><dt><code>super.valor(n)</code></dt><dd>No corpo da derivada, pede explicitamente o cálculo superior. Confira se uma soma deve ocorrer antes ou depois dele.</dd><dt><code>final</code> no método</dt><dd>Impede outra implementação desse mesmo método na derivada. Não confunda com a restrição a estender uma classe inteira.</dd></dl></section><section><h2 id="ex">Exercícios</h2><h3>Conferir o adicional de festa</h3><p>A comissão quer saber se a tarifa de festa está aplicando o adicional uma vez por atendimento. Recomece com um objeto dessa modalidade em cada linha. Apenas a quantidade de itens muda. Observe com atenção o primeiro ensaio, cujo atendimento não contém item algum.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new TarifaFesta().valor(0));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>3</code></td><td>Mesmo com zero itens, a expressão da base devolve zero e o método derivado acrescenta a taxa fixa.</td></tr><tr><td><code>1</code></td><td><code>5</code></td><td>Um item acrescenta duas unidades à cobrança que já existia na linha anterior, não outro adicional completo.</td></tr><tr><td><code>2</code></td><td><code>7</code></td><td>Dois itens permitem separar quatro unidades de consumo e três de taxa. Faça essa decomposição antes de somar.</td></tr><tr><td><code>3</code></td><td><code>9</code></td><td>Esta quantidade também apareceu na lista das três modalidades. Compare com a linha que realmente correspondia à festa.</td></tr><tr><td><code>6</code></td><td><code>15</code></td><td>Dobrar a quantidade de três para seis não dobra o adicional. Desconte a taxa dos dois resultados antes de comparar o consumo.</td></tr><tr><td><code>10</code></td><td><code>23</code></td><td>Com dez itens, calcule primeiro a parcela comum. O valor final conserva a mesma distância fixa em relação a essa parcela.</td></tr></tbody></table></div><p>Compare a diferença entre duas linhas consecutivas cuja quantidade só aumenta de um. A parte variável aumenta duas unidades, mas o adicional não é somado de novo dentro do mesmo atendimento. Para conferir se a loja deseja cobrar mesmo com quantidade zero, consulte a regra de negócio; o programa mostra o que foi escrito.</p><div class="exercise"><p>Complete o modificador que sinaliza a substituição de um método herdado.</p><div class="ex-code">public <input aria-label="Complete a instrução" data-answer="override"> function valor(unidades:Int):Int</div></div><div class="mc" data-answer="2"><p class="mc-q">Uma variável do tipo Tarifa recebe uma tarifa social. Qual regra atende à chamada normal de valor?</p><label><input type="radio" name="q-override">Sempre a da base, por causa do tipo escrito à esquerda.</label><label><input type="radio" name="q-override">A do objeto social que foi construído.</label><label><input type="radio" name="q-override">Nenhuma, pois seria preciso converter a quantidade.</label></div><details><summary>Conferir o raciocínio</summary><p>O segundo passo manteve a mesma declaração da variável e trocou somente a construção. A chamada foi permitida nos dois casos, mas os resultados seguiram as implementações dos objetos.</p></details><h3>Investigar se o valor fixo aparece sem consumo</h3><p>Uma tarifa de festa recebe primeiro zero itens e depois dois. A variável foi declarada pelo tipo geral. Preveja os dois resultados separando o consumo e a parte adicional.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var t:Tarifa = new TarifaFesta();
+    Sys.println(t.valor(0));
+    Sys.println(t.valor(2));
+  }
+}
+
+class Tarifa {
+  public function new() {}
+  public function valor(unidades:Int):Int { return unidades * 2; }
+}
+
+class TarifaFesta extends Tarifa {
+  public override function valor(unidades:Int):Int { return super.valor(unidades) + 3; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+7</pre><p>Três na primeira linha mostra o que sobra sem consumo. Sete na segunda linha resulta das quatro unidades variáveis com as mesmas três fixas. Mudar a anotação da variável não seria a correção adequada se a cobrança sem consumo precisasse ser diferente.</p><div class="tryhaxe" data-goal="[urgente]"><p class="try-task"><strong>Experimente: Exibir o aviso urgente.</strong> Mantenha o método que monta os colchetes. Use o tipo de aviso que fornece a palavra urgente para o resultado final.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Aviso().linha());
+  }
+}
+
+class Aviso {
+  public function new() {}
+  public function texto():String { return &quot;pronto&quot;; }
+  public function linha():String { return &quot;[&quot; + texto() + &quot;]&quot;; }
+}
+
+class Urgente extends Aviso {
+  public override function texto():String { return &quot;urgente&quot;; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Urgente().linha());
+  }
+}
+
+class Aviso {
+  public function new() {}
+  public function texto():String { return &quot;pronto&quot;; }
+  public function linha():String { return &quot;[&quot; + texto() + &quot;]&quot;; }
+}
+
+class Urgente extends Aviso {
+  public override function texto():String { return &quot;urgente&quot;; }
+}</pre></div><details><summary>Uma pista</summary><p>O programa não precisa concatenar sinais na função de entrada. A montagem já sabe pedir o texto do objeto atual.</p></details><p>Para revisar outra modalidade, use pelo menos duas entradas. Com uma única quantidade, fórmulas diferentes podem coincidir por acaso. Escolha uma entrada que isole a parte fixa e outra que mostre a parte proporcional, como no exercício.</p></section><section><h2 id="resumo">Resumo</h2><p>Ao redefinir, preserve o pedido conhecido e escolha a nova implementação na classe apropriada. Use a base explicitamente quando precisar de uma etapa do cálculo anterior. Teste a mesma entrada em objetos de modalidades diferentes para conferir qual regra foi executada.</p><p>Na próxima aula, uma interface permitirá exigir uma operação comum de classes que não precisam compartilhar esta implementação de tarifa. A distinção entre oferecer um pedido e fornecer o corpo dele vai continuar importante.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

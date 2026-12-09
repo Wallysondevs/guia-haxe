@@ -1,0 +1,568 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Modelar alternativas com enum | Guia Haxe</title><meta name="description" content="Um pedido pode estar aberto, separado em caixas ou cancelado por um motivo. Como impedir que a mesma informação diga ao mesmo tempo “aberto” e “cancelado”?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Modelar alternativas com enum</h1><p class="lead">Um pedido pode estar aberto, separado em caixas ou cancelado por um motivo. Como impedir que a mesma informação diga ao mesmo tempo “aberto” e “cancelado”?</p></header><p>Você vai declarar um tipo com alternativas nomeadas. Cada alternativa leva apenas os dados que precisa. Depois vai produzir um relatório que escolhe a resposta correspondente e verificar o aviso do compilador quando o relatório deixa um estado sem tratamento.</p>
+<section><h2 id="ideia">A ideia</h2><p>Uma planilha de pedidos pode ter uma coluna para indicar cancelamento, outra para indicar separação e outra para contar as caixas. Isso permite preencher combinações que o atendimento não quer aceitar, como marcar um pedido cancelado e ainda tratá-lo como aberto. No programa desta aula, o estado atual é um único valor entre alternativas declaradas. Para trocar o estado, a variável passa a guardar outro valor desse tipo.</p><p>A enumeração recebe um nome, e cada alternativa também tem nome próprio. Algumas não carregam dado adicional. Outras exigem um dado junto com a construção: uma quantidade de caixas ou o texto do cancelamento. O compilador consegue conferir que você forneceu o tipo e a quantidade de argumentos exigidos por aquela alternativa específica.</p><p>Escolher uma alternativa e decidir o que mostrar são tarefas distintas. O estado separado pode carregar três caixas. O painel pode decidir apresentar esse inteiro junto a um rótulo. O texto do painel não é o estado em si. Se amanhã a apresentação mudar, será possível manter a descrição do pedido. Essa separação também permite testar a regra sem depender da aparência interna que um alvo possa usar para representar a enumeração.</p><p>Para reproduzir um terminal, salve o exemplo completo em <code>Main.hx</code>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section>
+<section><h2 id="passo-1">1. Declarar os estados possíveis de um pedido</h2><p>Leia primeiro o trecho da enumeração. A alternativa de pedido aberto não precisa de argumento. A de separado exige inteiro. A de cancelado exige texto. Na entrada, a variável é declarada com o tipo da enumeração e começa aberta. Depois ela recebe um novo estado. Localize as duas consultas ao painel e diga o que o painel recebe em cada instante.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Aberto;
+    Sys.println(Painel.linha(p));
+    p = Separado(3);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><dl class="anatomy"><dt><code>enum Pedido</code></dt><dd>Declara o tipo que reúne os estados aceitos. Uma variável desse tipo pode receber qualquer uma de suas alternativas.</dd><dt><code>Separado(caixas:Int)</code></dt><dd>A variante exige um inteiro na construção. O dado acompanha esse valor e pode ser recuperado no caso correspondente.</dd><dt><code>case Cancelado(m)</code></dt><dd>Reconhece a alternativa de cancelamento e dá ao motivo recebido um nome local para montar a mensagem daquele caso.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aguardando
+caixas: 3</pre><p>O primeiro relatório mostra que o pedido aguarda. O segundo exibe três caixas. A consulta usa o caso correspondente e, quando precisa, dá um nome local ao dado associado. Os três nomes no corpo da enumeração não são três campos que ficam ativos ao mesmo tempo. O valor atual corresponde a uma alternativa.</p><h3>Agora mude uma coisa</h3><p>Na segunda atribuição, cancele por troca em vez de indicar caixas separadas. Não mude o painel. Preveja qual linha continua igual e qual deverá trazer o motivo. Não há razão para o pedido aberto ganhar retroativamente os dados do cancelamento.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Aberto;
+    Sys.println(Painel.linha(p));
+    p = Cancelado(&quot;troca&quot;);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aguardando
+cancelado: troca</pre><p>A linha inicial conserva o texto de espera. A linha final apresenta o motivo. A nova atribuição mudou o valor guardado depois da primeira consulta. Não foi necessária uma segunda variável para limpar a contagem antiga, pois a alternativa de cancelamento não contém essa contagem.</p></section>
+<section><h2 id="passo-2">2. Construir uma alternativa com o motivo correto</h2><p>O novo arquivo constrói diretamente o cancelamento. O nome do tipo aparece antes do ponto, deixando explícito de qual enumeração vem a alternativa. Procure onde a palavra do motivo entra e onde o relatório a recupera. Elas não precisam ter o mesmo nome de variável para representar o mesmo texto recebido.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var p = Pedido.Cancelado(&quot;duplicado&quot;);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cancelado: duplicado</pre><p>A saída inclui o motivo duplicado. A parte anterior aos dois-pontos pertence à decisão de apresentação. A parte posterior veio do dado guardado no cancelamento. Esse tipo de leitura dispensa inventar um campo separado para o motivo em pedidos que nunca foram cancelados.</p><h3>Agora mude uma coisa</h3><p>Troque o texto do motivo para indicar falta de estoque. Não modifique o nome da alternativa, nem a função que trata o pedido. Se o painel estivesse exibindo um motivo fixo, sua saída não mudaria; este ensaio verifica de onde a informação está vindo.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var p = Pedido.Cancelado(&quot;sem estoque&quot;);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cancelado: sem estoque</pre><p>O motivo muda e o restante da linha permanece. A construção segue pertencendo à mesma alternativa, embora seus dados concretos sejam diferentes. Você pode representar causas diferentes sem acrescentar uma alternativa nova para cada frase possível, desde que o projeto realmente queira um motivo textual.</p><div class="tryhaxe" data-goal="caixas: 5"><p class="try-task"><strong>Experimente: Informar cinco caixas.</strong> O pedido inicial está aberto. Construa a alternativa que deve carregar cinco caixas e faça o painel produzir a mensagem correspondente sem escrever o texto pronto.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Aberto;
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Separado(5);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Escolha o estado e forneça o inteiro exigido por ele. A função de apresentação já conhece o formato da linha.</p></details></section>
+<section><h2 id="passo-3">3. Distinguir ausência de uma medição igual a zero</h2><p>O medidor pode não ter fornecido leitura, ou pode ter fornecido um inteiro, inclusive zero. A fila guarda essas situações na ordem em que devem aparecer. Faça uma previsão separada para as duas primeiras. A ausência precisa de um número especial escolhido por convenção? Leia as alternativas antes de responder.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var dados:Array&lt;Medicao&gt; = [Ausente, Leitura(0), Leitura(8)];
+    for (d in dados) Sys.println(Leitor.texto(d));
+  }
+}
+
+enum Medicao {
+  Ausente;
+  Leitura(valor:Int);
+}
+
+class Leitor {
+  public static function texto(m:Medicao):String {
+    return switch m {
+      case Ausente: &quot;sem leitura&quot;;
+      case Leitura(n): &quot;valor &quot; + n;
+    };
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem leitura
+valor 0
+valor 8</pre><p>A primeira linha indica a ausência. A seguinte mostra o valor zero, e a última mostra oito. Zero é uma leitura válida neste desenho. Se o programa usasse zero também para significar falta de leitura, perderia a possibilidade de distinguir justamente os dois primeiros registros.</p><h3>Agora mude uma coisa</h3><p>Comece a lista com zero, ponha a ausência em segundo e experimente uma leitura negativa em terceiro. O tipo associado à leitura é inteiro. Não há no exemplo uma condição que exclua negativos. Sua previsão precisa seguir o programa, não uma regra imaginada sobre um aparelho específico.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var dados:Array&lt;Medicao&gt; = [Leitura(0), Ausente, Leitura(-1)];
+    for (d in dados) Sys.println(Leitor.texto(d));
+  }
+}
+
+enum Medicao {
+  Ausente;
+  Leitura(valor:Int);
+}
+
+class Leitor {
+  public static function texto(m:Medicao):String {
+    return switch m {
+      case Ausente: &quot;sem leitura&quot;;
+      case Leitura(n): &quot;valor &quot; + n;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+valor 0
+sem leitura
+valor -1</pre><p>O relatório preserva a ordem e inclui o número negativo como uma leitura. A enumeração separa os dois formatos de dado, mas não proíbe por si só qualquer inteiro indesejado dentro da alternativa numérica. Se o instrumento não admitir negativos, adicione essa validação no ponto correto em vez de confundir o número com ausência.</p></section>
+<section><h2 id="passo-4">4. Agrupar alternativas que têm a mesma resposta</h2><p>Há três cores declaradas e o painel da lâmpada responde se a passagem está liberada. A função separa a cor que permite passagem e agrupa duas que produzem a mesma resposta. Observe que o teste da entrada imprime uma resposta para cada cor, inclusive as duas com comportamento igual.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Lampada.libera(Verde));
+    Sys.println(Lampada.libera(Amarela));
+    Sys.println(Lampada.libera(Vermelha));
+  }
+}
+
+enum Cor {
+  Verde;
+  Amarela;
+  Vermelha;
+}
+
+class Lampada {
+  public static function libera(c:Cor):Bool {
+    return switch c {
+      case Verde: true;
+      case Amarela, Vermelha: false;
+    };
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+false</pre><p>Verde resulta em verdadeiro. Amarela e vermelha resultam em falso. Os dois últimos valores de retorno coincidem pelas regras desta função, não porque as duas alternativas sejam a mesma. Outro painel poderia tratá-las de forma diferente se a regra exigisse.</p><h3>Agora mude uma coisa</h3><p>Para ensaiar uma máquina com outra política, coloque a amarela no grupo liberado. Deixe as três chamadas na mesma ordem. Pergunte qual é a única linha que deveria mudar. Trata-se de uma regra fictícia de painel, não de orientação de trânsito.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(Lampada.libera(Verde));
+    Sys.println(Lampada.libera(Amarela));
+    Sys.println(Lampada.libera(Vermelha));
+  }
+}
+
+enum Cor {
+  Verde;
+  Amarela;
+  Vermelha;
+}
+
+class Lampada {
+  public static function libera(c:Cor):Bool {
+    return switch c {
+      case Verde, Amarela: true;
+      case Vermelha: false;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true
+false</pre><p>A resposta da cor intermediária passa a verdadeira e as demais ficam como estavam. A estrutura do tipo não precisou mudar. A alteração aconteceu no código que interpreta a alternativa para um objetivo específico. Compare com o passo anterior, que alterava a lista de valores recebidos pelo relatório.</p></section>
+<section><h2 id="passo-5">5. Ler uma fila com diferentes estados</h2><p>A entrada reúne um pedido separado, um aberto e um cancelado. Todos são valores do mesmo tipo, embora só dois deles tenham dados associados. O laço chama o painel em cada posição. Preveja a ordem dos textos olhando a lista, não a ordem em que as alternativas aparecem na declaração do tipo.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var fila:Array&lt;Pedido&gt; = [Separado(1), Aberto, Cancelado(&quot;troca&quot;)];
+    for (p in fila) Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caixas: 1
+aguardando
+cancelado: troca</pre><p>A primeira linha informa caixas, a segunda informa espera e a terceira explica o cancelamento. O programa não precisou escolher três tipos de array. A enumeração já é uma descrição única para o conjunto de formatos que podem aparecer em cada posição.</p><h3>Agora mude uma coisa</h3><p>Faça uma fila menor com o cancelamento primeiro e o separado depois. A alternativa de aberto continua existindo no tipo, mas não há um valor dela nessa fila concreta. Verifique se a ausência de um estado na coleção obriga o painel a imprimir uma linha vazia.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var fila:Array&lt;Pedido&gt; = [Cancelado(&quot;troca&quot;), Separado(1)];
+    for (p in fila) Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cancelado: troca
+caixas: 1</pre><p>Só aparecem as duas linhas correspondentes aos elementos fornecidos. O conjunto de alternativas possíveis não é uma lista automática de acontecimentos. A entrada determina quais valores existem nesta execução, enquanto o painel precisa saber o que fazer quando recebe um deles.</p><div class="tryhaxe" data-goal="valor 0"><p class="try-task"><strong>Experimente: Representar uma leitura realmente igual a zero.</strong> O inicial informa ausência. A meta é mostrar o valor zero como leitura presente, sem substituir o texto fixo dentro do painel.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var m:Medicao = Ausente;
+    Sys.println(Leitor.texto(m));
+  }
+}
+
+enum Medicao {
+  Ausente;
+  Leitura(valor:Int);
+}
+
+class Leitor {
+  public static function texto(m:Medicao):String {
+    return switch m {
+      case Ausente: &quot;sem leitura&quot;;
+      case Leitura(n): &quot;valor &quot; + n;
+    };
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var m:Medicao = Leitura(0);
+    Sys.println(Leitor.texto(m));
+  }
+}
+
+enum Medicao {
+  Ausente;
+  Leitura(valor:Int);
+}
+
+class Leitor {
+  public static function texto(m:Medicao):String {
+    return switch m {
+      case Ausente: &quot;sem leitura&quot;;
+      case Leitura(n): &quot;valor &quot; + n;
+    };
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Troque o valor da enumeração entregue à consulta. A alternativa numérica precisa receber o inteiro zero.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha entre alternativas simples e alternativas com dados olhando o que é necessário para interpretar cada situação depois. Um estado aberto tem informação suficiente pelo nome. Um cancelamento exige um motivo se o relatório deve explicá-lo. Uma leitura numérica exige um valor, inclusive quando o número é zero. Misturar esses papéis em um texto único tornaria mais difícil verificar o formato antes da execução.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Basta informar uma entre várias situações</td><td>Usar uma alternativa sem argumentos</td><td>O próprio nome representa o estado e não exige criar um valor fictício.</td></tr><tr><td>Uma situação exige dados próprios</td><td>Declarar parâmetros na alternativa correspondente</td><td>O compilador verifica a construção, e o dado existe justamente onde tem significado.</td></tr><tr><td>Produzir uma resposta para cada situação</td><td>Usar a escolha por casos sobre o valor</td><td>Cada ramo pode recuperar seus dados e entregar um resultado apropriado ao relatório.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Organize o exemplo dos pedidos em três arquivos. Um contém a enumeração, outro contém a apresentação e o terceiro faz as construções e impressões. Procure no arquivo do tipo qualquer texto do painel. As palavras de apresentação ficam na classe que interpreta o pedido, não nas declarações dos três estados.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Aberto;
+    Sys.println(Painel.linha(p));
+    p = Separado(3);
+    Sys.println(Painel.linha(p));
+  }
+}</pre></details><details><summary>Pedido.hx</summary><pre class="file" data-exemplo="mult" data-file="Pedido.hx">enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}</pre></details><details><summary>Painel.hx</summary><pre class="file" data-exemplo="mult" data-file="Painel.hx">class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+aguardando
+caixas: 3</pre><p>A execução pelos arquivos separados mantém as duas linhas do primeiro passo. Para adicionar uma alternativa no futuro, comece pela definição do tipo e reveja as interpretações desse tipo. Uma mensagem de caso não tratado é uma indicação útil de onde falta tomar uma decisão.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Passar um texto quando a alternativa pede inteiro</h3><p>O pedido separado recebe algo que parece a quantidade três na tela, mas as aspas fazem dele um texto. O compilador aponta a incompatibilidade e nomeia o argumento das caixas. Não é o nome da alternativa que precisa mudar, nem a função de relatório.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Separado(&quot;3&quot;);
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 29-32 : String should be Int
+Main.hx:3: characters 29-32 : ... For function argument &#x27;caixas&#x27;</pre><p>Na correção, três é entregue como inteiro e o painel monta a representação textual da quantidade depois. Deixe a conversão para a etapa adequada: guardar uma quantidade como inteiro permite usá-la como número antes de decidir como mostrá-la.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Separado(3);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caixas: 3</pre></details><h3>Construir a alternativa sem a quantidade obrigatória</h3><p>A tentativa usa os parênteses, mas não informa nenhum argumento. A lista de argumentos não pode ficar vazia só porque você ainda não separou muitas caixas. O compilador informa o nome e o tipo do valor que a construção exige.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Separado();
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 20-30 : Not enough arguments, expected caixas:Int</pre><p>O exemplo corrigido fornece duas caixas. Se o pedido ainda não foi separado, avalie usar a alternativa aberta. Escrever uma quantidade fictícia para satisfazer o compilador pode distorcer a situação real, mesmo que a construção passe a compilar.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Separado(2);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caixas: 2</pre></details><h3>Esquecer um estado em uma escolha que devolve texto</h3><p>O exemplo declara dois estados, mas o cálculo do texto cobre apenas o livre. A variável usada no teste foi inicializada como livre. Mesmo assim, a expressão escrita para esse tipo deixa a alternativa ocupada sem resposta. O diagnóstico nomeia exatamente o padrão ausente.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var e:Estado = Livre;
+    var texto = switch e { case Livre: &quot;livre&quot;; };
+    Sys.println(texto);
+  }
+}
+
+enum Estado {
+  Livre;
+  Ocupado;
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 24-25 : Unmatched patterns: Ocupado</pre><p>Inclua um ramo com o texto para a alternativa que faltava. A execução mostrada continua recebendo livre e por isso imprime livre. A correção resolveu a cobertura da expressão em relação ao tipo; não precisava mudar o estado concreto só para obter outra impressão.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var e:Estado = Livre;
+    var texto = switch e { case Livre: &quot;livre&quot;; case Ocupado: &quot;ocupado&quot;; };
+    Sys.println(texto);
+  }
+}
+
+enum Estado {
+  Livre;
+  Ocupado;
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+livre</pre></details><h3>Quando não aparece nada</h3><p>Construir o cancelamento e pedir a linha do painel produz um texto, que neste arquivo fica em uma variável. A ausência de impressão não é um novo estado vazio nem uma falha do casamento de alternativas. O programa simplesmente terminou depois de guardar a resposta.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Cancelado(&quot;troca&quot;);
+    var linha = Painel.linha(p);
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Na versão seguinte a entrada envia a linha já guardada para a saída. Observe o motivo que realmente foi associado ao cancelamento. Isso permite conferir tanto a alternativa reconhecida quanto o conteúdo que o relatório recuperou dela.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Cancelado(&quot;troca&quot;);
+    var linha = Painel.linha(p);
+    Sys.println(linha);
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cancelado: troca</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Alternativa simples</dt><dd>O nome pode representar sozinho uma situação como um pedido aberto. Não invente um inteiro para preencher o que não existe no tipo.</dd><dt>Alternativa com dados</dt><dd>A construção exige os argumentos declarados. A quantidade e os tipos são conferidos antes de executar o programa.</dd><dt>Caso com nome local</dt><dd>O ramo correspondente pode dar um nome ao dado recebido. Esse nome permite montar a resposta usando o conteúdo daquele valor.</dd><dt>Cobertura das alternativas</dt><dd>Ao calcular um resultado por casos, confira se cada estado possível tem uma resposta. Agrupe apenas os que realmente devem receber o mesmo tratamento.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Registrar a quantidade de caixas sem confundir estado e valor</h3><p>Cada execução cria um pedido separado. Modifique apenas o inteiro entregue à alternativa e deixe o painel produzir a frase. A tabela inclui a quantidade zero para que você compare explicitamente “separado com zero” e “aberto”. O programa não define os dois como sinônimos.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Pedido = Separado(0);
+    Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caixas: 0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>caixas: 0</code></td><td>Zero é um inteiro válido para o tipo declarado. O painel preserva a alternativa separada e não troca automaticamente para aberto.</td></tr><tr><td>1</td><td><code>caixas: 1</code></td><td>Um confirma que o dado do pedido chega ao painel. O rótulo fixo deste exemplo não faz flexão especial de singular.</td></tr><tr><td>2</td><td><code>caixas: 2</code></td><td>Duas caixas usam o mesmo ramo e podem ser comparadas ao arquivo corrigido do segundo erro.</td></tr><tr><td>4</td><td><code>caixas: 4</code></td><td>Com quatro já é possível verificar se o texto não foi fixado em três por engano na apresentação.</td></tr><tr><td>6</td><td><code>caixas: 6</code></td><td>Seis modifica somente a quantidade. O estado continua sendo separado; a mesma lógica de interpretação ainda se aplica.</td></tr><tr><td>12</td><td><code>caixas: 12</code></td><td>Com doze há mais de um algarismo, mas o dado continua sendo inteiro até a etapa em que o painel o inclui na mensagem.</td></tr></tbody></table></div><p>Na primeira linha, o painel ainda reconhece um pedido separado. Se a empresa não admitir esse estado com zero caixas, o próximo teste deve ser da regra de construção permitida no cadastro. A enumeração garante a presença de um inteiro, mas não define sozinha que ele seja maior que zero.</p><div class="exercise"><p>Complete a palavra que declara um tipo de alternativas.</p><div class="ex-code"><input aria-label="Complete a instrução" data-answer="enum"> Pedido</div></div><div class="mc" data-answer="2"><p class="mc-q">Uma medição igual a zero deve ser mostrada da mesma forma que uma medição ausente neste exemplo?</p><label><input type="radio" name="q-enum"> Sim, as duas têm o mesmo significado.</label><label><input type="radio" name="q-enum"> Não, uma informa um número recebido e a outra informa a ausência da leitura.</label><label><input type="radio" name="q-enum"> Sim, porque o laço ignora a primeira posição.</label></div><details><summary>Conferir o raciocínio</summary><p>A fila do terceiro passo executou as duas alternativas em posições vizinhas e produziu mensagens distintas. O inteiro zero estava presente como dado de uma leitura.</p></details><h3>Reproduzir a diferença entre falta de leitura e zero</h3><p>A variável começa sem leitura e passa depois a uma leitura com zero. O arquivo imprime a resposta em cada momento. Faça a previsão sem transformar ausência em uma conta matemática: primeiro pergunte qual alternativa foi construída.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var m:Medicao = Ausente;
+    Sys.println(Leitor.texto(m));
+    m = Leitura(0);
+    Sys.println(Leitor.texto(m));
+  }
+}
+
+enum Medicao {
+  Ausente;
+  Leitura(valor:Int);
+}
+
+class Leitor {
+  public static function texto(m:Medicao):String {
+    return switch m {
+      case Ausente: &quot;sem leitura&quot;;
+      case Leitura(n): &quot;valor &quot; + n;
+    };
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sem leitura
+valor 0</pre><p>As saídas são diferentes, embora a segunda traga um valor que às vezes é usado como indicação improvisada de ausência. A estrutura aqui não exige essa improvisação. Cada consulta recebe um valor que identifica por si mesmo qual caso deve ser tratado.</p><div class="tryhaxe" data-goal="aguardando&#10;cancelado: troca"><p class="try-task"><strong>Experimente: Ordenar abertura e cancelamento.</strong> A fila já contém um pedido aberto. Acrescente um cancelado pelo motivo troca e deixe o laço mostrar as duas linhas na ordem pedida.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Array&lt;Pedido&gt; = [Aberto];
+    for (p in itens) Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var itens:Array&lt;Pedido&gt; = [Aberto, Cancelado(&quot;troca&quot;)];
+    for (p in itens) Sys.println(Painel.linha(p));
+  }
+}
+
+enum Pedido {
+  Aberto;
+  Separado(caixas:Int);
+  Cancelado(motivo:String);
+}
+
+class Painel {
+  public static function linha(p:Pedido):String {
+    return switch p {
+      case Aberto: &quot;aguardando&quot;;
+      case Separado(n): &quot;caixas: &quot; + n;
+      case Cancelado(m): &quot;cancelado: &quot; + m;
+    };
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O motivo é dado da segunda alternativa. Não monte as duas respostas por concatenação direta na entrada.</p></details><p>Antes de adaptar o exemplo para um termômetro, escreva o significado de um valor zero e de nenhuma medição. Se as mensagens ao usuário precisarem ser diferentes, conserve essa distinção no tipo e cubra as duas com testes, inclusive nas próximas mudanças do painel.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Uma enumeração descreve alternativas conhecidas pelo nome. Algumas levam dados que só pertencem àquela situação. A construção e a interpretação podem ser verificadas separadamente, tanto nos tipos dos argumentos quanto na cobertura dos casos.</p><p>Na aula seguinte, você vai aprofundar a leitura de dados por padrões. Leve estas duas perguntas: qual alternativa chegou e de quais partes dessa alternativa o ramo atual precisa para produzir seu resultado?</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,15 +1,14 @@
-<!doctype html>
-<html lang="pt-BR"><head>
+<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escolher caminhos com if e else | Guia Haxe</title><meta name="description" content="Na porta do cinema, quem tem bilhete entra; quem não tem espera. Depois da orientação, a pessoa vai ao fim da fila de atendimento. Como fazer o programa enviar cada pessoa para um só caminho e retomar a parte comum?">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · ESCOLHAS E REPETIÇÕES</p>
-<h1>Escolher caminhos com if e else</h1><p class="lead">Na porta do cinema, quem tem bilhete entra; quem não tem espera. Depois da orientação, a pessoa vai ao fim da fila de atendimento. Como fazer o programa enviar cada pessoa para um só caminho e retomar a parte comum?</p></header><p><code>if</code> consulta uma condição. Um bloco reúne as instruções entre <code>{</code> e <code>}</code>; <code>else</code> apresenta o bloco alternativo. Nesta aula você vai reconhecer o que é exclusivo de um caminho, o que roda depois dele e como organizar três faixas sem perder os limites.</p>
-<section><h2 id="primeiro">Dois caminhos, uma continuação</h2><p>Neste atendimento o número de bilhetes é zero. Leia primeiro as linhas dentro das chaves e depois a linha fora delas. Faça uma previsão de quantas mensagens aparecerão.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Escolher caminhos com if e else</h1><p class="lead">Na porta do cinema, quem tem bilhete entra; quem não tem espera. Depois da orientação, a pessoa vai ao fim da fila de atendimento. Como fazer o programa enviar cada pessoa para um só caminho e retomar a parte comum?</p></header>
+<p><code>if</code> consulta uma condição. Um bloco reúne as instruções entre <code>{</code> e <code>}</code>; <code>else</code> apresenta o bloco alternativo. Nesta aula você vai reconhecer o que é exclusivo de um caminho, o que roda depois dele e como organizar três faixas sem perder os limites.</p>
+<section><h2 id="ideia">A ideia</h2><p>Na bilheteria, a pessoa informa quantos ingressos tem. Com pelo menos um, ela recebe a orientação de entrada. Sem ingresso, recebe a orientação de espera. Os dois avisos não podem sair para a mesma pessoa no mesmo atendimento. Porém, a mensagem que encerra a consulta deve sair em qualquer caso. Antes de escrever o programa, separe no papel o que é exclusivo da entrada, o que é exclusivo da espera e o que acontece sempre.</p>
+<p>Uma condição é uma pergunta que tem resposta verdadeira ou falsa. Um bloco é um conjunto de instruções que pertence à mesma parte do programa. Em Haxe, as chaves delimitam esse conjunto. A condição decide qual bloco será alcançado. Não confunda a ordem de leitura do arquivo com a execução: a pessoa que lê vê os dois caminhos, mas o programa pode executar apenas um. Vamos usar contagens e minutos reais de exemplo para acompanhar essa diferença.</p></section>
+<section><h2 id="passo-1">1. Dois caminhos, uma continuação</h2><p>Neste atendimento o número de bilhetes é zero. Leia primeiro as linhas dentro das chaves e depois a linha fora delas. Faça uma previsão de quantas mensagens aparecerão.</p><p>Sublinhe o texto que anuncia a entrada e o texto que anuncia a espera. Depois encontre o fechamento do segundo bloco. A impressão de encerramento vem depois dele. Essa posição é a evidência de que o encerramento pertence ao atendimento inteiro, não apenas à espera. Não escolha o caminho pela proximidade visual de um texto: primeiro confirme onde as chaves abrem e fecham.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
   static function main() {
     var bilhetes = 0;
     if (bilhetes &gt; 0) {
@@ -19,18 +18,25 @@
     }
     Sys.println(&quot;fim da fila&quot;);
   }
-}</pre>
-<dl class="anatomy"><dt>if (bilhetes &gt; 0)</dt><dd>Lê-se “se a quantidade de bilhetes é maior que zero”. O resultado da condição precisa ser <code>Bool</code>.</dd>
-<dt>{ … }</dt><dd>As chaves delimitam o que fazer caso a condição seja verdadeira.</dd>
-<dt>else</dt><dd>Lê-se “senão”. Introduz o caminho escolhido quando a condição é falsa; não repita a condição para negá-la.</dd></dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre><dl class="anatomy"><dt>if (bilhetes &gt; 0)</dt><dd>Lê-se “se a quantidade de bilhetes é maior que zero”. O resultado da condição precisa ser <code>Bool</code>.</dd><dt>{ … }</dt><dd>As chaves delimitam o que fazer caso a condição seja verdadeira.</dd><dt>else</dt><dd>Lê-se “senão”. Introduz o caminho escolhido quando a condição é falsa; não repita a condição para negá-la.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
 aguarde
-fim da fila</pre><p>Zero não é maior que zero: só o bloco de <code>else</code> escreve a orientação. “fim da fila” vem depois da chave de fechamento e aparece independentemente do caminho. Se você não precisar de alternativa, pode escrever apenas o <code>if</code> e seguir depois dele.</p></section>
-<section><h2 id="missao-1">Experimente: Servir o último bolo</h2>
-<div class="tryhaxe" data-goal="servir">
-<p class="try-task"><strong>Missão:</strong> A cozinha serve enquanto ainda houver pelo menos um bolo. No limite de uma unidade, o terminal deve mostrar <code>servir</code>. Ajuste a condição sem trocar os textos nem a quantidade.</p>
-<pre class="script" data-file="Main.hx">class Main {
+fim da fila</pre><p>Zero não é maior que zero: só o bloco de <code>else</code> escreve a orientação. “fim da fila” vem depois da chave de fechamento e aparece independentemente do caminho. Se você não precisar de alternativa, pode escrever apenas o <code>if</code> e seguir depois dele.</p><p>Trocar zero por um em uma cópia do exemplo seria uma maneira de testar a outra possibilidade. Mas a regra não exige duas condições escritas para decidir uma coisa e seu contrário. O bloco alternativo já é escolhido quando a pergunta original falha. Se você repetir manualmente o contrário em uma segunda condição, será preciso manter as duas comparações em acordo em todas as correções futuras.</p></section>
+<section><h2 id="passo-2">2. Executar uma ação só quando houver lugar</h2><p>Agora a equipe quer fazer uma inscrição quando ainda existe lugar. Não precisa imprimir um aviso alternativo neste exemplo; precisa apenas deixar a contagem correta. Dentro das chaves entram duas ações: consumir uma vaga e anunciar a inscrição. Do lado de fora, uma impressão mostra a quantidade restante. Preveja a quantidade que vai ao terminal e explique por que a chamada de impressão acontece depois dos dois passos da inscrição.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 2;
+    if (lugares &gt; 0) {
+      lugares--;
+      Sys.println(&quot;inscrição feita&quot;);
+    }
+    Sys.println(lugares);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+inscrição feita
+1</pre><p>A quantidade inicial é positiva. O bloco retira uma vaga e escreve a confirmação; depois o programa imprime uma vaga restante. Se a quantidade estivesse em zero, as ações internas deveriam ser puladas, mas a consulta externa continuaria fazendo sentido. Isso mostra quando um bloco alternativo é opcional: não há orientação diferente a emitir, apenas um serviço que deve ser feito em algumas condições. Ações fora das chaves não se tornam condicionais só por aparecerem perto delas.</p><div class="tryhaxe" data-goal="servir"><p class="try-task"><strong>Experimente: Servir o último bolo.</strong> A cozinha serve enquanto ainda houver pelo menos um bolo. No limite de uma unidade, o terminal deve mostrar <code>servir</code>. Ajuste a condição sem trocar os textos nem a quantidade.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
   static function main() {
     var bolos = 1;
     if (bolos &gt; 1) {
@@ -40,7 +46,7 @@ fim da fila</pre><p>Zero não é maior que zero: só o bloco de <code>else</code
     }
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
   static function main() {
     var bolos = 1;
     if (bolos &gt;= 1) {
@@ -49,10 +55,8 @@ fim da fila</pre><p>Zero não é maior que zero: só o bloco de <code>else</code
       Sys.println(&quot;assar&quot;);
     }
   }
-}</pre>
-</div><details><summary>Uma pista</summary><p>Uma unidade deve entrar na mesma faixa que duas. Você pode incluir a igualdade no limite.</p></details></section>
-<section><h2 id="segundo">Três faixas sem sobreposição acidental</h2><p>A recepção classifica uma espera. Menos de cinco minutos recebe um rótulo, de cinco até quinze recebe outro, e esperas maiores recebem o terceiro. Observe o valor de fronteira escolhido para o teste.</p>
-<pre class="file" data-file="Main.hx">class Main {
+}</pre></div><details><summary>Uma pista</summary><p>Uma unidade deve entrar na mesma faixa que duas. Você pode incluir a igualdade no limite.</p></details></section>
+<section><h2 id="passo-3">3. Três faixas sem sobreposição acidental</h2><p>A recepção classifica uma espera. Menos de cinco minutos recebe um rótulo, de cinco até quinze recebe outro, e esperas maiores recebem o terceiro. Observe o valor de fronteira escolhido para o teste.</p><p>Escreva três linhas no papel: menos de cinco minutos, de cinco até quinze inclusive, mais de quinze. Só então percorra os testes do arquivo. O primeiro não precisa verificar também o limite de cima da segunda faixa. A segunda pergunta é feita somente se a primeira falhar. Essa informação sobre o caminho anterior já restringe os valores que podem chegar à segunda pergunta.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
   static function main() {
     var minutos = 15;
     if (minutos &lt; 5) {
@@ -64,18 +68,34 @@ fim da fila</pre><p>Zero não é maior que zero: só o bloco de <code>else</code
     }
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-em breve</pre><p>Quinze não é menor que cinco, então o programa consulta o <code>else if</code>. Como quinze é menor ou igual a quinze, imprime “em breve” e não entra no <code>else</code>. Numa cadeia dessas, a primeira condição verdadeira vence. Duas instruções <code>if</code> independentes, ao contrário, testariam as duas condições separadamente.</p></section>
-<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
-<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
-<tbody><tr><td>Fazer algo apenas às vezes</td><td><code>if (condicao) { … }</code></td><td>Se a condição for falsa, o programa segue adiante.</td></tr>
-<tr><td>Escolher entre duas ações exclusivas</td><td><code>if (…) { … } else { … }</code></td><td>O segundo caminho é o complemento do primeiro.</td></tr>
-<tr><td>Classificar três ou mais faixas</td><td><code>else if (outraCondicao)</code></td><td>O teste seguinte só é feito depois de os anteriores falharem.</td></tr>
-<tr><td>Executar algo para todas as pessoas</td><td>Após a última <code>}</code></td><td>Não coloque essa instrução dentro de um dos caminhos.</td></tr></tbody></table></div>
-<section><h2 id="missao-2">Experimente: Dar a medalha certa</h2>
-<div class="tryhaxe" data-goal="prata">
-<p class="try-task"><strong>Missão:</strong> Sete marcas já dão prata; de quatro a seis, bronze. A pessoa tem sete, mas o programa para em bronze. Reordene os dois casos, mantendo as duas faixas e conquistando a saída <code>prata</code>.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+em breve</pre><p>Quinze não é menor que cinco, então o programa consulta o <code>else if</code>. Como quinze é menor ou igual a quinze, imprime “em breve” e não entra no <code>else</code>. Numa cadeia dessas, a primeira condição verdadeira vence. Duas instruções <code>if</code> independentes, ao contrário, testariam as duas condições separadamente.</p><p>Para conferir limites, não escolha apenas uma espera curta e uma muito longa. As dúvidas dos passageiros tendem a ocorrer em cinco e em quinze minutos. Se a faixa descrita inclui ambos, os dois devem receber o mesmo rótulo da faixa intermediária. Trocar o sinal de menor ou igual por menor deixaria quinze para o último caso. O compilador aceitaria as duas escritas; só os testes com as fronteiras distinguem a política correta.</p></section>
+<section><h2 id="passo-4">4. Distinguir duas verificações de uma escolha exclusiva</h2><p>A atividade distribui medalhas por marcas obtidas. A pessoa tem sete. Neste arquivo há dois comandos de decisão completos, sem a ligação que torna o segundo uma continuação alternativa do primeiro. Pergunte separadamente se sete alcança quatro e se sete alcança sete. Com as duas respostas em mãos, preveja quantas medalhas serão anunciadas.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var marcas = 7;
+    if (marcas &gt;= 4) Sys.println(&quot;bronze&quot;);
+    if (marcas &gt;= 7) Sys.println(&quot;prata&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+bronze
+prata</pre><p>As duas mensagens aparecem porque as duas condições são verdadeiras e independentes. Isso é correto se o regulamento manda anunciar cada conquista. Não é correto se a pessoa deve receber apenas a medalha mais alta. Nesse segundo regulamento, organize os testes numa cadeia exclusiva e comece pela faixa mais exigente. A ordem não é um detalhe cosmético: uma condição ampla como pelo menos quatro já abrange quem fez sete.</p></section>
+<section><h2 id="passo-5">5. Combinar estado de abertura e saldo</h2><p>Uma sala fechada não aceita pedido algum. Quando aberta com saldo de lugares, ela aceita reserva. Quando aberta sem saldo, ela indica uma lista de espera. Antes de programar, escreva esses três resultados em bilhetes distintos. Identifique qual verificação encerra a análise sem precisar consultar o saldo. Os testes restantes só devem ser usados se a sala estiver aberta.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var aberta = true;
+    var saldo = 0;
+    if (!aberta) {
+      Sys.println(&quot;fechada&quot;);
+    } else if (saldo &gt; 0) {
+      Sys.println(&quot;reserve&quot;);
+    } else {
+      Sys.println(&quot;lista de espera&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lista de espera</pre><p>No arquivo a sala está aberta, portanto a primeira condição, que pergunta pelo fechamento, falha. O saldo é zero. A condição de saldo positivo também falha e sobra a orientação de espera. Seria um erro concluir daí que a mensagem de espera se aplica a toda sala sem saldo: uma sala fechada seria tratada antes. Para explicar uma escolha, percorra os casos que foram descartados e diga por que o último ficou disponível.</p><div class="tryhaxe" data-goal="prata"><p class="try-task"><strong>Experimente: Dar a medalha certa.</strong> Sete marcas já dão prata; de quatro a seis, bronze. A pessoa tem sete, mas o programa para em bronze. Reordene os dois casos, mantendo as duas faixas e conquistando a saída <code>prata</code>.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
   static function main() {
     var marcas = 7;
     if (marcas &gt;= 4) {
@@ -87,7 +107,7 @@ em breve</pre><p>Quinze não é menor que cinco, então o programa consulta o <c
     }
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
   static function main() {
     var marcas = 7;
     if (marcas &gt;= 7) {
@@ -98,10 +118,27 @@ em breve</pre><p>Quinze não é menor que cinco, então o programa consulta o <c
       Sys.println(&quot;começo&quot;);
     }
   }
+}</pre></div><details><summary>Uma pista</summary><p>A condição “pelo menos quatro” também aceita sete. A faixa mais específica precisa ser consultada primeiro.</p></details>
+<h3>Conferir todas as transições do painel de espera</h3><p>A recepção testou seis durações usando a mesma sequência de comparações. O primeiro arquivo mostra a espera zero. Nas outras execuções só mudou a quantidade atribuída a minutos. Escolha uma das três mensagens para cada linha antes de conferir a tabela. Observe especialmente os pares em que apenas um minuto separa duas decisões.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var minutos = 0;
+    if (minutos &lt; 5) Sys.println(&quot;agora&quot;);
+    else if (minutos &lt;= 15) Sys.println(&quot;em breve&quot;);
+    else Sys.println(&quot;mais tarde&quot;);
+  }
 }</pre>
-</div><details><summary>Uma pista</summary><p>A condição “pelo menos quatro” também aceita sete. A faixa mais específica precisa ser consultada primeiro.</p></details></section>
-<section><h2 id="diagnostico">Dois bilhetes não são a palavra “verdadeiro”</h2><p>É fácil ler mentalmente “se bilhetes”, como se isso quisesse dizer “se houver bilhetes”. Veja qual pergunta faltou no arquivo.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+agora</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Minutos registrados</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0</code></td><td><code>agora</code></td><td>Zero é uma espera válida no começo da fila. Como é menor que cinco, o primeiro caso decide sem consultar as demais faixas. Não interprete o zero diretamente como uma condição falsa: o programa testa uma comparação.</td></tr>
+<tr><td>2.</td><td><code>4</code></td><td><code>agora</code></td><td>Quatro é o último valor da faixa mais curta. A segunda condição também poderia parecer verdadeira para esse número quando lida isoladamente, mas ela não é executada depois que o primeiro caso já decidiu.</td></tr>
+<tr><td>3.</td><td><code>5</code></td><td><code>em breve</code></td><td>Cinco é o primeiro valor da faixa intermediária. O primeiro teste usa um limite estrito, por isso não captura esse atendimento. A pergunta seguinte aceita o valor e escolhe a mensagem correspondente.</td></tr>
+<tr><td>4.</td><td><code>14</code></td><td><code>em breve</code></td><td>Quatorze confirma uma espera comum dentro da segunda faixa. Esse ensaio verifica o texto escolhido, mas sozinho não detectaria uma diferença entre incluir quinze e deixar quinze de fora.</td></tr>
+<tr><td>5.</td><td><code>15</code></td><td><code>em breve</code></td><td>Quinze chega exatamente à borda superior. O sinal de igualdade na segunda condição mantém esse valor na faixa intermediária. Uma alteração nesse sinal deve ser testada justamente nesta linha.</td></tr>
+<tr><td>6.</td><td><code>16</code></td><td><code>mais tarde</code></td><td>Dezesseis falha nos dois testes. O último bloco não precisa fazer outra comparação para selecionar a terceira mensagem. Ele reúne os valores que restaram depois das duas exclusões.</td></tr></tbody></table></div><p>Se amanhã o limite superior passar para vinte, não altere apenas o exemplo confortável no meio da faixa. Escolha a nova fronteira e seu vizinho imediato. Mantenha também um teste para a faixa curta. Assim uma correção no painel intermediário não elimina a verificação da mensagem que os primeiros passageiros ainda devem receber.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Diga primeiro se duas ações podem acontecer juntas. Se podem, duas verificações separadas podem ser a escolha certa. Se não podem, prefira uma cadeia que exprima a exclusividade. Depois decida se há uma ação comum. Ela pertence após o fechamento dos blocos e não precisa ser duplicada em cada um. Duplicar uma mensagem em vários caminhos facilita esquecê-la em um deles quando o texto do atendimento mudar.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Fazer algo apenas às vezes</td><td><code>if (condicao) { … }</code></td><td>Se a condição for falsa, o programa segue adiante.</td></tr><tr><td>Escolher entre duas ações exclusivas</td><td><code>if (…) { … } else { … }</code></td><td>O segundo caminho é o complemento do primeiro.</td></tr><tr><td>Classificar três ou mais faixas</td><td><code>else if (outraCondicao)</code></td><td>O teste seguinte só é feito depois de os anteriores falharem.</td></tr><tr><td>Executar algo para todas as pessoas</td><td>Após a última <code>}</code></td><td>Não coloque essa instrução dentro de um dos caminhos.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos três arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Dois bilhetes não são a palavra “verdadeiro”</h3><p>É fácil ler mentalmente “se bilhetes”, como se isso quisesse dizer “se houver bilhetes”. Veja qual pergunta faltou no arquivo.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
   static function main() {
     var bilhetes = 2;
     if (bilhetes) {
@@ -109,25 +146,104 @@ em breve</pre><p>Quinze não é menor que cinco, então o programa consulta o <c
     }
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
-Main.hx:4: lines 4-6 : Int should be Bool</pre><p>O compilador pede <code>Bool</code>, mas encontrou <code>Int</code>. Não escolha uma regra pelo número em si: diga qual fato importa. Neste caso a regra é ter pelo menos um, então use <code>bilhetes &gt; 0</code>. A aula não depende de tratar zero como falso ou qualquer outro inteiro como verdadeiro.</p>
-<details><summary>Ver o arquivo corrigido e o resultado</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: lines 4-6 : Int should be Bool</pre><p>O compilador pede <code>Bool</code>, mas encontrou <code>Int</code>. Não escolha uma regra pelo número em si: diga qual fato importa. Neste caso a regra é ter pelo menos um, então use <code>bilhetes &gt; 0</code>. A aula não depende de tratar zero como falso ou qualquer outro inteiro como verdadeiro.</p><p>Resolver o erro significa decidir o que é ter ingresso. No nosso atendimento basta pelo menos um. Em outro serviço poderíamos exigir dois ingressos para uma dupla. As duas condições seriam booleanas, mas autorizariam pessoas diferentes. O compilador sabe pedir uma pergunta, não escolher qual pergunta o regulamento deveria fazer.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
   static function main() {
     var bilhetes = 2;
     if (bilhetes &gt; 0) {
       Sys.println(&quot;entrou&quot;);
     }
   }
-}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
 entrou</pre></details>
-<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
-<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Qual palavra introduz o caminho usado quando a condição falha?</p>
-<div class="ex-code">if (temLugar) { entrar(); } <input data-answer="else" aria-label="Complete a instrução"> { esperar(); }</div></div>
-<div class="mc" data-answer="3"><p class="mc-q">Qual instrução roda para todos após o primeiro exemplo?</p>
-<label><input type="radio" name="q-if-else"> A que escreve “entrou”.</label>
-<label><input type="radio" name="q-if-else"> A que escreve “aguarde”.</label>
-<label><input type="radio" name="q-if-else"> A que escreve “fim da fila”.</label></div>
-<details><summary>Conferir o motivo da resposta</summary><p>Ela está fora dos dois blocos e é alcançada depois de qualquer um deles.</p></details></section>
-<section><h2 id="resumo">Resumo</h2><p>Teste a fronteira e seus vizinhos: no caso dos minutos, pense em quatro, cinco, quinze e dezesseis. Diga qual bloco deve ganhar em cada caso. Isso expõe uma comparação errada antes que uma pessoa receba a classificação errada.</p><p>Quando os dois caminhos só precisam escolher um valor curto, você também pode usar o operador ternário.</p></section>
+<h3>Deixar um dos caminhos sem valor para imprimir</h3><p>O arquivo tem um aviso em texto que será usado depois da escolha. Quando a sala está aberta, o aviso recebe uma palavra. Quando está fechada, nenhuma atribuição é feita. A impressão após as chaves precisaria funcionar nos dois caminhos. Examine em qual deles o nome ainda não tem um valor.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var aberto = false;
+    var aviso:String;
+    if (aberto) aviso = &quot;entre&quot;;
+    Sys.println(aviso);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 17-22 : Local variable aviso used without being initialized</pre><p>A mensagem informa que a variável local foi usada sem inicialização. Uma solução é fornecer um aviso alternativo quando a sala está fechada. A versão corrigida consegue produzir uma orientação para a entrada que escolhemos. Não atribua um texto qualquer só para compilar. Quem espera do lado de fora precisa de uma informação que corresponda ao caminho realmente percorrido.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var aberto = false;
+    var aviso:String;
+    if (aberto) aviso = &quot;entre&quot;;
+    else aviso = &quot;espere&quot;;
+    Sys.println(aviso);
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+espere</pre></details>
+<h3>Consultar fora do bloco um nome criado só dentro dele</h3><p>Foi criada uma mensagem dentro das chaves da decisão. O programa tenta usá-la na impressão que vem depois do fechamento. Mesmo que o número de lugares desta execução seja positivo, o nome foi declarado em uma parte limitada do arquivo. A consulta externa não consegue encontrá-lo.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 2;
+    if (lugares &gt; 0) {
+      var mensagem = &quot;livre&quot;;
+    }
+    Sys.println(mensagem);
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:7: characters 17-25 : Unknown identifier : mensagem
+Main.hx:7: characters 17-25 : ... For function argument 'v'</pre><p>A mensagem cita um nome desconhecido. Se a orientação só interessa ao caminho em que há lugar, mantenha a impressão dentro das mesmas chaves. É o que faz a correção abaixo. Se você precisar de uma mensagem em todos os casos, declare o nome antes e forneça um valor em cada caminho, como no diagnóstico anterior. São dois problemas diferentes.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = 2;
+    if (lugares &gt; 0) {
+      var mensagem = &quot;livre&quot;;
+      Sys.println(mensagem);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+livre</pre></details>
+<h3>E quando não aparece nada?</h3><p>O atendimento só escreve confirmação se o pagamento for verdadeiro. A entrada escolhida é falsa e não existe bloco alternativo. A execução pode terminar corretamente sem produzir texto. Para saber se isso é um defeito, descubra o que a pessoa que não pagou deveria receber.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var pago = false;
+    if (pago) Sys.println(&quot;confirmado&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Se o regulamento pede um aviso de pendência, escreva-o no bloco alternativo. Não force o pagamento a verdadeiro apenas para enxergar uma mensagem. Isso mudaria o atendimento, em vez de corrigir a falta da orientação para o caso real.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var pago = false;
+    if (pago) Sys.println(&quot;confirmado&quot;);
+    else Sys.println(&quot;pendente&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pendente</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Condição</dt><dd>Pergunta que devolve verdadeiro ou falso. Uma contagem por si só precisa ser transformada na comparação que a regra exige.</dd><dt>Bloco</dt><dd>Conjunto de instruções entre chaves. Alterar a posição de uma instrução em relação a elas pode mudar quem recebe aquela ação.</dd><dt>Alternativa</dt><dd>Caminho escolhido quando a pergunta anterior falha. Numa cadeia, o primeiro caso que atende encerra a procura.</dd><dt>Continuação comum</dt><dd>Instrução depois de toda a escolha. Ela não depende de qual caminho acabou de ser percorrido, desde que o programa chegue até ali.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Qual palavra introduz o caminho usado quando a condição falha?</p><div class="ex-code">if (temLugar) { entrar(); } <input aria-label="Complete a instrução" data-answer="else"> { esperar(); }</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Qual instrução roda para todos após o primeiro exemplo?</p><label><input type="radio" name="q-if-else"> A que escreve “entrou”.</label><label><input type="radio" name="q-if-else"> A que escreve “aguarde”.</label><label><input type="radio" name="q-if-else"> A que escreve “fim da fila”.</label></div><details><summary>Conferir a explicação</summary><p>Ela está fora dos dois blocos e é alcançada depois de qualquer um deles.</p></details>
+<h3>Dar um nome à resposta escolhida</h3><p>A leitura de temperatura usa uma palavra para valores abaixo de cinco e outra para os restantes. Em vez de imprimir em cada caminho, cada um fornece um rótulo; só depois há uma impressão. O valor de entrada é cinco. Descubra que comparação será verdadeira ou falsa antes de prever o rótulo.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var temperatura = 5;
+    var rotulo:String;
+    if (temperatura &lt; 5) rotulo = &quot;frio&quot;;
+    else rotulo = &quot;regular&quot;;
+    Sys.println(rotulo);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+regular</pre><p>Cinco não é menor que cinco, então o caminho alternativo fornece o texto regular. Essa organização é útil quando o mesmo rótulo vai para um recibo e para outra tarefa. A impressão não precisa conhecer a regra outra vez. Em compensação, todos os caminhos possíveis precisam fornecer um valor antes do uso, como mostrou o erro da variável não inicializada.</p>
+<div class="tryhaxe" data-goal="aguardar&#10;fim"><p class="try-task"><strong>Experimente: Não reservar uma sala sem vagas.</strong> O painel recebeu saldo zero. Ele deve orientar a pessoa a <code>aguardar</code> e depois informar <code>fim</code>. Ajuste a condição, sem mudar a contagem nem os textos. Uma sala com saldo positivo ainda deve aceitar a reserva.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 0;
+    if (saldo &gt;= 0) Sys.println(&quot;reservar&quot;);
+    else Sys.println(&quot;aguardar&quot;);
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var saldo = 0;
+    if (saldo &gt; 0) Sys.println(&quot;reservar&quot;);
+    else Sys.println(&quot;aguardar&quot;);
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A regra pede que exista pelo menos um lugar livre. Estar exatamente em zero não é suficiente.</p></details><p>Mostre a outra pessoa onde a última mensagem foi escrita. Se ela disser que o encerramento só sai para quem aguarda, peça que encontre a chave que limita o caminho da espera. O ponto importante é identificar o alcance da decisão, não decorar o resultado deste saldo específico. A próxima entrada pode ser positiva e ainda deve encerrar o atendimento.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Teste a fronteira e seus vizinhos: no caso dos minutos, pense em quatro, cinco, quinze e dezesseis. Diga qual bloco deve ganhar em cada caso. Isso expõe uma comparação errada antes que uma pessoa receba a classificação errada.</p><p>Um roteiro curto de verificação inclui um caso para cada caminho, o valor exato de cada fronteira e pelo menos uma ação que deveria ocorrer sempre. Para cada mensagem, responda qual pergunta a autorizou. Se a mensagem for de encerramento, explique por que a colocação fora dos blocos a torna comum aos atendimentos.</p><p>Quando os dois caminhos só precisam escolher um valor curto, você também pode usar o operador ternário.</p></section>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

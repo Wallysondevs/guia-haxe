@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O primeiro programa: Main.hx | Guia Haxe</title>
+<meta name="description" content="Monte seu primeiro Main.hx, descubra onde a execução começa e corrija erros de entrada e nomes no Haxe 4.3.7."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>O primeiro programa: Main.hx</h1><p class="lead">Você salvou um arquivo com um recado. O que diz ao computador que ele deve começar justamente por aquele recado?</p></header>
+<p>O arquivo é uma folha com instruções; escrevê-las não basta para executá-las. Vamos montar um ponto de entrada, gravar o arquivo e chamar Haxe no terminal. No fim você saberá distinguir o nome do arquivo, o nome da classe e o nome da função.</p>
+<h2>Da folha em branco ao primeiro recado</h2>
+<p>Abra um editor de texto simples. Crie uma pasta para este exemplo e, dentro dela, salve o arquivo abaixo com o nome exato <code>Main.hx</code>. Não o salve como Main.hx.txt. Em um terminal aberto nessa mesma pasta, rode o comando mostrado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Portas abertas!&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Portas abertas!</pre>
+<p>A linha com ponto de exclamação é a saída do programa; as aspas e o ponto e vírgula ficam no fonte. O código de saída 0 informa que o processo chegou ao fim sem erro.</p>
+<h2>Anatomia: leia por partes</h2>
+<dl class="anatomy"><dt>class Main {</dt><dd>Começa um grupo de código chamado Main. Aqui Main começa com maiúscula e o arquivo se chama Main.hx.</dd>
+<dt>static function main() {</dt><dd>Define o ponto de entrada. function introduz a função; main, com m minúsculo, é o nome que o compilador procura nesta classe. static permite chamá-la sem criar um objeto. Os parênteses vazios indicam que não declaramos parâmetros.</dd>
+<dt>Sys.println(&quot;Portas abertas!&quot;);</dt><dd>Entregue esse texto à função que escreve no terminal; o ponto e vírgula termina a instrução.</dd>
+<dt>}</dt><dd>A chave que vem primeiro fecha main. A última fecha a classe. Cada fechamento corresponde a uma abertura.</dd>
+<dt>-main Main</dt><dd>No comando, escolha a classe Main; não escreva Main.hx aqui. --interp pede execução imediata.</dd>
+</dl>
+<h2>Experimente: programar a sessão da tarde</h2>
+<div class="tryhaxe" data-goal="Sessao da tarde">
+<p class="try-task"><strong>Missão:</strong> Conserve o arquivo e o nome da função. Faça o letreiro mostrar <code>Sessao da tarde</code>, em vez de Sessao da manha. A frase não deve incluir os caracteres de aspas na saída.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Sessao da manha&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Sessao da tarde&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O texto do letreiro fica entre aspas. Main e main não são partes desse letreiro.</p>
+</details>
+<h2>Quem decide a ordem das mensagens?</h2>
+<p>Agora o café precisa anunciar a abertura e depois chamar a primeira pessoa. Substitua o conteúdo do arquivo, salve e execute novamente. Leia de cima para baixo dentro de main, não pela ordem alfabética das palavras.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Abrimos&quot;);
+    Sys.println(&quot;Proxima pessoa&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Abrimos
+Proxima pessoa</pre>
+<p>O comando do terminal continua igual. O que mudou foi a sequência de instruções no arquivo salvo. Se o terminal continuar mostrando o primeiro recado, confirme o arquivo e a pasta antes de culpar o compilador.</p>
+<h2>Experimente: colocar as etapas na ordem</h2>
+<div class="tryhaxe" data-goal="Preparar mesa&#10;Receber material">
+<p class="try-task"><strong>Missão:</strong> Uma oficina prepara a mesa e só depois recebe o material. O programa inverteu os dois avisos. Reordene as instruções para obter <code>Preparar mesa</code> e <code>Receber material</code>, uma em cada linha.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Receber material&quot;);
+    Sys.println(&quot;Preparar mesa&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Preparar mesa&quot;);
+    Sys.println(&quot;Receber material&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Mova uma chamada inteira, com o ponto e vírgula, para antes da outra.</p>
+</details>
+<h2>Erro comum: escrevi Main também no nome da função</h2>
+<p>A classe da amostra existe e a instrução dentro das chaves tem uma mensagem válida. Mesmo assim falta algo na assinatura da função. Compare letra por letra.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function Main() {
+    Sys.println(&quot;Portas abertas!&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 7-11 : Invalid -main : Main does not have static function main</pre>
+<p>Haxe distingue maiúsculas e minúsculas. Essa função chamada Main não é o ponto de entrada main. Volte ao programa da primeira seção e deixe apenas o nome da classe com M maiúsculo. A execução que falhou terminou com código 1; o letreiro não apareceu.</p>
+<h2>Nada apareceu: erro ou arquivo silencioso?</h2>
+<p>Uma função de entrada pode existir e estar vazia. Este é um teste útil para separar a estrutura do programa da instrução que imprime.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O processo terminou com código 0 e não escreveu nenhuma linha. Falta uma instrução de saída, não um instalador. Acrescente a chamada do primeiro exemplo entre as chaves de main para ver o recado.</p>
+<h2 id="exercicios">Verifique o que aprendeu</h2>
+<div class="exercise"><p>Complete o nome da função especial de entrada.</p>
+<div class="ex-code">static function <input aria-label="Complete o nome da função especial de entrada." data-answer="main">() {</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual das três duplas corresponde ao exemplo que rodou?</p><label><input type="radio" name="revisao-primeiro-programa"> Arquivo Main.hx e função main.</label>
+<label><input type="radio" name="revisao-primeiro-programa"> Arquivo main.txt e função Main.</label>
+<label><input type="radio" name="revisao-primeiro-programa"> Arquivo Main.hx e função Main.</label>
+</div>
+<details><summary>Conferir a explicação</summary><p>Main.hx contém a classe Main; a função que inicia a execução é main, com inicial minúscula.</p>
+</details>
+<h2 id="resumo">Resumo</h2><p>Dê à classe o nome Main, salve-a em Main.hx, escreva os passos dentro de static function main() e rode Haxe na pasta certa. Antes de testar uma mudança, pergunte: alterei o texto do recado, o nome da classe ou a porta de entrada?</p>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>, <a href="https://haxe.org/manual/compiler-usage.html">Opções do compilador</a>.</p>
+<p>A próxima aula separa o papel de cada peça do comando haxe -main Main --interp.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

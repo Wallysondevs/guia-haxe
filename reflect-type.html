@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inspecionar campos e tipos com Reflect e Type | Guia Haxe</title>
+<meta name="description" content="Diferencie presença de um campo, valor nulo e categoria de um dado; mostre relatórios reproduzíveis sem depender da ordem de campos.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Inspecionar campos e tipos com Reflect e Type</h1><p class="lead">Quando você conhece de antemão o campo de uma ficha, pode escrevê-lo diretamente. Às vezes o nome do campo chega como dado, escolhido por um relatório. Reflect permite fazer essa pergunta durante a execução. Type responde a outra: que espécie de valor foi recebida?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Uma bancada precisa emitir relatórios sobre fichas simples de frutas. O comprador escolhe uma coluna chamando-a pelo nome, e nem todo lote traz as mesmas observações. Queremos distinguir coluna ausente, coluna presente sem conteúdo e coluna válida. Também veremos como reconhecer categorias e nomes de tipos sem usar o texto que casualmente apareceu numa impressão de objeto.</p>
+<p>Reflexão é a possibilidade de fazer perguntas ao programa sobre certos dados enquanto ele está rodando. Em vez de escrever uma referência fixa como ficha.nome, podemos guardar a palavra nome em uma variável e procurar o campo que ela designa. Isso é útil em ferramentas de relatório e na leitura de formatos externos, mas deixa uma parte da conferência para a execução. Uma letra trocada dentro de uma string não recebe a mesma proteção que um campo de uma estrutura conhecida conferida pelo compilador.</p>
+<p>Reflect e Type têm papéis próximos, mas não são a mesma ferramenta. Reflect atende operações leves sobre campos e valores. Type consulta categorias de execução, classes e enums. Se a estrutura está inteiramente sob seu controle, comece por acessos normais com tipos declarados. Só atravesse a fronteira dinâmica quando houver uma pergunta que realmente precisa variar. Nos exemplos trabalhamos principalmente com registros anônimos simples; não supomos que todo alvo exponha todos os detalhes internos de qualquer objeto da mesma maneira.</p>
+</section>
+<section id="passo-1"><h2>1. Escolher uma coluna pelo nome recebido</h2>
+<p>A ficha tem duas propriedades. O relatório não escreve diretamente qual membro acessar: guarda numa variável de texto o nome da coluna solicitada. Primeiro faz uma pergunta de presença e depois recupera o conteúdo associado ao nome. As impressões têm propósitos diferentes, embora ambas se refiram a exatamente a mesma ficha e a exatamente a mesma escolha de coluna.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var ficha = {nome:&quot;uva&quot;,caixas:3};
+    var coluna = &quot;nome&quot;;
+    Sys.println(Reflect.hasField(ficha,coluna));
+    if (Reflect.hasField(ficha,coluna)) Sys.println(Reflect.field(ficha,coluna));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>coluna = &quot;nome&quot;</code></dt><dd>A string nome vai servir como pergunta sobre a ficha. Trocar o texto muda o campo procurado, sem mudar a declaração física do registro.</dd>
+<dt><code>Reflect.hasField</code></dt><dd>Consulta a presença do nome no objeto usado no exemplo. Não informa por si o tipo do conteúdo nem se esse conteúdo é nulo.</dd>
+<dt><code>Reflect.field</code></dt><dd>Lê o valor do campo escolhido. Quando a origem é ampla, cabe ao chamador decidir que verificações precisa fazer antes do uso.</dd>
+<dt><code>if (...)</code></dt><dd>Mantém a leitura no caminho em que a coluna foi confirmada. Um pedido inválido pode receber uma mensagem específica em vez de ser tratado como uma coluna vazia.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+uva</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>A string nome é um dado; ela não se torna automaticamente um acesso a ficha.nome só por existir. A função hasField pergunta se há um campo com aquela grafia. A função field recupera seu valor. A condição faz a leitura depender de uma presença confirmada. Neste pequeno exemplo a resposta é conhecida porque a construção da ficha está do lado. Imagine agora que a coluna venha de um menu com opções permitidas: é possível conferir a escolha contra essas opções antes de consultar o registro, em vez de oferecer acesso indiscriminado a tudo que encontrar.</p>
+</section>
+<section id="passo-2"><h2>2. Separar campo ausente de campo com valor nulo</h2>
+<p>O setor de observações pode estar presente mas ainda não ter uma anotação. O setor de desconto nem sequer faz parte desta ficha. Comparar somente o resultado das leituras com null esconderia essa diferença. O programa faz a pergunta de presença para ambos os nomes e então observa o valor do campo que sabemos ter sido criado.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var ficha:Dynamic = {nome:&quot;uva&quot;,observacao:null};
+    Sys.println(Reflect.hasField(ficha,&quot;observacao&quot;));
+    Sys.println(Reflect.hasField(ficha,&quot;desconto&quot;));
+    Sys.println(Reflect.field(ficha,&quot;observacao&quot;) == null);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+true</pre>
+<p>O primeiro verdadeiro diz que a propriedade foi declarada no registro. O falso seguinte indica uma propriedade ausente. O terceiro verdadeiro informa que o conteúdo do campo existente realmente é nulo. A aplicação pode atribuir significados diferentes a esses fatos: uma observação em branco não precisa gerar o mesmo alerta que uma ficha de formato desconhecido. Não use um relatório que só imprime null para decidir qual situação ocorreu. A pergunta pelo nome e a pergunta pelo valor foram separadas justamente para que essa informação não se perca.</p>
+</section>
+<section id="passo-3"><h2>3. Construir um relatório numa ordem que você definiu</h2>
+<p>Às vezes queremos listar as colunas oferecidas pela ficha. A função fields devolve seus nomes, mas a posição natural dos campos não é um contrato para a ordem do relatório. Vamos ordenar os nomes simples deste exemplo antes de imprimir cada par. Assim dois registros equivalentes podem ser conferidos sem depender da ordem em que foram escritos ou devolvidos pelo alvo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var ficha = {zona:&quot;sul&quot;,ala:&quot;azul&quot;};
+    var nomes = Reflect.fields(ficha);
+    nomes.sort(Reflect.compare);
+    for (k in nomes) Sys.println(k + &quot;=&quot; + Reflect.field(ficha,k));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+ala=azul
+zona=sul</pre>
+<p>O comparador foi aplicado à lista de nomes, não aos valores das propriedades. A letra inicial de ala vem antes da letra inicial de zona pela comparação usada com estas strings simples. Quando a ordenação humana exigir regras de idioma ou acentos, isso deve entrar como outra decisão de apresentação. Aqui o objetivo é obter um teste determinístico facilmente verificável. O registro original continua guardando seus campos por nome; não foi necessário remontá-lo em uma ordem específica. Se o usuário escolher uma ordem personalizada de colunas, percorra a lista de escolhas dele em vez de ordenar automaticamente.</p>
+<h3>Experimente: Ler a coluna do setor</h3>
+<p>O nome da coluna é uma entrada do relatório. A solução deve preservar essa separação, em vez de imprimir no cliente um texto fixo que apenas imita o registro de hoje.</p>
+<div class="tryhaxe" data-goal="sul"><p class="try-task"><strong>Missão:</strong> O relatório já verifica a presença e lê o campo escolhido. Faça a consulta retornar o setor, mantendo o registro e a lógica de acesso intactos.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var ficha = {fruta:&quot;caju&quot;,setor:&quot;sul&quot;};
+    var coluna = &quot;fruta&quot;;
+    if (Reflect.hasField(ficha,coluna)) Sys.println(Reflect.field(ficha,coluna));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var ficha = {fruta:&quot;caju&quot;,setor:&quot;sul&quot;};
+    var coluna = &quot;setor&quot;;
+    if (Reflect.hasField(ficha,coluna)) Sys.println(Reflect.field(ficha,coluna));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A diferença está no valor de texto usado como nome da coluna, não na implementação da função de reflexão.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caju</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul</pre>
+<p>O valor sul pertence à coluna solicitada. A estrutura não foi modificada; a leitura refletida apenas selecionou outro campo do mesmo registro.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Dizer qual categoria foi reconhecida por Type</h2>
+<p>A central recebe valores que podem ser inteiros, valores lógicos ou ausência. Em vez de comparar a string produzida por uma impressão, a função consulta Type.typeof e separa os resultados por um switch. As palavras retornadas são rótulos que a central escolheu. Elas não constituem uma tradução automática da biblioteca. Inclua uma entrada de fora das categorias destacadas para ver o caminho alternativo.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function descrever(v:Dynamic):String {
+    return switch Type.typeof(v) {
+      case TInt: &quot;inteiro&quot;;
+      case TBool: &quot;lógico&quot;;
+      case TNull: &quot;ausente&quot;;
+      case _: &quot;outro&quot;;
+    };
+  }
+  static function main() {
+    Sys.println(descrever(4));
+    Sys.println(descrever(true));
+    Sys.println(descrever(null));
+    Sys.println(descrever(&quot;lima&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+inteiro
+lógico
+ausente
+outro</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>Type.typeof devolve um valor do enum que descreve categorias de execução. O padrão TInt reconhece inteiros neste teste; TBool e TNull reconhecem os outros dois casos destacados. O sublinhado cobre tudo que a função não resolveu detalhar. Uma palavra cai no ramo outro porque o relatório não criou uma linha própria para toda classe ou toda espécie de valor. Isso não prova que a palavra deixou de ser String. Escolha categorias no nível de precisão necessário e evite tratar uma classificação feita para um relatório como um validador universal de todos os dados possíveis.</p>
+<h3>Experimente: Mostrar presença sem confundi-la com conteúdo</h3>
+<p>Esta missão foi desenhada para que as respostas sobre presença e conteúdo sejam diferentes. Ela continuaria útil mesmo que o programa nunca mostrasse o valor da observação ao usuário.</p>
+<div class="tryhaxe" data-goal="true"><p class="try-task"><strong>Missão:</strong> O pedido é saber se a coluna nota existe, mesmo estando vazia. Troque a pergunta sobre seu valor pela pergunta de presença, sem alterar a ficha.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var ficha:Dynamic = {nota:null};
+    Sys.println(Reflect.field(ficha,&quot;nota&quot;) != null);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var ficha:Dynamic = {nota:null};
+    Sys.println(Reflect.hasField(ficha,&quot;nota&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Uma propriedade explicitamente criada pode conter null. Escolha a API que observa o nome em vez de usar o conteúdo como substituto.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>O verdadeiro da solução fala da presença de nota, não de ela ter sido preenchida. O falso inicial respondia a uma pergunta diferente sobre o conteúdo.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Consultar uma classe e um construtor de enum sem imprimir identidade</h2>
+<p>O depósito tem uma classe Caixa com um construtor simples e um enum Turno com duas alternativas. A existência de uma instância e a alternativa escolhida são dois fatos diferentes. A consulta feita para uma classe não é a consulta para obter o nome de uma alternativa de enum. O programa usa origens conhecidas para que ambas as respostas tenham sentido e sejam estáveis.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Caixa { public function new() {} }
+enum Turno { Manha; Tarde; }
+class Main {
+  static function main() {
+    var pacote = new Caixa();
+    var classe = Type.getClass(pacote);
+    if (classe != null) Sys.println(Type.getClassName(classe));
+    var hora:Turno = Tarde;
+    Sys.println(Type.enumConstructor(hora));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Caixa
+Tarde</pre>
+<p>A palavra Caixa vem da classe da instância que construímos, não de um endereço de memória nem de um retrato do objeto. Tarde vem da alternativa escolhida do enum, não do nome genérico do tipo Turno. Se o projeto estiver em pacotes, o nome obtido para uma classe pode conter outras partes. Não transforme esses nomes automaticamente em identificadores permanentes de negócio: renomear ou reorganizar o código pode mudar como uma ferramenta de inspeção relata os tipos. Para protocolos estáveis, considere campos de identificação definidos explicitamente pela sua aplicação.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Há dois caminhos para resolver a mesma tarefa aparente. Se as propriedades foram especificadas e o relatório usa sempre as mesmas duas, acessos estáticos são claros e preservam a ajuda do compilador. Se a própria escolha de coluna chega como informação, a consulta refletida pode expressar o que realmente varia. Quando a pergunta não é pelo nome de um campo, mas pela natureza de uma entrada, a resposta pertence mais naturalmente às operações de Type.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher qual pergunta o código faz</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>O campo é fixo e a estrutura possui contrato conhecido.</td><td>Usar o acesso normal a membro.</td><td>Erros de grafia devem ser descobertos antes da execução e não há motivo para converter o nome em texto.</td></tr>
+<tr><td>A coluna é uma opção escolhida no momento do relatório.</td><td>Conferir o nome permitido, verificar presença e ler com Reflect.</td><td>Diferentes registros podem exigir tratamentos distintos para coluna inexistente e coluna vazia.</td></tr>
+<tr><td>Queremos um resumo de vários campos.</td><td>Extrair os nomes e percorrê-los numa sequência explícita.</td><td>Uma saída reproduzível não deve depender da enumeração natural de campos em cada alvo.</td></tr>
+<tr><td>A pergunta fala da categoria, classe ou alternativa de enum.</td><td>Consultar a operação adequada de Type.</td><td>O leitor precisa de um fato de execução e não de uma suposição baseada na aparência de uma impressão.</td></tr>
+</tbody></table></div>
+<p>Reflexão permite elaborar ferramentas úteis, mas não substitui uma política sobre o que pode ser exibido. Se o relatório público só deve mostrar fruta e quantidade, não transforme a descoberta de todos os campos em publicação de todos eles. Faça uma lista explícita de colunas autorizadas e aplique a ordem que o leitor espera. Saber que um campo existe é diferente de ter um motivo para apresentá-lo.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Os próximos programas falham antes de a ferramenta chegar a consultar a ficha. Em um deles o nome da coluna tem tipo incompatível, em outro falta um argumento e no terceiro foi escolhida uma operação que a classe Type não fornece. Compare com o caso silencioso, no qual a pergunta dinâmica foi feita corretamente, mas o usuário não recebeu o resultado.</p>
+<h3>Perguntar pelo campo usando um número cru</h3>
+<p>Os campos da ficha são identificados por nomes de texto. O número três pode ser uma posição útil em um array, mas não especifica uma coluna nesta operação de reflexão. Olhe o tipo esperado no diagnóstico antes de tentar mudar os dados do registro.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var o = {nome:&quot;caju&quot;};
+    Sys.println(Reflect.hasField(o,3));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 36-37 : Int should be String
+Main.hx:4: characters 36-37 : ... For function argument &#39;field&#39;</pre>
+<p>Identifique pelo texto o nome que realmente deseja verificar. A correção consulta nome, que faz parte deste registro. Converter três para a string com o algarismo não resolveria o requisito de verificar a coluna nome; só passaria a fazer uma pergunta diferente com um argumento do tipo aceito.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var o = {nome:&quot;caju&quot;};
+    Sys.println(Reflect.hasField(o,&quot;nome&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<h3>Informar a ficha sem dizer qual campo será lido</h3>
+<p>O leitor recebeu o objeto correto, mas a chamada não contém o nome da propriedade. Uma ficha pode conter várias opções e o compilador não procura adivinhar a primeira delas, até porque uma ordem natural para esse fim não está garantida.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var o = {nome:&quot;caju&quot;};
+    Sys.println(Reflect.field(o));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-33 : Not enough arguments, expected field:String</pre>
+<p>Passe o nome do campo escolhido como segundo argumento. Quando a seleção vier de um menu, valide a escolha e lide com a ausência antes da leitura. Aqui o registro foi criado na própria linha anterior e oferece exatamente a propriedade pedida no exemplo corrigido.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var o = {nome:&quot;caju&quot;};
+    Sys.println(Reflect.field(o,&quot;nome&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caju</pre>
+</details>
+<h3>Pedir a listagem a uma operação inexistente de Type</h3>
+<p>A palavra campos faz sentido em português, mas a classe Type não fornece o método escrito nesta tentativa. Observe que a mensagem identifica a classe; isso significa que o problema não é encontrar o módulo da biblioteca.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var o = {nome:&quot;caju&quot;};
+    Sys.println(Type.campos(o));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 22-28 : Class&lt;Type&gt; has no field campos</pre>
+<p>A pergunta deste cliente é pelos nomes de propriedades de um registro simples. Use a operação fields de Reflect e defina uma ordem se os nomes forem para o relatório. A correção trata a lista como lista mesmo que a ficha atual tenha um único campo; assim o código deixa clara a intenção.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var o = {nome:&quot;caju&quot;};
+    var nomes = Reflect.fields(o);
+    nomes.sort(Reflect.compare);
+    Sys.println(nomes.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+nome</pre>
+</details>
+<h3>Consultar a categoria sem mostrar a conclusão</h3>
+<p>Nesta tentativa o programa consulta a categoria em tempo de execução e atribui a resposta a uma variável. A operação não gera uma espécie de log automático e a execução válida pode terminar sem nenhuma linha.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var v:Dynamic = 3;
+    var tipo = Type.typeof(v);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Faça uma pergunta observável ao resultado e imprima a resposta que interessa. Comparar com a alternativa de inteiro expressa o que estamos verificando sem depender da representação textual de um enum inteiro de categorias. Isso também torna o teste mais fácil de explicar a outra pessoa.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var v:Dynamic = 3;
+    var tipo = Type.typeof(v);
+    Sys.println(tipo == TInt);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Observe primeiro se sua pergunta envolve uma propriedade com nome, a forma de um valor ou o nome de uma declaração da linguagem.</p>
+<dl><dt>Presença</dt><dd>Distingue um campo existente de um ausente neste registro. O fato de o campo existir não prova que tenha conteúdo não nulo ou do tipo desejado.</dd>
+<dt>Valor refletido</dt><dd>Pode ser usado depois das verificações pedidas pelo contrato. Não conte com a grafia de um nome recebido de fora como prova de validade.</dd>
+<dt>Categoria</dt><dd>Type.typeof entrega uma alternativa apropriada à natureza do valor durante a execução. O programa decide como traduzir essas alternativas para os rótulos do relatório.</dd>
+<dt>Enum e classe</dt><dd>O nome de um construtor de enum descreve a alternativa escolhida; o nome da classe descreve um tipo de instância. São perguntas distintas mesmo que ambas devolvam texto.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a operação que pergunta pela existência do nome, sem usar null como resposta indireta.</p><div class="ex-code">Reflect.<input aria-label="Operação de presença" data-answer="hasField">(ficha,&quot;nota&quot;)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Para apresentar nomes de campos numa ordem previsível, o que se deve fazer?</p>
+<label><input type="radio" name="revisao-reflect-type"> Escolher explicitamente uma ordem e aplicá-la aos nomes.</label>
+<label><input type="radio" name="revisao-reflect-type"> Assumir que toda execução devolve a ordem da fonte.</label>
+<label><input type="radio" name="revisao-reflect-type"> Comparar a identidade em memória de cada valor.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A enumeração fornece os nomes, mas a política de apresentação pertence ao programa. Ordenar ou seguir uma lista de colunas escolhidas torna essa política verificável.</p>
+<p>Um teste pode passar hoje por coincidência se só houver uma propriedade no exemplo. Inclua pelo menos duas que permitam distinguir uma ordenação explícita de outra política.</p>
+</details>
+<h3>Projete um relatório sem expor campos internos</h3>
+<p>Uma ficha contém fruta, caixas, nota e conferidoInternamente. O relatório público deve mostrar apenas fruta e caixas, exatamente nessa ordem. Explique por que listar tudo e ordenar não atende ao pedido. Em seguida descreva como tratar uma ficha que tem caixas com null e outra que nem possui o campo caixas.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Escolha uma lista permitida contendo os dois nomes na ordem solicitada e percorra essa lista, não todos os campos encontrados no objeto. Para caixas, use a verificação de presença antes de consultar o conteúdo. Uma propriedade presente mas nula pode gerar uma mensagem de preenchimento pendente; uma propriedade ausente pode indicar que a ficha não segue o formato esperado. A ordem alfabética de todos os campos resolveria outra pergunta e ainda poderia expor informações que o público do relatório não deve ver.</p>
+</details>
+<h3>Experimente: Publicar os nomes em ordem crescente</h3>
+<p>Um bom teste de relatório precisa seguir a ordem definida para a apresentação. Manter a etapa explícita de ordenação é importante, mesmo se uma cópia do registro já parecer vir organizada.</p>
+<div class="tryhaxe" data-goal="a,b,c"><p class="try-task"><strong>Missão:</strong> A lista já foi ordenada com um comparador. A tentativa inicial acrescenta uma etapa que inverte essa ordem. Corrija o fluxo para mostrar os nomes crescentes, sem depender da ordem de enumeração nem escrever a resposta à mão.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var registro = {c:3,a:1,b:2};
+    var nomes = Reflect.fields(registro);
+    nomes.sort(Reflect.compare);
+    nomes.reverse();
+    Sys.println(nomes.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var registro = {c:3,a:1,b:2};
+    var nomes = Reflect.fields(registro);
+    nomes.sort(Reflect.compare);
+    Sys.println(nomes.join(&quot;,&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Localize a ação depois da ordenação. Ordenar e depois inverter atende a um pedido de ordem decrescente, não ao relatório solicitado.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+c,b,a</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+a,b,c</pre>
+<p>A sequência publicada é resultado da comparação dos nomes simples e não do modo como o alvo armazenou o objeto. Isso torna a missão reproduzível.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Reflect permite consultar nomes e valores de campos; Type examina outra dimensão, a natureza dos valores no momento da execução.</p>
+<p>Mantenha o acesso estático quando a forma já é conhecida e use reflexão com uma pergunta clara quando o nome varia. Separe ausente de nulo e determine a ordem de qualquer relatório em vez de depender de um detalhe interno. Não confunda categoria, nome de classe e alternativa de enum com identidade de objeto ou uma autorização para exibir todos os seus dados.</p>
+<p>A próxima aula transforma valores Haxe em uma representação que pode ser guardada e depois lida pelo recurso complementar.</p>
+<p>Para consultar: <a href="https://api.haxe.org/Reflect.html">API Haxe 4.3.7: Reflect</a> (documentação oficial).</p>
+<p>Veja também: <a href="https://api.haxe.org/Type.html">API Haxe 4.3.7: Type</a>.</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

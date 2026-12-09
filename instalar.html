@@ -3,14 +3,24 @@
 <title>Instalar e verificar o Haxe | Guia Haxe</title>
 <meta name="description" content="Instale o Haxe 4.3.7 em uma pasta de usuário no Linux e confirme a versão e a execução de um pequeno programa."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Instalar e verificar o Haxe</h1><p class="lead">Baixei o Haxe. Como saber se o terminal está chamando a versão certa, e não uma cópia antiga ou somente o arquivo compactado?</p></header>
-<p>Há duas verificações diferentes: localizar o compilador e executar um programa com ele. Vamos fazer as duas. Se <code>haxe --version</code> já informa <code>4.3.7</code>, não reinstale: vá direto ao teste com Main.hx.</p>
-<h2>Primeiro, descubra se o compilador já responde</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Instalar e verificar o Haxe</h1><p class="lead">Baixei o Haxe. Como saber se o terminal está chamando a versão certa, e não uma cópia antiga ou somente o arquivo compactado?</p></header><p>Há duas verificações diferentes: localizar o compilador e executar um programa com ele. Vamos fazer as duas. Se <code>haxe --version</code> já informa <code>4.3.7</code>, não reinstale: vá direto ao teste com Main.hx.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Pense numa caixa de ferramentas comprada para consertar uma cadeira. O recibo da compra não aperta o parafuso. A caixa fechada também não. É preciso abrir a caixa, encontrar a chave e experimentar a chave numa peça conhecida. Para instalar o Haxe vamos separar as mesmas perguntas: o pacote chegou, a ferramenta ficou disponível e ela serve para executar um exemplo? Cada parte tem uma prova própria. Quando algo falhar, essa separação evita repetir uma instalação que já funciona.</p>
+<p>O terminal é a janela onde você vai escrever os pedidos. O editor é onde ficará o programa de teste. O navegador pode ser usado para obter o pacote, mas ver a página de download não comprova que o sistema consegue executar o compilador. Reserve uma pasta pessoal para as ferramentas e outra para estudar. Assim você pode trocar o arquivo de uma lição sem mexer nos arquivos usados para compilar todas as outras.</p>
+<p>Não faça as instruções para todos os sistemas. Identifique o que você está usando. Os passos de extração desta página foram executados em Linux de sessenta e quatro bits da família x86. As orientações para outros sistemas apontam para a distribuição oficial e não são uma transcrição de teste nessas máquinas. Mesmo em outro sistema, a pergunta final continua igual: um programa pequeno roda quando o comando é chamado na pasta onde o programa foi salvo?</p>
+</section>
+<section id="passo-1"><h2>1. Perguntar antes de mudar alguma coisa</h2>
+<p>Comece sem baixar nada. Abra uma janela de terminal nova e faça a pergunta sobre a versão. Essa janela serve como ponto de comparação: se a ferramenta já corresponde ao curso, você economiza a instalação. Digite o nome da ferramenta, um espaço, dois sinais de menos e a palavra inglesa que pede a versão. Aperte a tecla de confirmar. Até aí, você não pediu para abrir nenhum trabalho e não precisa estar dentro de uma pasta de projetos.</p>
+<h3>Primeiro, descubra se o compilador já responde</h3>
 <p>Abra um terminal e digite só o que aparece depois do sinal $. Não copie <code>ana@notebook:~$</code>; é a indicação de que o terminal está esperando.</p>
 <pre class="term">ana@notebook:~$ haxe --version
 4.3.7</pre>
 <p>Esta linha foi produzida pelo compilador de referência. O código 0 significa que ele respondeu. Se você vir outra versão, isso não significa que o Haxe está quebrado; significa que os diagnósticos podem não coincidir com os deste curso.</p>
-<h2>Linux x86-64: instalar na sua própria pasta</h2>
+<p>Faça duas anotações separadas. A primeira diz qual versão o comando informou. A segunda diz se já existe um programa de estudo testado com ela. A segunda ainda está em branco. É possível que uma versão responda e seu arquivo de estudo tenha um nome errado. Também é possível que outra versão esteja perfeita para outro projeto. Nenhuma das duas situações justifica remover os programas que já estavam no computador.</p>
+</section>
+<section id="passo-2"><h2>2. Escolher o pacote e saber onde ele fica</h2>
+<p>Um arquivo compactado guarda vários itens juntos para transporte. Não é o mesmo que a pasta depois de extraída. Procure o pacote da versão indicada na fonte oficial e confira se a plataforma corresponde ao sistema em que vai trabalhar. O exemplo abaixo supõe que o pacote já está na pasta atual. Se o navegador o guardou em Downloads, abra ali o terminal ou indique o caminho real. Não tente resolver uma pasta errada digitando o comando de extração muitas vezes.</p>
+<h3>Linux x86-64: instalar na sua própria pasta</h3>
 <p>Na página oficial do Haxe 4.3.7, baixe o pacote binário Linux de 64 bits <code>haxe-4.3.7-linux64.tar.gz</code>. Abra o terminal na pasta que contém o arquivo. Os comandos abaixo foram executados com esse pacote num diretório pessoal descartável. Pré-requisitos: Linux x86-64 compatível, terminal e tar. Use uma pasta de destino nova ou vazia para não sobrescrever outra instalação.</p>
 <pre class="term">ana@notebook:~$ mkdir -p &quot;$HOME/ferramentas/haxe-4.3.7&quot;
 ana@notebook:~$ tar -xzf haxe-4.3.7-linux64.tar.gz --strip-components=1 -C &quot;$HOME/ferramentas/haxe-4.3.7&quot;
@@ -21,7 +31,7 @@ ana@notebook:~$ export PATH=&quot;$HOME/ferramentas/haxe-4.3.7:$PATH&quot;; comm
 4.3.7</pre>
 <p>Criar a pasta e extrair os arquivos não imprime uma confirmação quando tudo corre bem. Chamar o executável pelo caminho completo comprova que a cópia extraída funciona. A última linha coloca a pasta na frente da busca do terminal; <code>command -v haxe</code> mostra qual cópia foi escolhida. O caminho do leitor terá o seu próprio nome de usuário.</p>
 <p>O <code>export</code> vale para a sessão aberta. Se outro terminal voltar a chamar a versão antiga, repita o export nesse terminal ou configure o PATH no arquivo de inicialização do seu shell. Não é preciso alterar o sistema inteiro para seguir este roteiro.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>$HOME</dt><dd>É a sua pasta pessoal; não é necessário digitar o nome de outra pessoa.</dd>
 <dt>tar -xzf</dt><dd>x extrai o conteúdo, z lida com a compressão gzip e f indica que o próximo nome é o arquivo.</dd>
 <dt>--strip-components=1</dt><dd>Descarta o primeiro diretório contido no pacote. Assim o executável fica diretamente na pasta escolhida.</dd>
@@ -29,7 +39,26 @@ ana@notebook:~$ export PATH=&quot;$HOME/ferramentas/haxe-4.3.7:$PATH&quot;; comm
 <dt>PATH</dt><dd>Lista de pastas consultadas por comandos sem caminho. Acrescentar a pasta nova antes de $PATH preserva as outras entradas.</dd>
 </dl>
 <aside class="note"><strong>Windows e macOS (orientação documental).</strong> A página oficial da versão também oferece pacotes para esses sistemas. Escolha a opção compatível, siga o instalador ou as instruções do pacote e abra um novo terminal. O roteiro de extração acima foi medido no Linux; não é uma transcrição de PowerShell ou macOS.</aside>
-<h2>Teste uma execução além da versão</h2>
+<p>Leia a sequência como quatro verificações pequenas. A primeira reserva um destino. A segunda entrega os arquivos dentro desse destino. A terceira chama a ferramenta pelo endereço completo. A quarta pergunta ao terminal qual ferramenta ele escolheria usando apenas o nome. A prova da terceira etapa não depende de o terminal já conhecer o atalho. Essa é a razão de fazer os dois testes, em vez de parar assim que a extração parece terminar.</p>
+</section>
+<section id="passo-3"><h2>3. Entender como o nome curto encontra a ferramenta</h2>
+<p>Imagine uma lista de gavetas onde o atendente procura uma etiqueta. Se você indicar a gaveta e a posição completas, ele vai diretamente ao objeto. Se pedir apenas pela etiqueta, ele percorre uma lista de lugares. No terminal há uma lista de pastas que serve a essa procura. O nome dela é PATH. A lista pode conter outras ferramentas necessárias ao computador; queremos acrescentar uma pasta na frente, não substituir toda a lista por uma pasta só.</p>
+<h3>Comparar uma chamada direta com a busca</h3>
+<p>Neste teste o ambiente do curso já incluiu sua própria pasta de ferramentas. A localização mostrada é a do laboratório isolado e não é uma pasta que você deva criar.</p>
+<pre class="term">ana@notebook:~$ command -v haxe
+/opt/lab/bin/haxe
+ana@notebook:~$ haxe --version
+4.3.7</pre>
+<p>O primeiro pedido foi respondido pelo shell, isto é, a parte do terminal que interpreta comandos. O segundo foi respondido pelo Haxe. A localização no seu computador pode ser diferente e ainda assim a segunda resposta coincidir.</p>
+<h3>Observar uma busca que não encontrou a ferramenta</h3>
+<p>Para separar ausência na busca de ausência no disco, reduzimos a lista apenas para esta consulta. Este exemplo usa um shell de Linux; não é para mudar a configuração permanente da sessão.</p>
+<pre class="term">ana@notebook:~$ PATH=/pasta-vazia command -v haxe</pre>
+<p>A consulta não encontrou haxe na lista escolhida. Não apareceu um número de versão. Isso não apagou o executável: a mudança da lista valeu somente para o comando do teste.</p>
+<p>Se o endereço completo funciona e o nome curto não, a extração já passou pela sua prova. Abra a configuração de busca apenas quando souber qual endereço funcionou. Numa sessão de teste, prefira o ajuste temporário. Fechar essa janela e abrir outra permite verificar se você ainda depende do ajuste. Antes de editar qualquer configuração permanente, descubra qual shell usa e siga sua documentação; um arquivo de configuração de outro shell pode nem ser lido pelo seu.</p>
+</section>
+<section id="passo-4"><h2>4. Dar ao compilador um trabalho pequeno</h2>
+<p>A etiqueta com o número da versão é como a marca gravada no cabo da chave. Ela identifica a ferramenta, mas não demonstra que você sabe usá-la no parafuso. Para a segunda prova, abra o editor, salve um arquivo de texto simples e abra o terminal na mesma pasta. Use um recado curto cujo conteúdo você reconheça imediatamente. Separe no papel a pergunta sobre o compilador e a pergunta sobre o recado; você vai responder às duas por meios diferentes.</p>
+<h3>Teste uma execução além da versão</h3>
 <p>Salve Main.hx em uma pasta de estudo e abra ali o terminal. Se o texto da versão respondeu, este é o próximo teste: fazer Haxe localizar um arquivo, verificá-lo e executar sua instrução.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -39,7 +68,7 @@ ana@notebook:~$ export PATH=&quot;$HOME/ferramentas/haxe-4.3.7:$PATH&quot;; comm
 <pre class="term">ana@notebook:~$ haxe -main Main --interp
 Teste concluido</pre>
 <p>O programa imprimiu sua própria mensagem e terminou com código 0. A mensagem foi escolhida no código; ela não tenta descobrir a versão. Para descobrir a versão, o comando correto continua sendo haxe --version.</p>
-<h2>Experimente: dar uma assinatura ao seu teste</h2>
+<h3>Experimente: dar uma assinatura ao seu teste</h3>
 <div class="tryhaxe" data-goal="Minha primeira execucao">
 <p class="try-task"><strong>Missão:</strong> Troque o recado genérico do pequeno programa por <code>Minha primeira execucao</code>. Assim você distingue a sua execução da transcrição do guia.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -55,14 +84,21 @@ Teste concluido</pre>
 </div>
 <details><summary>Uma pista</summary><p>Mantenha a chamada a Sys.println e altere o texto que ela recebe.</p>
 </details>
-<h2>Erro comum: uma opção digitada com uma letra a mais</h2>
-<p>Mesmo uma instalação que funciona pode responder com erro. Compare esta grafia com a primeira linha da aula antes de interpretar o diagnóstico.</p>
-<pre class="term">ana@notebook:~$ haxe --versions
-Error: : unknown option &#x27;--versions&#x27;.
-Did you mean:
-  --version   print version and exit</pre>
-<p>O programa haxe foi encontrado; quem recusou o pedido foi o próprio compilador, porque a opção não existe. Retire o s final: <code>haxe --version</code>. Se o próprio shell disser que não achou o comando, investigue o caminho antes de alterar uma opção.</p>
-<h2>Experimente: confirmar qual arquivo acabou de salvar</h2>
+<h3>Uma alteração que só aparece depois de salvar</h3>
+<p>Mantenha o nome do arquivo, a classe e o comando. Troque só a frase do programa. Antes de repetir o teste, confirme que o editor salvou essa alteração.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ferramenta em uso&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Ferramenta em uso</pre>
+<p>A resposta mudou com o conteúdo do fonte. Isso verifica o caminho até o arquivo que você está usando; trocar a frase não muda a versão instalada.</p>
+<p>Um detalhe útil é escolher um recado diferente do número da versão. Se você mandar o seu programa escrever o mesmo número, poderá confundir uma frase escolhida por você com a informação verdadeira do compilador. O erro fica difícil de perceber quando as duas linhas se parecem. Uma boa prova de instalação usa uma mensagem própria para o programa e deixa a tarefa de informar a versão para a opção feita para isso.</p>
+</section>
+<section id="passo-5"><h2>5. Repetir a prova numa sessão nova</h2>
+<p>Encerre a comparação anotando os dois resultados que pretende repetir: uma versão informada pela ferramenta e um recado emitido pelo seu programa. Ao abrir uma nova janela, a pasta de trabalho pode não ser a de antes e a lista de busca pode ter voltado à configuração antiga. Verifique essas condições separadamente. Se o comando curto funciona mas o exemplo não, vá até os arquivos de estudo. Se o comando curto não funciona, teste primeiro o endereço completo que você já conferiu.</p>
+<h3>Experimente: confirmar qual arquivo acabou de salvar</h3>
 <div class="tryhaxe" data-goal="Checagem&#10;Arquivo novo">
 <p class="try-task"><strong>Missão:</strong> Use uma segunda mensagem para provar que a versão atualizada do Main.hx realmente está rodando. Preserve a linha Checagem e acrescente <code>Arquivo novo</code> como segunda linha.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -79,16 +115,83 @@ Did you mean:
 </div>
 <details><summary>Uma pista</summary><p>Uma segunda chamada a Sys.println produz a segunda linha. Fora da caixa, salve o arquivo antes de rodar novamente.</p>
 </details>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<h3>Fazer as duas perguntas na mesma pasta</h3>
+<p>Neste quadro o arquivo de estudo está presente no momento das duas chamadas. A primeira não depende dele. A segunda depende da localização do arquivo e do que ele contém.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Teste concluido&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ haxe -main Main --interp
+Teste concluido</pre>
+<p>Guarde a distinção na hora de pedir ajuda. Dizer qual das respostas faltou localiza uma etapa. Dizer apenas que não instalou pode mandar outra pessoa verificar o pacote quando, na verdade, faltou salvar o fonte.</p>
+<p>Se o recado antigo reaparecer mesmo depois de a versão ter sido confirmada, pare de mexer nas ferramentas. Uma instalação não escolhe a última aba que você editou. A pasta do terminal e o nome da classe determinam onde o compilador vai procurar. Revise se o arquivo visível no editor é o mesmo arquivo que ficou salvo na pasta do teste. Fechar um editor não é necessário para compilar; salvar a alteração é.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Ver se já pode começar.</td><td>Peça a versão antes de instalar.</td><td>Se a versão do curso estiver presente, passe ao programa de teste; não baixe o mesmo pacote por precaução.</td></tr><tr><td>Isolar uma cópia em Linux compatível.</td><td>Extraia para um destino pessoal reservado e chame pelo endereço completo.</td><td>Se esse endereço funciona, investigue a busca pelo nome curto sem mexer no conteúdo da cópia.</td></tr><tr><td>Usar Windows ou macOS.</td><td>Siga as instruções oficiais da versão para o sistema.</td><td>Não transporte comandos de extração de Linux como se fossem instruções universais. Confirme a versão em um terminal novo.</td></tr><tr><td>Conferir o uso diário.</td><td>Execute um programa pequeno na pasta de estudo.</td><td>A saída precisa ser a do arquivo que você acabou de salvar; um número de versão sozinho não responde a essa pergunta.</td></tr></tbody></table></div>
+<p>A escolha não é uma competição entre maneiras de instalar. Para este curso basta ter uma cópia identificada cuja execução possa ser comprovada. Se você compartilha o computador com alguém que usa outra versão, a instalação pessoal por caminho completo reduz o risco de interferir no trabalho dessa pessoa. Em computador administrado por escola ou empresa, siga as regras do responsável pelo equipamento. Você pode estudar a leitura dos exemplos enquanto obtém o acesso adequado.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: uma opção digitada com uma letra a mais</h3>
+<p>Mesmo uma instalação que funciona pode responder com erro. Compare esta grafia com a primeira linha da aula antes de interpretar o diagnóstico.</p>
+<pre class="term">ana@notebook:~$ haxe --versions
+Error: : unknown option &#x27;--versions&#x27;.
+Did you mean:
+  --version   print version and exit</pre>
+<p>O programa haxe foi encontrado; quem recusou o pedido foi o próprio compilador, porque a opção não existe. Retire o s final: <code>haxe --version</code>. Se o próprio shell disser que não achou o comando, investigue o caminho antes de alterar uma opção.</p>
+<h3>O compilador existe; o programa não está na pasta</h3>
+<p>A versão já respondeu. Neste teste abrimos o compilador em uma pasta de estudo que não contém Main.hx. Não é uma segunda instalação e o compilador não mudou.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Type not found : Main</pre>
+<p>O tipo de entrada não foi localizado. Volte à pasta em que salvou o arquivo e confira a grafia do nome, inclusive a extensão. O passo da prova com o recado demonstra a correção executada.</p>
+<h3>O problema já chegou ao arquivo</h3>
+<p>A classe está no lugar certo, mas a palavra recado não foi apresentada como nome nem escrita como texto. O que isso diz sobre a etapa de instalação?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(recado);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-23 : Unknown identifier : recado
+Main.hx:3: characters 17-23 : ... For function argument &#x27;v&#x27;</pre>
+<p>O compilador chegou ao arquivo e identificou uma instrução. Para mostrar uma frase, escreva a frase entre aspas como no teste bem-sucedido. Baixar outro pacote não pode acrescentar as aspas que faltam ao seu programa.</p>
+<h3>A versão funciona e a prova não mostra nada</h3>
+<p>Um arquivo de estudo pode conter uma entrada válida sem nenhuma instrução. A ferramenta consegue executá-lo; não existe recado para mostrar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Nesse caso não se espera uma linha de confirmação automática. Recoloque a chamada que imprime o recado e execute de novo. Compare esse silêncio sem erro com a mensagem quando o compilador não encontrou a classe.</p>
+<p>Se precisar contar o problema a alguém, copie o comando e a primeira mensagem relevante, não as pastas pessoais de toda a máquina. Diga se o erro ocorreu ao extrair, ao procurar o nome da ferramenta ou depois que o compilador começou a ler o arquivo. Uma descrição assim permite sugerir uma correção pequena e reversível. Reinstalar por tentativa pode criar uma segunda cópia e tornar ainda mais difícil saber qual estava dando a resposta.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que foi baixado?</td><td>Confira versão, sistema, arquitetura e origem do pacote.</td><td>O arquivo de transporte não é o executável que o terminal procura.</td></tr><tr><td>Qual ferramenta será escolhida?</td><td>Em um shell compatível, consulte a busca pelo nome e compare com o caminho que testou.</td><td>Se as localizações divergem, mantenha o fonte como está e revise a ordem da busca.</td></tr><tr><td>Qual parte sobrevive à próxima janela?</td><td>O pacote extraído continua na pasta. Um ajuste de ambiente feito só na sessão pode não permanecer.</td><td>Repita a pergunta da versão antes da execução do programa.</td></tr><tr><td>O programa também está pronto?</td><td>Veja se o recado escolhido aparece ao compilar a classe de entrada.</td><td>Trate um diagnóstico de código como problema no arquivo, não como prova de instalação ausente.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Qual opção mostra a versão?</p>
 <div class="ex-code">haxe --<input aria-label="Qual opção mostra a versão?" data-answer="version"></div></div>
 <div class="mc" data-answer="1"><p class="mc-q">O caminho completo funciona, mas haxe sem caminho chama outra versão. O que verificar primeiro?</p><label><input type="radio" name="revisao-instalar"> A primeira pasta correspondente no PATH.</label>
 <label><input type="radio" name="revisao-instalar"> O texto que Main.hx imprime.</label>
 <label><input type="radio" name="revisao-instalar"> O número de linhas de Main.hx.</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>O shell escolhe a primeira cópia compatível na lista de pastas; não lê Main.hx para tomar essa decisão.</p>
+</div><details><summary>Por que essa resposta?</summary><p>O shell escolhe a primeira cópia compatível na lista de pastas; não lê Main.hx para tomar essa decisão.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Baixar, extrair e tornar o comando localizável são etapas diferentes. Use --version para identificar a ferramenta e rode um arquivo pequeno para testar o trabalho para o qual você a instalou.</p>
+<h3>Duas versões numa máquina</h3>
+<p>Um terminal informa a versão do curso quando você escreve o caminho completo; pelo nome curto ele informa outra versão. Qual resultado é prova de uma instalação que funciona? Qual parte do processo ainda não está acertada para o uso diário?</p>
+<details><summary>Comparar o raciocínio</summary><p>A chamada direta prova que aquela cópia funciona. A chamada curta também encontrou uma ferramenta, mas escolheu outra. Antes de extrair o arquivo mais uma vez, descubra qual pasta vem primeiro na lista de busca e confira a escolha numa sessão nova.</p>
+</details>
+<h3>O recado não mudou</h3>
+<p>A versão confere, o comando da aula termina sem erro, mas a recepção ainda mostra o recado que estava no teste anterior. Liste duas verificações possíveis que não envolvam baixar nada ou alterar programas de outra pessoa.</p>
+<details><summary>Comparar o raciocínio</summary><p>Confira se o novo texto foi salvo e se a janela do terminal está na pasta desse mesmo arquivo. Se houver duas pastas de exercícios com classes de mesmo nome, o compilador pode ler uma cópia válida que não corresponde à aba aberta no editor.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Baixar, extrair e tornar o comando localizável são etapas diferentes. Use --version para identificar a ferramenta e rode um arquivo pequeno para testar o trabalho para o qual você a instalou.</p>
+<p>Você termina a instalação quando consegue repetir uma experiência compreensível, e não quando desaparece a janela do instalador. Guarde o nome da versão, o lugar da cópia que escolheu e um pequeno arquivo que saiba executar de novo. Essa combinação lhe dá um ponto de comparação quando uma lição mais longa apresentar um problema novo.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/download/version/4.3.7/">Pacotes oficiais do Haxe 4.3.7</a>, <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>.</p>
 <p>Na próxima aula você vai montar esse primeiro Main.hx peça por peça.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

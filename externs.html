@@ -1,0 +1,313 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Externs: descrever uma biblioteca que já existe | Guia Haxe</title><meta name="description" content="Um programa Haxe precisa chamar a função de maior número do JavaScript e uma função de etiquetas de outro arquivo. Onde ficam o contrato que o compilador verifica e o código que realmente faz o trabalho?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Externs: descrever uma biblioteca que já existe</h1><p class="lead">Um programa Haxe precisa chamar a função de maior número do JavaScript e uma função de etiquetas de outro arquivo. Onde ficam o contrato que o compilador verifica e o código que realmente faz o trabalho?</p></header><p>Você vai descrever recursos externos para o alvo JavaScript, executar as chamadas no Node e conferir o que muda quando a implementação externa muda. Não confunda declarar a existência de uma função com instalar uma biblioteca ou escrever seu comportamento.</p>
+<section><h2 id="ideia">A ideia</h2><p>Considere uma biblioteca que já sabe produzir uma etiqueta de pedido. Ela recebe um inteiro e devolve texto. O desenvolvedor escreve o aplicativo em Haxe e precisa que o compilador conheça a forma desse pedido. Não precisa copiar a função inteira se o ambiente em que o programa rodará já puder fornecê-la. Uma declaração extern descreve a operação e os tipos esperados sem fornecer a implementação Haxe correspondente.</p><p>Há duas verificações diferentes. Primeiro, o compilador pode recusar uma chamada que não respeita a descrição, como passar texto no lugar de um número. Depois, ao executar o JavaScript, a operação externa realmente precisa existir no ambiente indicado. Um contrato bem escrito não cria o objeto externo se ele não estiver instalado ou carregado. Os exemplos desta aula foram compilados para JavaScript e executados no Node; o pequeno módulo de etiquetas é fornecido junto com o exemplo.</p><p>Localize sempre três coisas nos arquivos: o nome usado pelo código Haxe, o nome real do recurso no destino e a implementação que será chamada. No caso de uma operação matemática do próprio JavaScript, a implementação já faz parte do ambiente. No caso da etiqueta, você pode abrir o outro arquivo e ler o corpo que produzirá a mensagem.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Descrever a função externa de maior número</h2><p>Comece pela declaração que faz o nome do Haxe corresponder ao objeto matemático do JavaScript. Ela lista a assinatura de maior número sem escrever um corpo para a função. A entrada fornece três e sete. O terminal traz primeiro a compilação para um arquivo de JavaScript e depois a execução dele.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(3, 7));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><dl class="anatomy"><dt><code>@:native(&quot;Math&quot;)</code></dt><dd>Associa o tipo declarado no Haxe ao nome do objeto externo que o JavaScript fornece nestes exemplos.</dd><dt><code>extern class MedidasJS</code></dt><dd>Descreve a parte da API externa que este programa pretende usar. Não gera uma implementação Haxe dos cálculos declarados.</dd><dt><code>max(a:Float, b:Float):Float</code></dt><dd>Informa ao compilador a quantidade de argumentos e os tipos da operação de maior valor. A chamada ainda precisa respeitá-los.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+7</pre><p>O maior valor é sete. A primeira etapa não imprime esse número, pois apenas preparou o arquivo. A segunda executou de verdade a operação matemática disponível no ambiente JavaScript. A descrição extern permitiu que o Haxe conferisse os argumentos antes de gerar o acesso. Ela não reimplementou no aplicativo o algoritmo para comparar os dois números.</p><h3>Agora mude uma coisa</h3><p>Troque o primeiro argumento por oito, mantendo o segundo sete. O vencedor passa a estar do outro lado da chamada. Antes de olhar a linha do terminal, verifique se o arquivo Haxe definiu alguma prioridade para o argumento da esquerda ou se a função externa é que decide o maior valor.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(8, 7));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+8</pre><p>O resultado passa a oito. Se uma descrição incorreta prometesse outra operação, nada obrigaria a implementação externa a seguir essa promessa inventada. Nesta aula a correspondência foi testada com argumentos que permitem distinguir facilmente as duas respostas.</p></section>
+<section><h2 id="passo-2">2. Usar um módulo JavaScript fornecido junto do programa</h2><p>O arquivo do balcão exporta uma função que acrescenta um prefixo ao número. A declaração do Haxe informa qual módulo o JavaScript deve carregar e qual operação espera encontrar nele. Salve o arquivo do módulo na mesma pasta do JavaScript que será executado, mantendo a extensão mostrada.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta(4));
+  }
+}
+
+@:jsRequire(&quot;./balcao.cjs&quot;)
+extern class Balcao {
+  public static function etiqueta(n:Int):String;
+}</pre><p><strong>balcao.cjs</strong></p><pre class="file" data-exemplo="c" data-file="balcao.cjs">exports.etiqueta = function (n) { return &quot;pedido &quot; + n; };</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+pedido 4</pre><p>A etiqueta aparece com o número quatro. Descubra a origem de cada parte: o inteiro veio da entrada Haxe; o prefixo e a concatenação vieram do corpo JavaScript do módulo. O arquivo do contrato não contém uma segunda versão da regra e não é o lugar onde o texto foi montado.</p><h3>Agora mude uma coisa</h3><p>Forneça onze como argumento, conservando o mesmo módulo. Essa variação testa se o número realmente atravessa a chamada. Um módulo que sempre devolvesse a primeira mensagem pareceria correto no primeiro ensaio e falharia neste.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta(11));
+  }
+}
+
+@:jsRequire(&quot;./balcao.cjs&quot;)
+extern class Balcao {
+  public static function etiqueta(n:Int):String;
+}</pre><p><strong>balcao.cjs</strong></p><pre class="file" data-exemplo="vc" data-file="balcao.cjs">exports.etiqueta = function (n) { return &quot;pedido &quot; + n; };</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+pedido 11</pre><p>O prefixo permanece e o sufixo passa a onze. A aplicação usou a mesma implementação externa com um dado diferente. Em uma integração real, escolha pelo menos duas entradas desse tipo para distinguir uma integração verdadeira de uma resposta fixa usada durante o desenvolvimento.</p><div class="tryhaxe" data-stdin="" data-goal="8"><p class="try-task"><strong>Experimente: Treinar a escolha do maior.</strong> Esta atividade portátil isola a comparação de valores, sem carregar um módulo externo. Faça oito ser o maior entre o primeiro número e cinco. A chamada real ao JavaScript está no primeiro passo.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var a = 2;
+    var b = 5;
+    Sys.println(a &gt; b ? a : b);
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var a = 8;
+    var b = 5;
+    Sys.println(a &gt; b ? a : b);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Mude o dado comparado, não escreva a resposta literal no lugar da expressão.</p></details></section>
+<section><h2 id="passo-3">3. Conferir o arredondamento com números negativos</h2><p>O contrato também descreve a operação matemática que arredonda para baixo. A entrada entrega primeiro um decimal positivo e depois outro negativo. Preveja ambos separadamente. Remover as casas decimais e escolher o inteiro inferior dão respostas diferentes quando o número é negativo e não é inteiro.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.floor(4.8));
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.floor(-4.8));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+4
+-5</pre><p>O primeiro valor vira quatro. O segundo vira menos cinco, que é o inteiro inferior a menos quatro e oito décimos. A descrição do resultado como inteiro confere o tipo retornado à aplicação, mas não explica sozinha qual política de arredondamento foi aplicada. O nome e o comportamento observado completam a informação.</p><h3>Agora mude uma coisa</h3><p>Mude apenas o argumento negativo para menos quatro exatos. Não acrescente uma conta especial no Haxe. Pergunte se a função deve descer outra unidade mesmo quando o valor já corresponde a um inteiro.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.floor(4.8));
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.floor(-4.0));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+4
+-4</pre><p>A resposta negativa agora é menos quatro. O caso exato ajuda a separar “arredondar para baixo quando existe fração” de “sempre subtrair um”. Para preços ou medições reais, escolha conscientemente essa regra; o contrato extern não decide qual política é adequada ao seu negócio.</p></section>
+<section><h2 id="passo-4">4. Perguntar ao destino se o valor realmente é um array</h2><p>A próxima descrição corresponde ao objeto de arrays do JavaScript e à operação que verifica o formato de um valor. A entrada fornece um array de dois inteiros e depois um texto que contém números e uma vírgula. Eles podem ter apresentações parecidas, mas são tipos de valor diferentes no destino.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, ListasJS.isArray([2, 5]));
+    js.Syntax.code(&quot;console.log({0})&quot;, ListasJS.isArray(&quot;2,5&quot;));
+  }
+}
+
+@:native(&quot;Array&quot;)
+extern class ListasJS {
+  public static function isArray(v:Dynamic):Bool;
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+true
+false</pre><p>O array produz verdadeiro e o texto produz falso. A consulta aceita um argumento descrito de forma ampla para permitir esse teste. Isso não transforma um texto que parece uma lista em um array. A operação externa inspeciona o valor que realmente recebeu.</p><h3>Agora mude uma coisa</h3><p>Substitua o texto por um array vazio e preserve a primeira chamada. Não há números no array novo. Verifique se a função pergunta pelo formato da coleção ou pela presença de pelo menos um elemento nela.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, ListasJS.isArray([2, 5]));
+    js.Syntax.code(&quot;console.log({0})&quot;, ListasJS.isArray([]));
+  }
+}
+
+@:native(&quot;Array&quot;)
+extern class ListasJS {
+  public static function isArray(v:Dynamic):Bool;
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+true
+true</pre><p>As duas respostas passam a verdadeiras. Uma coleção vazia ainda tem o formato de array. Essa distinção é útil ao tratar resultados externos: primeiro confirme que o dado tem a forma requerida, depois, se necessário, verifique se contém os elementos que a aplicação precisa.</p></section>
+<section><h2 id="passo-5">5. Comparar o menor e o maior sem trocar o contrato</h2><p>O relatório pede primeiro o menor e depois o maior de nove e seis. As duas assinaturas aceitam os mesmos tipos e a mesma quantidade de argumentos, mas seus nomes correspondem a operações diferentes. Leia ambas as chamadas antes de associar uma linha do resultado à outra.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.min(9, 6));
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(9, 6));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+6
+9</pre><p>A ordem da apresentação é seis e nove. O compilador verifica que as duas expressões são permitidas pela descrição. A diferença de significado vem das funções reais selecionadas. Se a aplicação chamasse maior nos dois pontos, o código poderia continuar bem tipado e ainda assim responder à pergunta errada.</p><h3>Agora mude uma coisa</h3><p>Troque apenas o segundo argumento da consulta de menor para onze. A consulta de maior ainda recebe nove e seis. Esse teste é propositalmente assimétrico. Confira os dois pares de entrada antes de concluir que os métodos externos passaram a concordar para os mesmos dados.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.min(9, 11));
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(9, 6));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+9
+9</pre><p>As duas linhas mostram nove por razões diferentes. Nove é o menor no par com onze e o maior no par com seis. Se a tarefa for conferir se duas operações aplicam a mesma regra, as condições de comparação precisam usar os mesmos valores.</p><div class="tryhaxe" data-stdin="" data-goal="pedido 4"><p class="try-task"><strong>Experimente: Conferir o formato da etiqueta.</strong> Na atividade, pratique somente o formato que o módulo devolve. Ajuste a quantidade para a linha ser pedido quatro, com o algarismo no fim.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;pedido &quot; + 2);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;pedido &quot; + 4);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A parte fixa do rótulo já está pronta; ela deve continuar separada do valor numérico.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a forma de integração olhando como a implementação estará disponível no destino. Um objeto matemático global pode ser descrito pelo nome do ambiente. Um módulo de projeto precisa de um mecanismo de carregamento e do arquivo real. Para uma conta que a biblioteca padrão Haxe já oferece de modo portátil, talvez não haja razão para escrever um extern específico do JavaScript.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>A operação vive em um objeto global do destino</td><td>Descrever a API extern e o nome externo apropriado</td><td>O chamador Haxe ganha tipos enquanto a implementação continua sendo fornecida pelo ambiente.</td></tr><tr><td>A implementação está num módulo JavaScript separado</td><td>Declarar o módulo e entregar seu arquivo ao executar</td><td>O contrato sem o arquivo não tem de onde carregar a função real.</td></tr><tr><td>O programa precisa funcionar em vários alvos sem API particular</td><td>Preferir a operação portátil disponível na linguagem ou biblioteca</td><td>Evita vincular todos os consumidores a um recurso que só existe em um dos ambientes.</td></tr></tbody></table></div><h3>Usar o mesmo módulo para dois pedidos</h3><p>A entrada chama o balcão com dois e depois com oito. Leia o arquivo externo uma única vez e acompanhe os dois argumentos. O programa não precisa carregar uma implementação diferente só porque está produzindo outra etiqueta.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta(2));
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta(8));
+  }
+}
+
+@:jsRequire(&quot;./balcao.cjs&quot;)
+extern class Balcao {
+  public static function etiqueta(n:Int):String;
+}</pre><p><strong>balcao.cjs</strong></p><pre class="file" data-exemplo="outra" data-file="balcao.cjs">exports.etiqueta = function (n) { return &quot;pedido &quot; + n; };</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+pedido 2
+pedido 8</pre><p>Os dois resultados têm o mesmo prefixo e números diferentes. Se a distribuição do programa colocar o módulo em outro lugar, a referência relativa usada neste ensaio precisará continuar coerente com a pasta do JavaScript gerado. Não confunda o nome público da classe Haxe com o nome físico do módulo.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Passar uma palavra onde o contrato espera número</h3><p>A expressão entrega o texto três à operação de maior valor. O compilador vê a assinatura numérica descrita no extern e reclama antes da execução no Node. O JavaScript pode ter suas próprias regras de conversão, mas o aplicativo escreveu um contrato Haxe que exige número neste ponto.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(&quot;3&quot;, 7));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main -js programa.js
+Main.hx:3: characters 54-57 : String should be Float
+Main.hx:3: characters 54-57 : ... For function argument &#x27;a&#x27;</pre><p>Forneça o número adequado ou faça uma conversão validada se a entrada do usuário for texto. A correção usa o valor numérico conhecido no próprio exemplo. Não alargue toda a assinatura para qualquer tipo só para evitar revisar uma entrada malformada.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(3, 7));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+7</pre></details><h3>Pedir um método que não foi descrito</h3><p>A tentativa pede uma operação de arredondamento com outro nome. A classe externa apresentada ao Haxe não inclui esse membro. Mesmo que o objeto matemático do JavaScript possua mais recursos, o compilador trabalha com a parte que foi declarada ao código Haxe.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.round(4.8));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main -js programa.js
+Main.hx:3: characters 50-55 : Class&lt;MedidasJS&gt; has no field round</pre><p>A correção usa a operação declarada que arredonda para baixo. Ela atende a este objetivo específico. Se a necessidade for outro tipo de arredondamento, primeiro confirme a API externa e depois descreva a assinatura correta, em vez de escolher qualquer operação já disponível.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.floor(4.8));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+4</pre></details><h3>Chamar a etiqueta sem fornecer o número do pedido</h3><p>O módulo precisa do número e a descrição da operação inclui esse argumento. A chamada vazia é recusada pelo compilador. Ter um arquivo externo presente na pasta não dispensa o Haxe de verificar a forma da chamada escrita pela entrada.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta());
+  }
+}
+
+@:jsRequire(&quot;./balcao.cjs&quot;)
+extern class Balcao {
+  public static function etiqueta(n:Int):String;
+}</pre><p><strong>balcao.cjs</strong></p><pre class="file" data-exemplo="err3" data-file="balcao.cjs">exports.etiqueta = function (n) { return &quot;pedido &quot; + n; };</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main -js programa.js
+Main.hx:3: characters 40-57 : Not enough arguments, expected n:Int</pre><p>A versão corrigida fornece quatro e executa tanto a compilação quanto o módulo. Compare a mensagem de falta de argumento com uma possível falta de arquivo: são situações de etapas diferentes, e trocar o caminho do módulo não corrige uma chamada vazia.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta(4));
+  }
+}
+
+@:jsRequire(&quot;./balcao.cjs&quot;)
+extern class Balcao {
+  public static function etiqueta(n:Int):String;
+}</pre><p><strong>balcao.cjs</strong></p><pre class="file" data-exemplo="fix3" data-file="balcao.cjs">exports.etiqueta = function (n) { return &quot;pedido &quot; + n; };</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+pedido 4</pre></details><h3>Quando não aparece nada</h3><p>A operação matemática pode ser executada e seu resultado guardado sem nenhuma linha de console. O terminal também volta sem mensagem numa compilação bem-sucedida que não tem aviso. Para interpretar o silêncio, confira se além de gerar o JavaScript você o executou e se o programa pediu uma saída.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var maior = MedidasJS.max(3, 7);
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js</pre><p>Na versão seguinte a entrada registra o maior que já tinha obtido. A impressão torna o resultado observável sem substituir a operação externa por uma comparação escrita à mão. Preserve essa diferença quando estiver testando a integração real.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var maior = MedidasJS.max(3, 7);
+    js.Syntax.code(&quot;console.log({0})&quot;, maior);
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+7</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Declaração extern</dt><dd>Descreve algo implementado fora desse código Haxe. A existência da descrição não distribui a implementação.</dd><dt>Nome nativo</dt><dd>Distingue o nome usado dentro do programa do símbolo que o destino precisa encontrar ao executar.</dd><dt>Módulo nomeado</dt><dd>O caminho e o mecanismo de carregamento precisam corresponder ao arquivo realmente entregue no ambiente de destino.</dd><dt>Dois momentos de falha</dt><dd>Erros de assinatura podem interromper a compilação. A disponibilidade real da implementação também importa quando o destino executa o arquivo gerado.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Testar o máximo com um limite fixo</h3><p>A bancada compara a entrada com quatro usando a operação externa real. A tabela muda apenas o primeiro argumento. Antes de executar, separe as entradas menores que o limite, iguais a ele e maiores. Isso testa tanto o resultado numérico quanto a correspondência com a função que o contrato pretendia chamar.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, MedidasJS.max(-3, 4));
+  }
+}
+
+@:native(&quot;Math&quot;)
+extern class MedidasJS {
+  public static function max(a:Float, b:Float):Float;
+  public static function min(a:Float, b:Float):Float;
+  public static function floor(n:Float):Int;
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+4</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>-3</td><td><code>4</code></td><td>O número negativo perde para quatro. O resultado não é o valor absoluto do negativo nem uma soma dos argumentos.</td></tr><tr><td>0</td><td><code>4</code></td><td>Zero também fica abaixo do limite. A saída permanece quatro sem que o programa precise tratar zero como dado ausente.</td></tr><tr><td>3</td><td><code>4</code></td><td>Três é o vizinho inferior do limite e confirma que uma diferença de apenas um ainda escolhe quatro.</td></tr><tr><td>4</td><td><code>4</code></td><td>Na igualdade, qualquer argumento já tem o mesmo valor numérico. O resultado quatro não revela uma prioridade de posição.</td></tr><tr><td>5</td><td><code>5</code></td><td>Cinco passa a ser o maior. Este caso detecta uma implementação que simplesmente devolvesse o limite fixo em todas as entradas.</td></tr><tr><td>9</td><td><code>9</code></td><td>Nove também supera quatro. Compare com as consultas do quinto passo e confirme quais dois argumentos foram realmente usados aqui.</td></tr></tbody></table></div><p>Encontre duas entradas diferentes com saída quatro. A saída não permite recuperar exatamente a entrada original. Se o relatório também precisar saber qual número foi oferecido, conserve essa informação antes de reduzi-la ao maior dos dois.</p><div class="exercise"><p>Complete a palavra que declara um tipo descrito mas implementado externamente.</p><div class="ex-code"><input aria-label="Complete a instrução" data-answer="extern"> class MedidasJS</div></div><div class="mc" data-answer="2"><p class="mc-q">Adicionar uma assinatura extern cria automaticamente o arquivo JavaScript do balcão?</p><label><input type="radio" name="q-externs"> Sim, o Haxe reconstitui a função pelo nome.</label><label><input type="radio" name="q-externs"> Não, o contrato descreve a operação e a implementação precisa estar disponível.</label><label><input type="radio" name="q-externs"> Sim, desde que a função devolva texto.</label></div><details><summary>Conferir o raciocínio</summary><p>O segundo passo traz dois arquivos de autoria com papéis diferentes. A assinatura não contém a regra que monta a etiqueta; ela está no módulo JavaScript utilizado de verdade na execução.</p></details><h3>Mudar a implementação sem alterar a assinatura</h3><p>O módulo desta bancada mantém uma função que recebe inteiro e devolve texto, mas adota um prefixo curto diferente. A entrada passa cinco. Preveja o que o compilador pode conferir e qual parte do conteúdo depende da nova implementação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    js.Syntax.code(&quot;console.log({0})&quot;, Balcao.etiqueta(5));
+  }
+}
+
+@:jsRequire(&quot;./balcao.cjs&quot;)
+extern class Balcao {
+  public static function etiqueta(n:Int):String;
+}</pre><p><strong>balcao.cjs</strong></p><pre class="file" data-exemplo="extra" data-file="balcao.cjs">exports.etiqueta = function (n) { return &quot;P-&quot; + n; };</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main -js programa.js
+ana@notebook:~$ node programa.js
+P-5</pre><p>A resposta muda para a etiqueta curta. Os tipos continuaram compatíveis, embora o conteúdo apresentado tenha mudado. Por isso testes de integração com exemplos concretos continuam úteis mesmo quando todos os usos estão corretos para o sistema de tipos.</p><div class="tryhaxe" data-stdin="" data-goal="4&#10;-5"><p class="try-task"><strong>Experimente: Comparar os dois arredondamentos da bancada.</strong> Use a operação portátil mostrada na atividade para exibir primeiro quatro e depois menos cinco, a partir dos dois valores decimais do terceiro passo.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Math.floor(4.8);
+    Sys.println(a);
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Math.floor(4.8);
+    var b = Math.floor(-4.8);
+    Sys.println(a);
+    Sys.println(b);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Calcule e imprima o arredondamento negativo além do positivo. A integração externa real foi testada no arquivo do passo.</p></details><p>Ao revisar um extern novo, registre uma entrada que diferencie o comportamento esperado de uma alternativa plausível. Depois rode o código no alvo real com a biblioteca presente. Só verificar que a declaração compila não prova que a implementação encontrada no destino faz o trabalho desejado.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Separe sempre contrato Haxe, implementação externa e execução no alvo. Confirme os tipos na compilação, entregue os arquivos necessários e faça testes que revelem o comportamento real da API. Uma assinatura correta não substitui uma implementação disponível e conferida.</p><p>Na próxima aula o ambiente externo será o navegador, com elementos que existem em um documento aberto. O princípio permanece: conhecer a assinatura não garante que um elemento específico exista naquela página.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

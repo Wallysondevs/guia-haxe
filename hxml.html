@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guardar opções em um arquivo .hxml | Guia Haxe</title>
+<meta name="description" content="Crie e execute um arquivo HXML, compare-o com as opções digitadas no terminal e localize erros no arquivo de configuração certo."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Guardar opções em um arquivo .hxml</h1><p class="lead">Se toda aula começa com as mesmas opções, como deixar uma receita pronta para a próxima pessoa não ter de redigitá-las?</p></header>
+<p>Um arquivo <code>.hxml</code> é uma receita de argumentos para o compilador Haxe. Ele não substitui o programa: Main.hx guarda o que você quer fazer; rodar.hxml guarda como pedir ao compilador que execute esse programa.</p>
+<h2>Conferir que duas formas fazem a mesma coisa</h2>
+<p>Crie dois arquivos lado a lado. No primeiro, escreva o recado; no segundo, coloque uma opção por linha. Execute primeiro a forma longa e depois a curta, sempre na pasta desses arquivos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Ficha pronta
+ana@notebook:~$ haxe rodar.hxml
+Ficha pronta</pre>
+<p>Duas execuções, a mesma linha e código 0 em ambas. O segundo comando lê as opções de rodar.hxml. Não coloque a palavra haxe dentro do arquivo: ela já é o programa chamado no terminal.</p>
+<h2>Anatomia: leia por partes</h2>
+<dl class="anatomy"><dt>rodar.hxml</dt><dd>É um nome escolhido para a receita. A extensão é .hxml, diferente de .hx; o conteúdo não é HTML nem XML.</dd>
+<dt>-main Main</dt><dd>Primeira linha da receita: escolha a classe de entrada. Nesta escrita a opção e seu valor ficam na mesma linha.</dd>
+<dt>--interp</dt><dd>Segunda linha da receita: execute com o compilador. Essa opção não recebe nome de arquivo de saída.</dd>
+<dt>haxe rodar.hxml</dt><dd>Comando do terminal que aplica a receita. O sinal $ da transcrição não faz parte dele.</dd>
+</dl>
+<h2>Experimente: escrever as duas linhas da receita</h2>
+<div class="tryhaxe" data-goal="-main Main&#10;--interp">
+<p class="try-task"><strong>Missão:</strong> Este pequeno impressor prepara um HXML como texto. Ele ainda imprime apenas a escolha da classe. Acrescente uma segunda chamada para que a saída completa seja <code>-main Main</code> e <code>--interp</code>, nessa ordem. Compare a saída com o rodar.hxml testado acima.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;-main Main&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;-main Main&quot;);
+    Sys.println(&quot;--interp&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>As aspas pertencem ao programa que imprime; não aparecem no HXML produzido. Esta missão gera o texto da receita, não executa o texto como comando.</p>
+</details>
+<h2>Uma anotação para quem lê a receita</h2>
+<p>A receita aceita um comentário em linha iniciada por #. Use-o para explicar a finalidade de uma configuração sem misturar essa explicação com o texto produzido pelo programa.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml"># Treino local: sem arquivo de saida
+-main Main
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe rodar.hxml
+Ficha pronta</pre>
+<p>O comentário não apareceu no terminal. Foi escrito para quem lê o HXML. A linha Ficha pronta veio de Main.hx. Dentro de arquivos .hx a escrita de comentários é diferente; não copie o # da receita para uma instrução Haxe.</p>
+<h2>Duas receitas para escolher qual ficha rodar</h2>
+<p>Aqui há dois programas, cada um com a própria classe de entrada. Abaixo estão somente os dois arquivos necessários para rodar a versão de estoque; eles podem conviver com Main.hx e rodar.hxml do primeiro exemplo.</p>
+<pre class="file" data-file="Estoque.hx">class Estoque {
+  static function main() {
+    Sys.println(&quot;Consulta de estoque&quot;);
+  }
+}</pre>
+<pre class="file" data-file="estoque.hxml">-main Estoque
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe estoque.hxml
+Consulta de estoque</pre>
+<p>A classe que inicia o programa passou a ser Estoque. Não precisamos alterar a instrução de Main.hx nem renomear a primeira receita. Se apenas a mensagem da ficha mudar, edite o .hx correspondente, não o .hxml.</p>
+<h2>Experimente: preparar a receita para a classe Estoque</h2>
+<div class="tryhaxe" data-goal="-main Estoque&#10;--interp">
+<p class="try-task"><strong>Missão:</strong> O impressor aponta para Main por engano. Faça-o produzir <code>-main Estoque</code> e <code>--interp</code>, em duas linhas. Não modifique a linha da opção --interp. A saída deve coincidir com estoque.hxml do exemplo anterior.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;-main Main&quot;);
+    Sys.println(&quot;--interp&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;-main Estoque&quot;);
+    Sys.println(&quot;--interp&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Nesta missão, Main é a classe do pequeno impressor. O texto que ele deve produzir para a outra receita contém o nome Estoque.</p>
+</details>
+<h2>Erro comum: a receita aponta para uma classe que não existe</h2>
+<p>Salve os dois arquivos desta amostra em uma pasta de teste. O compilador encontra rodar.hxml, mas a instrução -main pede uma classe com um nome diferente da classe disponível.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Ficha
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe rodar.hxml
+Type not found : Ficha</pre>
+<p>O código 1 é um erro, não uma execução silenciosa. Como o fonte disponível é Main.hx com a classe Main, altere a primeira linha da receita para -main Main e rode a receita de novo. Essa é a versão que já passou no primeiro quadro.</p>
+<h2 id="exercicios">Verifique o que aprendeu</h2>
+<div class="exercise"><p>Complete a extensão da receita de opções.</p>
+<div class="ex-code">rodar.<input aria-label="Complete a extensão da receita de opções." data-answer="hxml"></div></div>
+<div class="mc" data-answer="3"><p class="mc-q">Onde você alteraria apenas a frase Ficha pronta, sem mudar a forma de executar?</p><label><input type="radio" name="revisao-hxml"> Na opção --interp.</label>
+<label><input type="radio" name="revisao-hxml"> No nome rodar.hxml.</label>
+<label><input type="radio" name="revisao-hxml"> Na chamada a Sys.println em Main.hx.</label>
+</div>
+<details><summary>Conferir a explicação</summary><p>O HXML escolhe como compilar; o conteúdo a imprimir pertence ao programa.</p>
+</details>
+<h2 id="resumo">Resumo</h2><p>Guarde o fonte em .hx e as opções em .hxml. Experimente explicar por que editar uma receita pode escolher outro programa sem mudar o texto de nenhuma classe.</p>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/compiler-usage-hxml.html">Formato HXML</a>, <a href="https://haxe.org/manual/compiler-usage.html">Opções do compilador</a>.</p>
+<p>Com a execução organizada, a próxima aula usa trace para descobrir o valor e a linha que o produziu.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

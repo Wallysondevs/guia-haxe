@@ -34,6 +34,7 @@ function server(){
   const profile=fs.mkdtempSync(path.join(lab,"tmp","navegador-"));
   nav=await pp.launch({executablePath,headless:"shell",userDataDir:profile,args:["--no-sandbox","--disable-background-networking","--disable-dev-shm-usage"],env:{...process.env,HOME:path.join(lab,"home"),TMPDIR:path.join(lab,"tmp"),XDG_CACHE_HOME:path.join(lab,"cache"),XDG_CONFIG_HOME:path.join(lab,"home/config")}});
   for(const f of pages) {
+   require("./profundidade").avisar(f,fs.readFileSync(path.join(root,f),"utf8"));
    const pg=await nav.newPage();const problems=[];
    try{
     pg.on("pageerror",e=>problems.push(e.message));

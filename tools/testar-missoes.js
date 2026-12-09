@@ -35,7 +35,9 @@ if(require.main===module)(async()=>{
  let backend=nativo?require("./lab-nativo.js"):null;
  for(const file of lista) {
   if(!/^[a-z][a-z0-9-]*\.html$/.test(file)||!fs.existsSync(path.join(raiz,file))){console.error("PENDENTE:",file);erros++;continue;}
-  const boxes=caixas(fs.readFileSync(path.join(raiz,file),"utf8")); paginas++;
+  const html=fs.readFileSync(path.join(raiz,file),"utf8");
+  require("./profundidade").avisar(file,html);
+  const boxes=caixas(html); paginas++;
   if(!boxes.length)continue;
   if(!backend){const mod=path.join(__dirname,"motor-node.mjs");if(!fs.existsSync(mod))throw Error("adaptador do editor ainda não está disponível; use --nativo para o laboratório");backend=await import(mod);}
   const result=await testar(boxes,backend);total+=result.nCaixas;erros+=result.falhas;if(result.falhas)console.error(file+":",result.falhas,"FALHA");

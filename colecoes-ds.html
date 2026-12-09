@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escolher coleções de haxe.ds | Guia Haxe</title>
+<meta name="description" content="Compare listas, vetores de tamanho fixo e mapas por chave; escolha a estrutura para a pergunta e defina explicitamente a ordem de cada relatório.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Escolher coleções de haxe.ds</h1><p class="lead">Uma fila pede o próximo da vez, uma grade pede uma posição e um catálogo pede uma chave. Guardar vários dados não é motivo suficiente para escolher qualquer coleção. Antes de escolher o recipiente, diga como o usuário vai colocar, encontrar e retirar as peças.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>A feira tem uma fila de entregas, três lugares fixos para amostras e um catálogo de caixas. São problemas parecidos só quando dizemos “guardar coisas”. Para cada um, observe se a ordem nasce da chegada, da posição escolhida ou de uma regra de apresentação. A biblioteca padrão haxe.ds oferece estruturas distintas para esses contratos.</p>
+<p>Coleção é uma forma de organizar vários valores. Nas declarações desta aula, o nome entre os sinais de menor e maior indica o tipo de elemento ou de valor guardado. Por exemplo, uma lista de String organiza palavras e um mapa de inteiros por nome associa cada chave textual a um valor inteiro. A escolha do tipo do conteúdo não responde à pergunta de como ele será encontrado. Podemos guardar palavras tanto numa fila quanto num mapa de códigos, com comportamentos diferentes para quem consome o resultado.</p>
+<p>Vamos usar quatro ferramentas: List, Vector, StringMap e IntMap. A aula não pretende coroar uma coleção universalmente mais rápida. Escolher por um palpite de desempenho antes de definir o acesso esperado costuma resultar em código difícil de conferir. Desenhe o que acontece quando chega uma nova peça e o que significa “próxima” para a aplicação. Depois faça testes com poucos elementos, em ordem conhecida, sem depender de acaso, endereços em memória ou ordem natural de chaves em um mapa.</p>
+</section>
+<section id="passo-1"><h2>1. Atender pela ordem de chegada com uma lista</h2>
+<p>Comece com uma lista vazia de nomes de frutas. Cada chegada comum deve ir para o fim da fila. O cliente quer ver o primeiro nome, atendê-lo e depois conferir o que restou. Observe cuidadosamente a diferença entre consultar o primeiro e retirá-lo. Registre no papel o estado da fila após cada uma das duas entradas antes de executar as consultas.</p>
+<p>Guarde sua previsão e confronte-a com a saída do arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var fila = new haxe.ds.List&lt;String&gt;();
+    fila.add(&quot;lima&quot;);
+    fila.add(&quot;uva&quot;);
+    Sys.println(fila.first());
+    Sys.println(fila.pop());
+    Sys.println(fila.join(&quot;,&quot;));
+  }
+}</pre>
+<dl class="anatomy"><dt><code>haxe.ds.List&lt;String&gt;</code></dt><dd>Coleção de palavras com operações para inserir, observar e retirar nas extremidades demonstradas. O tipo de elemento não determina sozinho a política da fila.</dd>
+<dt><code>add(...)</code></dt><dd>Insere no fim para a regra de chegada comum deste exemplo. A ordem em que as duas chamadas ocorrem determina a fila inicialmente formada.</dd>
+<dt><code>first() e pop()</code></dt><dd>As duas chamadas podem devolver o mesmo primeiro elemento neste momento, mas só a segunda o retira da lista.</dd>
+<dt><code>join(&quot;,&quot;)</code></dt><dd>Monta uma representação das posições que ainda estão na lista. É uma ação de relatório, não uma nova chegada nem outra retirada.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lima
+lima
+uva</pre>
+<p>Confira o comando e cada linha que ele produziu.</p>
+<p>O primeiro pedido de impressão apenas observa quem espera na frente. A chamada a pop devolve e remove a primeira fruta, por isso o segundo pedido ainda mostra lima e a última linha contém apenas uva. As duas linhas iguais não significam que duas frutas de lima foram atendidas. Elas representam duas ações sobre o mesmo primeiro elemento em momentos diferentes. Quando a fila puder estar vazia, confira o estado ou trate a ausência conforme a API; um nome ausente não deve virar uma entrega imaginada só para que o relatório tenha sempre uma palavra.</p>
+</section>
+<section id="passo-2"><h2>2. Adicionar no começo quando a regra diz prioridade</h2>
+<p>Uma entrega urgente precisa preceder uma que já estava aguardando. Nesse caso usamos push para inserir na frente da lista. Manter add para a chegada comum e reservar push para prioridade torna visível a política de atendimento. Compare o primeiro, o último e a lista após a retirada. Não confunda o nome familiar de um método de outras coleções com sua posição concreta nessa estrutura.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var fila = new haxe.ds.List&lt;String&gt;();
+    fila.add(&quot;lima&quot;);
+    fila.push(&quot;uva&quot;);
+    Sys.println(fila.first());
+    Sys.println(fila.last());
+    Sys.println(fila.pop());
+    Sys.println(fila.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva
+lima
+uva
+lima</pre>
+<p>A uva chegou depois, mas entrou pela frente e foi retirada primeiro. A lima continua no conjunto. Se todas as inserções usassem push e as retiradas usassem pop, a política atenderia primeiro as inserções mais recentes, como uma pilha. Se todas as chegadas comuns usam add, a combinação com pop atende pela ordem de chegada. A classe é a mesma; o contrato surge da combinação de operações que o cliente escolhe. Em um sistema maior, nomes como entradaComum e entradaUrgente podem documentar essa escolha sem obrigar todos a lembrar a posição de cada método.</p>
+</section>
+<section id="passo-3"><h2>3. Reservar um número fixo de casas com Vector</h2>
+<p>A mesa de degustação tem exatamente três lugares, com índices zero, um e dois. Não queremos aumentar a mesa a cada entrega. Crie um vetor de três inteiros e preencha explicitamente todas as suas posições antes da leitura. O tamanho foi escolhido na construção, enquanto os valores de cada posição são definidos nas linhas seguintes. Não dependa de um valor inicial implícito para o exercício.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var mesa = new haxe.ds.Vector&lt;Int&gt;(3);
+    mesa[0] = 2;
+    mesa[1] = 4;
+    mesa[2] = 6;
+    Sys.println(mesa.length);
+    Sys.println(mesa[1]);
+    Sys.println(mesa.toArray().join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+4
+2,4,6</pre>
+<p>A quantidade de lugares e o maior índice não são o mesmo número. Um vetor de comprimento três tem como último índice válido o dois. O segundo valor é quatro porque foi escrito na posição um. A conversão para array na última linha serve para produzir um relatório curto das posições deste vetor; não é a operação que definiu o comprimento inicial. Se o projeto puder receber uma quantidade variada de amostras sem limite fixado no contrato, um array de tamanho ajustável pode representar melhor esse requisito do que reservar posições arbitrárias.</p>
+<h3>Experimente: Atender a entrada urgente antes da comum</h3>
+<p>As duas frutas devem continuar chegando na mesma ordem temporal. O que muda é em qual extremidade entra a segunda, pois o requisito fala de prioridade.</p>
+<div class="tryhaxe" data-goal="uva"><p class="try-task"><strong>Missão:</strong> A lima já espera. A uva chegou com prioridade e deve ser inserida na frente. Mantenha a retirada já programada e altere apenas a operação usada para inserir a segunda fruta.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var fila = new haxe.ds.List&lt;String&gt;();
+    fila.add(&quot;lima&quot;);
+    fila.add(&quot;uva&quot;);
+    Sys.println(fila.pop());
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var fila = new haxe.ds.List&lt;String&gt;();
+    fila.add(&quot;lima&quot;);
+    fila.push(&quot;uva&quot;);
+    Sys.println(fila.pop());
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Identifique qual das duas operações insere no fim e qual insere no começo da mesma lista.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lima</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva</pre>
+<p>A solução atende a uva primeiro e deixa a lima aguardando. Alterar a impressão para escrever uva sem retirá-la não cumpriria o comportamento de atendimento solicitado.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Associar nomes a quantidades e ordenar só o relatório</h2>
+<p>O catálogo recebe o nome das frutas como chave. Uma nova contagem para a mesma fruta deve substituir a anterior, não criar uma segunda entrada com a mesma chave. Use StringMap para as quantidades e separe a etapa de armazenamento da etapa de apresentação. Antes de imprimir, copie as chaves para uma lista ordenável e defina a ordem que será comparada no teste.</p>
+<p>Use a versão completa deste caso, sem misturar passos.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var caixa = new haxe.ds.StringMap&lt;Int&gt;();
+    caixa.set(&quot;uva&quot;,2);
+    caixa.set(&quot;lima&quot;,5);
+    caixa.set(&quot;uva&quot;,3);
+    var chaves = [for (k in caixa.keys()) k];
+    chaves.sort(Reflect.compare);
+    for (k in chaves) Sys.println(k + &quot;=&quot; + caixa.get(k));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lima=5
+uva=3</pre>
+<p>Veja agora o que a comparação mostra.</p>
+<p>A última escrita de uva troca a quantidade associada àquela chave e não muda a informação guardada por lima. A ordem de duas chamadas a set não constitui acordo de ordem para o relatório. Por isso ordenamos as chaves simples antes da apresentação. Se o relatório devesse seguir a sequência de chegada, apenas um mapa não registraria por si a história de todas as entradas; seria preciso manter também o dado de ordem adequado. Escolher a ferramenta certa exige perguntar se importa o valor mais recente por nome ou o histórico de movimentos.</p>
+<h3>Experimente: Conferir a segunda casa da mesa</h3>
+<p>Desenhe três quadrados e escreva seus índices antes de anotar os valores. Essa separação ajuda a não confundir a posição desejada com o número guardado na posição.</p>
+<div class="tryhaxe" data-goal="4"><p class="try-task"><strong>Missão:</strong> A mesa tem três posições já preenchidas. O relatório solicita a quantidade da segunda casa, e não a primeira. Corrija o índice sem alterar o vetor nem substituir a consulta por uma constante.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var v = new haxe.ds.Vector&lt;Int&gt;(3);
+    v[0] = 2;v[1] = 4;v[2] = 6;
+    Sys.println(v[0]);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var v = new haxe.ds.Vector&lt;Int&gt;(3);
+    v[0] = 2;v[1] = 4;v[2] = 6;
+    Sys.println(v[1]);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A contagem humana das casas começa em primeira; os índices do vetor começam em zero.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+<p>O quatro veio da posição de índice um. O comprimento do vetor e os resultados das outras posições ficaram iguais, como exige um teste de leitura.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Usar chaves inteiras sem tratá-las como índices de vetor</h2>
+<p>O catálogo numérico associa um código a uma palavra. Ele pode ter uma entrada com chave dez e outra com chave dois sem reservar posições intermediárias. O roteiro do cliente escolhe a ordem em que quer ler essas duas chaves. No fim pergunta pela presença de uma terceira chave que nunca foi cadastrada. Essa pergunta não tenta calcular uma posição pelo tamanho do catálogo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var postos = new haxe.ds.IntMap&lt;String&gt;();
+    postos.set(2,&quot;lima&quot;);
+    postos.set(10,&quot;caju&quot;);
+    for (codigo in [10,2]) {
+      if (postos.exists(codigo)) Sys.println(codigo + &quot;=&quot; + postos.get(codigo));
+    }
+    Sys.println(postos.exists(3));
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10=caju
+2=lima
+false</pre>
+<p>A chave dez vem primeiro no relatório porque a lista de pedidos do cliente começou por dez, não porque o mapa foi percorrido nessa ordem. O falso informa que o código três não está presente. Um vetor com duas casas não aceitaria o código dez como índice válido, mas um mapa com duas chaves não precisa de dez posições consecutivas para representar essa associação no contrato do programa. Se o valor do mapa puder ser nulo, existe ainda uma diferença entre “a chave não foi cadastrada” e “a chave foi cadastrada com valor nulo”. A consulta de presença ajuda a manter essa distinção.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Compare o tipo de pergunta que o programa faz a cada operação. Uma fila responde “quem está na frente?”. Um vetor responde “o que está na casa de índice um?”. Um mapa responde “qual quantidade corresponde à chave uva?”. Se a pergunta muda ao longo do fluxo, talvez seja correto usar uma coleção para o armazenamento e uma sequência ordenada separada para o relatório. Não tente extrair da ferramenta um histórico ou uma ordem que você nunca a instruiu a conservar.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher pela forma de acesso</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Uma sequência recebe novas chegadas e atende pelas extremidades.</td><td>Usar List e escolher conscientemente add, push e pop.</td><td>O programa precisa observar ou retirar a próxima peça e sua posição resulta da política de entrada.</td></tr>
+<tr><td>Há um número fixo de posições que recebem novos valores.</td><td>Criar um Vector com comprimento conhecido e índices válidos.</td><td>O significado de cada casa é estável; inserir outra casa mudaria a própria forma da estrutura.</td></tr>
+<tr><td>O acesso principal é por nomes de texto.</td><td>Usar StringMap e consultar a chave específica.</td><td>Uma chave identifica a entrada atual e a apresentação não deve depender da ordem interna das chaves.</td></tr>
+<tr><td>Os identificadores são números inteiros não necessariamente consecutivos.</td><td>Usar IntMap em vez de confundir chaves com índices.</td><td>A existência de um código não implica que todos os números menores também representam posições cadastradas.</td></tr>
+</tbody></table></div>
+<p>Às vezes um Array comum já resolve o problema de forma mais simples. O fato de existirem estruturas especializadas não obriga seu uso. A escolha de uma coleção fica bem justificada quando a equipe consegue dizer que regra ela deixa clara, que operação o código precisa realizar com frequência e como tratará ausência ou limites. Medidas de desempenho só entram depois, usando dados representativos do programa concreto.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Os erros das próximas tentativas não dependem da quantidade de dados do depósito. Uma chave do tipo errado, um vetor sem comprimento e um nome de método que não existe já podem impedir a compilação da primeira linha de uso. Depois veremos o caso em que a inserção funciona, mas não há nada visível porque a coleção ainda não foi observada.</p>
+<h3>Usar um código inteiro em um mapa de chaves de texto</h3>
+<p>O parâmetro Int escrito em StringMap define o tipo do valor guardado, neste caso uma quantidade. A chave continua sendo textual. Não leia a anotação como se ela tivesse trocado o tipo de todos os argumentos do método set.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    var mapa = new haxe.ds.StringMap&lt;Int&gt;();
+    mapa.set(2,4);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 14-15 : Int should be String
+Main.hx:4: characters 14-15 : ... For function argument &#39;key&#39;</pre>
+<p>Se os nomes identificam as frutas, use uma chave textual apropriada. Se o requisito fosse realmente um código inteiro, escolher IntMap seria outra solução de modelo. Converter todo código para texto sem pensar pode dar significados distintos a grafias diferentes do que deveria ser o mesmo identificador.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    var mapa = new haxe.ds.StringMap&lt;Int&gt;();
+    mapa.set(&quot;lima&quot;,4);
+    Sys.println(mapa.get(&quot;lima&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre>
+</details>
+<h3>Construir um vetor sem definir quantas casas ele tem</h3>
+<p>A assinatura precisa conhecer o comprimento. A tentativa chama o construtor sem esse dado e o compilador descreve as formas que tentou resolver. O diagnóstico é mais longo porque existe mais de uma assinatura possível, não porque haja vários vetores escondidos no programa.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    var v = new haxe.ds.Vector&lt;Int&gt;();
+    Sys.println(v.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 13-38 : Could not find a suitable overload, reasons follow
+Main.hx:3: characters 13-38 : Overload resolution failed for (length : Int) -&gt; haxe.ds.Vector&lt;haxe.ds.Vector.T&gt;
+Main.hx:3: characters 13-38 : Not enough arguments, expected length:Int
+Main.hx:3: characters 13-38 : Overload resolution failed for (length : Int, defaultValue : haxe.ds.Vector.T) -&gt; haxe.ds.Vector&lt;haxe.ds.Vector.T&gt;
+Main.hx:3: characters 13-38 : Not enough arguments, expected length:Int, defaultValue:Int
+Main.hx:3: characters 13-38 : End of overload failure reasons</pre>
+<p>Forneça o número de posições que o contrato exige. A correção cria duas casas e verifica o comprimento sem ler o conteúdo ainda não preenchido. Se a quantidade não for conhecida até as chegadas terminarem, considere outra estrutura em vez de escolher um tamanho arbitrário apenas para eliminar o erro.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    var v = new haxe.ds.Vector&lt;Int&gt;(2);
+    Sys.println(v.length);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2</pre>
+</details>
+<h3>Chamar o nome em português em vez do método da lista</h3>
+<p>A lista existe e tem o tipo adequado. O que falha é a procura de um campo com o nome primeiro. A explicação da aula usa palavras em português, mas o identificador da biblioteca deve seguir a grafia oferecida pela API.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var l = new haxe.ds.List&lt;String&gt;();
+    Sys.println(l.primeiro());
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-27 : haxe.ds.List&lt;String&gt; has no field primeiro</pre>
+<p>Use first para observar o começo e acrescente uma entrada conhecida antes da consulta neste teste. A correção não usa pop porque a pergunta era observar, não atender e remover. Trocar por uma operação que retira também poderia exibir um nome, mas deixaria a lista em outro estado.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var l = new haxe.ds.List&lt;String&gt;();
+    l.add(&quot;lima&quot;);
+    Sys.println(l.first());
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lima</pre>
+</details>
+<h3>Cadastrar a quantidade e não pedir nenhum relatório</h3>
+<p>O mapa foi criado e a chave recebeu o valor. A escrita na coleção é uma alteração de estado interno, não uma promessa de mostrar todos os pares a cada inserção. O programa pode encerrar normalmente sem enviar qualquer caractere ao terminal.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var m = new haxe.ds.StringMap&lt;Int&gt;();
+    m.set(&quot;uva&quot;,3);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Consulte explicitamente o valor da chave que o relatório pede e apresente-o. Isso é mais preciso que imprimir o mapa inteiro e depender de sua representação interna. Se quiser listar vários pares, use uma ordem definida para que o resultado possa ser reproduzido depois.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var m = new haxe.ds.StringMap&lt;Int&gt;();
+    m.set(&quot;uva&quot;,3);
+    Sys.println(m.get(&quot;uva&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Ao escolher um recipiente, descreva a operação, a regra de ordem e a política para uma ausência antes de escrever a declaração da variável.</p>
+<dl><dt>Lista</dt><dd>Nesta coleção, adicionar no fim e retirar da frente implementa atendimento por chegada. Inserir na frente altera a prioridade, e observar não equivale a retirar.</dd>
+<dt>Vetor</dt><dd>Possui comprimento definido na construção e índices dentro desse limite. Defina os valores que vai ler em vez de basear um teste em conteúdo inicial não especificado.</dd>
+<dt>Mapas por chave</dt><dd>StringMap seleciona por nome textual e IntMap por código inteiro. O parâmetro de tipo da forma usada aqui descreve os valores associados.</dd>
+<dt>Relatório estável</dt><dd>A ordem das chaves de um mapa não deve ser assumida. Ordene uma cópia ou percorra a lista de chaves que o cliente solicitou na ordem desejada.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a operação que observa o primeiro nome sem retirá-lo da lista.</p><div class="ex-code">fila.<input aria-label="Método de observação do começo" data-answer="first">()</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual escolha expressa melhor um cadastro que usa códigos inteiros dispersos como chaves?</p>
+<label><input type="radio" name="revisao-colecoes-ds"> Um vetor com duas posições e a esperança de acessar qualquer índice.</label>
+<label><input type="radio" name="revisao-colecoes-ds"> Um IntMap com consulta explícita de presença quando necessário.</label>
+<label><input type="radio" name="revisao-colecoes-ds"> Uma lista impressa e recortada por caracteres.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O código inteiro é um identificador, não necessariamente uma posição consecutiva. O mapa representa a associação e permite perguntar se aquele identificador existe.</p>
+<p>Duas entradas cadastradas não tornam válidos todos os números entre os códigos. Ao formular o teste, escolha uma chave existente e uma ausente para verificar a política do cliente.</p>
+</details>
+<h3>Projete a coleta de caixas de duas maneiras</h3>
+<p>A feira precisa de dois relatórios. O primeiro mostra apenas a quantidade mais recente por fruta, em ordem alfabética. O segundo lista todos os movimentos na ordem em que chegaram, inclusive quando a mesma fruta aparece duas vezes. Explique por que um único mapa de quantidade atual não basta para provar ambos os relatórios e proponha um pequeno exemplo que os distinga.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Guarde uva com duas caixas, lima com uma e depois uva com três. O primeiro relatório mostrará uma entrada para lima e uma para uva com sua contagem mais recente, ordenando os nomes para a apresentação. O histórico precisa das três chegadas, inclusive a primeira contagem de uva, por isso requer registros de movimento em sequência. Sobrescrever uma chave do mapa é adequado ao estado atual e insuficiente para reconstruir tudo que já aconteceu.</p>
+</details>
+<h3>Experimente: Buscar pelo código que o pedido realmente trouxe</h3>
+<p>Pode haver um intervalo grande entre duas chaves inteiras sem que as chaves intermediárias existam. A missão pergunta pelo conteúdo de uma entrada conhecida.</p>
+<div class="tryhaxe" data-goal="caju"><p class="try-task"><strong>Missão:</strong> O catálogo guarda os códigos dois e dez. O cliente pediu o código dez. Mude a chave consultada e conserve a verificação de presença, sem modificar os cadastros.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var m = new haxe.ds.IntMap&lt;String&gt;();
+    m.set(2,&quot;lima&quot;);
+    m.set(10,&quot;caju&quot;);
+    var pedido = 2;
+    if (m.exists(pedido)) Sys.println(m.get(pedido));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var m = new haxe.ds.IntMap&lt;String&gt;();
+    m.set(2,&quot;lima&quot;);
+    m.set(10,&quot;caju&quot;);
+    var pedido = 10;
+    if (m.exists(pedido)) Sys.println(m.get(pedido));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O número que identifica o posto é uma chave do mapa, não uma posição na ordem em que os dois postos foram inseridos.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+lima</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+caju</pre>
+<p>A busca pelo código dez alcançou a fruta caju diretamente. O teste não dependeu de ordenar chaves, consultar uma segunda posição nem percorrer o mapa inteiro.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma coleção é uma escolha de contrato de acesso. Fila, posição fixa e associação por chave não são maneiras intercambiáveis de dizer que há vários valores.</p>
+<p>Use nomes e testes que descrevam como os elementos entram, como saem e qual ordem importa. Teste separadamente observação e retirada, tamanho e índice, presença e conteúdo. Não transforme a ordem interna de um mapa na política do relatório sem dizê-la ao programa. Quando o histórico é requisito, guarde o histórico em vez de tentar recuperá-lo de um último valor já sobrescrito.</p>
+<p>Na próxima aula a biblioteca fornece outra ferramenta especializada: um acumulador para montar texto em etapas.</p>
+<p>Para consultar: <a href="https://api.haxe.org/haxe/ds/List.html">API Haxe 4.3.7: haxe.ds.List</a> (documentação oficial).</p>
+<p>Veja também: <a href="https://api.haxe.org/haxe/ds/Vector.html">API Haxe 4.3.7: Vector</a>.</p>
+<p>Veja também: <a href="https://api.haxe.org/haxe/ds/StringMap.html">API Haxe 4.3.7: StringMap</a>.</p>
+<p>Veja também: <a href="https://api.haxe.org/haxe/ds/IntMap.html">API Haxe 4.3.7: IntMap</a>.</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -3,18 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Verdadeiro e falso: Bool | Guia Haxe</title>
 <meta name="description" content="Use true e false para representar estados, guardar uma comparação e corrigir confusões entre Bool, texto e números.">
-<link rel="stylesheet" href="assets/style.css">
-<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
-</head><body><div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo">
-<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p>
-<h1>Verdadeiro e falso: Bool</h1>
-<p class="lead">Uma caixa já passou pela conferência? A pergunta não pede quantas peças há nela nem o nome de quem conferiu. Ela pede uma resposta de sim ou não.</p></header>
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · VALORES E TIPOS</p><h1>Verdadeiro e falso: Bool</h1><p class="lead">Uma caixa já passou pela conferência? A pergunta não pede quantas peças há nela nem o nome de quem conferiu. Ela pede uma resposta de sim ou não.</p></header>
+<section id="ideia"><h2>A ideia</h2>
 <p>Bool é o tipo dessa resposta. Em Haxe, os valores são escritos <code>true</code> (verdadeiro) e <code>false</code> (falso), sem aspas e com letras minúsculas. A mesma variável pode representar o estado da caixa em momentos diferentes.</p>
-<h2 id="exemplo-1">Acompanhe uma conferência</h2>
+<p>No balcão há um formulário com uma caixa de marcação: “o pacote já foi conferido?”. É possível responder sem saber a cor do pacote ou a quantidade de peças. Esses outros dados podem até ajudar a decidir, mas não são a resposta pedida. Em Haxe, Bool é o tipo de uma resposta que admite verdadeiro ou falso. As palavras escritas no programa são em inglês; você pode fazer a pergunta e interpretá-la em português.</p>
+<p>A parte mais importante é escrever a pergunta por inteiro. “A caixa está fechada?” e “a caixa está aberta?” exigem respostas opostas para a mesma caixa. Se a coluna se chamar apenas situação, um valor falso não diz qual das duas coisas falhou. Nesta aula, cada nome será lido como uma afirmação que pode ser verdadeira ou falsa. Vamos acompanhar a pergunta, o instante em que ela foi respondida e a pessoa que usará a resposta.</p>
+</section>
+<section id="passo-1"><h2>1. Registrar uma resposta com dois valores possíveis</h2>
+<p>Na chegada do material, a fita da caixa ainda não foi verificada. Uma pessoa faz a inspeção e depois registra a conclusão. Marque primeiro a situação anterior e depois a situação posterior. O programa imprime as duas para que você não precise adivinhar se a inspeção já aconteceu. Observe em que lado de cada impressão aparece a alteração.</p>
 <p>A caixa entra sem conferência. Depois que o trabalho termina, seu registro é atualizado. Qual palavra deve aparecer primeiro?</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
   static function main() {
     var conferida:Bool = false;
     Sys.println(conferida);
@@ -22,40 +22,87 @@
     Sys.println(conferida);
   }
 }</pre>
-<dl class="anatomy">
-<dt><code>var conferida</code></dt><dd>Dê um nome que pareça responder a uma pergunta: “a caixa está conferida?”.</dd>
+<dl class="anatomy"><dt><code>var conferida</code></dt><dd>Dê um nome que pareça responder a uma pergunta: “a caixa está conferida?”.</dd>
 <dt><code>:Bool</code></dt><dd>Aceita um valor lógico, não um número nem um rótulo.</dd>
 <dt><code>false</code></dt><dd>A resposta inicial é falsa. Isso é um valor válido, não a ausência de um valor.</dd>
-<dt><code>conferida = true</code></dt><dd>Atribui um novo estado ao nome existente; não cria outra caixa.</dd>
-</dl>
-<p>Salve o programa como <code>Main.hx</code>. No terminal, na pasta do arquivo, <code>haxe</code> chama o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o programa sem gerar um aplicativo. Digite só o que vem depois do cifrão do prompt.</p>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<dt><code>conferida = true</code></dt><dd>Atribui um novo estado ao nome existente; não cria outra caixa.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 false
 true</pre>
 <p>A primeira impressão mostra false porque ocorre antes da atualização. Na segunda já foi guardado true. Sys.println escreve essas palavras da linguagem, não uma tradução para “sim” ou “não”.</p>
-<aside class="note"><strong>O que aparece no terminal não revela o tipo sozinho.</strong> Imprimir a palavra entre aspas pode parecer igual a imprimir um Bool. O compilador distingue os dois quando o valor é usado em uma operação ou atribuição que espera um Bool.</aside>
-<h2 id="pratica-1">Experimente: registre os dois estados</h2>
-<div class="tryhaxe" data-goal="false&#10;true">
-<p class="try-task"><strong>Missão:</strong> Entre as duas impressões, marque o objeto como entregue. Sem escrever false ou true diretamente nas impressões, obtenha false na primeira linha e true na segunda.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>A primeira linha do terminal não faz uma acusação sobre o conteúdo da caixa. Ela diz apenas que a afirmação conferida não valia naquele instante. A segunda registra a mudança. O compilador não abre o pacote para comprovar que a pessoa fez a inspeção: a alteração representa a notícia fornecida por quem trabalha no balcão. O nome deveria deixar isso claro. Chamar o mesmo dado de aprovada seria outra afirmação; é possível conferir uma caixa e ainda assim descobrir um problema.</p>
+</section>
+<section id="passo-2"><h2>2. Fazer uma comparação em vez de escrever a resposta de antemão</h2>
+<p>Agora o balcão precisa saber se há material para atender uma turma. Em vez de escolher verdadeiro ou falso de cabeça, você pode mandar o programa comparar as quantidades. A resposta passa a depender da contagem de hoje e do tamanho do pedido. Preste atenção ao sinal que inclui a igualdade: atender exatamente o pedido não é o mesmo que ter sobra.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var folhas = 12;
+    var pedido = 12;
+    var temMaterial:Bool = folhas &gt;= pedido;
+    var temSobra:Bool = folhas &gt; pedido;
+    Sys.println(temMaterial);
+    Sys.println(temSobra);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>As duas perguntas olharam os mesmos números. Há material suficiente, pois nenhuma folha falta. Não há sobra, pois nenhuma folha ficará depois de atender o pedido. A diferença está na pergunta, não na quantidade guardada. Se você ensaiar apenas casos em que sobram muitas folhas ou faltam muitas folhas, talvez não descubra um sinal incorreto. Incluir o caso em que as quantidades empatam é um teste pequeno e muito informativo. Ele separa duas regras que pareciam iguais quando vistas de longe.</p>
+</section>
+<section id="passo-3"><h2>3. Distinguir uma afirmação de sua negação</h2>
+<p>Um armário fechado tem uma luz verde quando a porta está fechada e uma luz de aviso quando não está fechada. Não é preciso pedir a alguém que atualize manualmente duas respostas opostas. Parta de uma única informação e produza a resposta contrária no momento em que precisar dela. O ponto de exclamação antes do nome pergunta pelo contrário de uma resposta lógica.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var portaFechada:Bool = true;
+    Sys.println(portaFechada);
+    Sys.println(!portaFechada);
+    Sys.println(portaFechada);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false
+true</pre>
+<p>A segunda impressão mostra a negação, mas a terceira volta a mostrar o valor original. Isso acontece porque a negação usada na impressão não atribuiu nada ao nome. É como responder “não” à pergunta “a porta está aberta?” sem tocar na fechadura. Se você precisar registrar uma alteração física da porta, escreva uma atribuição ao nome que indica seu estado. Se precisa apenas mostrar um aviso, calcular a negação no lugar da consulta evita criar duas anotações que podem se contradizer.</p>
+<h3>Experimente: registre os dois estados</h3>
+<p>A entrega terá um estado antes e outro depois da confirmação. Procure o intervalo entre as duas impressões; é ali que a informação nova precisa chegar.</p>
+<div class="tryhaxe" data-goal="false&#10;true"><p class="try-task"><strong>Missão:</strong> Entre as duas impressões, marque o objeto como entregue. Sem escrever false ou true diretamente nas impressões, obtenha false na primeira linha e true na segunda.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
   static function main() {
     var entregue:Bool = false;
     Sys.println(entregue);
     Sys.println(entregue);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
   static function main() {
     var entregue:Bool = false;
     Sys.println(entregue);
     entregue = true;
     Sys.println(entregue);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>Altere entregue depois de registrar o estado inicial e antes de consultar o final.</p></details>
-<h2 id="exemplo-2">Guarde a resposta de uma pergunta feita com números</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Altere entregue depois de registrar o estado inicial e antes de consultar o final.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+false</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false
+true</pre>
+<p>Duas consultas iguais não criam sozinhas uma mudança. Foi a atribuição entre elas que passou a representar a confirmação da entrega.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Saber a hora em que a resposta foi calculada</h2>
+<p>A sala foi medida de manhã. Mais tarde, alguém levou uma cadeira para outra atividade. O bilhete enviado cedo dizia que havia lugares para a turma inteira. A retirada de uma cadeira muda a situação; será que ela também apaga automaticamente o que estava escrito no bilhete? Neste exemplo, procure a linha exata em que o programa responde à pergunta pela primeira vez.</p>
 <p>Uma sala precisa de quatro cadeiras. A expressão que compara as quantidades fornece diretamente um Bool; você não precisa escrever manualmente a resposta.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
   static function main() {
     var cadeiras = 4;
     var pedido = 4;
@@ -66,20 +113,16 @@ true</pre>
     Sys.println(cadeiras &gt;= pedido);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
 true
 true
 false</pre>
 <p>A comparação inicial é verdadeira porque quatro também atende a um pedido de quatro. Atualizar cadeiras não recalcula o Bool que já foi guardado: a segunda impressão ainda mostra true. A última linha refaz a pergunta com três cadeiras e responde false.</p>
-<div class="table-wrap"><table class="ref"><caption>Duas palavras parecidas, papéis diferentes</caption><thead><tr><th scope="col">Situação</th><th scope="col">Escolha</th><th scope="col">O que observar</th></tr></thead><tbody>
-<tr><td>O pedido ainda não saiu.</td><td><code>false</code></td><td>É um valor lógico e pode ser guardado num Bool.</td></tr>
-<tr><td>Aparece a etiqueta “false” numa lista de textos.</td><td><code>&quot;false&quot;</code></td><td>As aspas criam String, mesmo que o interior pareça uma palavra da linguagem.</td></tr>
-<tr><td>Quero a resposta de uma comparação.</td><td><code>cadeiras &gt;= pedido</code></td><td>O resultado da expressão já é um Bool.</td></tr>
-</tbody></table></div>
-<h2 id="pratica-2">Experimente: inclua a quantidade exata</h2>
-<div class="tryhaxe" data-goal="true">
-<p class="try-task"><strong>Missão:</strong> O balcão abre se houver pelo menos oito fichas. No limite exato, a expressão inicial responde errado. Modifique apenas o operador da comparação para obter true.</p>
-<pre class="script" data-file="Main.hx">class Main {
+<p>A comparação cria uma resposta e a atribuição guarda essa resposta. Ela não guarda uma promessa de recalcular a comparação a cada impressão. A segunda consulta lê o bilhete antigo; a terceira faz uma nova pergunta ao estoque já alterado. As duas são úteis: o bilhete antigo documenta a promessa feita, enquanto o resultado atual ajuda a decidir se a turma pode entrar. Defina de qual dos dois momentos você está falando antes de chamar uma das linhas de errada.</p>
+<h3>Experimente: inclua a quantidade exata</h3>
+<p>Para esta missão, o mínimo já deve ser suficiente. Rabisque na ficha três casos: abaixo, exatamente e acima. Descubra qual deles distingue os dois sinais que você está considerando.</p>
+<div class="tryhaxe" data-goal="true"><p class="try-task"><strong>Missão:</strong> O balcão abre se houver pelo menos oito fichas. No limite exato, a expressão inicial responde errado. Modifique apenas o operador da comparação para obter true.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
   static function main() {
     var fichas = 8;
     var minimo = 8;
@@ -87,70 +130,234 @@ false</pre>
     Sys.println(abre);
   }
 }</pre>
-<pre class="solucao" data-file="Main.hx">class Main {
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
   static function main() {
     var fichas = 8;
     var minimo = 8;
     var abre:Bool = fichas &gt;= minimo;
     Sys.println(abre);
   }
-}</pre></div>
-<details><summary>Uma pista</summary><p>“Pelo menos” aceita tanto um valor maior quanto um valor igual ao mínimo.</p></details>
-<h2 id="erros">Erros comuns: leia a mensagem antes de corrigir</h2>
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>“Pelo menos” aceita tanto um valor maior quanto um valor igual ao mínimo.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+<p>O caso do empate é a evidência decisiva. Se o teste usasse nove fichas para um mínimo de oito, as duas versões dariam verdadeiro e a regra incorreta ficaria escondida.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Transformar a resposta numa orientação legível</h2>
+<p>O responsável pela fila não quer ler verdadeiro e decidir sozinho o que fazer. Quer receber um aviso em português. Guarde a condição como resposta lógica e escolha a frase no lugar em que prepara a orientação. Assim a frase pode mudar amanhã sem que a pergunta sobre a quantidade precise mudar também.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    var caixas = 2;
+    var minimo = 3;
+    var pronto:Bool = caixas &gt;= minimo;
+    if (pronto) {
+      Sys.println(&quot;Pode abrir&quot;);
+    } else {
+      Sys.println(&quot;Espere mais caixas&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+Espere mais caixas</pre>
+<p>A palavra if escolhe o caminho tomado quando a condição vale. A palavra else introduz a alternativa para quando ela não vale. Só uma das duas mensagens foi escrita. A mensagem não é o valor da variável: é um texto escolhido com base nele. Escreva no papel as duas respostas possíveis e uma orientação para cada uma. Se mudar a orientação de esperar para aguardar na mesa, nada muda na comparação entre duas caixas e o mínimo de três. Essa separação evita traduzir palavras na parte do programa que deveria apenas decidir.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Algumas pessoas começam todas as fichas escrevendo sim ou não como texto. Isso funciona para imprimir uma frase, mas esconde a diferença entre responder a uma pergunta e apresentar a resposta a alguém. Na tabela, descubra quem será o próximo leitor: outra parte do programa que toma uma decisão ou uma pessoa que precisa receber uma orientação.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: Duas palavras parecidas, papéis diferentes</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>O pedido ainda não saiu.</td><td><code>false</code></td><td>É um valor lógico e pode ser guardado num Bool.</td></tr>
+<tr><td>Aparece a etiqueta “false” numa lista de textos.</td><td><code>&quot;false&quot;</code></td><td>As aspas criam String, mesmo que o interior pareça uma palavra da linguagem.</td></tr>
+<tr><td>Quero a resposta de uma comparação.</td><td><code>cadeiras &gt;= pedido</code></td><td>O resultado da expressão já é um Bool.</td></tr>
+<tr><td>Uma luz sinaliza o contrário de porta fechada.</td><td><code>!portaFechada</code></td><td>Quando você precisa da resposta oposta, sem alterar a informação da porta.</td></tr>
+<tr><td>O público precisa ver uma instrução em português.</td><td><code>if (pronto) ... else ...</code></td><td>Quando já há uma decisão lógica e faltam somente as mensagens destinadas aos dois casos.</td></tr>
+</tbody></table></div>
+<p>Não force uma pergunta com três estados distintos a caber em duas respostas sem antes combinar o significado. Uma ficha sem inspeção pode significar “não conferida”, mas não necessariamente “inspeção reprovada”. Se o balcão precisa distinguir aguardando, aprovado e reprovado, registre essas diferenças em vez de prometer que um único sim ou não explica tudo.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Quando uma condição funciona para o professor e falha para outro aluno, verifique que pergunta foi escrita e quais entradas cada um testou. Um programa que compilou pode ter respondido honestamente a outra pergunta. Já um erro de tipo acontece antes da decisão e não deve ser interpretado como se a condição tivesse dado falso.</p>
 <h3>Usei aspas em true</h3>
 <p>A intenção é marcar que a janela está aberta. As aspas mudaram o tipo do dado.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
   static function main() {
     var aberta:Bool = &quot;true&quot;;
     Sys.println(aberta);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-30 : String should be Bool</pre>
 <p>A mensagem diz que foi encontrada uma String onde se esperava Bool. Retire as aspas: o texto com quatro letras não é o valor lógico verdadeiro.</p>
+<p>Se o rótulo precisa aparecer em inglês ou em português, trate isso como apresentação. Guardar uma sequência de letras para fugir do diagnóstico troca a natureza da informação. A variável que participa das decisões precisa continuar indicando verdadeiro ou falso.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
   static function main() {
     var aberta:Bool = true;
     Sys.println(aberta);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
 true</pre>
 </details>
 <h3>Substituí falso pelo número zero</h3>
 <p>Alguns formulários usam 0 e 1 como códigos. Em Haxe, a atribuição abaixo não converte sozinha o código em um Bool.</p>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
   static function main() {
     var ocupado:Bool = 0;
     Sys.println(ocupado);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
 Main.hx:3: characters 5-26 : Int should be Bool</pre>
 <p>A declaração exige Bool; o zero sem aspas é Int. Se deseja declarar diretamente o estado “não ocupado”, escreva false.</p>
+<p>Um zero é uma quantidade e pode até significar ausência de caixas. Isso não o torna automaticamente a resposta lógica em Haxe. Se a pergunta for se o estoque está vazio, escreva uma comparação entre a quantidade e zero; deixe que a comparação, não o inteiro sozinho, forneça a resposta.</p>
 <details><summary>Ver a correção testada</summary>
-<pre class="file" data-file="Main.hx">class Main {
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
   static function main() {
     var ocupado:Bool = false;
     Sys.println(ocupado);
   }
 }</pre>
-<pre class="term">ana@notebook:~$ haxe -main Main --interp
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
 false</pre>
 </details>
-<p>Estas transcrições usam Haxe 4.3.7 no alvo eval. Código de saída 0 indica sucesso. Quando o compilador recusa o arquivo, a mensagem vem da saída de erro e o código de saída é 1; editar linhas ou espaços pode mudar as posições no diagnóstico.</p>
-<h2 id="exercicios">Confira se você entendeu</h2>
+<h3>Escrevi a resposta começando com maiúscula</h3>
+<p>No início de uma frase em português é natural usar maiúscula. Os valores lógicos no arquivo Haxe, porém, têm grafia própria.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var pronta:Bool = True;
+    Sys.println(pronta);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 23-27 : Unknown identifier : True</pre>
+<p>Observe a palavra destacada no diagnóstico e compare a primeira letra com a declaração corrigida. O compilador não reconheceu a grafia como o valor lógico verdadeiro. Não corrija colocando aspas: isso transformaria a palavra em texto. Mantenha o tipo da variável e use a palavra reservada com letras minúsculas.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var pronta:Bool = true;
+    Sys.println(pronta);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<h3>Usei um limite que exclui o último lugar</h3>
+<p>O balcão aceita exatamente seis pessoas. A condição abaixo diz se a lotação atual ainda cabe na sala, incluindo a última cadeira.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    var pessoas = 6;
+    var lugares = 6;
+    Sys.println(pessoas &lt; lugares);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+false</pre>
+<p>O primeiro programa pergunta se as pessoas são estritamente menos numerosas que os lugares. Isso é falso quando as duas quantidades empatam. A regra do balcão permite empate; escolha a comparação que o inclui. Faça um ensaio com uma pessoa a menos e outra a mais para descobrir de que lado a regra deve mudar de resposta.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    var pessoas = 6;
+    var lugares = 6;
+    Sys.println(pessoas &lt;= lugares);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>A palavra verdadeiro não aparece automaticamente quando uma condição é calculada. Este arquivo guarda a resposta e termina sem escrever uma linha.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var liberada:Bool = 5 &gt;= 3;
+  }
+}</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Silêncio não é a resposta falso. A diferença fica evidente quando a impressão confirma que o valor guardado era verdadeiro. Para investigar sua própria condição, imprima a resposta imediatamente depois da comparação. Só depois procure eventuais problemas na parte que escolhe e apresenta a mensagem para a fila.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var liberada:Bool = 5 &gt;= 3;
+    Sys.println(liberada);
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Uma boa pergunta de revisão é: “verdadeiro a respeito de quê e em que instante?”. Use essa pergunta tanto na declaração quanto no momento de imprimir.</p>
+<dl><dt>Valor lógico</dt><dd>Uma afirmação tem uma das duas respostas admitidas. Não é uma quantidade, uma palavra de apresentação nem uma nota dada ao funcionário.</dd>
+<dt>Comparação</dt><dd>Operação que verifica uma relação entre valores e produz uma resposta lógica. No caso do limite, decidir incluir a igualdade muda o resultado para o empate.</dd>
+<dt>Negação</dt><dd>Operação que produz a resposta contrária. Aplicá-la numa impressão não altera o nome consultado quando não há uma atribuição.</dd>
+<dt>Resposta guardada</dt><dd>Resultado de uma pergunta feita em determinado instante. Se as entradas mudarem, use nova comparação para saber como está a situação agora.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete com o valor lógico que significa “não” para uma lâmpada que ainda não foi ligada.</p><div class="ex-code">var ligada:Bool = <input aria-label="Valor lógico falso" data-answer="false">;</div></div>
 <div class="mc" data-answer="3"><p class="mc-q">Uma comparação guardada ontem é atualizada automaticamente se o número mudar hoje?</p>
 <label><input type="radio" name="revisao-bool"> Sim: todo Bool é uma pergunta contínua.</label>
 <label><input type="radio" name="revisao-bool"> Apenas se o resultado era false.</label>
 <label><input type="radio" name="revisao-bool"> Não: é preciso avaliar a comparação de novo.</label>
 </div>
-<details><summary>Conferir o raciocínio</summary><p>A atribuição guardou a resposta no momento em que a expressão foi executada.</p></details>
-<h2 id="resumo">Resumo</h2>
+<details><summary>Conferir o raciocínio</summary>
+<p>A atribuição guardou a resposta no momento em que a expressão foi executada.</p>
+<p>O compilador não precisa enxergar a palavra sim dentro de uma frase para reconhecer uma condição. As comparações e os valores escritos com a grafia da linguagem já produzem o tipo lógico.</p>
+</details>
+<h3>Escreva a pergunta antes de marcar a resposta</h3>
+<p>Uma escola exige pelo menos dez fichas para abrir a sala. Às oito horas havia dez fichas; depois duas foram canceladas. Uma pessoa guardou na abertura a resposta à pergunta “a sala pode abrir?”. Outra repetiu a comparação no fim da manhã. Sem escrever código, diga o que cada uma deve responder e se alguma delas necessariamente mentiu.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>A primeira pôde responder sim porque o valor exatamente igual ao mínimo já basta. A segunda responde não porque oito está abaixo de dez. Nenhuma precisou mentir: fizeram a mesma pergunta em momentos diferentes. O problema surgiria se alguém colasse a resposta da abertura na porta e dissesse que ela descreve a situação depois dos cancelamentos.</p>
+</details>
+<h3>Experimente: atualizar o aviso do balcão</h3>
+<p>O balcão quer comparar a informação que foi enviada de manhã com a que deveria enviar agora. Preserve a primeira resposta e calcule a segunda só depois da retirada.</p>
+<div class="tryhaxe" data-goal="true&#10;false"><p class="try-task"><strong>Missão:</strong> Havia cinco fichas para um pedido de cinco. Duas fichas saíram. Mostre a resposta antes e a resposta depois, sem alterar a primeira comparação nem escrever os valores lógicos diretamente. A meta é true e depois false.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var fichas = 5;
+    var pedido = 5;
+    var antes = fichas &gt;= pedido;
+    fichas = fichas - 2;
+    Sys.println(antes);
+    Sys.println(antes);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var fichas = 5;
+    var pedido = 5;
+    var antes = fichas &gt;= pedido;
+    fichas = fichas - 2;
+    Sys.println(antes);
+    Sys.println(fichas &gt;= pedido);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O nome antes já contém a resposta antiga. Na segunda impressão, volte a comparar as quantidades agora disponíveis.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+true</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+true
+false</pre>
+<p>Um resultado velho pode ser correto como histórico e incorreto como aviso atual. O relatório só fica claro quando cada impressão consulta a fonte adequada.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
 <p>Bool registra um de dois valores: true ou false. Uma comparação pode produzir esse valor, mas uma resposta guardada não acompanha sozinha as mudanças de suas entradas. Explique por que &quot;false&quot; e false não são intercambiáveis.</p>
+<p>Se uma resposta lógica parecer absurda, leia seu nome como uma frase completa, inspecione a regra na fronteira e procure o momento em que a comparação foi feita. Depois separe o que o programa decidiu do texto usado para anunciar a decisão. Essas perguntas ajudam a consertar um aviso sem mudar acidentalmente a regra do balcão.</p>
 <p>A próxima aula separa outra categoria de dado: String representa texto.</p>
 <p>Para consultar: <a href="https://api.haxe.org/Bool.html">API oficial: Bool</a> (documentação oficial).</p>
-<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div>
-</body></html>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

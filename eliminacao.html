@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eliminação de código não utilizado | Guia Haxe</title>
+<meta name="description" content="Compare os modos de DCE no JavaScript gerado, verifique marcas de código usadas e não usadas e preserve apenas o que precisa continuar disponível."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · COMPILADOR</p><h1>Eliminação de código não utilizado</h1><p class="lead">Um teatro tem duas falas no arquivo: a abertura usada hoje e um recado de reserva que ninguém chama. Para entregar a versão de hoje, o compilador pode deixar de levar o recado? Isso é a mesma coisa que o público não ouvi-lo?</p></header><p>Vamos medir duas coisas no mesmo laboratório: o que o público vê ao executar o programa no Node e o que conseguimos encontrar no JavaScript gerado pelo Haxe 4.3.7. Os dois resultados podem ser diferentes. As missões praticam regras portáteis com o interpretador; a inspeção dos arquivos gerados é uma demonstração separada de compilação.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Nos bastidores há um livro com todas as falas que a companhia preparou. A produção de hoje leva uma versão para o palco. Se uma passagem não participa do espetáculo, o compilador pode conseguir deixá-la fora do produto gerado. Em inglês esse trabalho é chamado de dead code elimination, frequentemente abreviado como DCE. A analogia tem um limite: o compilador não sabe o que a diretora pensa em usar amanhã. Ele decide a partir do programa e das regras que consegue analisar na compilação atual.</p>
+<p>Agora imagine que você está sentado na plateia. O fato de não ter ouvido uma fala não prova que ela não estava no roteiro distribuído. Um ator pode simplesmente não ter chegado a ela. Para o programa há também dois tipos de evidência: executar um arquivo e observar seus avisos, ou inspecionar o arquivo produzido e procurar uma marca escolhida. Se misturar as duas perguntas, uma saída aparentemente convincente pode levar a uma conclusão errada sobre a otimização.</p>
+<p>Vamos usar uma frase de reserva identificável e um arquivo JavaScript gerado para comparar modos. A busca é por um trecho literal do nosso pequeno exemplo, com origem controlada. Não é uma ferramenta geral de auditoria de bibliotecas e não mede sozinha a qualidade de uma distribuição. Antes de cada execução, declare qual observação você quer fazer: saber se uma fala foi exibida, saber se a marca aparece no produto ou saber se outra parte do programa consegue chamar a função.</p>
+</section>
+<section id="passo-1"><h2>1. Estabelecer o que o programa faz sem depender da otimização</h2>
+<p>Comece com um arquivo que tem uma entrada e um método de reserva. O método existe no fonte Haxe e contém uma chamada de registro, mas a entrada não o chama. Faça uma previsão para o público antes de gerar qualquer arquivo. Para essa primeira pergunta, o interpretador basta: queremos conhecer o comportamento do programa de referência. A análise do JavaScript virá depois, sem mudar o enredo entre uma forma e outra.</p>
+<h3>Executar o roteiro de abertura no interpretador</h3>
+<p>Copie o arquivo inteiro para conservar as marcas de linha do rastro. Procure o nome do método de reserva na entrada. Há alguma chamada que faça a execução passar por ele?</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: SALA ABERTA</pre>
+<p>A plateia deste teste viu apenas a abertura. Isso é compatível tanto com uma cópia que contém o método de reserva quanto com uma que o deixou fora. Ainda não produzimos nem examinamos o arquivo JavaScript dessa pergunta.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>-dce</dt><dd>Introduz no comando o modo de eliminação escolhido. É uma opção de preparação do produto, não uma instrução a escrever dentro da função que imprime o aviso.</dd>
+<dt>no, std, full</dt><dd>São os três nomes aceitos na experiência. Desligar a eliminação, aplicá-la à biblioteca padrão ou aplicá-la também ao código próprio não são a mesma política.</dd>
+<dt>MARCA_RESERVA</dt><dd>É uma frase escolhida para a experiência. Como o fonte é pequeno e conhecido, procurar essa marca ajuda a comparar os produtos sem depender da quantidade de linhas geradas.</dd>
+<dt>Node</dt><dd>É quem executa o JavaScript produzido nos testes. Pedir a geração ao Haxe e iniciar o produto no Node são dois momentos diferentes.</dd>
+</dl>
+<p>Desenhe um caminho da entrada até a fala de abertura. Em seguida tente desenhar outro até a reserva usando apenas chamadas que aparecem no fonte. Falta uma ligação. Esse desenho é útil para pensar em alcançabilidade, mas não substitui uma medição do gerador real. Compiladores podem considerar tipos, inicializações e outras regras que não ficam aparentes em um desenho de duas funções.</p>
+</section>
+<section id="passo-2"><h2>2. Gerar dois produtos a partir do mesmo fonte</h2>
+<p>Para fazer uma comparação justa, conserve o arquivo Haxe e use nomes diferentes para os produtos. Se ambos forem escritos no mesmo nome e você só fizer a inspeção no fim, estará olhando a versão mais recente duas vezes. Os dois primeiros comandos deste quadro dizem ao Haxe para preparar JavaScript. Os seguintes perguntam ao sistema de arquivos pela marca em cada produto e só então executam os dois.</p>
+<h3>Confrontar sem DCE e com DCE completa</h3>
+<p>O teste de busca usa grep com correspondência literal no terminal Linux deste laboratório. As palavras de confirmação foram escolhidas no próprio comando para tornar o resultado legível.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js completo.js -dce no
+ana@notebook:~$ haxe -main Main --js reduzido.js -dce full
+ana@notebook:~$ if grep -Fq MARCA_RESERVA completo.js; then echo &quot;Marca presente&quot;; else echo &quot;Marca ausente&quot;; fi
+Marca presente
+ana@notebook:~$ if grep -Fq MARCA_RESERVA reduzido.js; then echo &quot;Marca presente&quot;; else echo &quot;Marca ausente&quot;; fi
+Marca ausente
+ana@notebook:~$ node completo.js
+Main.hx:3: SALA ABERTA
+ana@notebook:~$ node reduzido.js
+Main.hx:3: SALA ABERTA</pre>
+<p>As duas execuções entregaram a mesma abertura. Mesmo assim a busca da marca encontrou uma diferença nos arquivos gerados. Isso fornece duas observações independentes: comportamento preservado neste caso e marca ausente na preparação completa.</p>
+<p>Não trate o texto de confirmação da busca como fala do teatro. Ele foi escrito pela pequena condição do shell que interpreta o sucesso ou a falta de correspondência da procura. O aviso com origem em Main.hx, por sua vez, veio da execução do programa no Node. Saber quem produziu cada linha é importante ao repetir a experiência em outro terminal ou apresentar os números à equipe.</p>
+</section>
+<section id="passo-3"><h2>3. Ler o alcance de cada modo</h2>
+<p>Uma equipe pode querer eliminar partes não utilizadas da biblioteca padrão sem eliminar, com a mesma política, seus próprios métodos de aplicação. O modo chamado std estabelece essa diferença. Não confunda a palavra padrão com a garantia de reduzir todo o seu programa. Neste caso a marca está em uma classe que escrevemos para o teatro; é justamente esse detalhe que torna o exemplo capaz de revelar a distinção entre std e full.</p>
+<h3>Procurar a marca própria quando o modo é std</h3>
+<p>Use o mesmo fonte de antes e mude somente o modo na preparação. Pergunte se a marca pertence às suas classes ou à biblioteca antes de prever o resultado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce std
+ana@notebook:~$ if grep -Fq MARCA_RESERVA programa.js; then echo &quot;Marca presente&quot;; else echo &quot;Marca ausente&quot;; fi
+Marca presente
+ana@notebook:~$ node programa.js
+Main.hx:3: SALA ABERTA</pre>
+<p>A marca própria permaneceu neste teste. Isso não mostra que nenhuma parte de biblioteca foi eliminada; a nossa busca não mediu a biblioteca. O programa ainda não chamou a reserva, portanto a execução não apresentou a frase da marca.</p>
+<h3>Criar uma chamada real e testar a mesma política</h3>
+<p>Agora a entrada chama o método de reserva. A palavra de busca e o modo completo continuam iguais. Só a ligação entre as partes do programa mudou.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    reserva();
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce full
+ana@notebook:~$ if grep -Fq MARCA_RESERVA programa.js; then echo &quot;Marca presente&quot;; else echo &quot;Marca ausente&quot;; fi
+Marca presente
+ana@notebook:~$ node programa.js
+Main.hx:6: MARCA_RESERVA</pre>
+<p>A marca que antes estava ausente aparece e é executada. O modo completo não significa remover todos os métodos com um certo nome; o uso demonstrável mudou o conjunto que precisou ir para o produto.</p>
+<h3>Experimente: usar a fala no caminho real</h3>
+<div class="tryhaxe" data-goal="Main.hx:6: MARCA_RESERVA">
+<p class="try-task"><strong>Missão:</strong> Prática portátil no interpretador. O método de reserva só deve anunciar a fala quando a entrada o chama. Troque o corpo da entrada para chamar o método em vez de anunciar a abertura. A caixa não inspeciona arquivos JavaScript.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    reserva();
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A meta observa a execução, não a remoção. Faça a ligação que faltava no roteiro para o rastro vir da linha do método.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Preservar uma parte necessária além do caminho visível</h2>
+<p>Uma integração pode localizar uma função pelo nome em execução, em vez de usar uma chamada direta fácil de acompanhar no código tipado. Nesse caso o compilador pode não enxergar todas as ligações que importam ao produto. Uma marca como keep permite indicar que um campo precisa permanecer. Ela deve responder a uma necessidade concreta. Conservar indiscriminadamente tudo pode anular boa parte do propósito da política de eliminação.</p>
+<h3>Conservar o método de reserva por uma indicação explícita</h3>
+<p>A anotação aparece no método específico. A entrada voltou a dizer apenas a fala da abertura. Compare a pergunta sobre presença com a pergunta sobre o que a plateia ouviu.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  @:keep public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce full
+ana@notebook:~$ if grep -Fq MARCA_RESERVA programa.js; then echo &quot;Marca presente&quot;; else echo &quot;Marca ausente&quot;; fi
+Marca presente
+ana@notebook:~$ node programa.js
+Main.hx:3: SALA ABERTA</pre>
+<p>A marca foi encontrada com a eliminação completa ativa, mas a reserva não foi executada. Preservar um campo no produto não é ordenar ao programa que o invoque. Essa separação costuma ser o ponto mais importante ao lidar com integrações.</p>
+<h3>Chamar por nome um método mantido deliberadamente</h3>
+<p>Este é um exemplo pequeno de procura por nome com uma marca de preservação. Não é preciso decorar a API de reflexão agora; observe onde o nome está num texto e onde o campo recebeu a indicação para continuar disponível.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var acao = Reflect.field(Main, &quot;reserva&quot;);
+    if (acao != null) Reflect.callMethod(Main, acao, []);
+  }
+  @:keep public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce full
+ana@notebook:~$ node programa.js
+Main.hx:7: MARCA_RESERVA</pre>
+<p>A chamada encontrada em execução produziu o aviso. Não extrapole a partir daqui que qualquer busca por texto seja sempre detectada ou sempre ignorada pelo compilador. A integração que depende desse efeito precisa ter seus próprios testes de produto.</p>
+<p>Quando alguém pedir para marcar uma classe inteira, pergunte se o requisito envolve todos os campos ou um conjunto pequeno e conhecido. Documente o motivo da preservação ao lado da integração. Uma dependência real do produto merece proteção; um campo que ninguém sabe por que continua presente merece investigação, não uma regra global copiada sem contexto.</p>
+</section>
+<section id="passo-5"><h2>5. Definir o que uma comparação de produtos prova</h2>
+<p>A equipe quer registrar a experiência de modo que possa repeti-la depois. Escreva a versão do Haxe, o alvo, o modo, a fonte usada e o nome do produto. Mantenha pelo menos uma prova de comportamento observável e uma prova sobre a parte que precisava ser mantida ou removida. Só contar bytes é insuficiente: duas versões de tamanho parecido podem conter coisas diferentes, e uma diferença de tamanho também pode vir de outras opções do gerador.</p>
+<h3>Um produto válido que não anuncia fala alguma</h3>
+<p>A entrada agora está vazia de propósito. A geração e a execução ficam silenciosas; a terceira ação é uma pergunta separada sobre o arquivo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {}
+  public static function reserva() { trace(&quot;MARCA_RESERVA&quot;); }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce full
+ana@notebook:~$ node programa.js
+ana@notebook:~$ if grep -Fq MARCA_RESERVA programa.js; then echo &quot;Marca presente&quot;; else echo &quot;Marca ausente&quot;; fi
+Marca ausente</pre>
+<p>A falta de recado não significa que a compilação falhou nem que não se gerou arquivo. O Node conseguiu executar o produto. Para explicar a ausência da marca, compare o caso com o modo desligado e a mesma entrada, em vez de usar apenas o silêncio como argumento.</p>
+<h3>Experimente: distinguir fala ativa de fala de reserva</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: Reserva">
+<p class="try-task"><strong>Missão:</strong> Prática portátil: uma variável lógica seleciona a fala da abertura, mas a equipe quer testar a fala alternativa. Preserve a função e mude a seleção na entrada. O rastro da meta é o observado no interpretador, não um teste de tamanho do produto.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var reserva = false;
+    trace(reserva ? &quot;Reserva&quot; : &quot;Abertura&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var reserva = true;
+    trace(reserva ? &quot;Reserva&quot; : &quot;Abertura&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A comparação de comportamento começa por conseguir acionar a parte desejada. A caixa não tenta transformar ausência de execução em prova de eliminação.</p>
+</details>
+<p>Use marcas e caminhos fictícios em experimentos de inspeção. Remover uma marca deste pequeno programa não torna um produto adequado para esconder segredos. Tudo que precisar ser entregue ao consumidor deve ser tratado como parte potencialmente observável da distribuição. O objetivo aqui é entender dependências e eliminar código dispensável, não usar DCE como controle de acesso.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Manter sem DCE o código de um ensaio comparativo.</td><td>Gere um produto com o modo no indicado explicitamente.</td><td>Compare com o mesmo fonte e o mesmo alvo; não tire conclusões só pela lista de avisos executados.</td></tr><tr><td>Aplicar a política à biblioteca padrão.</td><td>Escolha std quando esse for o alcance desejado.</td><td>Um marcador escrito no código próprio não mede sozinho o que ocorreu nas bibliotecas.</td></tr><tr><td>Pedir a eliminação também nas classes da aplicação.</td><td>Use full e teste comportamento e integrações.</td><td>Partes alcançadas por uma chamada real podem continuar no produto.</td></tr><tr><td>Conservar um campo exigido fora de uma ligação comum.</td><td>Marque o campo necessário e teste sua utilização no produto final.</td><td>A presença garantida não manda executar o método nem substitui o teste correto de integração.</td></tr></tbody></table></div>
+<p>Ao revisar uma comparação, exija que a fonte seja identificável e que os produtos não tenham sido sobrescritos antes da inspeção. Se a equipe alterar a entrada, o modo e o alvo na mesma tentativa, uma mudança observada terá várias explicações possíveis. Uma experiência pequena com uma única diferença costuma ensinar mais que um relatório de tamanhos sem contexto.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Escrever um modo que o compilador não conhece</h3>
+<p>O fonte funciona no interpretador. O problema deste teste está na opção de compilação que deveria selecionar o alcance da eliminação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce absurdo
+Error: : Invalid DCE mode, expected std | full | no.</pre>
+<p>Use um dos três nomes aceitos e repita a preparação. Não altere a fala de abertura para corrigir uma opção da ferramenta. O primeiro conjunto de produtos já demonstra os modos válidos.</p>
+<h3>Selecionar uma classe de entrada inexistente</h3>
+<p>A opção de DCE agora é válida. O comando, porém, pede uma classe que não está neste exemplo. O compilador precisa de uma entrada real para preparar este programa.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Palco --js programa.js -dce full
+Type not found : Palco</pre>
+<p>Volte à classe Main usada nas comparações. Uma classe que não foi localizada não é uma peça que a eliminação removeu depois da geração; aqui a compilação já encontrou um problema antes desse resultado.</p>
+<h3>Chamar um método que o modelo não declarou</h3>
+<p>A entrada tenta uma chamada direta mal escrita. Não confunda esse diagnóstico de nome com uma integração que só descobriria um campo ausente enquanto o produto estivesse executando.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    reservaExtra();
+  }
+  public static function reserva() {
+    trace(&quot;MARCA_RESERVA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js programa.js -dce full
+Main.hx:3: characters 5-17 : Unknown identifier : reservaExtra</pre>
+<p>Use a grafia da função realmente declarada. A experiência que chama reserva diretamente mostra o fonte corrigido e sua saída. DCE não é um conserto para chamadas inválidas da aplicação.</p>
+<p>Se nenhuma frase aparecer após uma preparação bem-sucedida, confirme qual comando você realmente fez. A geração de JavaScript pode terminar sem texto; ainda é necessário executar o produto para observar o programa. Se até a execução ficar silenciosa, confira a entrada vazia do quinto passo. Para uma pergunta sobre presença no arquivo, use uma observação do arquivo; para uma pergunta sobre alcance em execução, use um teste que percorra o caminho.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual é a pergunta do experimento?</td><td>Separe fonte escrito, produto gerado e falas realmente executadas.</td><td>O mesmo silêncio pode ter explicações diferentes nessas três camadas.</td></tr><tr><td>De qual classe é a marca testada?</td><td>Veja se a marca pertence ao código próprio ou à biblioteca.</td><td>Essa diferença importa quando comparar o alcance do modo std com o do modo completo.</td></tr><tr><td>O que exige preservação explícita?</td><td>Documente integrações que dependem de nomes e uso em execução.</td><td>Teste o produto entregue, não apenas a presença da declaração no fonte Haxe.</td></tr><tr><td>Um tamanho menor comprova que está tudo certo?</td><td>Não; valide também comportamento e partes necessárias.</td><td>Uma economia de bytes não justifica remover uma função de que o consumidor depende.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o modo que aplica DCE também ao código próprio do exemplo.</p>
+<div class="ex-code">-dce <input aria-label="Complete o modo que aplica DCE também ao código próprio do exemplo." data-answer="full"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O recado de reserva não apareceu no terminal. Isso prova que o código correspondente foi removido do arquivo gerado?</p><label><input type="radio" name="revisao-eliminacao"> Sim, se o programa terminou sem erro.</label>
+<label><input type="radio" name="revisao-eliminacao"> Não. Um método pode estar presente mas não ter sido chamado.</label>
+<label><input type="radio" name="revisao-eliminacao"> Sim, sempre que o alvo for JavaScript.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Execução e presença no produto gerado são observações distintas. É preciso verificar a evidência apropriada para cada pergunta.</p>
+</details>
+<h3>Mesma apresentação, arquivos diferentes</h3>
+<p>Os produtos com eliminação desligada e completa imprimem a mesma abertura. Uma pessoa conclui que os arquivos gerados são iguais. Como demonstrar a diferença sem depender de uma contagem de linhas ruidosa?</p>
+<details><summary>Comparar o raciocínio</summary><p>Use o fonte controlado da aula e procure uma marca que pertença apenas ao campo de reserva. Registre a presença em cada produto e volte a executar a abertura. As duas medições respondem a perguntas distintas e podem perfeitamente ter resultados diferentes.</p>
+</details>
+<h3>O método conservado não falou</h3>
+<p>Uma integração precisa manter um nome disponível, então a equipe acrescentou uma marca de preservação. Ao rodar a entrada normal, nada do método reservado foi mostrado. Isso invalida a indicação?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não. A indicação mantém o campo; a execução requer uma chamada. Examine a presença no produto e faça um segundo teste que use o mecanismo de integração real. Só a combinação dessas observações verifica o requisito completo.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>DCE é a eliminação de código que o compilador considera desnecessário para o programa gerado. Escolha o modo pelo projeto e confira tanto o comportamento quanto a presença de partes que uma integração precisa alcançar.</p>
+<p>DCE se entende melhor como uma pergunta sobre um produto gerado a partir de um programa específico. Preserve a referência de comportamento, altere uma escolha por vez e examine aquilo que o seu projeto precisa continuar entregando. O estudo do alvo JavaScript a seguir reaproveita a distinção entre gerar e executar.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/cr-dce.html">Dead Code Elimination no manual</a>, <a href="https://haxe.org/manual/cr-metadata.html">Metadados do compilador</a>, <a href="https://haxe.org/manual/compiler-usage.html">Opções da linha de comando</a>.</p>
+<p>Na próxima aula você vai gerar JavaScript e executar com Node como objetivo principal. Aqui esse alvo foi escolhido para permitir inspecionar um arquivo textual conhecido.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

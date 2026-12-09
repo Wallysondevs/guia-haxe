@@ -1,0 +1,541 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Declarar e implementar interfaces | Guia Haxe</title><meta name="description" content="Um painel precisa mostrar a mesa de um cliente ou indicar o balcão de retirada. Como pedir uma linha de texto dos dois sem obrigar mesas e caixas a pertencer à mesma família?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Declarar e implementar interfaces</h1><p class="lead">Um painel precisa mostrar a mesa de um cliente ou indicar o balcão de retirada. Como pedir uma linha de texto dos dois sem obrigar mesas e caixas a pertencer à mesma família?</p></header><p>Você vai definir um conjunto de operações exigidas, escrever classes que atendem a essa descrição e usar os objetos pelo tipo comum. No fim, vai distinguir o que o painel pode pedir daquilo que só uma implementação específica conhece.</p><section><h2 id="ideia">A ideia</h2><p>O painel tem uma tarefa pequena: pedir uma linha legível e exibi-la. Para a mesa quatro, a linha precisa incluir o número. Para o balcão de retirada, basta uma palavra. Essas duas classes não precisam guardar os mesmos campos. O que interessa ao painel é que ambas possam fornecer um texto quando ele fizer a mesma pergunta.</p>
+<p>Uma interface declara essa exigência. Ela nomeia a operação e especifica os dados que entram e o valor que sai. Nestes exemplos, ela não monta palavra alguma. Cada classe que diz implementar a interface tem de fornecer uma operação compatível. O compilador pode então permitir que o painel use objetos diferentes pelo tipo da interface.</p>
+<p>Para planejar o exemplo, escreva duas listas no papel. Na primeira, coloque o que o painel pede de qualquer objeto. Na segunda, coloque os detalhes de cada fornecedor, como o número de mesa. Se o painel começar a exigir todos os detalhes específicos das classes, não poderá mais fazer o mesmo pedido sem distingui-las. A descrição comum precisa ser suficiente para a tarefa e não maior que ela.</p><p>Para reproduzir um terminal, salve o exemplo completo em <strong>Main.hx</strong>. O nome começa com maiúscula. Digite o que vem depois do cifrão: <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa o programa. Troque o conteúdo para experimentar o próximo bloco. As caixas de prática têm seu próprio código inicial.</p></section><section><h2 id="passo-1">1. Especificar a linha que todo letreiro oferece</h2><p>Leia primeiro o trecho que começa com a palavra de interface. Ele exige uma função sem argumentos que devolve texto. Depois localize a classe da mesa e a classe da retirada. Cada uma diz que implementa a interface. Confira o mesmo nome de método e o mesmo resultado declarado nas duas, ainda que os corpos sejam diferentes.</p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(4);
+    var b:Letreiro = new Caixa();
+    Sys.println(a.linha());
+    Sys.println(b.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre><dl class="anatomy"><dt><code>interface Letreiro</code></dt><dd>Define o tipo que o painel pode receber. A declaração contém a forma da pergunta, sem construir mesa nem caixa.</dd><dt><code>function linha():String</code></dt><dd>A operação não pede argumentos e precisa devolver texto. Uma classe que devolver um inteiro não cumpre essa exigência.</dd><dt><code>implements Letreiro</code></dt><dd>A classe declara que atende à interface. O compilador confere se os membros exigidos foram implementados com a forma compatível.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 4
+retirada</pre><p>A entrada cria dois objetos concretos e os guarda em variáveis do tipo comum. A mesa responde com seu número. A caixa responde com a palavra de retirada. Nenhuma instância foi construída a partir da própria interface; foram as classes que forneceram os objetos e as respostas reais.</p><h3>Agora mude uma coisa</h3><p>Troque somente o número passado à construção da mesa. Deixe a interface e as operações públicas exatamente como estavam. Faça sua previsão com duas linhas: uma depende do argumento novo, a outra vem de uma classe cuja resposta não usa número de mesa.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(10);
+    var b:Letreiro = new Caixa();
+    Sys.println(a.linha());
+    Sys.println(b.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 10
+retirada</pre><p>A primeira linha passou a incluir dez e a segunda continuou igual. O contrato não ditava um texto fixo; ele exigia que a operação entregasse um texto. A variação de conteúdo é justamente o motivo para deixar o trabalho concreto dentro de cada implementação.</p></section><section><h2 id="passo-2">2. Escrever uma função que aceita o tipo comum</h2><p>O próximo arquivo inclui a função do painel. O parâmetro não pede uma mesa específica. Ele pede algo que atenda à interface. Observe a única chamada feita no corpo da função e verifique se ela exige algum detalhe que a interface não ofereça.</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    Painel.escrever(new Mesa(7));
+    Painel.escrever(new Caixa());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}
+
+class Painel {
+  public static function escrever(v:Letreiro):Void { Sys.println(v.linha()); }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 7
+retirada</pre><p>Duas chamadas à mesma função escrevem duas respostas. Na primeira foi entregue uma mesa. Na segunda foi entregue uma caixa. A função do painel não precisou ter uma versão para cada classe nem recebeu o número de mesa separadamente. Ela deixou o objeto fornecido decidir o texto de sua linha.</p><h3>Agora mude uma coisa</h3><p>Agora entregue outra mesa à segunda chamada em vez de uma caixa. A primeira continua recebendo a mesa sete. Confira se a função está realmente usando seu parâmetro em cada chamada ou se a segunda linha pareceria estar presa ao primeiro objeto.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    Painel.escrever(new Mesa(7));
+    Painel.escrever(new Mesa(2));
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}
+
+class Painel {
+  public static function escrever(v:Letreiro):Void { Sys.println(v.linha()); }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 7
+mesa 2</pre><p>A segunda linha passa a corresponder à mesa dois. A variável do parâmetro recebe o objeto entregue naquela chamada. O tipo comum permite variar os fornecedores; não exige que todos produzam resultados diferentes nem que usem uma classe distinta em cada posição.</p><div class="tryhaxe" data-goal="mesa 5"><p class="try-task"><strong>Experimente: Exibir a mesa cinco.</strong> A referência de letreiro começa apontando para a caixa. Forneça a implementação de mesa com o número apropriado e mantenha a chamada comum.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Caixa();
+    Sys.println(a.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(5);
+    Sys.println(a.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre></div><details><summary>Uma pista</summary><p>Não escreva a resposta pronta na impressão. O texto deve sair do método da mesa criada.</p></details></section><section><h2 id="passo-3">3. Percorrer uma fila de implementações</h2><p>O array tem como tipo de elemento a interface. Ele começa com uma retirada, seguida por uma mesa. No laço, observe que o código não tenta consultar o número da mesa. O único pedido vale para todo elemento que pode entrar nessa fila.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var fila:Array&lt;Letreiro&gt; = [new Caixa(), new Mesa(3)];
+    for (v in fila) Sys.println(v.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+retirada
+mesa 3</pre><p>A ordem de saída é a ordem dos elementos. O letreiro de retirada não precisou inventar um número para caber na coleção. Já a mesa utiliza seu número internamente para formar o texto que a interface promete. Compare a simplicidade do laço com a informação que só uma classe precisa guardar.</p><h3>Agora mude uma coisa</h3><p>Coloque uma mesa primeiro, uma caixa em seguida e outra mesa com a mesma numeração no fim. Antes de executar, decida se a lista deve eliminar uma entrada só porque sua linha se parece com a de outra mesa. Não há instrução de remoção ou agrupamento.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var fila:Array&lt;Letreiro&gt; = [new Mesa(3), new Caixa(), new Mesa(3)];
+    for (v in fila) Sys.println(v.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 3
+retirada
+mesa 3</pre><p>O texto da mesa aparece duas vezes. A possibilidade de usar vários tipos no mesmo array não altera seu comportamento de sequência nem transforma o texto em chave única. Quando a ordem ou a repetição for relevante para o painel, trate isso na montagem da fila.</p></section><section><h2 id="passo-4">4. Oferecer duas interfaces no mesmo objeto</h2><p>Uma porta pode informar uma linha para a tela e um número para a lista de controle. O arquivo declara dois conjuntos de exigências independentes. A classe da porta implementa ambos. Há uma construção só, seguida de duas referências com tipos diferentes. Observe qual operação cada referência permite pedir.</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Porta();
+    var comoTexto:Letreiro = p;
+    var comoNumero:Numerado = p;
+    Sys.println(comoTexto.linha());
+    Sys.println(comoNumero.id());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+interface Numerado {
+  function id():Int;
+}
+
+class Porta implements Letreiro implements Numerado {
+  public function new() {}
+  public function linha():String { return &quot;portão&quot;; }
+  public function id():Int { return 8; }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+portão
+8</pre><p>Uma consulta produz o texto do portão; a outra produz oito. O segundo número não foi extraído da palavra que aparece na primeira linha. Há operações independentes implementadas na mesma classe. Um consumidor pode depender só de texto, enquanto outro consumidor trabalha só com um identificador.</p><h3>Agora mude uma coisa</h3><p>Mude o inteiro devolvido pela operação de identidade, mantendo o corpo de texto intacto. Se a interface de letreiro incluísse por si só a impressão do número, a primeira linha poderia mudar junto. Veja se isso acontece nesta implementação concreta.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Porta();
+    var comoTexto:Letreiro = p;
+    var comoNumero:Numerado = p;
+    Sys.println(comoTexto.linha());
+    Sys.println(comoNumero.id());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+interface Numerado {
+  function id():Int;
+}
+
+class Porta implements Letreiro implements Numerado {
+  public function new() {}
+  public function linha():String { return &quot;portão&quot;; }
+  public function id():Int { return 12; }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+portão
+12</pre><p>O número passou a doze. A palavra permaneceu a mesma. Isso ajuda a evitar uma interface única e enorme para todo uso imaginável. Defina operações juntas quando os consumidores realmente precisam delas juntas; a classe concreta pode atender mais de um grupo de necessidades.</p></section><section><h2 id="passo-5">5. Estender uma descrição já existente</h2><p>O último exemplo exige de um letreiro de fila tanto a linha comum quanto a ordem de atendimento. A interface especializada estende a interface original e acrescenta uma consulta que devolve inteiro. A classe que assume a descrição maior precisa atender a ambas.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var f:LetreiroComOrdem = new Fila();
+    Sys.println(f.linha());
+    Sys.println(f.ordem());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+interface LetreiroComOrdem extends Letreiro {
+  function ordem():Int;
+}
+
+class Fila implements LetreiroComOrdem {
+  public function new() {}
+  public function linha():String { return &quot;triagem&quot;; }
+  public function ordem():Int { return 2; }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+triagem
+2</pre><p>O texto da triagem e a posição dois aparecem em linhas distintas. Observe que a interface derivada não repetiu a declaração da consulta de texto. Ela aproveitou a exigência já existente. Isso não fez surgir uma implementação pronta; a classe da fila continua escrevendo seus dois métodos.</p><h3>Agora mude uma coisa</h3><p>Troque o número de ordem para um e mantenha a linha de texto. Pense nos dois usuários da informação: o painel de mensagens ainda verá a mesma palavra e a lista de prioridades receberá outro inteiro. A mesma instância pode atender aos dois pedidos previstos.</p><details><summary>Ver o arquivo completo desta variação</summary><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var f:LetreiroComOrdem = new Fila();
+    Sys.println(f.linha());
+    Sys.println(f.ordem());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+interface LetreiroComOrdem extends Letreiro {
+  function ordem():Int;
+}
+
+class Fila implements LetreiroComOrdem {
+  public function new() {}
+  public function linha():String { return &quot;triagem&quot;; }
+  public function ordem():Int { return 1; }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+triagem
+1</pre><p>Os resultados mostram exatamente essa separação. Se uma tela só precisa da linha, ela pode ser escrita contra a descrição mais simples. Se também precisa da ordem, deve pedir a descrição que a inclui em vez de presumir que qualquer letreiro terá esse dado.</p><div class="tryhaxe" data-goal="portão&#10;8"><p class="try-task"><strong>Experimente: Consultar as duas capacidades da porta.</strong> O inicial já mostra a palavra do portão. Faça aparecer também o número oito na segunda linha com a operação numérica da mesma porta.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Porta();
+    Sys.println(p.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+interface Numerado {
+  function id():Int;
+}
+
+class Porta implements Letreiro implements Numerado {
+  public function new() {}
+  public function linha():String { return &quot;portão&quot;; }
+  public function id():Int { return 8; }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var p = new Porta();
+    Sys.println(p.linha());
+    Sys.println(p.id());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+interface Numerado {
+  function id():Int;
+}
+
+class Porta implements Letreiro implements Numerado {
+  public function new() {}
+  public function linha():String { return &quot;portão&quot;; }
+  public function id():Int { return 8; }
+}</pre></div><details><summary>Uma pista</summary><p>O objeto concreto atende às duas interfaces. Use a consulta apropriada depois da linha de texto.</p></details></section><section><h2 id="formas">Formas diferentes de fazer</h2><p>Comece pelo pedido do consumidor. Se ele precisa apenas de uma linha, basta o tipo da interface simples. Se uma oficina precisa configurar especificamente a mesa, aí o tipo concreto pode fazer sentido. Se duas famílias de consumidores pedem coisas diferentes ao mesmo objeto, separe as exigências que são realmente independentes.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Imprimir mensagens de objetos diferentes</td><td>Receber o parâmetro pela interface de letreiro</td><td>O corpo da função usa apenas a operação comum e não depende dos campos de cada classe.</td></tr><tr><td>Manipular um detalhe próprio da mesa</td><td>Guardar uma referência de mesa naquele trecho</td><td>O compilador não promete esse detalhe quando a referência foi declarada pelo tipo comum.</td></tr><tr><td>Exigir texto e posição na própria fila</td><td>Estender a descrição comum com a operação adicional</td><td>O consumidor que precisa das duas informações pode pedir a interface especializada.</td></tr></tbody></table></div><h3>O mesmo programa em arquivos separados</h3><p>Neste exercício o contrato, a mesa, a caixa e a entrada passam a ter arquivos próprios. Abra primeiro o contrato e confira a assinatura. Depois compare os dois arquivos de implementação sem consultar a entrada: cada classe consegue produzir uma linha do tipo exigido? Finalmente veja como o programa principal as usa sem escolher seus detalhes.</p><p>Crie uma pasta de exercício e use um arquivo para cada nome abaixo. Não mantenha ali outra cópia da classe de entrada. Rode o comando dentro dessa pasta. Os arquivos ficam lado a lado; neste exemplo nenhum deles declara um pacote. O terminal foi conferido com essa organização, além da versão de arquivo único do primeiro passo.</p><details><summary>Main.hx</summary><pre class="file" data-exemplo="mult" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(4);
+    var b:Letreiro = new Caixa();
+    Sys.println(a.linha());
+    Sys.println(b.linha());
+  }
+}</pre></details><details><summary>Letreiro.hx</summary><pre class="file" data-exemplo="mult" data-file="Letreiro.hx">interface Letreiro {
+  function linha():String;
+}</pre></details><details><summary>Mesa.hx</summary><pre class="file" data-exemplo="mult" data-file="Mesa.hx">class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre></details><details><summary>Caixa.hx</summary><pre class="file" data-exemplo="mult" data-file="Caixa.hx">class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre></details><pre class="term" data-exemplo="mult" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 4
+retirada</pre><p>O teste modular produziu as duas linhas da primeira experiência. Ao separar uma classe, preserve a declaração de implementação junto com ela. Copiar só o corpo da função para outro arquivo não basta para representar a relação mostrada aqui.</p></section><section><h2 id="erros">Quando dá errado</h2><p>Estes três programas foram recusados pelo Haxe antes de começar a execução. Quando houver mais de uma linha no diagnóstico, procure primeiro a linha que nomeia o problema. As posições citadas pertencem a estes arquivos. Clique na correção e compare fonte e saída antes de editar.</p><h3>Declarar a implementação e esquecer a operação</h3><p>A classe afirma implementar o letreiro, mas só oferece uma construção. O compilador informa qual campo requerido está faltando. A ausência é detectada mesmo sem uma chamada externa à função de texto. É a própria declaração de implementação que estabelece a obrigação.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var m = new Mesa();
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public function new() {}
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:11: characters 7-11 : Field linha needed by Letreiro is missing</pre><p>A correção fornece a operação exigida e usa uma mesa concreta para observar a resposta. Revise a assinatura ao implementá-la. Criar uma função com nome parecido mas com outro objetivo não atende automaticamente ao contrato original.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Mesa(1).linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 1</pre></details><h3>Devolver um inteiro em vez do texto prometido</h3><p>O método tem o nome esperado, porém a placa devolve um inteiro. O diagnóstico compara a forma encontrada com a forma requerida e aponta onde a interface foi definida. O algarismo que apareceria na tela pode parecer igual, mas número e texto são tipos diferentes.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Placa().linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Placa implements Letreiro {
+  public function new() {}
+  public function linha():Int { return 3; }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:13: characters 19-24 : Field linha has different type than in Letreiro
+Main.hx:8: characters 3-27 : ... Interface field is defined here
+Main.hx:13: characters 19-24 : ... error: Int should be String
+Main.hx:13: characters 19-24 : ... have: (...) -&gt; Int
+Main.hx:13: characters 19-24 : ... want: (...) -&gt; String</pre><p>A correção devolve o texto que representa três. A interface continua prometendo texto a todos os seus consumidores. Se uma segunda função precisar de aritmética, declare separadamente o pedido numérico em vez de quebrar a promessa feita à tela.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(new Placa().linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Placa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;3&quot;; }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre></details><h3>Pedir o número da mesa pela interface genérica</h3><p>O objeto usado é realmente uma mesa e possui o campo de número. A expressão, porém, parte de uma variável declarada como letreiro. Uma caixa também caberia nesse tipo e não oferece número de mesa. O compilador indica o membro que a descrição comum não garante.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(4);
+    Sys.println(a.numero);
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 19-25 : Letreiro has no field numero</pre><p>A solução usa uma referência concreta onde a numeração é de fato necessária. Para uma tela que só apresenta a linha, use a operação comum e evite depender da organização interna de uma das classes. Corrija o pedido conforme a necessidade real.</p><details><summary>Ver a correção executada no laboratório</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var a = new Mesa(4);
+    Sys.println(a.numero);
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4</pre></details><h3>Quando não aparece nada</h3><p>A mesa já foi construída e a linha foi calculada e guardada. A ausência de uma impressão explica o terminal sem texto. Não há mensagem dizendo que a interface impediu a chamada. Compare a finalidade de devolver um texto com a ação de escrever esse texto.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(9);
+    var texto = a.linha();
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>O segundo arquivo manda imprimir a variável que já recebeu a linha da mesa. Não foi necessário mudar a interface para que ela mesma cuidasse da saída. Manter as duas tarefas separadas permite ao painel escolher se apresenta, guarda ou encaminha o texto.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(9);
+    var texto = a.linha();
+    Sys.println(texto);
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 9</pre></section><section><h2 id="ref">Referência rápida</h2><dl><dt>Interface</dt><dd>Descreve as operações que podem ser pedidas pelo tipo comum. Não construa uma mesa apenas lendo essa descrição: a classe concreta fornece o objeto.</dd><dt>Implementação</dt><dd>A classe precisa atender aos nomes, parâmetros e tipos de resultado exigidos. O compilador verifica a declaração dessa relação.</dd><dt>Referência pela interface</dt><dd>Permite os pedidos declarados naquele tipo. Informações extras da classe concreta não ficam automaticamente acessíveis.</dd><dt>Descrição estendida</dt><dd>Uma interface pode incluir exigências de outra e acrescentar novas. A classe precisa atender ao conjunto resultante.</dd></dl></section><section><h2 id="ex">Exercícios</h2><h3>Conferir a numeração das linhas exibidas</h3><p>Cada ensaio constrói uma mesa e a trata como letreiro. Apenas o inteiro fornecido ao construtor muda. Compare a coluna de entrada com a parte escrita depois da palavra da mesa. A função que imprime não recebe esse inteiro diretamente: ela precisa obter o texto do objeto.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var p:Letreiro = new Mesa(0);
+    Sys.println(p.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>mesa 0</code></td><td>Até o inteiro zero é convertido em parte do texto. O exemplo não declarou uma regra de validação que proíba esta numeração.</td></tr><tr><td><code>1</code></td><td><code>mesa 1</code></td><td>Na primeira mesa positiva muda apenas o sufixo. O painel continua pedindo texto, e não uma operação aritmética.</td></tr><tr><td><code>2</code></td><td><code>mesa 2</code></td><td>Dois permite conferir o mesmo resultado visto na variação do segundo passo, agora sem a função auxiliar de painel.</td></tr><tr><td><code>5</code></td><td><code>mesa 5</code></td><td>Este caso é uma boa entrada para testar se alguém escreveu uma palavra fixa na implementação e esqueceu de acrescentar o campo.</td></tr><tr><td><code>8</code></td><td><code>mesa 8</code></td><td>A entrada oito também é um número usado no exemplo da porta, mas o letreiro da mesa segue sua própria implementação.</td></tr><tr><td><code>12</code></td><td><code>mesa 12</code></td><td>Com doze aparecem dois algarismos no texto. O contrato não prometia um comprimento fixo para a linha exibida.</td></tr></tbody></table></div><p>Escolha duas linhas e descreva o que ficou estável. O prefixo vem da implementação da mesa, não de uma regra da interface para todos os letreiros. A caixa do primeiro passo é um contraexemplo imediato se alguém sugerir que todas as respostas deveriam iniciar pela mesma palavra.</p><div class="exercise"><p>Complete a declaração da mesa que atende à interface.</p><div class="ex-code">class Mesa <input aria-label="Complete a instrução" data-answer="implements"> Letreiro</div></div><div class="mc" data-answer="2"><p class="mc-q">Se o parâmetro só promete um letreiro, qual pedido está garantido?</p><label><input type="radio" name="q-interfaces">Consultar o número de qualquer mesa.</label><label><input type="radio" name="q-interfaces">Obter uma linha de texto pela operação declarada.</label><label><input type="radio" name="q-interfaces">Descobrir uma posição de fila em toda caixa.</label></div><details><summary>Conferir o raciocínio</summary><p>Observe os três objetos da aula. Todos os que atendem à interface simples fornecem texto, mas só alguns expõem um número de mesa ou uma posição. A função comum precisa se limitar ao que pode pedir de todos.</p></details><h3>Trocar quem fornece a próxima mensagem</h3><p>A mesma variável guarda primeiro uma mesa e depois uma caixa. A impressão ocorre uma vez antes da nova atribuição e uma vez depois dela. Preveja o texto em cada instante sem imaginar uma modificação da classe de mesa.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var a:Letreiro = new Mesa(2);
+    Sys.println(a.linha());
+    a = new Caixa();
+    Sys.println(a.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+mesa 2
+retirada</pre><p>A primeira linha continua sendo a mensagem produzida pela mesa. A segunda vem de outro objeto atribuído à variável. A atribuição não transformou a mesa em caixa: ela mudou qual objeto forneceria o próximo atendimento ao pedido de texto.</p><div class="tryhaxe" data-goal="mesa 2&#10;retirada"><p class="try-task"><strong>Experimente: Organizar a fila de mensagens.</strong> Faça a fila mostrar primeiro a mesa dois e depois a retirada. Preserve o laço que pede uma linha a cada elemento.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var fila:Array&lt;Letreiro&gt; = [new Caixa()];
+    for (v in fila) Sys.println(v.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var fila:Array&lt;Letreiro&gt; = [new Mesa(2), new Caixa()];
+    for (v in fila) Sys.println(v.linha());
+  }
+}
+
+interface Letreiro {
+  function linha():String;
+}
+
+class Mesa implements Letreiro {
+  public var numero:Int;
+  public function new(n:Int) { numero = n; }
+  public function linha():String { return &quot;mesa &quot; + numero; }
+}
+
+class Caixa implements Letreiro {
+  public function new() {}
+  public function linha():String { return &quot;retirada&quot;; }
+}</pre></div><details><summary>Uma pista</summary><p>Altere a lista de objetos, não o texto escrito em cada volta. A ordem de inserção decide as duas linhas.</p></details><p>Para revisar um novo fornecedor, tente escrever uma classe que mostre a senha do atendimento e que possa entrar na mesma fila. Antes de programar, diga o que a interface exige e qual dado privado você gostaria de guardar para formar a linha.</p></section><section><h2 id="resumo">Resumo</h2><p>Uma interface registra o que pode ser pedido. Uma classe concreta decide como responder. A função do painel ganha flexibilidade por depender apenas das operações de que precisa; o compilador continua conferindo os pedidos e os tipos de resultado.</p><p>Na próxima aula você verá outra decisão sobre o que uma classe oferece: permitir leitura e escrita de uma propriedade com regras diferentes, mesmo quando o uso externo parece uma consulta comum a um campo.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

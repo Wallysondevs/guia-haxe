@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerar um programa Python | Guia Haxe</title>
+<meta name="description" content="Compile Haxe para um arquivo .py, execute no Python 3 e descubra quais dados acompanham o produto."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · ALVOS</p><h1>Gerar um programa Python</h1><p class="lead">Uma oficina de costura usa Python para organizar as encomendas. Você escreveu em Haxe a regra que separa os kits. Como entregar um programa que a oficina consiga rodar sem transformar seus arquivos de dados em código?</p></header><p>Os exemplos usam Haxe 4.3.7 para gerar Python, e Python 3.14.4 para executar o que foi gerado no laboratório. Vamos produzir um relatório curto, passar argumentos pela linha de comando e ler um pequeno arquivo de texto fictício. Não é necessário instalar pacotes Python nem publicar os dados.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>A oficina tem um caderno de regras escrito por quem programa e uma folha diária em que a equipe anota as cores das encomendas. O caderno descreve como separar materiais; a folha muda de manhã para tarde. Preparar o programa para o ambiente Python permite que a pessoa responsável execute a regra com as ferramentas da oficina. Isso não obriga a transformar cada nova cor em uma mudança no código, nem quer dizer que o produto gerado acabe contendo todos os bilhetes que estavam perto dele.</p>
+<p>Quando dizemos que o Haxe tem alvo Python, o sentido desta aula é preciso: o compilador lê o fonte Haxe e gera um arquivo de código Python. Depois chamamos o interpretador Python para executar aquele arquivo. Você não precisa aprender a reescrever manualmente a regra nas duas linguagens. Precisa saber qual parte editar, qual comando refazer depois de uma alteração e qual ferramenta realmente produziu o aviso que a oficina leu.</p>
+<p>Desenhe três envelopes com etiquetas diferentes: regra mantida, produto preparado e material do dia. Em cada exemplo aponte qual envelope o comando precisa. A verificação de versão não precisa de nenhum deles. A compilação precisa da regra. A execução precisa do produto e, quando o programa lê dados externos, do material correspondente. Essa organização evita investigar o compilador quando o que falta é a folha de materiais na pasta certa.</p>
+</section>
+<section id="passo-1"><h2>1. Preparar o primeiro arquivo para a oficina</h2>
+<p>Comece com uma saudação fixa e conhecida, sem entradas externas e sem pacotes adicionais. Assim uma dificuldade inicial não poderá ser confundida com erro de leitura de arquivo ou de argumentos. Verifique as duas ferramentas antes do exemplo. O nome do programa de execução aqui é python3 como no laboratório; não é o nome da classe de entrada do Haxe nem uma extensão que se deva escrever no fonte.</p>
+<h3>Identificar quem prepara e quem executa</h3>
+<p>Os comandos foram rodados no ambiente isolado do guia. Você pode ver uma versão diferente na sua instalação; registre a diferença antes de interpretar uma experiência que dependa de versão.</p>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ python3 --version
+Python 3.14.4</pre>
+<p>As duas respostas mostram ferramentas disponíveis, não uma aplicação da oficina já testada. Uma máquina pode ter o interpretador para abrir o produto recebido e não ter o compilador necessário para mudá-lo a partir do fonte.</p>
+<h3>Gerar e rodar a saudação da oficina</h3>
+<p>Crie Main.hx numa pasta de treino e salve o texto antes de chamar o compilador. O segundo comando recebe o nome do destino que foi produzido pelo primeiro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Oficina aberta&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py
+Oficina aberta</pre>
+<p>A linha legível veio da chamada Sys.println quando o programa Python foi executado. O arquivo gerado tem outra extensão, mas a mensagem foi escolhida no fonte Haxe. Editar diretamente o produto não é o fluxo normal para conservar alterações futuras.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>--python oficina.py</dt><dd>Seleciona o destino e fornece o nome do arquivo que será escrito. Use um nome reservado ao exercício para não substituir um programa importante.</dd>
+<dt>-main Main</dt><dd>Indica a classe Haxe que contém a entrada. O M inicial é parte do nome do tipo, não a primeira letra obrigatória do nome do produto Python.</dd>
+<dt>python3</dt><dd>Abre o interpretador de Python instalado no ambiente de execução. Não é uma opção a incluir dentro de Main.hx.</dd>
+<dt>oficina.py</dt><dd>É o arquivo preparado que você oferece a Python. Não confunda com o documento de materiais da oficina, que pode ser aberto pela aplicação mais tarde.</dd>
+</dl>
+</section>
+<section id="passo-2"><h2>2. Separar a sintaxe do produto da resposta do pedido</h2>
+<p>Um integrante da equipe quer só saber se o arquivo Python gerado pode passar por uma etapa de compilação de bytecode do próprio Python. Outro quer saber a quantidade de peças que o relatório imprime. São perguntas diferentes. A ferramenta py_compile pode verificar o código Python sem executar como programa a regra que imprime o resultado. Depois faremos uma execução normal exatamente do mesmo arquivo.</p>
+<h3>Conferir o arquivo Python antes de observar a conta</h3>
+<p>A tarefa do dia usa quatro kits de três peças. Preveja doze sem olhar o computador e identifique qual das três etapas pode realmente produzir esse número no terminal.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(4 * 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python kits.py
+ana@notebook:~$ python3 -m py_compile kits.py
+ana@notebook:~$ python3 kits.py
+12</pre>
+<p>O teste de Python não chamou a entrada da oficina. Ele pode criar dados de bytecode em um diretório de cache de Python nessa pasta de testes. A execução posterior foi a etapa que mostrou doze; não precisamos distribuir o cache para reproduzir este exemplo com o arquivo .py.</p>
+<h3>Comparar a apresentação de trace em dois destinos</h3>
+<p>O fonte está idêntico nas duas preparações. Conserve as quebras de linha para identificar a posição no rastro do interpretador Haxe. Depois compare com o que o produto Python apresenta neste laboratório.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Conferencia&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: Conferencia
+ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py
+Conferencia</pre>
+<p>O conteúdo da mensagem foi conservado, mas a saída Python desta amostra não trouxe o mesmo prefixo de arquivo e linha observado em eval. Não copie uma transcrição de um alvo para outro por suposição. Se o texto é parte de um recibo público, escolha a operação e o formato que ele deve ter de fato.</p>
+<p>Um teste de comportamento bem definido descreve também o que não deve entrar na saída. Se o material da oficina exige só uma quantidade por linha, misturar um rastro destinado a quem programa com o relatório pode quebrar a importação por outra ferramenta. Escreva a regra de apresentação e verifique-a no destino real, mesmo se a conta central já tiver passado no interpretador Haxe.</p>
+</section>
+<section id="passo-3"><h2>3. Passar os dados do dia sem recompilar o programa</h2>
+<p>A encarregada muda o nome da cor de uma encomenda para a seguinte. Não faz sentido preparar outro programa inteiro se a única diferença é uma informação fornecida a cada execução. Podemos ler os argumentos que vêm depois do nome do produto. No terminal Linux, aspas em volta de duas palavras fazem com que a cor composta seja entregue como um argumento, não como duas cores separadas.</p>
+<h3>Executar duas vezes o mesmo produto com cores diferentes</h3>
+<p>O comando de geração só aparece uma vez. Em qual lugar os valores azul, verde claro e lilas aparecem pela primeira vez? Eles não foram escondidos no arquivo Haxe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var cores = Sys.args();
+    Sys.println(&quot;Cores: &quot; + cores.length);
+    for (cor in cores) Sys.println(cor);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py azul
+Cores: 1
+azul
+ana@notebook:~$ python3 oficina.py &quot;verde claro&quot; lilas
+Cores: 2
+verde claro
+lilas</pre>
+<p>A regra de contagem continuou a mesma. Cada execução recebeu seus próprios dados. As aspas do terminal ajudaram a agrupar verde claro e não apareceram como parte das letras da cor.</p>
+<h3>Decidir o caso sem argumento no próprio programa</h3>
+<p>Abra o mesmo produto primeiro sem informação adicional e depois com uma cor. Um programa robusto consegue explicar a falta sem tentar ler cegamente a primeira posição.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var cores = Sys.args();
+    if (cores.length == 0) Sys.println(&quot;Informe uma cor&quot;);
+    else Sys.println(&quot;Separar: &quot; + cores[0]);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py
+Informe uma cor
+ana@notebook:~$ python3 oficina.py azul
+Separar: azul</pre>
+<p>O primeiro aviso é uma escolha da aplicação e não um diagnóstico de Python. O segundo veio de dados fornecidos no momento da execução. Essa separação ajuda a descobrir se um problema exige editar o fonte ou apenas mudar o pedido do dia.</p>
+<h3>Experimente: verificar a soma das peças portavelmente</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 7">
+<p class="try-task"><strong>Missão:</strong> A caixa roda a regra Haxe em modo de referência e não abre Python. A oficina recebeu quatro peças e depois três. Corrija a operação para que o rastro dê o total, mantendo os dados e a linha da observação.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var primeira = 4;
+    trace(primeira * 3);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var primeira = 4;
+    trace(primeira + 3);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Identifique o significado do segundo lote. Depois de corrigir seu fonte local, gere de novo o arquivo Python para conferir a versão de entrega.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Entregar um arquivo de dados quando a regra exige leitura</h2>
+<p>A lista de materiais ficou grande demais para a equipe escrever como argumentos. A oficina passa a manter uma pequena folha de cores separada da regra. Se o programa abre o arquivo pelo nome relativo, esse arquivo é procurado em relação à pasta de trabalho da execução neste exemplo. O teste usa apenas dados fictícios, em uma pasta isolada que guarda o produto e o arquivo de entrada.</p>
+<h3>Ler o texto entregue junto com o exercício</h3>
+<p>Crie os dois arquivos mostrados. O programa não afirma que as cores são sempre essas; ele pede que o ambiente abra a folha com esse nome quando executar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = sys.io.File.getContent(&quot;cores.txt&quot;);
+    Sys.println(StringTools.trim(texto));
+  }
+}</pre>
+<pre class="file" data-file="cores.txt">azul
+verde</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py
+azul
+verde</pre>
+<p>O texto foi lido durante a execução do produto. A limpeza externa apenas retira a quebra final da leitura antes de imprimir o conteúdo esperado. Mudar o nome ou a pasta do arquivo pode exigir outra organização da execução, sem que haja erro no alvo Python.</p>
+<h3>Mudar somente os dados entre duas execuções</h3>
+<p>A linha que grava verde faz parte desta experiência somente na pasta descartável de treino. Ela substitui o conteúdo do arquivo fictício pedido.txt. Não use esse comando sobre um pedido real que precise conservar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var cor = StringTools.trim(sys.io.File.getContent(&quot;pedido.txt&quot;));
+    Sys.println(&quot;Separar: &quot; + cor);
+  }
+}</pre>
+<pre class="file" data-file="pedido.txt">azul</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py
+Separar: azul
+ana@notebook:~$ printf &quot;verde\n&quot; &gt; pedido.txt
+ana@notebook:~$ python3 oficina.py
+Separar: verde</pre>
+<p>O mesmo arquivo Python apresentou outra cor sem recompilação. Se tivéssemos escrito a cor como uma constante do fonte Haxe, a situação seria diferente: precisaria salvar o código e gerar novamente o produto.</p>
+<p>Para explicar a entrega, diga explicitamente quais arquivos são dados e quais são programa. Não envie uma pasta inteira de pedidos pessoais só para acompanhar um exemplo. Neste laboratório bastam as folhas fictícias exibidas. Se o programa for abrir um caminho fornecido por uma pessoa, um projeto real ainda precisará definir quais entradas e locais são aceitáveis; essa política não é resolvida por simplesmente escolher o alvo Python.</p>
+</section>
+<section id="passo-5"><h2>5. Testar o contrato da entrega</h2>
+<p>Prepare um pequeno comprovante de que a oficina consegue repetir a experiência. Ele deve informar a versão observada, o produto exato, os argumentos ou dados necessários e um resultado que o destinatário consiga reconhecer. Inclua um caso sem informação quando isso alterar a saída. Não prometa que um produto diferente funcionará numa versão de Python que você não testou nem que todos os arquivos já estão embutidos.</p>
+<h3>Dar outro nome ao produto sem mudar a classe</h3>
+<p>O nome escolhido para distribuição pode descrever o turno ou a ferramenta. A verificação intermediária pergunta apenas se o arquivo existe, em uma pasta que não tinha produto antigo com esse nome.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Oficina aberta&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python turno_tarde.py
+ana@notebook:~$ test -f turno_tarde.py &amp;&amp; echo &quot;Produto presente&quot;
+Produto presente
+ana@notebook:~$ python3 turno_tarde.py
+Oficina aberta</pre>
+<p>A abertura da oficina não mudou. Para executar, porém, foi necessário apontar para o nome real do produto. A existência de um arquivo antigo com outro nome não prova que aquela versão contém a última correção.</p>
+<h3>Experimente: formatar um rótulo antes da entrega</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: Cor: azul">
+<p class="try-task"><strong>Missão:</strong> Prática portátil: a oficina quer separar a cor do rótulo por dois-pontos e um espaço. Ajuste o texto do fonte. A posição do rastro na meta é a do interpretador da caixa; na demonstração Python você já observou outra apresentação.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var cor = &quot;azul&quot;;
+    trace(&quot;Cor&quot; + cor);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var cor = &quot;azul&quot;;
+    trace(&quot;Cor: &quot; + cor);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O separador pertence ao rótulo, não à cor. No seu computador a mudança só aparecerá no produto depois da geração seguinte.</p>
+</details>
+<p>Quando um teste falhar, descubra primeiro quem respondeu. Uma mensagem sobre classe ausente vem da preparação Haxe. Uma falha ao abrir o arquivo .py pode vir do interpretador iniciando o produto. Um aviso sobre a falta da cor foi programado por você. Separar os três pontos evita mudar uma regra de cálculo para consertar um nome de arquivo ou reinstalar ferramentas para resolver um argumento que não foi informado.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Testar a lógica sem produzir um .py.</td><td>Use a execução interpretada de Haxe como referência.</td><td>Isso não comprova o comportamento próprio de Python nem entrega o produto para a oficina.</td></tr><tr><td>Preparar uma versão nova da regra.</td><td>Use o compilador com um destino .py conhecido.</td><td>Abra com Python o produto que corresponde ao fonte salvo dessa tentativa.</td></tr><tr><td>Fornecer poucas escolhas por execução.</td><td>Passe argumentos depois do nome do arquivo Python.</td><td>Em um shell compatível, agrupe textos com espaços quando devam representar um só argumento.</td></tr><tr><td>Trocar uma folha de materiais mantendo a regra.</td><td>Leia um arquivo de dados separado em tempo de execução.</td><td>Entregue ou prepare o dado na pasta esperada; a compilação não inclui automaticamente toda a pasta.</td></tr></tbody></table></div>
+<p>A escolha entre argumento e arquivo não muda o fato de que a oficina executa o produto por meio do Python. O que muda é quando e como os dados chegam. Uma cor curta cabe bem numa chamada de terminal, enquanto uma lista mantida pela equipe pode merecer uma folha própria. A regra de compilação continua separada dessa decisão de atendimento.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Usar uma API exclusiva de navegador no alvo Python</h3>
+<p>A regra deste arquivo fala de um documento de navegador. A preparação foi pedida para Python, que não oferece esse pacote de destino dessa maneira.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(js.Browser.document.title);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+Main.hx:3: characters 11-21 : You cannot access the js package while targeting python (for js.Browser)</pre>
+<p>Mantenha o cálculo comum separado da interface específica, ou escolha a API apropriada ao destino de verdade. O exemplo da oficina não precisa de documento HTML para produzir seus avisos.</p>
+<h3>Pedir outro tipo de entrada ao compilador</h3>
+<p>A opção de destino tem nome válido. O arquivo, no entanto, contém Main e não a classe Costura. A ferramenta precisa localizar a entrada antes de escrever a versão correta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Oficina aberta&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Costura --python oficina.py
+Type not found : Costura</pre>
+<p>Mantenha Main como o nome de classe deste exemplo. Se a intenção for chamar o produto de costura, escolha esse nome para o arquivo de saída, como na experiência com o turno.</p>
+<h3>Gerar Python não conserta uma expressão Haxe inválida</h3>
+<p>O fonte pede para mostrar um nome que não foi declarado. A transcrição é de compilação Haxe; o interpretador Python ainda não está executando essa regra.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(ficha);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+Main.hx:3: characters 17-22 : Unknown identifier : ficha
+Main.hx:3: characters 17-22 : ... For function argument &#x27;v&#x27;</pre>
+<p>Declare ou forneça a ficha apropriada antes de usá-la, ou escreva um texto literal quando essa for a intenção. Depois que a geração passar, execute o produto novo para conferir a resposta da aplicação.</p>
+<h3>Executar um produto sem instrução de saída</h3>
+<p>Neste arquivo há uma entrada válida e vazia. Pergunte em qual linha alguém solicitou uma mensagem antes de interpretar a falta de texto como falha da instalação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --python oficina.py
+ana@notebook:~$ python3 oficina.py</pre>
+<p>Os dois passos terminaram sem aviso da oficina. Um programa pode rodar sem escrever; uma verificação de sintaxe também pode ser silenciosa por outro motivo. Se o objetivo era um comprovante, acrescente uma ação que o emita na entrada executada.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual ferramenta lê o quê?</td><td>Haxe lê o fonte e gera um arquivo; Python abre o produto para executar.</td><td>Registre ambos os comandos quando explicar como repetir a experiência.</td></tr><tr><td>O rastro precisa de prefixo?</td><td>Compare o alvo que efetivamente rodou e a operação de saída usada.</td><td>No exemplo medido, o prefixo de eval não apareceu no trace executado por Python.</td></tr><tr><td>Os dados ficam no produto?</td><td>Veja se foram escritos como constante ou lidos como argumentos ou arquivo em execução.</td><td>Prepare os arquivos externos usados pelo exemplo e indique o diretório de trabalho.</td></tr><tr><td>Devo recompilar?</td><td>Mudar o fonte exige outra geração. Mudar os dados de uma leitura externa não modifica a regra.</td><td>Verifique qual envelope foi alterado antes de repetir trabalho desnecessário.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a opção que pede um arquivo Python.</p>
+<div class="ex-code">haxe -main Main --<input aria-label="Complete a opção que pede um arquivo Python." data-answer="python"> oficina.py</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O programa abre uma lista de materiais em tempo de execução. Preparar o arquivo .py também incorpora automaticamente qualquer arquivo de materiais que esteja na mesma pasta?</p><label><input type="radio" name="revisao-alvo-python"> Sim, todo arquivo da pasta entra automaticamente no programa.</label>
+<label><input type="radio" name="revisao-alvo-python"> Não: se a lógica lê o arquivo pelo nome, ele precisa estar acessível no caminho esperado durante a execução.</label>
+<label><input type="radio" name="revisao-alvo-python"> Somente se o nome da classe for Main.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Código produzido e arquivo de dados são coisas diferentes. A leitura feita pela aplicação ocorre quando a oficina abre o programa e usa o caminho que o código especifica.</p>
+</details>
+<h3>A regra não mudou, a cor sim</h3>
+<p>A equipe trocou o conteúdo de pedido.txt e perguntou se precisava entregar outra versão do programa Python. Que detalhe do exemplo decide a resposta e em que situação ela seria diferente?</p>
+<details><summary>Comparar o raciocínio</summary><p>O programa lê pedido.txt a cada execução; por isso pode usar o arquivo novo sem recompilar a regra. Se a cor estivesse escrita como texto fixo em Main.hx, a alteração seria no fonte e exigiria nova preparação antes da execução.</p>
+</details>
+<h3>Três perguntas de diagnóstico</h3>
+<p>Uma pessoa diz que o programa não funcionou, mas só mostrou o resultado de py_compile. Que informações faltam para descobrir se o problema está na preparação, no início do Python ou nos dados esperados?</p>
+<details><summary>Comparar o raciocínio</summary><p>Peça qual foi o comando Haxe, qual produto Python realmente foi executado e quais argumentos ou arquivos de dados estavam disponíveis nessa execução. A verificação de sintaxe não mostra o comportamento da oficina nem comprova que a folha certa foi lida.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Haxe escreve o programa Python; o interpretador Python o inicia. Mantenha separado o fonte que você edita, o produto a entregar e os dados que o programa vai procurar quando rodar.</p>
+<p>Uma boa instrução para a oficina é pequena e repetível: identifique o produto, as entradas e o comando de execução. Quem vai mudar a regra precisa também do fonte e do comando de geração. A próxima aula repete essa separação com uma máquina virtual que lê bytecode em vez de código Python.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/target-python-getting-started.html">Começar com Haxe/Python</a>, <a href="https://haxe.org/manual/target-python.html">O alvo Python</a>, <a href="https://docs.python.org/3/using/cmdline.html">Linha de comando do Python</a>.</p>
+<p>A próxima aula gera bytecode para a máquina virtual HashLink. Embora o caminho continue tendo preparação e execução, o tipo de produto já não será um arquivo de texto Python.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

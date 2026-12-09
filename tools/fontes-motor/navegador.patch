@@ -1,0 +1,355 @@
+diff --git a/libs/extc/dune b/libs/extc/dune
+index 4d4f999..91d7250 100644
+--- a/libs/extc/dune
++++ b/libs/extc/dune
+@@ -3,18 +3,14 @@
+ (library
+ 	(name extc)
+ 	(libraries extlib)
+-	(foreign_stubs
+-		(language c)
+-		(names extc_stubs))
++	
+ 	(modules extc)
+ 	(wrapped false)
+ )
+ 
+ (library
+ 	(name extproc)
+-	(foreign_stubs
+-		(language c)
+-		(names process_stubs))
++	
+ 	(modules process)
+ 	(wrapped false)
+ )
+diff --git a/libs/mbedtls/dune b/libs/mbedtls/dune
+index ca0780d..646e6bc 100644
+--- a/libs/mbedtls/dune
++++ b/libs/mbedtls/dune
+@@ -2,8 +2,6 @@
+ 
+ (library
+ 	(name mbedtls)
+-	(foreign_stubs
+-		(language c)
+-		(names mbedtls_stubs))
++	
+ 	(wrapped false)
+ )
+diff --git a/libs/objsize/dune b/libs/objsize/dune
+index f40e56c..7ff4aeb 100644
+--- a/libs/objsize/dune
++++ b/libs/objsize/dune
+@@ -2,7 +2,7 @@
+ 
+ (library
+ 	(name objsize)
+-	(foreign_stubs (language c) (names c_objsize) (flags -O1 -W -Wall -Werror -fPIC))
++	
+ 	(flags :standard -warn-error -a+8)
+ 	(wrapped false)
+ 	(modules objsize))
+diff --git a/libs/pcre2/dune b/libs/pcre2/dune
+index 6f77d6f..f932e64 100644
+--- a/libs/pcre2/dune
++++ b/libs/pcre2/dune
+@@ -2,8 +2,6 @@
+ 
+ (library
+ 	(name pcre2)
+-	(foreign_stubs
+-		(language c)
+-		(names pcre2_stubs))
++	
+ 	(wrapped false)
+ )
+diff --git a/src/compiler/compiler.ml b/src/compiler/compiler.ml
+index b2c96ce..e441258 100644
+--- a/src/compiler/compiler.ml
++++ b/src/compiler/compiler.ml
+@@ -179,7 +179,7 @@ module Setup = struct
+ 
+ 	let get_std_class_paths () =
+ 		try
+-			let p = Sys.getenv "HAXE_STD_PATH" in
++			let p = "/static/std" in
+ 			let rec loop = function
+ 				| drive :: path :: l ->
+ 					if String.length drive = 1 && ((drive.[0] >= 'a' && drive.[0] <= 'z') || (drive.[0] >= 'A' && drive.[0] <= 'Z')) then
+diff --git a/src/compiler/haxe.ml b/src/compiler/haxe.ml
+index 4d60910..d4b0515 100644
+--- a/src/compiler/haxe.ml
++++ b/src/compiler/haxe.ml
+@@ -41,14 +41,41 @@
+ 	trailing l means list (but we also use natural plurals such as "metas")
+ 	semantic suffixes may be used freely (e.g. e1, e_if, e')
+ *)
+-open Server
+ 
+-let other = Timer.timer ["other"];;
+-Sys.catch_break true;
++open Server
++open CompilationContext
+ 
+-let args = List.tl (Array.to_list Sys.argv) in
+-set_binary_mode_out stdout true;
+-set_binary_mode_out stderr true;
+-let sctx = ServerCompilationContext.create false in
+-Server.process sctx (Communication.create_stdio ()) args;
+-other()
++external input_files : unit -> (string * string) array = "guia_input_files"
++external result : int -> string -> string -> unit = "guia_compilation_result"
++exception End_of_compilation of int
++let rec mkdirs path =
++  if path <> "" && path <> "." && path <> "/" && not (Sys.file_exists path) then
++    (mkdirs (Filename.dirname path); Sys.mkdir path 0o700)
++let () =
++  let errors = Buffer.create 256 in
++  let base = "/aula" in
++  try
++    mkdirs base; Sys.chdir base;
++    Array.iter (fun (name, contents) ->
++      mkdirs (Filename.dirname name);
++      let out = open_out_bin name in output_string out contents; close_out out
++    ) (input_files ());
++    let output = "/resultado.js" in
++    let comm = {
++      write_out=Buffer.add_string errors;
++      write_err=Buffer.add_string errors;
++      flush=(fun ctx -> Server.Communication.display_messages ctx
++        (fun _ s -> Buffer.add_string errors s; Buffer.add_char errors '\n'));
++      exit=(fun n -> raise (End_of_compilation n)); is_server=false
++    } in
++    let exit_code = try
++      let sc=ServerCompilationContext.create false in
++      Server.process sc comm ["-cp";base;"-main";"Main";"-js";output;"-D";"js-es=6"]; 0
++    with End_of_compilation n -> n
++    in
++    if exit_code=0 && Sys.file_exists output then
++      let ch=open_in_bin output in
++      let js=really_input_string ch (in_channel_length ch) in close_in ch;
++      result 0 js (Buffer.contents errors)
++    else result (max 1 exit_code) "" (Buffer.contents errors)
++  with exn -> result 2 "" (Buffer.contents errors ^ Printexc.to_string exn)
+diff --git a/src/dune b/src/dune
+index f0175d6..2e933d5 100644
+--- a/src/dune
++++ b/src/dune
+@@ -12,10 +12,9 @@
+ 		extc extproc extlib_leftovers ilib javalib mbedtls neko objsize pcre2 camlp-streams swflib ttflib ziplib
+ 		json
+ 		unix str bigarray threads dynlink
+-		xml-light extlib ptmap sha
+-		luv
++		xml-light extlib ptmap sha integers
+ 	)
+-	(modules (:standard \ haxe))
++	(modules (:standard \ haxe evalLuv))
+ 	(preprocess (per_module
+ 		((pps sedlex.ppx) json lexer)
+ 	))
+@@ -28,7 +27,7 @@
+ 	(package haxe)
+ 	(libraries haxe)
+ 	(modules haxe)
+-	(link_flags (:include ../lib.sexp))
++	(link_flags -no-check-prims)
+ 	; Uncomment to enable bytecode output for ocamldebug support
+-	; (modes byte)
++	(modes byte)
+ )
+\ No newline at end of file
+diff --git a/src/macro/eval/evalMain.ml b/src/macro/eval/evalMain.ml
+index 70a8281..57e3b44 100644
+--- a/src/macro/eval/evalMain.ml
++++ b/src/macro/eval/evalMain.ml
+@@ -145,27 +145,7 @@ let create com api is_macro =
+ 	end;
+ 	(* If no user-defined exception handler is set then follow libuv behavior.
+ 		Which is printing an error to stderr and exiting with code 2 *)
+-	Luv.Error.set_on_unhandled_exception (fun ex ->
+-		match ex with
+-		| Sys_exit _ -> raise ex
+-		| _ ->
+-			let msg =
+-				match ex with
+-				| Error.Error (err,p,_) ->
+-						(* TODO hook global error reporting *)
+-						(match (extract_located (Error.error_msg p err)) with
+-						| [] -> ""
+-						| (s,_) :: [] -> s
+-						| (s,_) :: stack ->
+-							List.fold_left (fun acc (s,p) ->
+-								Printf.sprintf "%s%s\n" acc (Lexer.get_error_pos (Printf.sprintf "%s:%d: ") p)
+-							) (s ^ "\n") stack
+-						);
+-				| _ -> Printexc.to_string ex
+-			in
+-			Printf.eprintf "%s\n" msg;
+-			exit 2
+-	);
++	(* No libuv event loop in the browser. *)
+ 	t();
+ 	ctx
+ 
+diff --git a/src/macro/eval/evalStdLib.ml b/src/macro/eval/evalStdLib.ml
+index ce512fb..500dc62 100644
+--- a/src/macro/eval/evalStdLib.ml
++++ b/src/macro/eval/evalStdLib.ml
+@@ -2642,7 +2642,7 @@ module StdSys = struct
+ 
+ 	let putEnv = vfun2 (fun s -> function
+ 		| v when v = vnull ->
+-			let _ = Luv.Env.unsetenv (decode_string s) in vnull
++			let _ = decode_string s in failwith "O navegador não oferece ambiente do processo"
+ 		| v ->
+ 			let s = decode_string s in
+ 			let v = decode_string v in
+@@ -3343,7 +3343,7 @@ let init_constructors builtins =
+ 		(fun _ ->
+ 			encode_instance key_sys_net_Deque ~kind:(IDeque (Deque.create()))
+ 		);
+-	EvalSsl.init_constructors add
++	() (* Native TLS is unavailable in this browser worker. *)
+ 
+ let init_empty_constructors builtins =
+ 	let h = builtins.empty_constructor_builtins in
+@@ -3794,52 +3794,4 @@ let init_standard_library builtins =
+ 	] [];
+ 	init_fields builtins (["eval";"integers";"_UInt64"],"UInt64_Impl_") EvalIntegers.uint64_fields [];
+ 	init_fields builtins (["eval";"integers";"_Int64"],"Int64_Impl_") EvalIntegers.int64_fields [];
+-	init_fields builtins (["eval";"luv";"_UVError"],"UVError_Impl_") EvalLuv.uv_error_fields [];
+-	init_fields builtins (["eval";"luv";"_Loop"],"Loop_Impl_") EvalLuv.loop_fields [];
+-	init_fields builtins (["eval";"luv";"_Loop"],"LoopOption_Impl_") ["sigprof",vint Luv.Loop.Option.sigprof] [];
+-	init_fields builtins (["eval";"luv";"_Handle"],"Handle_Impl_") EvalLuv.handle_fields [];
+-	init_fields builtins (["eval";"luv";"_Idle"], "Idle_Impl_") EvalLuv.idle_fields [];
+-	init_fields builtins (["eval";"luv";"_Async"], "Async_Impl_") EvalLuv.async_fields [];
+-	init_fields builtins (["eval";"luv";"_Timer"], "Timer_Impl_") EvalLuv.timer_fields [];
+-	init_fields builtins (["eval";"luv";"_Buffer"], "Buffer_Impl_") EvalLuv.buffer_fields [];
+-	init_fields builtins (["eval";"luv";"_SockAddr"], "SockAddr_Impl_") EvalLuv.sockaddr_fields [];
+-	init_fields builtins (["eval";"luv";"_Tcp"], "Tcp_Impl_") EvalLuv.tcp_fields [];
+-	init_fields builtins (["eval";"luv";"_Udp"], "Udp_Impl_") EvalLuv.udp_fields [];
+-	init_fields builtins (["eval";"luv";"_ConnectedUdp"], "ConnectedUdp_Impl_") EvalLuv.connected_udp_fields [];
+-	init_fields builtins (["eval";"luv";"_Pipe"], "Pipe_Impl_") EvalLuv.pipe_fields [];
+-	init_fields builtins (["eval";"luv";"_Tty"], "Tty_Impl_") EvalLuv.tty_fields [];
+-	init_fields builtins (["eval";"luv";"_Stream"], "Stream_Impl_") EvalLuv.stream_fields [];
+-	init_fields builtins (["eval";"luv";"_Signal"], "Signal_Impl_") EvalLuv.signal_fields [];
+-	init_fields builtins (["eval";"luv";"_Signal"], "SigNum_Impl_") EvalLuv.signum_fields [];
+-	init_fields builtins (["eval";"luv";"_Process"], "Process_Impl_") EvalLuv.process_fields [];
+-	init_fields builtins (["eval";"luv";"_Request"], "Request_Impl_") EvalLuv.request_fields [];
+-	init_fields builtins (["eval";"luv"], "Dns") EvalLuv.dns_fields [];
+-	init_fields builtins (["eval";"luv";"_File"], "File_Impl_") EvalLuv.file_fields [];
+-	init_fields builtins (["eval";"luv";"_Dir"], "Dir_Impl_") EvalLuv.dir_fields [];
+-	init_fields builtins (["eval";"luv"], "FileSync") EvalLuv.file_sync_fields [];
+-	init_fields builtins (["eval";"luv"], "DirSync") EvalLuv.dir_sync_fields [];
+-	init_fields builtins (["eval";"luv";"_FsEvent"], "FsEvent_Impl_") EvalLuv.fs_event_fields [];
+-	init_fields builtins (["eval";"luv"], "ThreadPool") EvalLuv.thread_pool_fields [];
+-	init_fields builtins (["eval";"luv";"_Thread"], "Thread_Impl_") EvalLuv.thread_fields [];
+-	init_fields builtins (["eval";"luv";"_Once"], "Once_Impl_") EvalLuv.once_fields [];
+-	init_fields builtins (["eval";"luv";"_Mutex"], "Mutex_Impl_") EvalLuv.mutex_fields [];
+-	init_fields builtins (["eval";"luv";"_RwLock"], "RwLock_Impl_") EvalLuv.rwlock_fields [];
+-	init_fields builtins (["eval";"luv";"_Semaphore"], "Semaphore_Impl_") EvalLuv.semaphore_fields [];
+-	init_fields builtins (["eval";"luv";"_Condition"], "Condition_Impl_") EvalLuv.condition_fields [];
+-	init_fields builtins (["eval";"luv";"_Barrier"], "Barrier_Impl_") EvalLuv.barrier_fields [];
+-	init_fields builtins (["eval";"luv"], "Env") EvalLuv.env_fields [];
+-	init_fields builtins (["eval";"luv"], "Time") EvalLuv.time_fields [];
+-	init_fields builtins (["eval";"luv"], "Path") EvalLuv.path_fields [];
+-	init_fields builtins (["eval";"luv"], "Random") EvalLuv.random_fields [];
+-	init_fields builtins (["eval";"luv"], "RandomSync") EvalLuv.random_sync_fields [];
+-	init_fields builtins (["eval";"luv"], "Network") EvalLuv.network_fields [];
+-	init_fields builtins (["eval";"luv";"_FsPoll"], "FsPoll_Impl_") EvalLuv.fs_poll_fields [];
+-	init_fields builtins (["eval";"luv"], "Resource") EvalLuv.resource_fields [];
+-	init_fields builtins (["eval";"luv"], "SystemInfo") EvalLuv.system_info_fields [];
+-	init_fields builtins (["eval";"luv"], "Pid") EvalLuv.pid_fields [];
+-	init_fields builtins (["eval";"luv"], "Passwd") EvalLuv.passwd_fields [];
+-	init_fields builtins (["eval";"luv"], "Metrics") EvalLuv.metrics_fields [];
+-	init_fields builtins (["eval";"luv";"_Prepare"], "Prepare_Impl_") EvalLuv.prepare_fields [];
+-	init_fields builtins (["eval";"luv";"_Check"], "Check_Impl_") EvalLuv.check_fields [];
+-	init_fields builtins (["eval";"luv"], "Version") EvalLuv.version_fields [];
+-	EvalSsl.init_fields init_fields builtins
++	()
+diff --git a/src/macro/eval/evalValue.ml b/src/macro/eval/evalValue.ml
+index 88f6567..4814f5f 100644
+--- a/src/macro/eval/evalValue.ml
++++ b/src/macro/eval/evalValue.ml
+@@ -94,38 +94,38 @@ type vprototype_kind =
+ 	| PObject
+ 
+ type vhandle =
+-	| HLoop of Luv.Loop.t
+-	| HIdle of Luv.Idle.t
+-	| HTimer of Luv.Timer.t
+-	| HAsync of Luv.Async.t
+-	| HBuffer of Luv.Buffer.t
+-	| HSockAddr of Luv.Sockaddr.t
+-	| HTcp of Luv.TCP.t
+-	| HUdp of Luv.UDP.t
+-	| HPipe of Luv.Pipe.t
+-	| HTty of Luv.TTY.t
+-	| HFile of Luv.File.t
+-	| HDir of Luv.File.Dir.t
+-	| HSignal of Luv.Signal.t
+-	| HProcess of Luv.Process.t
+-	| HRedirection of Luv.Process.redirection
+-	| HAddrRequest of Luv.DNS.Addr_info.Request.t
+-	| HNameRequest of Luv.DNS.Name_info.Request.t
+-	| HFileRequest of Luv.File.Request.t
+-	| HRandomRequest of Luv.Random.Request.t
+-	| HThreadPoolRequest of Luv.Thread_pool.Request.t
+-	| HFileModeNumeric of Luv.File.Mode.numeric
+-	| HFsEvent of Luv.FS_event.t
+-	| HThread of Luv.Thread.t
+-	| HOnce of Luv.Once.t
+-	| HMutex of Luv.Mutex.t
+-	| HRwLock of Luv.Rwlock.t
+-	| HSemaphore of Luv.Semaphore.t
+-	| HCondition of Luv.Condition.t
+-	| HBarrier of Luv.Barrier.t
+-	| HFsPoll of Luv.FS_poll.t
+-	| HPrepare of Luv.Prepare.t
+-	| HCheck of Luv.Check.t
++	| HLoop of unit
++	| HIdle of unit
++	| HTimer of unit
++	| HAsync of unit
++	| HBuffer of unit
++	| HSockAddr of unit
++	| HTcp of unit
++	| HUdp of unit
++	| HPipe of unit
++	| HTty of unit
++	| HFile of unit
++	| HDir of unit
++	| HSignal of unit
++	| HProcess of unit
++	| HRedirection of unit
++	| HAddrRequest of unit
++	| HNameRequest of unit
++	| HFileRequest of unit
++	| HRandomRequest of unit
++	| HThreadPoolRequest of unit
++	| HFileModeNumeric of unit
++	| HFsEvent of unit
++	| HThread of unit
++	| HOnce of unit
++	| HMutex of unit
++	| HRwLock of unit
++	| HSemaphore of unit
++	| HCondition of unit
++	| HBarrier of unit
++	| HFsPoll of unit
++	| HPrepare of unit
++	| HCheck of unit
+ 
+ type value =
+ 	| VNull
+@@ -287,7 +287,7 @@ let same_handle h1 h2 =
+ 	| HThreadPoolRequest h1, HThreadPoolRequest h2 -> h1 == h2
+ 	| HFileModeNumeric h1, HFileModeNumeric h2 -> h1 == h2
+ 	| HFsEvent h1, HFsEvent h2 -> h1 == h2
+-	| HThread h1, HThread h2 -> Luv.Thread.equal h1 h2
++	| HThread h1, HThread h2 -> h1 == h2
+ 	| HOnce h1, HOnce h2 -> h1 == h2
+ 	| HMutex h1, HMutex h2 -> h1 == h2
+ 	| HRwLock h1, HRwLock h2 -> h1 == h2

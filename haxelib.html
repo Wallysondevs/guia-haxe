@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerenciar bibliotecas com Haxelib | Guia Haxe</title>
+<meta name="description" content="Use um catálogo local isolado, associe uma biblioteca de desenvolvimento e compile com -lib sem depender de internet nem alterar um catálogo compartilhado.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Gerenciar bibliotecas com Haxelib</h1><p class="lead">Uma biblioteca é um conjunto de código que outro programa pode usar. Haxelib ajuda a localizar e selecionar esse conjunto. Vamos registrar uma biblioteca de etiquetas que existe só na pasta da aula, sem baixar, publicar ou modificar pacotes de terceiros.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>A gráfica da feira oferece uma pequena regra para numerar selos. Queremos usá-la como dependência, não copiar a implementação para todo programa cliente. Há três participantes diferentes: o catálogo do Haxelib, o compilador Haxe e a API da gráfica. Separar seus trabalhos ajuda a descobrir se um problema está na localização da biblioteca ou na maneira como chamamos sua função.</p>
+<p>Pense no catálogo como uma lista de fornecedores. Saber que o fornecedor está listado não é o mesmo que fazer um pedido a ele. O Haxelib pode indicar a pasta de uma biblioteca, mas é o projeto de compilação que decide incluí-la. Depois disso, o código ainda precisa usar o nome de pacote, a classe e os métodos corretos. Uma dependência selecionada não transforma todo nome digitado no programa em um nome válido.</p>
+<p>Nosso laboratório roda Haxe e Haxelib reais em uma área temporária sem acesso à rede. A pasta pessoal fictícia usada nas transcrições é /home/ana. Cada conjunto começa de novo e possui somente os arquivos anunciados. O registro de desenvolvimento fica preso àquele catálogo local; não altera o catálogo de outros projetos. Se repetir o roteiro fora do laboratório, escolha uma pasta nova e exclusiva para a experiência. Não o execute na pasta inicial de uma conta nem num projeto que já tenha suas próprias dependências.</p>
+</section>
+<section id="passo-1"><h2>1. Identificar a ferramenta que está respondendo</h2>
+<p>Antes de procurar uma biblioteca, descubra qual programa respondeu ao comando. Haxe e Haxelib são ferramentas relacionadas, mas suas versões seguem numerações diferentes. Este primeiro roteiro só consulta a versão do gerenciador. Não cria um cadastro no serviço público, não registra uma pasta e não abre conexão com um servidor.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="roteiro.sh" data-exemplo="passo1">set -eu
+haxelib version</pre>
+<dl class="anatomy"><dt><code>haxelib</code></dt><dd>Nome da ferramenta de gerenciamento no terminal. Ela não é uma classe importada em Main e não se confunde com o compilador haxe.</dd>
+<dt><code>version</code></dt><dd>Consulta que identifica a versão do próprio gerenciador. Não seleciona versão de uma dependência e não inicia a instalação de nada.</dd>
+<dt><code>roteiro.sh</code></dt><dd>Arquivo com as instruções de terminal que o exemplo realmente executa. Os demais passos repetem a preparação porque cada ambiente de teste começa vazio.</dd>
+<dt><code>sh roteiro.sh</code></dt><dd>Pede ao interpretador de comandos que leia o roteiro. Se copiar os casos para seu computador, confira a pasta de trabalho antes de criar um catálogo local.</dd></dl>
+<p>Os blocos de terminal desta aula rodam no computador, não no editor do navegador. Em uma pasta vazia de teste, crie os arquivos indicados e grave o roteiro em roteiro.sh. O comando sh roteiro.sh executa suas linhas na ordem. As duas opções da primeira linha mandam o roteiro falhar cedo quando um comando falha ou uma variável não foi definida. No laboratório o diretório de trabalho é uma casa fictícia descartável; em sua máquina a confirmação dos comandos de caminho terá o caminho real da pasta escolhida. As três caixas interativas mais abaixo praticam o lado Haxe da integração e não fingem executar o gerenciador.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ sh roteiro.sh
+4.1.1</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>O número mostrado pertence ao Haxelib instalado no laboratório. A linguagem usada nos programas desta aula continua sendo Haxe quatro, versão quatro ponto três ponto sete. Não use a coincidência da primeira parcela numérica para concluir que os programas têm o mesmo calendário de versões. Se alguém relatar que uma opção não existe, peça a versão da ferramenta que recebeu aquele comando. Um relato que só informa a versão do compilador não identifica necessariamente o gerenciador de bibliotecas em uso.</p>
+</section>
+<section id="passo-2"><h2>2. Criar e reconhecer um catálogo local vazio</h2>
+<p>Agora queremos um lugar descartável para registrar a gráfica. O primeiro comando cria um repositório local de bibliotecas na pasta de teste; o seguinte pergunta onde esse catálogo está. O último pede a lista de bibliotecas registradas. Repare em qual dessas instruções deveria aparecer o nome de uma biblioteca se alguma já tivesse sido associada.</p>
+<pre class="file" data-file="roteiro.sh" data-exemplo="passo2">set -eu
+haxelib newrepo
+haxelib config
+haxelib list</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+/home/ana/.haxelib/</pre>
+<p>O primeiro aviso informa a criação, e a linha seguinte indica o caminho do catálogo. Não aparece uma terceira linha com um pacote porque a lista está vazia. Essa ausência não indica que o gerenciador falhou ou que está consultando a internet. O nome iniciado por ponto costuma ficar oculto em visualizadores de arquivos que escondem pastas desse tipo. A consulta de configuração é um meio direto de conferir a localização antes de qualquer operação que possa afetar um conjunto de dependências.</p>
+</section>
+<section id="passo-3"><h2>3. Associar o código local como biblioteca de desenvolvimento</h2>
+<p>A biblioteca agora tem uma pasta oficina e um manifesto chamado haxelib.json dentro dela. O manifesto descreve o nome usado pelo gerenciador, a versão e a raiz de fontes, entre outros campos. A classe Selo está na subpasta src/fichas. Leia o mapa antes de rodar: oficina identifica o projeto da biblioteca, src é o começo dos caminhos Haxe e fichas é o pacote da classe.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="passo3">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="passo3">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="passo3">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxelib list</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+selosdidaticos: [dev:/home/ana/oficina]</pre>
+<p>O comando dev associa um nome do catálogo a uma pasta de desenvolvimento que já existe. Ele não baixou um arquivo e não criou a classe Selo por conta própria. A lista final mostra a ligação para a pasta, e não uma cópia publicada no registro da internet. Isso é bom para ensaiar alterações locais, mas não congela o conteúdo: editar os arquivos naquela pasta pode mudar a próxima compilação. Se outra pessoa for reproduzir o resultado, ela precisa receber as mesmas fontes ou uma versão conhecida distribuída de forma adequada.</p>
+<h3>Experimente: Ler a versão em vez do nome da ficha</h3>
+<p>A caixa não depende de instalar nada. Ela isola uma dúvida comum do cadastro: a diferença entre o identificador que nomeia o projeto e o texto que identifica sua versão.</p>
+<div class="tryhaxe" data-goal="1.0.0"><p class="try-task"><strong>Missão:</strong> O editor recebe um recorte de manifesto como texto JSON. Troque a leitura do nome pela leitura da versão. Este exercício confere os dados da ficha; não consulta um repositório Haxelib.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var ficha:{name:String,version:String} = haxe.Json.parse(&#39;{&quot;name&quot;:&quot;selosdidaticos&quot;,&quot;version&quot;:&quot;1.0.0&quot;}&#39;);
+    Sys.println(ficha.name);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var ficha:{name:String,version:String} = haxe.Json.parse(&#39;{&quot;name&quot;:&quot;selosdidaticos&quot;,&quot;version&quot;:&quot;1.0.0&quot;}&#39;);
+    Sys.println(ficha.version);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O objeto já contém os dois campos. Escolha aquele que distingue revisões da distribuição.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+selosdidaticos</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1.0.0</pre>
+<p>A estrutura lida é a mesma nas duas versões. A mudança está no campo escolhido para o relatório e não em uma troca real de versão instalada.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Perguntar o caminho e incluir a biblioteca na compilação</h2>
+<p>Neste conjunto o cliente Main está fora de oficina. A fonte da biblioteca não está diretamente sob a raiz que o cliente procura por padrão. O roteiro consulta primeiro o caminho da biblioteca e depois chama o compilador com a opção que a seleciona. Observe o contraste entre o nome usado depois de -lib e o nome de pacote que aparece dentro do cliente Haxe.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="passo4">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="passo4">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.nome());
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="passo4">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxelib libpath selosdidaticos
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+/home/ana/oficina/
+uva</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>O gerenciador indica a raiz do projeto associado. No manifesto, classPath diz que os arquivos de código ficam em src. Ao incluir a dependência, o compilador consegue resolver fichas.Selo a partir dessa raiz de fontes. Não há exigência de que o projeto de distribuição e o pacote Haxe tenham o mesmo nome. A linha uva vem do programa cliente chamando a API. Ela não é uma mensagem de instalação. Se você indicar a biblioteca correta mas escrever o método errado, já terá passado pelo problema do catálogo e chegará a um problema de código.</p>
+<h3>Experimente: Usar a API selecionada pelo cliente</h3>
+<p>No roteiro de terminal a seleção da biblioteca tornava essa fonte visível. Na caixa ela já está presente entre os arquivos; a tarefa começa exatamente no ponto em que o cliente pode consultar a API.</p>
+<div class="tryhaxe" data-goal="selo:3"><p class="try-task"><strong>Missão:</strong> A fonte de Selo já é entregue ao editor como segundo arquivo. Use a função numero com três para produzir a etiqueta pedida; não escreva o rótulo manualmente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.nome());
+  }
+}</pre>
+<pre class="script" data-file="fichas/Selo.hx" data-exemplo="m2i">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.numero(3));
+  }
+}</pre>
+<pre class="solucao" data-file="fichas/Selo.hx" data-exemplo="m2s">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A biblioteca oferece uma função sem argumentos e outra que recebe uma quantidade. Leia as assinaturas, não apenas o nome do pacote.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+uva</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+selo:3</pre>
+<p>O cliente agora respeita a assinatura da operação de numeração. A biblioteca de etiquetas permanece igual e a resposta foi produzida por seu código.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Ver quais informações chegam ao compilador</h2>
+<p>O comando path fornece dados do caminho de classe e das definições relacionadas à biblioteca. O exemplo mostra a pasta src e a definição que carrega a versão do manifesto. Em seguida o cliente pede outro serviço do selo, desta vez passando uma quantidade. Compare a pasta mostrada por path com a raiz do projeto mostrada por libpath no passo anterior.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="passo5">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="passo5">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.numero(3));
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="passo5">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxelib path selosdidaticos
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+/home/ana/oficina/src/
+-D selosdidaticos=1.0.0
+selo:3</pre>
+<p>Uma resposta identifica o diretório que contém o manifesto; a outra explicita dados usados na compilação. O número três é argumento da chamada do cliente e não tem relação com a versão da biblioteca. A versão um ponto zero ponto zero foi declarada pela própria biblioteca fictícia. Na prática, registre as versões e a origem das fontes ao descrever um problema, sem copiar caminhos pessoais ou dados privados de uma máquina real. Um pequeno exemplo com as mesmas entradas costuma ajudar mais que uma listagem longa do ambiente.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Escolha o comando pela pergunta, não por uma sequência memorizada. Você quer saber qual catálogo vai receber as mudanças? Quer descobrir o que já está registrado? Quer desenvolver localmente e fazer o compilador enxergar aquele código? Cada pergunta se refere a uma camada diferente. Ao trabalhar com um projeto real, conferir o diretório ativo e o catálogo antes de instalar ou trocar algo evita alterar o ambiente de outro trabalho.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: inspecionar, associar e consumir</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Conferir a localização do repositório ativo.</td><td>Consultar a configuração antes de qualquer mudança.</td><td>O mesmo computador pode receber projetos com catálogos diferentes, e você precisa saber qual será afetado.</td></tr>
+<tr><td>Ver o que o catálogo local conhece.</td><td>Listar as bibliotecas e conferir a entrada de desenvolvimento.</td><td>Um nome pode estar ausente, associado a outra origem ou disponível sem que a compilação o tenha selecionado.</td></tr>
+<tr><td>Experimentar uma biblioteca que você está escrevendo.</td><td>Associar a pasta existente em um catálogo de projeto.</td><td>A intenção é testar as fontes locais, sem registrar uma publicação na internet nem tocar no catálogo compartilhado.</td></tr>
+<tr><td>Levar a biblioteca para uma compilação.</td><td>Passar o nome da distribuição na opção de biblioteca do Haxe.</td><td>A origem já foi identificada; agora o cliente deve enxergar seus pacotes e respeitar as assinaturas da API.</td></tr>
+</tbody></table></div>
+<p>Para dependências públicas existe também a instalação pelo nome e, quando apropriado, por uma versão específica. Essa é outra operação, que pode exigir rede e gravar arquivos. Ela não foi executada nos exemplos. Também não é necessária para uma classe que já faz parte da biblioteca padrão do Haxe. Aqui trabalhamos apenas com código próprio em uma associação local; não há cadastro remoto, credenciais ou passo de publicação para reproduzir o aprendizado.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Nos três primeiros casos, o gerenciador conseguiu preparar o catálogo, mas o compilador encontrou um problema. As linhas de preparação podem aparecer antes do erro e não devem ser confundidas com o resultado do programa. Há ainda um diagnóstico real do próprio gerenciador e uma execução que termina em silêncio. Preste atenção a quem produziu cada mensagem antes de escolher uma correção.</p>
+<h3>Registrar a biblioteca e esquecer de selecioná-la</h3>
+<p>O roteiro associa a pasta correta ao catálogo, mas chama o Haxe sem a opção de biblioteca. O cliente tenta alcançar fichas.Selo que mora na pasta src da distribuição e não está sob a raiz padrão de Main.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="erro1">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="erro1">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.nome());
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="erro1">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxe -main Main --interp</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+Main.hx:3: characters 17-28 : Type not found : fichas.Selo</pre>
+<p>Adicione a dependência à compilação. O registro de desenvolvimento já existia: refazer a mesma associação indefinidamente não alteraria a lista de dependências deste comando. O cliente pode então alcançar o pacote pela configuração classPath do manifesto.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="correcao1">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="correcao1">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.nome());
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="correcao1">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+uva</pre>
+</details>
+<h3>A biblioteca existe, mas o cliente pede um membro ausente</h3>
+<p>Agora o nome da dependência está correto. A classe é encontrada, mas o método foi escrito no plural. A mensagem identifica a classe antes de falar no campo; isso é um sinal de que investigar uma nova instalação não é o primeiro passo.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="erro2">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="erro2">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.nomes());
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="erro2">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+Main.hx:3: characters 29-34 : Class&lt;fichas.Selo&gt; has no field nomes (Suggestion: nome)</pre>
+<p>Abra a pequena API da biblioteca e confira sua função pública. Corrija o nome no cliente, mantendo o catálogo e a opção de compilação iguais. Um pacote instalado não promete que todos os nomes lembrados pelo usuário existem naquela versão da API.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="correcao2">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="correcao2">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.nome());
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="correcao2">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+uva</pre>
+</details>
+<h3>Passar o tipo errado a um serviço que já foi localizado</h3>
+<p>O método numero foi encontrado e espera uma quantidade inteira. A expressão do cliente entrega uma string com um algarismo. A origem da biblioteca e a versão do gerenciador não mudam o contrato do parâmetro.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="erro3">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="erro3">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.numero(&quot;2&quot;));
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="erro3">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+Main.hx:3: characters 36-39 : String should be Int
+Main.hx:3: characters 36-39 : ... For function argument &#39;n&#39;</pre>
+<p>Como a quantidade é conhecida neste exemplo, passe um inteiro de verdade. Para uma entrada vinda de formulário, seria preciso ler o número e lidar com a possibilidade de falha antes da chamada. Não edite o manifesto para tentar alterar os tipos aceitos por uma função.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="correcao3">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="correcao3">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.numero(2));
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="correcao3">set -eu
+haxelib newrepo
+haxelib dev selosdidaticos oficina
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ sh roteiro.sh
+Local repository created (/home/ana/.haxelib)
+Development directory set to /home/ana/oficina
+selo:2</pre>
+</details>
+<h3>Consultar um nome que não está no catálogo local</h3>
+<p>Aqui a falha vem do próprio Haxelib, antes de tentar compilar um programa. O roteiro cria um catálogo vazio e esconde apenas a confirmação de criação. A consulta seguinte procura o caminho de uma biblioteca que ainda não foi associada.</p>
+<pre class="file" data-file="roteiro.sh" data-exemplo="erro4">set -eu
+haxelib newrepo &gt;/dev/null
+haxelib libpath selosdidaticos</pre>
+<pre class="term" data-exemplo="erro4" data-status="1">ana@notebook:~$ sh roteiro.sh
+Error: Library selosdidaticos is not installed : run &#39;haxelib install selosdidaticos&#39;</pre>
+<p>A ferramenta sugere uma instalação genérica. Não execute essa sugestão para este nome didático: nosso exemplo é local e não depende de um pacote público. Registre a pasta de desenvolvimento como no roteiro corrigido e só então consulte o caminho. Um pacote existente em outro catálogo não estaria automaticamente no catálogo local que acabamos de criar.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="correcao4">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="correcao4">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="correcao4">set -eu
+haxelib newrepo &gt;/dev/null
+haxelib dev selosdidaticos oficina &gt;/dev/null
+haxelib libpath selosdidaticos</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ sh roteiro.sh
+/home/ana/oficina/</pre>
+</details>
+<h3>O cliente consulta o selo, mas não escreve seu nome</h3>
+<p>Neste ensaio apenas os avisos normais de criação e associação são redirecionados para não misturar preparação com saída do cliente. O compilador ainda mostraria erros. Main guarda a resposta e termina normalmente.</p>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="erro5">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="erro5">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro5">class Main {
+  static function main() {
+    var nome = fichas.Selo.nome();
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="erro5">set -eu
+haxelib newrepo &gt;/dev/null
+haxelib dev selosdidaticos oficina &gt;/dev/null
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="erro5" data-status="0">ana@notebook:~$ sh roteiro.sh</pre>
+<p>A biblioteca selecionada funcionou; a ação de saída é que faltou. Mostre o nome dentro de Main e conserve o mesmo roteiro de preparação. Assim a diferença observada decorre só da emissão do resultado, não da inclusão de avisos do gerenciador.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>oficina/haxelib.json</code></p><pre class="file" data-file="oficina/haxelib.json" data-exemplo="correcao5">{
+  &quot;name&quot;: &quot;selosdidaticos&quot;,
+  &quot;url&quot;: &quot;https://loja.test&quot;,
+  &quot;license&quot;: &quot;MIT&quot;,
+  &quot;tags&quot;: [],
+  &quot;description&quot;: &quot;Selos de exemplo para a feira.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;releasenote&quot;: &quot;Primeira amostra.&quot;,
+  &quot;contributors&quot;: [
+    &quot;ana&quot;
+  ],
+  &quot;classPath&quot;: &quot;src&quot;
+}</pre>
+<p>Arquivo: <code>oficina/src/fichas/Selo.hx</code></p><pre class="file" data-file="oficina/src/fichas/Selo.hx" data-exemplo="correcao5">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao5">class Main {
+  static function main() {
+    var nome = fichas.Selo.nome();
+    Sys.println(nome);
+  }
+}</pre>
+<p>Arquivo: <code>roteiro.sh</code></p><pre class="file" data-file="roteiro.sh" data-exemplo="correcao5">set -eu
+haxelib newrepo &gt;/dev/null
+haxelib dev selosdidaticos oficina &gt;/dev/null
+haxe -lib selosdidaticos -main Main --interp</pre>
+<pre class="term" data-exemplo="correcao5" data-status="0">ana@notebook:~$ sh roteiro.sh
+uva</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Faça o diagnóstico de fora para dentro: ferramenta disponível, catálogo escolhido, distribuição associada, dependência selecionada, pacote encontrado e chamada válida.</p>
+<dl><dt>Nome da distribuição</dt><dd>Identificador usado pelo Haxelib e pela opção de biblioteca do compilador. Não precisa coincidir com o pacote que a classe declara.</dd>
+<dt>Manifesto</dt><dd>Ficha da biblioteca com nome, versão e outros dados. O caminho de classe informa onde começa a busca de suas fontes.</dd>
+<dt>Associação de desenvolvimento</dt><dd>Ponte para uma pasta local de código. Não é um pacote publicado nem uma garantia de que os arquivos não mudarão amanhã.</dd>
+<dt>Exercício portátil</dt><dd>As caixas praticam o cliente Haxe e a leitura de dados com as fontes fornecidas. Elas não executam comandos do sistema nem instalam dependências no navegador.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a opção que seleciona a biblioteca na compilação.</p><div class="ex-code">haxe <input aria-label="Opção para dependência" data-answer="-lib"> selosdidaticos -main Main --interp</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O catálogo lista a gráfica, mas o cliente sem opção de biblioteca não encontra sua classe. Qual é o primeiro ajuste mostrado?</p>
+<label><input type="radio" name="revisao-haxelib"> Publicar a biblioteca na internet.</label>
+<label><input type="radio" name="revisao-haxelib"> Selecionar a distribuição na compilação.</label>
+<label><input type="radio" name="revisao-haxelib"> Trocar o nome de todos os pacotes por Main.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>Uma entrada do catálogo informa a origem possível. O comando de compilação ainda precisa declarar que depende daquela distribuição para que suas fontes participem da busca.</p>
+<p>Separe seu relato em duas frases: “o catálogo conhece a pasta” e “este cliente incluiu a biblioteca”. A primeira não prova a segunda, ainda que ambas sejam necessárias no roteiro.</p>
+</details>
+<h3>Leia um relato de falha em três camadas</h3>
+<p>Uma colega apresenta três informações: a lista mostra a associação de desenvolvimento, o compilador consegue encontrar a classe, mas o erro diz que uma string foi enviada onde se esperava um inteiro. Em qual arquivo você começaria a investigar? Que evidência já permite adiar qualquer decisão de instalar de novo a biblioteca?</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Comece pela chamada no cliente e pela assinatura pública da função correspondente. O fato de o compilador reconhecer a classe e identificar o parâmetro esperado indica que ele já chegou ao código relevante. Uma nova instalação não transforma o argumento do cliente. Só volte a investigar versões ou origens se houver indício de que a assinatura lida pertence a outra revisão da biblioteca. Preserve um exemplo mínimo para distinguir essas hipóteses.</p>
+</details>
+<h3>Experimente: Conferir dois consumos da mesma API</h3>
+<p>Aparecer duas vezes na saída não significa fazer duas instalações. Uma compilação pode usar a mesma API em várias partes do fluxo do programa.</p>
+<div class="tryhaxe" data-goal="selo:1&#10;selo:2"><p class="try-task"><strong>Missão:</strong> No cliente portátil, mantenha o pedido do selo de número um e acrescente em seguida um pedido do selo de número dois. As duas linhas devem vir da biblioteca fornecida.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.numero(1));
+  }
+}</pre>
+<pre class="script" data-file="fichas/Selo.hx" data-exemplo="m3i">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    Sys.println(fichas.Selo.numero(1));
+    Sys.println(fichas.Selo.numero(2));
+  }
+}</pre>
+<pre class="solucao" data-file="fichas/Selo.hx" data-exemplo="m3s">package fichas;
+class Selo {
+  public static function nome():String return &quot;uva&quot;;
+  public static function numero(n:Int):String return &quot;selo:&quot; + n;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Chame o mesmo serviço duas vezes com quantidades diferentes. O valor retornado precisa ser impresso em cada chamada.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+selo:1</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+selo:1
+selo:2</pre>
+<p>O segundo rótulo aparece porque houve mais uma chamada. Nem o pacote de Haxe nem o identificador da distribuição precisam de um nome novo para cada selo.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Haxelib organiza a origem; a compilação seleciona a dependência; a API define o que o cliente pode pedir.</p>
+<p>Um catálogo local permite demonstrar o ciclo com segurança: criar, associar, consultar e compilar. Antes de agir em um projeto real, confirme qual catálogo está ativo e se a tarefa pede apenas leitura ou uma mudança. A saída de caminho, a lista de bibliotecas e a mensagem do compilador respondem a perguntas diferentes. Nenhum dos roteiros desta aula publica ou baixa a gráfica fictícia.</p>
+<p>Com a organização da base concluída, o nível seguinte começa explorando a criação de tipos abstract sobre representações já existentes.</p>
+<p>Para consultar: <a href="https://lib.haxe.org/documentation/using-haxelib/">Documentação oficial da ferramenta Haxelib</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,231 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Declarar e chamar funções | Guia Haxe</title><meta name="description" content="Na abertura e no encerramento de uma atividade é preciso emitir um mesmo aviso. Você pode escrever a impressão em dois pontos, mas como manter uma só definição da tarefa e ainda escolher quando ela roda?">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1</p><h1>Declarar e chamar funções</h1><p class="lead">Na abertura e no encerramento de uma atividade é preciso emitir um mesmo aviso. Você pode escrever a impressão em dois pontos, mas como manter uma só definição da tarefa e ainda escolher quando ela roda?</p></header>
+<p>Uma função reúne instruções com um nome. A declaração descreve a tarefa; a chamada pede que ela seja executada. Você vai reconhecer a entrada do programa, diferenciar um aviso impresso de um valor devolvido e acompanhar a ordem de duas chamadas.</p>
+<section><h2 id="ideia">A ideia</h2><p>Uma biblioteca organiza uma atividade em três momentos: abrir a sala, anunciar a sessão e confirmar novamente que a sala está aberta ao público. A mesma mensagem de abertura precisa sair em dois momentos definidos. Se você colar a instrução de impressão em dois lugares, terá duas cópias para manter quando o texto mudar. Uma função permite escrever uma vez a tarefa de abrir e pedir sua execução nos dois pontos desejados.</p>
+<p>Isso não significa que a tarefa aconteça quando o compilador encontra sua declaração no arquivo. A declaração estabelece o nome, informa se a função devolve algo e contém as instruções. A chamada é o pedido feito durante a execução. Neste guia a classe principal se chama Main e a entrada se chama main. Há funções auxiliares na mesma classe. Comece a leitura pela entrada para descobrir quem realmente pede cada tarefa. Esta aula usa funções sem parâmetros; os dados enviados na chamada entram na próxima.</p></section>
+<section><h2 id="passo-1">1. Dar um nome a uma ação e chamá-la</h2><p>O programa tem uma função de apoio que anuncia a abertura e uma função de entrada que organiza os avisos. Encontre o nome que aparece duas vezes dentro da entrada. Só depois conte quantas vezes a mensagem da função de apoio aparece no terminal.</p><p>Encontre os dois pares de parênteses que aparecem depois do nome abrir dentro da entrada. Cada par faz parte de uma chamada. Agora volte à declaração que tem esse nome e leia o que ela faz com o terminal. Ao retornar da primeira chamada, a próxima instrução da entrada não é a declaração da função: é a mensagem da atividade. Faça esse percurso uma vez para cada chamada.</p>
+<pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function abrir():Void {
+    Sys.println(&quot;portas abertas&quot;);
+  }
+  static function main() {
+    abrir();
+    Sys.println(&quot;atividade&quot;);
+    abrir();
+  }
+}</pre><dl class="anatomy"><dt>static function abrir()</dt><dd>Declara uma função da classe que, neste exemplo, não precisa receber argumentos entre os parênteses.</dd><dt>:Void</dt><dd>Informa que a tarefa não devolve um valor para usar numa conta. Ela pode produzir um efeito, como escrever no terminal.</dd><dt>abrir();</dt><dd>Chama a tarefa neste ponto. Ao terminar, a execução continua logo depois da chamada.</dd></dl>
+<p>Salve o bloco inteiro em <strong>Main.hx</strong>. No terminal da pasta desse arquivo, digite o comando que aparece depois do cifrão. <code>haxe</code> inicia o compilador. <code>-main Main</code> escolhe a classe de entrada. <code>--interp</code> executa o exemplo no próprio compilador. Para experimentar o bloco seguinte, substitua o conteúdo do arquivo e repita o comando; não junte duas definições de <code>Main</code>.</p>
+<pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+portas abertas
+atividade
+portas abertas</pre><p>O primeiro aviso de abertura vem da primeira chamada. Depois aparece a mensagem da atividade e a segunda chamada volta a executar a mesma tarefa. A declaração escrita uma só vez pode ser chamada mais de uma vez.</p><p>As três linhas de saída permitem conferir a ordem dos pedidos. Um arquivo pode ter a declaração de abertura escrita antes de main e, mesmo assim, não emitir nenhum aviso de abertura até que main a chame. A posição da declaração ajuda o leitor a localizá-la; o que determina o momento da ação são as chamadas alcançadas. Se o aviso sair duas vezes, conte os pedidos antes de supor que a função contém duas impressões.</p></section>
+<section><h2 id="passo-2">2. Separar uma função disponível de uma função executada</h2><p>A equipe deixou pronta uma tarefa que escreve uma anotação quando é chamada. A entrada do arquivo escreve uma mensagem antes e outra depois, mas não há pedido para executar a tarefa auxiliar. Localize a palavra prevista dentro da auxiliar e faça uma previsão: ela deve aparecer entre as duas mensagens apenas por estar escrita no arquivo?</p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function avisar():Void {
+    Sys.println(&quot;chamada&quot;);
+  }
+  static function main() {
+    Sys.println(&quot;antes&quot;);
+    Sys.println(&quot;depois&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+antes
+depois</pre><p>Só aparecem as mensagens da entrada. A ação auxiliar está definida e disponível, mas não executada. Se você precisa da anotação entre as mensagens, a correção é inserir uma chamada naquele ponto, não mover a declaração fisicamente para mais perto das impressões. Esse experimento ajuda na investigação de tarefas que parecem completas no editor, compilam normalmente e ainda assim não produzem o efeito esperado quando se executa o programa.</p><div class="tryhaxe" data-goal="entrada&#10;sino"><p class="try-task"><strong>Experimente: Tocar o sino depois da entrada.</strong> A função do sino já existe. Acrescente a chamada no ponto adequado para a saída ter <code>entrada</code> e <code>sino</code>, nessa ordem, sem repetir o texto da função na impressão principal.</p>
+<pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function tocar():Void {
+    Sys.println(&quot;sino&quot;);
+  }
+  static function main() {
+    Sys.println(&quot;entrada&quot;);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function tocar():Void {
+    Sys.println(&quot;sino&quot;);
+  }
+  static function main() {
+    Sys.println(&quot;entrada&quot;);
+    tocar();
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A declaração não toca o sino sozinha. Procure a linha depois da mensagem de entrada.</p></details></section>
+<section><h2 id="passo-3">3. Devolver um número que outra instrução utiliza</h2><p>A função de apoio agora devolve um inteiro com <code>return</code>. O programa solicita a largura duas vezes e soma os dois resultados. Repare que a impressão acontece na função de entrada, não na que fornece a largura.</p><p>Agora não queremos uma mensagem fixa. Queremos consultar uma largura para montar um resultado numérico. A função fornece um inteiro. Observe o trecho da entrada que reúne duas consultas numa soma. A expressão pode usar o valor que a função devolveu exatamente porque foi declarado um resultado numérico. Se o único trabalho da função fosse imprimir uma largura, a soma não receberia um número para usar.</p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function largura():Int {
+    return 6;
+  }
+  static function main() {
+    var blocos = largura() + largura();
+    Sys.println(blocos);
+  }
+}</pre>
+<pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre><p>Cada consulta fornece seis. A soma produz doze e só a chamada de impressão torna esse total visível. Devolver e imprimir têm efeitos diferentes: um resultado devolvido pode participar de cálculos sem que o terminal mostre aquela etapa.</p><p>A palavra de retorno encerra a função fornecendo o valor ao ponto que a chamou. A entrada escolheu somar duas consultas e depois imprimir. Outro chamador poderia guardar uma consulta sem mostrar nada. Essa separação torna a mesma função útil para tarefas diferentes. Quando definir uma função, pergunte se a pessoa precisa ver uma mensagem imediatamente ou se o código que a chamou precisa receber informação para decidir o próximo passo.</p></section>
+<section><h2 id="passo-4">4. Conferir quantas vezes uma consulta realmente aconteceu</h2><p>A função de medição deste arquivo tanto anuncia que está medindo quanto devolve um valor. A entrada solicita duas medições e depois multiplica os resultados. Conte separadamente as mensagens vindas da função auxiliar e a linha do produto, que pertence à entrada. Se duas chamadas tiverem o mesmo nome e os mesmos dados, isso faz com que o programa ignore a segunda?</p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function base():Int {
+    Sys.println(&quot;medindo&quot;);
+    return 3;
+  }
+  static function main() {
+    var a = base();
+    var b = base();
+    Sys.println(a * b);
+  }
+}</pre>
+<pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+medindo
+medindo
+9</pre><p>O terminal registra duas medições e depois o produto nove. Uma função não guarda automaticamente a resposta da primeira chamada para evitar outra execução. Aqui os dois resultados foram iguais porque a medição devolve três em ambas. Se a tarefa fosse ler um sensor de verdade e a regra pedisse usar uma única amostra duas vezes, seria melhor chamar uma vez, guardar o valor e usar essa variável na multiplicação.</p></section>
+<section><h2 id="passo-5">5. Acompanhar uma tarefa que chama outra</h2><p>Na emissão de recibos, a entrada pede a tarefa de emitir. Essa tarefa precisa antes executar a de abrir. A função de abertura escreve sua palavra e termina. Só então a emissão escreve o recibo; por fim, a entrada escreve o encerramento. Antes de olhar a saída, faça uma lista dos pontos para os quais a execução deve retornar depois de cada pequena tarefa.</p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function abrir():Void { Sys.println(&quot;início&quot;); }
+  static function emitir():Void {
+    abrir();
+    Sys.println(&quot;recibo&quot;);
+  }
+  static function main() {
+    emitir();
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre>
+<pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+início
+recibo
+fim</pre><p>O início vem da função chamada pela emissão. O recibo vem da emissão depois desse retorno. O fim vem da entrada depois que a emissão também retornou. Não é necessário mandar o programa inteiro começar de novo ao terminar uma função. Se uma mensagem estiver fora de ordem num sistema parecido, descubra a qual função ela pertence e se está antes ou depois de uma chamada auxiliar. A ordem local e o caminho das chamadas atuam juntos.</p><div class="tryhaxe" data-goal="8"><p class="try-task"><strong>Experimente: Usar duas unidades fornecidas pela função.</strong> A função já devolve quatro. Na chamada de impressão, use dois resultados da função para mostrar <code>8</code> sem escrever o total pronto.</p>
+<pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function tamanho():Int {
+    return 4;
+  }
+  static function main() {
+    Sys.println(tamanho());
+  }
+}</pre>
+<pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function tamanho():Int {
+    return 4;
+  }
+  static function main() {
+    Sys.println(tamanho() + tamanho());
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Uma chamada produz um inteiro; outra pode fornecer o segundo valor para a soma.</p></details>
+<h3>Distinguir quantidade de chamadas e total devolvido</h3><p>Cada caixa desta bancada tem quatro unidades. A função por caixa fornece quatro sempre que é consultada; a entrada a chama uma vez por caixa indicada e soma os resultados. O primeiro arquivo mostra a entrada zero. Nos outros foi trocada apenas a quantidade de caixas. Preveja quantas vezes a função será chamada e o que restará no total após todas as consultas.</p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function porCaixa():Int { return 4; }
+  static function main() {
+    var n = 0;
+    var total = 0;
+    for (i in 0...n) total += porCaixa();
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<div class="table-wrap"><table class="ref"><caption>Seis entradas executadas no laboratório</caption><thead><tr><th>Ensaio</th><th>Quantidade de caixas</th><th>Saída</th><th>Como conferir o resultado</th></tr></thead><tbody><tr><td>1.</td><td><code>0</code></td><td><code>0</code></td><td>Sem caixas, o corpo do percurso não pede nenhuma consulta. O total permanece zero e é impresso porque a impressão está depois da sequência. A presença da declaração não acrescenta quatro unidades espontaneamente.</td></tr>
+<tr><td>2.</td><td><code>1</code></td><td><code>4</code></td><td>Com uma caixa há uma chamada e um retorno de quatro. Esse pequeno pedido distingue o número de caixas do número de peças que a função fornece para cada uma.</td></tr>
+<tr><td>3.</td><td><code>2</code></td><td><code>8</code></td><td>Duas chamadas devolvem quatro cada uma e a soma reúne suas contribuições. Um programa que substituísse o total pela última consulta terminaria em quatro e perderia a primeira caixa.</td></tr>
+<tr><td>4.</td><td><code>3</code></td><td><code>12</code></td><td>A terceira chamada amplia o total para doze. O corpo da função continua escrito uma única vez; não são necessárias três declarações para atender três pedidos de execução.</td></tr>
+<tr><td>5.</td><td><code>4</code></td><td><code>16</code></td><td>Com quatro caixas, o retorno de cada consulta ainda tem tamanho quatro. O fato de os dois números coincidirem neste caso não faz deles a mesma quantidade: um é número de chamadas e outro é unidades por chamada.</td></tr>
+<tr><td>6.</td><td><code>6</code></td><td><code>24</code></td><td>A soma final acompanha a quantidade de caixas enquanto o valor fornecido por caixa permanece fixo. Compare com a entrada zero para entender que o cálculo depende das chamadas efetivas, não da ordem das declarações.</td></tr></tbody></table></div><p>Esse conjunto usa uma função sem efeito visível além do valor devolvido. O terminal mostra uma linha por execução do programa, não necessariamente uma por chamada auxiliar. Se precisasse verificar o número de chamadas em uma investigação, poderia usar uma função que também registrasse as medições, como no quarto passo. Retire essa observação quando a saída oficial do recibo não deva conter mensagens de diagnóstico.</p></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Duas funções com nomes parecidos podem ter contratos diferentes. Uma tarefa de avisar pode mostrar um texto e não devolver nada para uma conta. Uma consulta de capacidade pode fornecer o inteiro e deixar a impressão para outro ponto. Defina a saída esperada antes de escolher a forma. Não use a presença de um texto no terminal como prova de que um valor numérico voltou para a instrução que fez a chamada.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Motivo</th></tr></thead><tbody><tr><td>Executar uma tarefa por seu efeito</td><td>Uma função que retorna <code>Void</code>.</td><td>A chamada pode escrever uma mensagem sem fornecer nenhum número ao restante do código.</td></tr><tr><td>Fornecer uma medição para uma conta</td><td>Declare um resultado <code>Int</code> e devolva o inteiro.</td><td>A instrução que chamou pode somar, guardar ou imprimir o valor.</td></tr><tr><td>Reusar uma tarefa e conservar o ponto de execução</td><td>Faça outra chamada pelo mesmo nome.</td><td>A função é executada novamente a cada chamada, não apenas na primeira.</td></tr></tbody></table></div></section>
+<section><h2 id="erros">Quando dá errado</h2><p>Nos arquivos seguintes, o compilador recusou o programa antes de executá-lo. Compare o primeiro diagnóstico com a linha correspondente. As posições que aparecem no terminal pertencem ao bloco mostrado. Se você mudar a indentação ou inserir linhas, a localização pode mudar sem que a causa do erro mude.</p>
+<h3>Chamar um nome diferente do declarado</h3><p>A declaração usa o verbo acender. A entrada pede acende. As duas palavras parecem próximas em português, mas são nomes diferentes no programa. Localize em qual das duas linhas está a divergência.</p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function acender():Void {
+    Sys.println(&quot;acesa&quot;);
+  }
+  static function main() {
+    acende();
+  }
+}</pre>
+<pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 5-11 : Unknown identifier : acende</pre><p>“Unknown identifier” indica que o compilador não encontrou aquele nome na chamada. Use a grafia da declaração. A correção não exige copiar as instruções da função para dentro de <code>main</code>; basta pedir a tarefa correta.</p><p>Compare os nomes inteiros, incluindo a última letra. O compilador não interpreta verbos em português nem escolhe automaticamente a palavra mais próxima. Se o projeto realmente precisar renomear a função, atualize a declaração e todas as chamadas correspondentes. Duplicar a tarefa com dois nomes só para evitar um erro de grafia criaria duas versões que poderiam se afastar depois.</p><details><summary>Ver a correção e sua saída</summary><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function acender():Void {
+    Sys.println(&quot;acesa&quot;);
+  }
+  static function main() {
+    acender();
+  }
+}</pre>
+<pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+acesa</pre></details>
+<h3>Usar uma função de aviso como se ela fornecesse uma quantidade</h3><p>A função do arquivo foi declarada sem retorno de valor. Ela mostra uma mensagem, mas a entrada tenta guardar o resultado num nome que exige inteiro. Pergunte o que deveria ser a quantidade desta tarefa. O texto escrito na tela não se transforma automaticamente em um número disponível para a conta.</p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function avisar():Void { Sys.println(&quot;pronto&quot;); }
+  static function main() {
+    var quantidade:Int = avisar();
+    Sys.println(quantidade);
+  }
+}</pre>
+<pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-35 : Void should be Int</pre><p>A mensagem informa que um resultado sem valor não serve onde se espera um inteiro. Se o contrato é apenas emitir um aviso, chame a função como uma instrução, sem tentar atribuir seu resultado. Se o contrato é fornecer uma quantidade, implemente uma função que devolva esse inteiro. Escolha a correção pela informação necessária; inventar um número para fazer a atribuição compilar não melhora o serviço.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function avisar():Void { Sys.println(&quot;pronto&quot;); }
+  static function main() {
+    avisar();
+  }
+}</pre>
+<pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+pronto</pre></details>
+<h3>Prometer um inteiro mas só escrever uma mensagem</h3><p>Aqui o problema é o contrário: a declaração promete um resultado inteiro, e o corpo apenas escreve um texto de consulta. A entrada quer imprimir a capacidade fornecida pela função. Uma mensagem de diagnóstico no corpo não atende a promessa do retorno.</p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function capacidade():Int {
+    Sys.println(&quot;consulta&quot;);
+  }
+  static function main() {
+    Sys.println(capacidade());
+  }
+}</pre>
+<pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-28 : Missing return: Int</pre><p>O compilador informa que falta devolver um inteiro. Na correção, a função fornece a capacidade oito e a entrada decide escrevê-la. Não basta mudar a declaração para sem retorno se a entrada ainda necessita da informação numérica. A primeira pergunta da correção deve ser o que o chamador deveria receber quando a função termina.</p><details><summary>Executar o arquivo corrigido</summary><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function capacidade():Int {
+    return 8;
+  }
+  static function main() {
+    Sys.println(capacidade());
+  }
+}</pre>
+<pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre></details>
+<h3>E quando não aparece nada?</h3><p>A função consultada devolve oito. A entrada guarda o valor em um nome e termina. Não aparece mensagem no terminal porque nem a função nem a entrada ordenaram uma impressão. Isso é uma execução normal e pode ser desejável quando o valor alimentará outro cálculo.</p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function capacidade():Int { return 8; }
+  static function main() {
+    var numero = capacidade();
+  }
+}</pre>
+<pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>Para observar a consulta, imprima o nome depois da atribuição. Não chame a função uma segunda vez só para provar o valor da primeira consulta. Em exemplos constantes os dois resultados seriam iguais, mas uma função de medição real poderia obter duas leituras diferentes.</p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function capacidade():Int { return 8; }
+  static function main() {
+    var numero = capacidade();
+    Sys.println(numero);
+  }
+}</pre>
+<pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8</pre><p>O primeiro arquivo silencioso e o segundo terminaram com código zero; os arquivos com diagnósticos terminaram com código um. O prompt sem mensagem não é um resultado numérico nem uma resposta falsa.</p></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Declaração</dt><dd>Informa o nome da função, o que ela recebe e o que devolve. Não é por si só um pedido de execução.</dd><dt>Chamada</dt><dd>Pedido feito num ponto alcançável do programa. O controle passa à função e depois retorna ao ponto que precisa continuar.</dd><dt>Retorno</dt><dd>Valor fornecido à expressão que fez o pedido. É diferente de um texto que já foi enviado ao terminal.</dd><dt>Função sem valor de retorno</dt><dd>Tarefa que pode produzir efeitos, como emitir aviso. Não fornece um inteiro apenas porque sua mensagem contém um número.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><div class="exercise"><p>Que palavra aparece na declaração de uma função?</p><div class="ex-code">static <input aria-label="Complete a instrução" data-answer="function"> abrir():Void</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Uma função de apoio apenas foi declarada e não é chamada. Suas impressões rodam durante main?</p><label><input type="radio" name="q-funcoes"> Sim, por aparecer antes no arquivo.</label><label><input type="radio" name="q-funcoes"> Não, só uma chamada executa essa tarefa.</label><label><input type="radio" name="q-funcoes"> Sim, toda função roda uma vez automaticamente.</label></div><details><summary>Conferir a explicação</summary><p>O programa começa pelo ponto de entrada. Uma declaração de apoio sozinha não ordena sua execução.</p></details>
+<h3>Separar a consulta do momento da impressão</h3><p>A bancada soma dois valores fornecidos pela mesma função de unidade. Dentro dela não há nenhuma chamada de impressão. Antes de rodar, descubra quantas consultas serão feitas e quantas linhas de terminal deveriam sair. Compare com o exemplo anterior que anunciava cada medição.</p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function unidade():Int { return 5; }
+  static function main() {
+    var total = unidade() + unidade();
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+10</pre><p>O total exibido é dez. Há duas chamadas e só uma impressão. Esse detalhe confirma por que contar linhas de terminal não é uma forma universal de medir quantas funções rodaram. A saída mostra apenas as ações explícitas de exibição; uma chamada pode fornecer dados para outra operação sem produzir linha alguma.</p>
+<div class="tryhaxe" data-goal="aberto&#10;caixa&#10;fechado"><p class="try-task"><strong>Experimente: Organizar a abertura e o fechamento do caixa.</strong> As tarefas de abrir e fechar já estão declaradas. Faça as chamadas nos pontos corretos para o terminal mostrar <code>aberto</code>, <code>caixa</code> e <code>fechado</code>, nessa ordem. Não copie o texto das auxiliares para a entrada.</p>
+<pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function inicio():Void { Sys.println(&quot;aberto&quot;); }
+  static function fim():Void { Sys.println(&quot;fechado&quot;); }
+  static function main() {
+    Sys.println(&quot;caixa&quot;);
+  }
+}</pre>
+<pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function inicio():Void { Sys.println(&quot;aberto&quot;); }
+  static function fim():Void { Sys.println(&quot;fechado&quot;); }
+  static function main() {
+    inicio();
+    Sys.println(&quot;caixa&quot;);
+    fim();
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A instrução da entrada já escreve a linha do meio. Uma chamada deve ficar antes dela e a outra depois.</p></details><p>Explique por que colocar as duas chamadas no final emitiria as três mensagens, mas ainda falharia no atendimento. A ordem não é apenas uma questão de conferir palavras: a abertura precisa acontecer antes da atividade que ela anuncia e o encerramento só pode vir depois. Um teste da saída deve comparar a sequência, não apenas procurar se cada palavra apareceu em algum lugar.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Distinga a definição da tarefa de cada pedido para executá-la. Leia quem chama quem e se o resultado volta para outra instrução ou se o único efeito é uma ação visível.</p><p>Para revisar uma função curta, responda três perguntas: quem a chama, que efeito acontece quando ela roda e que informação volta para quem chamou? No exemplo de aviso, a mensagem é um efeito e não há número devolvido. No exemplo da capacidade, o inteiro voltou e a entrada escolheu o momento de imprimi-lo.</p><p>A próxima aula acrescenta parâmetros para que a mesma função receba dados diferentes em cada chamada.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

@@ -1,0 +1,187 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Referência: índice da biblioteca padrão | Guia Haxe</title><meta name="description" content="Índice por tarefa das APIs de texto, números, coleções, tempo, formatos de dados, inspeção e arquivos, com exemplos conferidos."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">REFERÊNCIA · HAXE 4.3.7</p><h1>Referência: índice da biblioteca padrão</h1><p class="lead">Procure pelo que você quer fazer, não apenas pelo nome que já conhece. Cada grupo distingue a entrada que a API espera, o resultado que ela entrega e uma confusão comum. Comece pelos exemplos pequenos antes de ligar uma biblioteca ao programa inteiro.</p></header>
+<p>Esta é uma seleção das APIs usadas no guia, não uma lista completa de todo tipo que o Haxe distribui. Nada nesta página exige instalar uma biblioteca externa. Algumas APIs só existem em determinados alvos. A referência da versão e um ensaio no destino real são a melhor combinação quando surgir dúvida.</p>
+<nav aria-label="Nesta referência"><p><strong>Ir direto para:</strong></p><ul><li><a href="#texto">Texto, padrões e montagem</a></li><li><a href="#numeros">Números, conversões e datas</a></li><li><a href="#colecoes">Coleções: sequência, posição ou chave</a></li><li><a href="#formatos">Dados estruturados e inspeção</a></li><li><a href="#sistema">Sistema de arquivos e ambiente</a></li><li><a href="#praticar">Praticar e conferir</a></li></ul></nav>
+<section id="texto"><h2>Texto, padrões e montagem</h2>
+<p>Uma string pode ser uma etiqueta, um número escrito ou a representação de um documento. Descubra qual sentido o chamador atribuiu ao texto antes de escolher uma operação. Montar caracteres, procurar um formato e interpretar uma quantidade são tarefas diferentes.</p>
+<div class="table-wrap"><table class="ref"><caption>Encontre a API pelo pedido</caption><thead><tr><th scope="col">Pedido</th><th scope="col">API de partida</th><th scope="col">Conferência útil</th></tr></thead><tbody>
+<tr><td>Remover espaço ao redor de um nome.</td><td><code>StringTools.trim</code></td><td>Não promete retirar os espaços legítimos do meio da frase.</td></tr>
+<tr><td>Juntar partes acumuladas em etapas.</td><td><code>StringBuf.add</code> e <code>toString</code></td><td>Adicionar uma parte modifica o acumulador; a representação final é consultada depois.</td></tr>
+<tr><td>Encontrar um desenho variável de etiqueta.</td><td><code>EReg.match</code>, depois <code>matched</code> quando houver sucesso.</td><td>O índice zero de matched indica o trecho inteiro. Não o confunda com a posição do trecho na entrada.</td></tr>
+<tr><td>Separar uma string por delimitador literal.</td><td><code>String.split</code></td><td>Uma lista ordenada de pedaços não é a mesma coisa que validar um formato completo.</td></tr>
+</tbody></table></div>
+<h3>Aparar e construir um rótulo</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="rotulo">class Main {
+  static function main() {
+    var nome = StringTools.trim(&quot;  feira  &quot;);
+    var b = new StringBuf();
+    b.add(nome);
+    b.add(&quot;:&quot;);
+    b.add(3);
+    Sys.println(b.toString());
+  }
+}</pre>
+<pre class="term" data-exemplo="rotulo" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+feira:3</pre>
+<p>O texto saiu sem os espaços das extremidades porque a etapa de limpeza ocorreu antes da montagem. O acumulador não imprime ao receber cada parte.</p>
+<h3>Obter a parte numérica de uma etiqueta</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="ereg">class Main {
+  static function main() {
+    var r = ~/^[A-Z]-([0-9]{2})$/;
+    if (r.match(&quot;Q-04&quot;)) Sys.println(r.matched(1));
+  }
+}</pre>
+<pre class="term" data-exemplo="ereg" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+04</pre>
+<p>A resposta é texto e seu zero à esquerda foi preservado. Uma conversão numérica responderia a outro requisito.</p>
+<ul><li><a href="metodos-string.html">Aula: métodos de String</a></li><li><a href="stringbuf.html">Aula: StringBuf</a></li><li><a href="ereg.html">Aula: EReg</a></li></ul>
+</section>
+<section id="numeros"><h2>Números, conversões e datas</h2>
+<p>Quando a entrada ainda está escrita como texto, conferir a conversão normalmente vem antes do cálculo. Para datas, diferencie um horário que varia a cada execução de um exemplo com data escolhida. Um teste repetível não precisa consultar o relógio atual.</p>
+<div class="table-wrap"><table class="ref"><caption>Escolher a conversão ou a conta</caption><thead><tr><th scope="col">Pedido</th><th scope="col">API de partida</th><th scope="col">Limite</th></tr></thead><tbody>
+<tr><td>Ler um inteiro representado em texto.</td><td><code>Std.parseInt</code></td><td>Pode não entregar um número. Se a aplicação exige o campo inteiro apenas com dígitos, valide o formato além da leitura.</td></tr>
+<tr><td>Produzir texto para apresentação.</td><td><code>Std.string</code></td><td>A representação de um objeto arbitrário não é um protocolo estável de armazenamento.</td></tr>
+<tr><td>Planejar cobertura inteira ou escolher limites.</td><td><code>Math.ceil</code>, <code>floor</code>, <code>min</code>, <code>max</code></td><td>Escolha pela política do domínio; chão não é sempre corte em direção a zero para negativos.</td></tr>
+<tr><td>Consultar uma data conhecida.</td><td><code>Date.fromString</code>, <code>getFullYear</code></td><td>Declare formato e contexto temporal adequados. Datas atuais e tempos de execução não servem como metas fixas.</td></tr>
+</tbody></table></div>
+<h3>Ler e depois calcular</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="medida">class Main {
+  static function main() {
+    var n = Std.parseInt(&quot;04&quot;);
+    if (n != null) Sys.println(n + 1);
+    Sys.println(Math.ceil(2.1));
+  }
+}</pre>
+<pre class="term" data-exemplo="medida" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+5
+3</pre>
+<p>A primeira linha está ligada à interpretação dos algarismos. A segunda é uma política de arredondamento de uma medida, sem relação com o zero inicial do texto.</p>
+<h3>Consultar um ano fixo</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="data">class Main {
+  static function main() {
+    var d = Date.fromString(&quot;2001-05-06 12:00:00&quot;);
+    Sys.println(d.getFullYear());
+  }
+}</pre>
+<pre class="term" data-exemplo="data" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+2001</pre>
+<p>A amostra não depende da data de hoje. O laboratório define seu fuso, e o teste não tenta comparar o texto completo de uma data em diferentes localidades.</p>
+<ul><li><a href="conversoes.html">Aula: conversões</a></li><li><a href="math.html">Aula: Math</a></li><li><a href="date.html">Aula: Date</a></li></ul>
+</section>
+<section id="colecoes"><h2>Coleções: sequência, posição ou chave</h2>
+<p>Uma mesma fruta pode ocupar uma posição de lista ou ser a chave que aponta para sua quantidade. Esses modelos respondem a perguntas diferentes. Quando o relatório depende de uma ordem, faça essa ordem aparecer no código.</p>
+<div class="table-wrap"><table class="ref"><caption>Formas de organização</caption><thead><tr><th scope="col">Estrutura</th><th scope="col">Forma de acesso</th><th scope="col">Cuidado de uso</th></tr></thead><tbody>
+<tr><td><code>Array&lt;T&gt;</code></td><td>Por posição, com uma sequência ordenada.</td><td>O primeiro índice é zero; comprimento e último índice válido não são o mesmo número.</td></tr>
+<tr><td><code>haxe.ds.List&lt;T&gt;</code></td><td>Inserção e observação nas extremidades.</td><td>Na List, add no fim e pop na frente podem formar fila; first observa sem retirar.</td></tr>
+<tr><td><code>haxe.ds.Vector&lt;T&gt;</code></td><td>Casas de comprimento definido na construção.</td><td>Preencha as posições que pretende ler; não presuma que uma posição inexistente pode ser criada por conveniência.</td></tr>
+<tr><td><code>haxe.ds.StringMap&lt;T&gt;</code> / <code>IntMap&lt;T&gt;</code></td><td>Valor associado a uma chave textual ou inteira.</td><td>A ordem natural das chaves não é um requisito confiável; ordene ou use uma lista de chaves específica.</td></tr>
+</tbody></table></div>
+<h3>Relatar chaves em ordem estável</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="mapa">class Main {
+  static function main() {
+    var estoque = new haxe.ds.StringMap&lt;Int&gt;();
+    estoque.set(&quot;uva&quot;,2);
+    estoque.set(&quot;lima&quot;,4);
+    var nomes = [for (k in estoque.keys()) k];
+    nomes.sort(Reflect.compare);
+    for (k in nomes) Sys.println(k + &quot;=&quot; + estoque.get(k));
+  }
+}</pre>
+<pre class="term" data-exemplo="mapa" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+lima=4
+uva=2</pre>
+<p>O contrato da saída é a ordem de nomes escolhida pela aplicação. A inserção da uva antes da lima não obriga o mapa a devolver os nomes dessa forma.</p>
+<ul><li><a href="array.html">Aula: arrays</a></li><li><a href="colecoes-ds.html">Aula: coleções de haxe.ds</a></li></ul>
+</section>
+<section id="formatos"><h2>Dados estruturados e inspeção</h2>
+<p>Antes de selecionar um escritor ou leitor, descubra o formato combinado com o outro lado. O leitor de JSON e o leitor de serialização Haxe não são intercambiáveis. Ler uma estrutura também não prova que ela atende às regras da aplicação.</p>
+<div class="table-wrap"><table class="ref"><caption>Entrada, saída e fronteira</caption><thead><tr><th scope="col">Ferramenta</th><th scope="col">Pedido típico</th><th scope="col">Uma cautela</th></tr></thead><tbody>
+<tr><td><code>haxe.Json.parse</code> / <code>stringify</code></td><td>Ler ou gerar a representação JSON de dados.</td><td>Valide propriedades e tipos do contrato; a ordem de chaves de um objeto não é uma sequência de prioridades.</td></tr>
+<tr><td><code>Reflect.hasField</code> / <code>field</code></td><td>Consultar uma propriedade escolhida por nome.</td><td>Presença e conteúdo não nulo são perguntas diferentes. Só exponha os campos que o relatório autorizou.</td></tr>
+<tr><td><code>Type.typeof</code></td><td>Inspecionar a categoria de um valor durante a execução.</td><td>Uma categoria não verifica todas as regras de uma ficha do negócio.</td></tr>
+<tr><td><code>haxe.Serializer</code> / <code>Unserializer</code></td><td>Gerar ou restaurar a representação própria de Haxe.</td><td>Restaure dados de origem confiável. Ser uma string codificada não fornece sigilo nem prova de autorização.</td></tr>
+<tr><td><code>haxe.io.Bytes</code></td><td>Guardar e consultar unidades de bytes.</td><td>O tamanho em bytes de um texto nem sempre coincide com o número de caracteres percebidos pela pessoa.</td></tr>
+</tbody></table></div>
+<h3>Consultar um campo de JSON por nome</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="json">class Main {
+  static function main() {
+    var o:Dynamic = haxe.Json.parse(&#x27;{&quot;fruta&quot;:&quot;uva&quot;}&#x27;);
+    Sys.println(Reflect.hasField(o,&quot;fruta&quot;));
+    Sys.println(Reflect.field(o,&quot;fruta&quot;));
+  }
+}</pre>
+<pre class="term" data-exemplo="json" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+true
+uva</pre>
+<p>A fonte local é conhecida e mostra exatamente o campo lido. A ordem das propriedades não participa da comparação.</p>
+<h3>Conferir uma pequena viagem de valores</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="restaurar">class Main {
+  static function main() {
+    var doc = haxe.Serializer.run([2,4]);
+    var volta:Array&lt;Int&gt; = haxe.Unserializer.run(doc);
+    Sys.println(volta.join(&quot;,&quot;));
+    Sys.println(haxe.io.Bytes.ofString(&quot;luz&quot;).length);
+  }
+}</pre>
+<pre class="term" data-exemplo="restaurar" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+2,4
+3</pre>
+<p>A lista é restaurada de um documento criado pelo mesmo programa. A segunda medição usa uma palavra ASCII simples e não propõe equivalência geral entre bytes e letras.</p>
+<ul><li><a href="json.html">JSON</a></li><li><a href="reflect-type.html">Reflect e Type</a></li><li><a href="serializer.html">Serializer</a></li><li><a href="desserializacao.html">Restauração</a></li><li><a href="bytes.html">Bytes</a></li></ul>
+</section>
+<section id="sistema"><h2>Sistema de arquivos e ambiente</h2>
+<p>O prefixo sys sinaliza APIs ligadas a plataformas de sistema; a disponibilidade concreta deve ser conferida por alvo. O exemplo cria apenas um pequeno arquivo próprio na pasta temporária isolada da aula. Não usa documentos pessoais e não depende de uma pasta preexistente com dados de outras pessoas.</p>
+<div class="table-wrap"><table class="ref"><caption>Trabalho com o ambiente</caption><thead><tr><th scope="col">Recurso</th><th scope="col">Operação</th><th scope="col">O que não concluir</th></tr></thead><tbody>
+<tr><td><code>sys.io.File</code></td><td><code>saveContent</code> e <code>getContent</code> escrevem e leem conteúdo textual.</td><td>Criar uma string não equivale a gravá-la, e o navegador comum não ganha essa API por receber o mesmo código.</td></tr>
+<tr><td><code>sys.FileSystem</code></td><td><code>exists</code> consulta se um caminho existe.</td><td>Existência não garante conteúdo correto nem autorização para publicar o arquivo.</td></tr>
+<tr><td><code>Sys.args()</code> e <code>Sys.stdin()</code></td><td>Leem argumentos do lançamento ou entrada padrão em cenários de sistema compatíveis.</td><td>Os canais não se substituem automaticamente. Confira se o programa espera um argumento ou uma linha.</td></tr>
+<tr><td><code>js.Browser</code></td><td>Dá acesso ao ambiente de navegador no alvo JavaScript correspondente.</td><td>Executar JS em Node sem DOM não prova o comportamento de uma página.</td></tr>
+</tbody></table></div>
+<h3>Criar e reler somente uma amostra isolada</h3>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="arquivo">class Main {
+  static function main() {
+    sys.io.File.saveContent(&quot;estoque.txt&quot;,&quot;4\n&quot;);
+    Sys.println(sys.FileSystem.exists(&quot;estoque.txt&quot;));
+    Sys.println(StringTools.trim(sys.io.File.getContent(&quot;estoque.txt&quot;)));
+  }
+}</pre>
+<pre class="term" data-exemplo="arquivo" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+true
+4</pre>
+<p>O verdadeiro confirma a existência no ambiente desse teste; a segunda linha verifica seu conteúdo. Nenhuma conclusão depende de um arquivo da máquina real.</p>
+<ul><li><a href="arquivos.html">Ler e escrever arquivos</a></li><li><a href="sistema-arquivos.html">Consultar caminhos</a></li><li><a href="ref-alvos.html">Matriz de alvos</a></li></ul>
+</section>
+<section id="praticar"><h2>Experimente: confira o entendimento</h2>
+<p>As caixas usam APIs portáteis de texto e coleções. O ensaio de arquivos acima é nativo, em ambiente isolado; o editor não finge criar um arquivo no computador do leitor.</p>
+<h3>Produzir o rótulo limpo</h3><div class="tryhaxe" data-goal="[feira]" data-stdin=""><p class="try-task"><strong>Missão:</strong> A fonte recebeu a palavra com espaços nas extremidades. Use a operação de limpeza antes de cercar a palavra por colchetes, sem modificar o literal de origem.</p><pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var x = &quot;  feira  &quot;;
+    Sys.println(&quot;[&quot; + x + &quot;]&quot;);
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var x = &quot;  feira  &quot;;
+    Sys.println(&quot;[&quot; + StringTools.trim(x) + &quot;]&quot;);
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>O ajuste deve atuar no valor que será apresentado, preservando o caso de teste com espaços.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m1i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+[  feira  ]</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m1s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+[feira]</pre></details>
+<h3>Consultar a fruta solicitada</h3><div class="tryhaxe" data-goal="4" data-stdin=""><p class="try-task"><strong>Missão:</strong> O mapa já tem as duas quantidades. Monte o relatório solicitado para lima, sem trocar nem recalcular os estoques registrados.</p><pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var m = new haxe.ds.StringMap&lt;Int&gt;();
+    m.set(&quot;lima&quot;,4); m.set(&quot;uva&quot;,2);
+    Sys.println(m.get(&quot;uva&quot;));
+  }
+}</pre><pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var m = new haxe.ds.StringMap&lt;Int&gt;();
+    m.set(&quot;lima&quot;,4); m.set(&quot;uva&quot;,2);
+    Sys.println(m.get(&quot;lima&quot;));
+  }
+}</pre></div>
+<details><summary>Pista e conferência no laboratório</summary><p>Uma chave serve para pedir diretamente o valor associado; a ordem de chegada das duas frutas é irrelevante.</p><p>Saída da tentativa inicial:</p><pre class="term" data-exemplo="m2i" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+2</pre><p>Saída da solução:</p><pre class="term" data-exemplo="m2s" data-comando="haxe -main Main --interp" data-status="0" data-entrada="">ana@notebook:~$ haxe -main Main --interp
+4</pre></details>
+<h3>Exercícios rápidos</h3><div class="exercise"><p>Complete o método que gera texto JSON a partir de um valor.</p><div class="ex-code">haxe.Json.<input aria-label="Método de escrita JSON" data-answer="stringify">(dados)</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual API escolher quando o nome da propriedade chega como um texto escolhido em execução?</p><label><input type="radio" name="q-ref-stdlib"> Reflect, verificando a coluna permitida e sua presença.</label><label><input type="radio" name="q-ref-stdlib"> Math, pois toda chave é um número.</label><label><input type="radio" name="q-ref-stdlib"> O relógio atual para escolher a propriedade.</label></div><details><summary>Por quê?</summary><p>A pergunta é pelo nome do campo, não por uma operação numérica. Ainda cabe ao programa validar o que pode ser lido e mostrado.</p></details></section>
+<section id="resumo"><h2>Resumo e próximos caminhos</h2><p>Selecione uma ferramenta pela entrada, pelo resultado e pelo alvo em que ela deverá funcionar. Teste as fronteiras: texto ou número, campo ausente ou nulo, ordem lógica ou ordem interna, arquivo gerado ou mera representação. Para a lista completa, consulte o índice oficial da versão.</p><ul><li><a href="https://api.haxe.org/v/4.3.7/">API oficial Haxe 4.3.7</a></li><li><a href="ref-alvos.html">Referência de alvos</a></li><li><a href="glossario.html">Glossário do guia</a></li></ul></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

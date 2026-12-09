@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Executar com --interp | Guia Haxe</title>
+<meta name="description" content="Use o modo eval do Haxe 4.3.7 para testar sem gerar executável e distinga executar, validar sem saída e falhar."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Executar com --interp</h1><p class="lead">Você quer experimentar uma alteração de uma linha. Precisa gerar outro arquivo, procurar esse arquivo e abri-lo toda vez?</p></header>
+<p>Não. Com <code>--interp</code>, o compilador verifica o programa e o executa na mesma chamada. Esse modo usa o alvo chamado eval; ele não transforma o terminal em um lugar para digitar cada linha de Haxe separadamente. Você continua trabalhando a partir de um arquivo.</p>
+<h2>Um arquivo, uma chamada, uma resposta</h2>
+<p>Neste exemplo, cada caixa comporta três peças. Prepare Main.hx, multiplique mentalmente quatro caixas por três peças e só depois execute. O comando fica na mesma pasta do fonte.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(4 * 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+<p>O terminal mostrou 12 e o processo terminou com código 0. Não procure um programa de saída chamado Main: quem executou foi o compilador. Para mudar a quantidade, altere o fonte, salve e repita o comando.</p>
+<h2>Anatomia: leia por partes</h2>
+<dl class="anatomy"><dt>haxe</dt><dd>É o programa que o terminal inicia. O terminal não interpreta o sinal de multiplicação que está dentro de Main.hx.</dd>
+<dt>-main Main</dt><dd>Procure a classe Main como entrada. O compilador encontrará a função main dentro dela.</dd>
+<dt>--interp</dt><dd>Após verificar os tipos e a sintaxe, execute o programa em eval, sem gravar um executável separado.</dd>
+<dt>4 * 3</dt><dd>A multiplicação está no programa, não no comando de terminal. O valor calculado é entregue a Sys.println.</dd>
+</dl>
+<h2>Experimente: verificar um lote menor</h2>
+<div class="tryhaxe" data-goal="6">
+<p class="try-task"><strong>Missão:</strong> A chamada ao compilador será a mesma. No fonte, mude de quatro caixas para duas, preservando as três peças por caixa. A nova execução deve imprimir <code>6</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(4 * 3);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(2 * 3);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Altere o primeiro fator e mantenha a multiplicação. Não troque o nome de Main nem a opção de execução.</p>
+</details>
+<h2>Verificar o código não é executar o código</h2>
+<p>Use o mesmo arquivo com um aviso fácil de reconhecer. Primeiro peça apenas a verificação sem gerar saída; depois use o modo de execução. Os dois comandos deste quadro usam o mesmo Main.hx.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Passei por main&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --no-output
+ana@notebook:~$ haxe -main Main --interp
+Passei por main</pre>
+<p>Ambos retornaram código 0. No primeiro, o texto do programa não apareceu: houve verificação sem execução nem geração de arquivo. No segundo, main rodou e a mensagem surgiu. Silêncio não equivale automaticamente a uma falha.</p>
+<div class="table-wrap"><table class="ref"><caption>Qual pergunta você está fazendo?</caption><thead><tr><th scope="col">Preciso saber…</th><th scope="col">Use</th><th scope="col">Observe</th></tr></thead><tbody><tr><td>se o arquivo passa na verificação</td><td>haxe -main Main --no-output</td><td>sucesso pode ser silencioso</td></tr><tr><td>o que a execução escreve</td><td>haxe -main Main --interp</td><td>o conteúdo de Sys.println aparece</td></tr><tr><td>qual compilador está no terminal</td><td>haxe --version</td><td>a versão da ferramenta, não o resultado do programa</td></tr></tbody></table></div>
+<h2>Experimente: observar antes e depois</h2>
+<div class="tryhaxe" data-goal="Inicio do teste&#10;18">
+<p class="try-task"><strong>Missão:</strong> O teste calcula o dobro de nove. Acrescente, antes da conta, uma linha que escreva <code>Inicio do teste</code>. A saída completa deve ser a mensagem e depois <code>18</code>.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(9 * 2);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Inicio do teste&quot;);
+    Sys.println(9 * 2);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A posição da nova instrução permite reconhecer se ela foi executada antes ou depois da conta.</p>
+</details>
+<h2>Erro comum: achar que --interp pula a verificação</h2>
+<p>O programa abaixo anuncia que vai começar e depois tenta subtrair um número de um texto. Pense se a primeira mensagem chegará a aparecer.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Comecei&quot;);
+    Sys.println(&quot;quatro&quot; - 1);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-25 : String should be Int
+Main.hx:4: characters 17-25 : ... For function argument &#x27;v&#x27;</pre>
+<p>A execução terminou com código 1; não apareceu a linha Comecei. O compilador encontrou um problema de tipos antes de executar qualquer linha de main. Se a intenção era calcular quatro menos um, troque o texto pelo número 4, sem aspas.</p>
+<h2>Confirmar a correção no mesmo modo</h2>
+<p>A primeira instrução ficou intacta. A segunda agora trabalha com dois números.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Comecei&quot;);
+    Sys.println(4 - 1);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Comecei
+3</pre>
+<p>Desta vez as duas linhas de main rodaram. A mudança necessária estava na expressão Haxe, não no terminal.</p>
+<h2 id="exercicios">Verifique o que aprendeu</h2>
+<div class="exercise"><p>Qual opção executa com o interpretador interno?</p>
+<div class="ex-code">haxe -main Main --<input aria-label="Qual opção executa com o interpretador interno?" data-answer="interp"></div></div>
+<div class="mc" data-answer="2"><p class="mc-q">O comando com --no-output terminou com código 0 e não escreveu a frase de main. Por quê?</p><label><input type="radio" name="revisao-interpretador"> O texto precisa virar um número.</label>
+<label><input type="radio" name="revisao-interpretador"> Ele verifica, mas não executa main.</label>
+<label><input type="radio" name="revisao-interpretador"> O compilador apagou o arquivo.</label>
+</div>
+<details><summary>Conferir a explicação</summary><p>Não houve erro. Use --interp quando a sua pergunta for qual é a saída do programa.</p>
+</details>
+<h2 id="resumo">Resumo</h2><p>Salve, execute, observe e repita. --interp não elimina a etapa de verificação e não cria um executável separado. Explique a diferença entre um programa válido sem impressão e um com erro antes de main.</p>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/compiler-usage.html">Opções do compilador</a>, <a href="https://haxe.org/manual/introduction-hello-world.html">Primeiro programa no manual</a>.</p>
+<p>Na próxima aula você vai guardar essas mesmas opções em um arquivo .hxml.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

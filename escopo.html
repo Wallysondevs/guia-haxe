@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escopo: onde um nome pode ser usado | Guia Haxe</title>
+<meta name="description" content="Entenda o alcance de nomes em blocos, laços e funções Haxe. Acompanhe contagens reais, aprenda a evitar sombreamento e corrija erros do laboratório.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · FUNÇÕES</p><h1>Escopo: onde um nome pode ser usado</h1><p class="lead">Uma pessoa anota a contagem numa folha presa dentro de uma caixa. Outra, na mesa de fora, precisa fechar o relatório. Por que ela não consegue ler aquela anotação pelo mesmo nome?</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>O escopo é a parte do código em que uma declaração pode ser encontrada pelo seu nome. As chaves delimitam blocos. Uma variável declarada dentro de um bloco normalmente pode ser usada ali e nos blocos internos depois da declaração, mas não passa a existir pelo nome do lado de fora.</p>
+<p>Pense nas chaves como contornos desenhados na folha de trabalho. Quando aparece um nome, pergunte em qual contorno você está e em qual contorno ele foi declarado. Uma anotação que pertence à mesa principal pode ser consultada enquanto se trabalha dentro de uma caixa. Uma etiqueta local da caixa, por outro lado, não passa a ser uma coluna da mesa só porque ajudou a montar o resultado. É preciso trazer para fora a informação que deve sobreviver àquela etapa.</p>
+<p>Essa imagem ajuda, mas não confunda o contorno do código com o momento no relógio. Uma variável pode estar numa região visível e ainda não ter recebido valor em todos os caminhos. Também pode haver dois nomes escritos da mesma maneira em blocos diferentes. Nessas situações, olhar apenas a palavra repetida não basta. Nesta aula você seguirá três indícios: a chave que abre o bloco, a declaração que introduz o nome e a linha em que uma leitura ocorre. No final, escolha a menor região que ainda atende às leituras necessárias.</p>
+</section>
+<section id="passo-1"><h2>1. Ler de dentro uma informação apresentada do lado de fora</h2>
+<p>A mesa central sabe que havia seis caixas na abertura. Um grupo vai inspecionar somente duas. A equipe quer usar a contagem inicial no cálculo local, mas não quer criar uma nova coluna permanente chamada metade. Leia a posição das chaves e marque as linhas que pertencem ao pequeno trabalho de conferência.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo1">class Main {
+  static function main() {
+    var caixas = 6;
+    {
+      var naBancada = caixas - 2;
+      Sys.println(naBancada);
+    }
+    Sys.println(caixas);
+  }
+}</pre>
+<dl class="anatomy"><dt><code>var caixas = 6</code></dt><dd>A declaração foi escrita no contorno externo de main. O bloco menor pode usá-la porque está dentro dessa região e vem depois dela.</dd>
+<dt><code>{ ... }</code></dt><dd>As chaves internas delimitam outro bloco. Não são decoração: ajudam a determinar a região em que suas declarações podem ser consultadas.</dd>
+<dt><code>var naBancada</code></dt><dd>O novo nome é local ao bloco menor. Não cria uma segunda coluna acessível em todas as regiões do programa.</dd>
+<dt><code>Sys.println(caixas)</code></dt><dd>Depois da chave interna, esta consulta continua em main e encontra a declaração externa. Não consulta automaticamente o último nome calculado.</dd></dl>
+<p>Salve o programa completo em um arquivo chamado Main.hx e abra o terminal na pasta dele. Digite o comando que aparece depois do cifrão. A parte que termina em cifrão representa o terminal pronto para receber a instrução; não copie essa parte. No comando, haxe chama o compilador, -main Main escolhe a classe que contém o ponto de partida e --interp executa o programa ali mesmo. O ponto e a extensão pertencem ao nome do arquivo, não ao nome passado depois de -main. Os próximos exemplos substituem o arquivo inteiro, um de cada vez.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+4
+6</pre>
+<p>A ordem das linhas do terminal acompanha a ordem dos pedidos de impressão no programa.</p>
+<p>A primeira impressão encontra naBancada dentro do próprio bloco. O cálculo que veio antes também encontrou caixas, embora esse nome pertença ao contorno externo. A última impressão, já fora do bloco menor, continua encontrando a contagem original. Não houve nenhuma atribuição ao nome caixas. A diferença entre as duas saídas não aconteceu porque o inteiro mudou sozinho; aconteceu porque consultamos duas declarações que representam perguntas diferentes. Um par de chaves não obriga a anunciar tudo o que foi calculado lá dentro.</p>
+</section>
+<section id="passo-2"><h2>2. Guardar fora apenas o número que o fechamento exige</h2>
+<p>No próximo trabalho a equipe quer conhecer a soma das fichas de um único pacote no fechamento. O número de saquinhos e a quantidade por saquinho só interessam ao pacote. O total, ao contrário, será lido depois. Escolha qual nome merece estar disponível antes e depois do bloco e veja por que não é preciso trazer todos os nomes para o começo do arquivo.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo2">class Main {
+  static function main() {
+    var total = 0;
+    {
+      var saquinhos = 3;
+      var porSaquinho = 4;
+      total = saquinhos * porSaquinho;
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+12</pre>
+<p>A palavra var na primeira linha cria a coluna compartilhada. Dentro do bloco, a atribuição a total atualiza essa coluna, pois não existe ali outra declaração com o mesmo nome. Os fatores três e quatro pertencem ao trabalho local. Depois da chave, a pessoa do fechamento só consulta o resultado de que precisa. Jogar saquinhos e porSaquinho para o nível externo apenas por precaução aumentaria o número de nomes que outras etapas poderiam usar por engano, sem tornar o relatório mais útil.</p>
+</section>
+<section id="passo-3"><h2>3. Entender por que dois nomes iguais podem guardar valores diferentes</h2>
+<p>Uma folha geral diz que há dez caixas na escola. Uma ficha temporária diz que há duas sobre a bancada. É possível usar a palavra caixas nas duas, mas o leitor humano pode pensar que a contagem geral foi atualizada. Este experimento mantém o mesmo nome de propósito para tornar o engano visível. Depois vamos separar os nomes quando a diferença for importante.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo3">class Main {
+  static function main() {
+    var caixas = 10;
+    {
+      var caixas = 2;
+      caixas = caixas + 1;
+      Sys.println(caixas);
+    }
+    Sys.println(caixas);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+10</pre>
+<p>A declaração interna introduziu outro nome, escondendo o externo durante aquele trecho. Isso é chamado sombreamento. A atribuição seguinte encontrou a declaração mais próxima e fez a contagem local passar de duas para três. Quando o bloco termina, o nome de fora volta a ser o que a consulta encontra. Seu valor ainda é dez. Para produção, nomes como caixasDaEscola e caixasNaBancada tornam essa diferença explícita. A linguagem permitir a repetição não significa que repetir nomes seja a melhor forma de contar a história.</p>
+<h3>Experimente: atualizar a contagem que o balcão vai ler</h3>
+<p>A alteração deve sobreviver no número que o relatório já conhece. Criar uma nova ficha com o valor esperado dentro da caixa não corrige a ficha que será lida depois.</p>
+<div class="tryhaxe" data-goal="7"><p class="try-task"><strong>Missão:</strong> A contagem começa em cinco e o bloco precisa acrescentar duas. Remova a declaração local desnecessária e atualize o nome externo. Não altere a impressão final: a meta é 7.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">class Main {
+  static function main() {
+    var total = 5;
+    {
+      var total = 7;
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">class Main {
+  static function main() {
+    var total = 5;
+    {
+      total = total + 2;
+    }
+    Sys.println(total);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>A palavra var cria outro nome. Para atualizar uma variável já existente, escreva uma atribuição ao nome encontrado antes do bloco.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>A saída deixa de ficar presa à contagem da abertura porque a atribuição atingiu o nome externo. A operação continua fazendo sentido se a contagem inicial mudar.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Separar o item de uma volta do resultado de todas as voltas</h2>
+<p>Três entregas chegaram com duas, três e quatro fichas. O laço dá um nome temporário ao valor de cada entrega. A soma, por outro lado, precisa continuar existindo depois da última volta. Antes de executar, escolha qual nome deverá ser apresentado antes do laço. Acompanhe o valor desse nome após cada entrega.</p>
+<p>Substitua o arquivo inteiro antes de testar este caso.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo4">class Main {
+  static function main() {
+    var soma = 0;
+    for (entrega in [2, 3, 4]) {
+      soma = soma + entrega;
+      Sys.println(soma);
+    }
+    Sys.println(&quot;Total: &quot; + soma);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+5
+9
+Total: 9</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>As três primeiras linhas são parciais, não três totais finais independentes. A variável da entrega serve para aquela passagem pelo corpo do laço. A soma foi apresentada fora e conserva as mudanças. Se uma equipe não tivesse entregas, o fechamento ainda teria a coluna soma com seu valor inicial. Neste uso, zero faz sentido: significa que até agora nenhuma ficha foi somada. Isso é diferente de inventar zero para uma medição desconhecida apenas para evitar uma mensagem de variável sem valor.</p>
+<h3>Experimente: guardar a soma entre as entregas</h3>
+<p>O lugar da declaração da soma já foi escolhido corretamente. Evite movê-la só por associar qualquer defeito no laço a um erro de escopo.</p>
+<div class="tryhaxe" data-goal="5"><p class="try-task"><strong>Missão:</strong> O laço recebe entregas de dois e três itens. Corrija a atualização para acumular as duas em vez de guardar apenas a última. Deixe a impressão depois do laço. A meta é 5.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">class Main {
+  static function main() {
+    var total = 0;
+    for (entrega in [2, 3]) {
+      total = entrega;
+    }
+    Sys.println(total);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">class Main {
+  static function main() {
+    var total = 0;
+    for (entrega in [2, 3]) {
+      total = total + entrega;
+    }
+    Sys.println(total);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O nome total já existe antes do laço. Leia seu conteúdo anterior ao calcular o novo total.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+<p>O resultado corrigido depende das duas entregas. Se apenas a última aparecer, o nome está visível mas o programa está substituindo a história em vez de acumulá-la.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Passar o que uma função precisa e receber o que produziu</h2>
+<p>Uma função de conferência é outra região de nomes. Ela não deve tentar descobrir sozinha qual variável da mesa principal interessa. A pessoa que chama fornece as quantidades nos argumentos, e a função devolve seu resultado. Os nomes locais das duas regiões podem até ser diferentes sem que a informação se perca no caminho.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="passo5">class Main {
+  static function somar(base:Int, extra:Int):Int {
+    var dentro = base + extra;
+    return dentro;
+  }
+  static function main() {
+    var naMesa = 5;
+    var resultado = somar(naMesa, 2);
+    Sys.println(resultado);
+    Sys.println(naMesa);
+  }
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7
+5</pre>
+<p>Dentro da função, a quantidade da mesa chegou com o nome base. A soma local recebeu o nome dentro. Quando a função terminou, o número sete foi entregue ao chamador e guardado com o nome resultado. A mesa não precisou nem pôde consultar diretamente o nome dentro. Usar argumentos e retorno evita espalhar colunas por toda a classe só para contornar um escopo. Pergunte qual dado precisa viajar entre as etapas e entregue esse dado, em vez de abrir todas as anotações internas às outras partes.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Aumentar o escopo resolve uma falha de nome apenas quando a informação realmente precisa ser compartilhada. Em muitos programas o melhor conserto é ler o nome antes do fim do bloco ou devolver apenas o resultado. Use a tabela para escolher a mudança menor que ainda expressa o trabalho real. Evite criar uma coluna permanente só para silenciar um diagnóstico local.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: escolher a região de uma declaração</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>O número só ajuda uma inspeção curta.</td><td>Declará-lo dentro do bloco da inspeção.</td><td>Quando nenhuma etapa posterior deveria depender desse detalhe ou talvez até se confundir com ele.</td></tr>
+<tr><td>O fechamento precisa da soma acumulada.</td><td>Declarar a soma antes do laço.</td><td>Quando cada volta atualiza a mesma informação e alguém vai consultá-la depois da última.</td></tr>
+<tr><td>Dois números parecem iguais pelo nome.</td><td>Escolher nomes diferentes para cada significado.</td><td>Quando a contagem geral e a temporária precisam coexistir sem enganar quem revisa as atribuições.</td></tr>
+<tr><td>Outra função precisa de um dado da mesa.</td><td>Passar o valor em um argumento e receber o retorno.</td><td>Quando a informação deve atravessar a fronteira entre funções sem expor todas as variáveis internas.</td></tr>
+</tbody></table></div>
+<p>O teste prático é apagar imaginariamente o código que vem depois do bloco. Se ninguém mais precisaria daquele nome, talvez ele devesse permanecer interno. Se uma única informação faz falta, exponha somente ela. Esse cuidado não é uma competição para usar o mínimo de nomes. É uma forma de fazer com que o lugar de cada declaração conte ao leitor qual parte do trabalho pode depender dela.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Uma mensagem sobre nome desconhecido aponta primeiro para a posição da declaração. Uma mensagem sobre falta de inicialização aponta para os caminhos que atribuem um valor. Já uma troca de tipo dentro de um bloco pode sinalizar que você está olhando para a declaração errada. Antes de mover chaves, descubra qual dessas três situações está presente.</p>
+<h3>Consultei pelo lado de fora uma etiqueta local</h3>
+<p>O nome subtotal foi criado dentro do bloco. A tentativa de imprimi-lo vem depois da chave que fecha justamente esse bloco.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    {
+      var subtotal = 3 + 4;
+    }
+    Sys.println(subtotal);
+  }
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 17-25 : Unknown identifier : subtotal
+Main.hx:6: characters 17-25 : ... For function argument &#39;v&#39;</pre>
+<p>A soma não deixou de existir porque faltou tempo para calculá-la. A consulta é que não encontra a declaração nessa região do arquivo. Se o objetivo era conferir a conta ali mesmo, mova a impressão para o bloco. Se a etapa seguinte realmente precisa do número, guarde-o numa variável externa ou devolva-o de uma função, como nos exemplos anteriores.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao1">class Main {
+  static function main() {
+    {
+      var subtotal = 3 + 4;
+      Sys.println(subtotal);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+</details>
+<h3>O nome está visível, mas não ganhou valor em todos os caminhos</h3>
+<p>Neste arquivo o nome total pertence à função toda, mas só recebe um número quando a condição de medição é verdadeira. Observe a diferença entre conhecer o nome e ter um valor disponível.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro2">class Main {
+  static function medir(confirmada:Bool):Int {
+    var total:Int;
+    if (confirmada) total = 4;
+    return total;
+  }
+  static function main() {
+    Sys.println(medir(false));
+  }
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 12-17 : Local variable total used without being initialized</pre>
+<p>O compilador localizou a declaração, por isso não reclamou de identificador desconhecido. Ele detectou uma leitura possível sem atribuição anterior. Para esta tarefa a escola decidiu que o total de fichas confirmadas é zero enquanto não houver confirmação; a correção expressa os dois caminhos. Em um registro de peso sem medição, zero talvez não fosse uma resposta honesta. A regra do problema deve orientar a correção.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao2">class Main {
+  static function medir(confirmada:Bool):Int {
+    if (confirmada) return 4;
+    return 0;
+  }
+  static function main() {
+    Sys.println(medir(false));
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+</details>
+<h3>Dentro do bloco o mesmo nome passou a indicar texto</h3>
+<p>A pessoa vê uma contagem inteira na primeira linha e espera poder copiá-la para um inteiro dentro do bloco. Há outra declaração entre as duas linhas.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro3">class Main {
+  static function main() {
+    var vagas = 8;
+    {
+      var vagas = &quot;cheio&quot;;
+      var contagem:Int = vagas;
+      Sys.println(contagem);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 7-32 : String should be Int</pre>
+<p>A consulta encontra primeiro o nome de texto que escondeu a contagem. O diagnóstico não diz que oito virou uma palavra; ele compara o tipo da declaração encontrada naquele ponto com o destino inteiro. A correção dá outro nome ao aviso. Agora é possível usar tanto o texto quanto a contagem sem depender de adivinhar qual vagas está em primeiro plano.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao3">class Main {
+  static function main() {
+    var vagas = 8;
+    {
+      var aviso = &quot;cheio&quot;;
+      var contagem:Int = vagas;
+      Sys.println(aviso + &quot;: &quot; + contagem);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+cheio: 8</pre>
+</details>
+<h3>E quando não aparece nada?</h3>
+<p>O cálculo cabe perfeitamente no escopo local. Nada exige que um valor calculado seja escrito no terminal só porque a chave do bloco chegou ao fim.</p>
+<pre class="file" data-file="Main.hx" data-exemplo="erro4">class Main {
+  static function main() {
+    {
+      var caixas = 2 + 3;
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Encerrar o bloco não imprime suas anotações. Colocar a impressão antes da chave confirma o valor enquanto o nome está visível. Colocá-la depois sem mover a declaração produziria o outro problema da primeira mensagem, não uma execução silenciosa. Essa diferença ajuda a investigar uma saída ausente sem transformar todas as variáveis em globais.</p>
+<details><summary>Ver a correção testada</summary>
+<pre class="file" data-file="Main.hx" data-exemplo="correcao4">class Main {
+  static function main() {
+    {
+      var caixas = 2 + 3;
+      Sys.println(caixas);
+    }
+  }
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+5</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Passe o dedo pelas chaves e procure a declaração efetivamente encontrada por cada uso. O alinhamento da fonte ajuda o olho, mas são as regiões delimitadas e a posição da declaração que explicam o alcance.</p>
+<dl><dt>Bloco</dt><dd>Região entre chaves que pode conter declarações locais. Uma declaração interna pode consultar nomes externos disponíveis, mas não torna seus próprios nomes públicos.</dd>
+<dt>Sombreamento</dt><dd>Uma declaração mais próxima usa um nome já conhecido e o esconde naquele trecho. O valor de fora não é alterado só porque há outra declaração com a mesma grafia.</dd>
+<dt>Inicialização</dt><dd>Primeiro valor recebido por uma variável. A visibilidade do nome não garante que o programa tenha atribuído um valor antes de todas as leituras possíveis.</dd>
+<dt>Fronteira de função</dt><dd>Parâmetros e variáveis locais pertencem à função que os declarou. Para compartilhar um resultado com outra etapa, use argumentos e retorno quando isso representar o fluxo real dos dados.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual palavra introduz uma nova variável local, em vez de apenas atualizar a que já existe?</p><div class="ex-code"><input aria-label="Palavra para declarar um novo nome local" data-answer="var"> naBancada = 2;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Há uma variável total fora do bloco e outra declarada com o mesmo nome dentro. Ao terminar o bloco, qual o nome consultado de fora?</p>
+<label><input type="radio" name="revisao-escopo"> A declaração interna, porque veio por último no arquivo.</label>
+<label><input type="radio" name="revisao-escopo"> A declaração externa que continua visível naquela região.</label>
+<label><input type="radio" name="revisao-escopo"> Uma soma automática das duas declarações.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>A declaração interna não ampliou seu alcance para além da chave. O nome visível na consulta externa é o que pertence à região externa.</p>
+<p>Se as duas variáveis se chamassem sala e bancada, seria mais difícil atribuir poderes misteriosos a uma chave. Renomear mentalmente as duas é um bom teste para descobrir qual delas foi alterada.</p>
+</details>
+<h3>Escolha o contorno certo para a lista de materiais</h3>
+<p>Cada pacote tem um subtotal calculado durante sua inspeção. O fechamento precisa do total de todos os pacotes, mas não precisa saber o nome dos itens internos de cada um. Onde você declararia o subtotal? E o total geral? Explique ainda por que duas variáveis chamadas simplesmente total, uma dentro e outra fora do laço, podem enganar um leitor.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>O subtotal pode pertencer ao trabalho de inspeção de cada pacote. A soma geral deve existir antes do laço para receber parcelas e continuar disponível no fechamento. Nomes diferentes tornam visível a diferença entre a parcela de um pacote e o acumulado de todos. Se ambos se chamarem total, a atualização pode atingir o nome mais próximo enquanto o relatório consulta o externo, que nunca recebeu as parcelas.</p>
+</details>
+<h3>Experimente: preservar a medição da sala e a da bancada</h3>
+<p>As duas contagens são legítimas. A missão não pede combinar os valores nem esconder um deles, apenas localizar qual declaração responde a cada pergunta em cada parte do arquivo.</p>
+<div class="tryhaxe" data-goal="3&#10;9"><p class="try-task"><strong>Missão:</strong> O relatório precisa dizer quantas caixas há sobre a bancada e depois quantas há na sala inteira. Mantenha os dois nomes e as duas impressões. Corrija a primeira consulta para mostrar 3 e depois 9.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">class Main {
+  static function main() {
+    var naSala = 9;
+    {
+      var naBancada = 3;
+      Sys.println(naSala);
+    }
+    Sys.println(naSala);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">class Main {
+  static function main() {
+    var naSala = 9;
+    {
+      var naBancada = 3;
+      Sys.println(naBancada);
+    }
+    Sys.println(naSala);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Qual nome foi declarado apenas no bloco e descreve uma parte da sala?</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+9
+9</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+9</pre>
+<p>O relatório indica primeiro a parte e depois o todo. A ordem ajuda a perceber por que a primeira consulta está no bloco de trabalho e a segunda ficou fora.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Escopo responde onde um nome é encontrado. Inicialização responde se esse nome já recebeu um valor. Não são a mesma pergunta.</p>
+<p>Para revisar uma leitura, procure a declaração mais próxima que pertence àquela região e precede o uso. Se o valor deve atravessar uma chave, decida se basta atualizar uma informação de escopo externo ou devolver o resultado de uma função. Mantenha detalhes locais perto da etapa que os usa; isso reduz os nomes que o restante do programa precisa entender.</p>
+<p>Na sequência, Array permite reunir várias posições sob um só nome e percorrer uma sequência em ordem.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/expression-block.html">Manual do Haxe: blocos e sombreamento de variáveis</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

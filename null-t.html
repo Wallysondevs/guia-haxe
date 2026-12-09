@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quando usar Null&lt;T&gt; | Guia Haxe</title>
+<meta name="description" content="Modele leituras opcionais com Null&lt;Int&gt;, Null&lt;Float&gt; e Null&lt;Bool&gt;, distinguindo ausência de zero e de falso."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 1 · TIPOS</p><h1>Quando usar Null&lt;T&gt;</h1><p class="lead">Uma horta tem três canteiros. Em um deles não choveu; em outro, ninguém foi ler o pluviômetro. Seria correto lançar zero nas duas fichas?</p></header><p>A pessoa que cuida da horta quer preservar uma diferença que se perde facilmente nos relatórios: nenhum milímetro medido não significa nenhuma medição. Começaremos com contagens inteiras e depois usaremos uma confirmação de visita. As experiências rodam no interpretador; uma comparação explicitamente indicada só verifica os tipos para o alvo C++.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Imagine a folha da horta com uma coluna para cada dia. Na segunda-feira o pluviômetro estava seco e a pessoa escreveu zero. Na terça a chave do portão não chegou e a célula ficou sem observação. Quando se calcula uma média, há uma diferença decisiva: a segunda deve contar como dia observado, a terça não. Se ambas virarem zero na primeira anotação, o relatório não poderá recuperar essa informação no fim do mês.</p>
+<p>A notação com Null e um tipo entre sinais de menor e maior expressa uma escolha: ou existe um valor daquele tipo, ou não existe valor. As marcas não são uma comparação entre números. A letra T que se vê no nome geral representa o lugar a preencher com um tipo concreto. Para uma contagem use inteiro. Para uma confirmação use lógico. Dizer o tipo concreto também impede que a ficha comece a aceitar qualquer espécie de resposta só porque às vezes fica vazia.</p>
+<p>Nesta atividade queremos que a escolha apareça na assinatura das funções e nos nomes usados no relatório. Isso ajuda quem lê o código e, conforme o alvo do Haxe, é necessário para que tipos básicos possam admitir ausência. Não se trata de uma promessa de proteção automática para toda operação perigosa. Mesmo que uma expressão seja aceita em determinado alvo, a pessoa que escreve o programa ainda precisa decidir o significado da falta de medição.</p>
+</section>
+<section id="passo-1"><h2>1. Descrever os dois estados da contagem</h2>
+<p>Antes de calcular alguma coisa, tente descrever em português o que a variável pode guardar. Na ficha da horta vale um número inteiro de milímetros ou a falta de uma leitura. Não vale uma palavra explicando a escala e não vale um número escolhido arbitrariamente para significar que a pessoa faltou. A variável começa sem medição e depois recebe a primeira observação. Acompanhe o instante em que cada estado é mostrado.</p>
+<h3>Começar sem leitura e registrar um zero</h3>
+<p>A primeira pergunta fala de presença. A última linha fala da quantidade registrada. Não troque uma pergunta pela outra na sua previsão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var chuva:Null&lt;Int&gt; = null;
+    Sys.println(chuva == null);
+    chuva = 0;
+    Sys.println(chuva == null);
+    Sys.println(chuva);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+true
+false
+0</pre>
+<p>A ficha mudou de sem leitura para leitura feita com resultado zero. Nenhum milímetro de chuva é uma informação obtida e merece permanecer no relatório. A atribuição não mudou o tipo da variável, apenas seu valor.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>Null</dt><dd>Informa na anotação que o acordo admite ausência. Não é uma palavra a imprimir nem uma função que se precisa chamar para construir o número.</dd>
+<dt>&lt;Int&gt;</dt><dd>Preenche o lugar do tipo com inteiro. Quando vier um valor presente, ele precisa corresponder ao tipo indicado; aceitar ausência não é aceitar qualquer texto ou medida.</dd>
+<dt>= null</dt><dd>Indica o estado inicial escolhido para esta ficha. A anotação de tipo descreve as possibilidades; a atribuição escolhe o que vale naquele instante.</dd>
+<dt>chuva = 0</dt><dd>Registra uma medição efetiva. Ela substitui a ausência e ainda cumpre o mesmo acordo da variável.</dd>
+</dl>
+<p>Para conferir se entendeu, imagine que alguém escreve a palavra desconhecido no campo da quantidade. Isso pode servir como rótulo visual do boletim, mas não é um inteiro. Guarde o recado para o momento de apresentação. Assim o restante do programa pode perguntar se há medida e, se houver, trabalhar com um valor do tipo que espera.</p>
+</section>
+<section id="passo-2"><h2>2. Levar o acordo até a função que recebe a leitura</h2>
+<p>Uma segunda pessoa vai preparar a etiqueta do boletim. Se a função dela admitir que uma leitura pode faltar, o próprio cabeçalho ajuda a explicar por que existem dois tratamentos dentro. Não deixe essa possibilidade apenas numa anotação distante da chamada. Uma função que diz receber uma leitura opcional convida quem a usa a experimentar tanto um valor real quanto a falta dele.</p>
+<h3>Descrever uma leitura ausente e uma leitura presente</h3>
+<p>Observe que o tipo de entrada e o tipo de saída da função são diferentes. O relatório sempre recebe um texto para apresentar, mas o dado de entrada não precisou virar texto no caderno da horta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function mostrar(mm:Null&lt;Int&gt;):String {
+    if (mm == null) return &quot;Sem leitura&quot;;
+    return mm + &quot; mm&quot;;
+  }
+  static function main() {
+    Sys.println(mostrar(null));
+    Sys.println(mostrar(0));
+    Sys.println(mostrar(7));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Sem leitura
+0 mm
+7 mm</pre>
+<p>As três linhas descrevem realidades distintas. O primeiro retorno termina a função antes de tentar montar uma medida. Nos outros casos a unidade acompanha o valor presente, inclusive quando o instrumento marcou zero.</p>
+<h3>Experimente: não apagar o relatório de um dia seco</h3>
+<div class="tryhaxe" data-goal="0 mm">
+<p class="try-task"><strong>Missão:</strong> A decisão inicial chama a leitura zero de ausente. Troque a condição para que somente a falta de medição produza o aviso. A ficha já guardou um valor inteiro válido.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var mm:Null&lt;Int&gt; = 0;
+    if (mm == 0) Sys.println(&quot;Sem leitura&quot;); else Sys.println(mm + &quot; mm&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var mm:Null&lt;Int&gt; = 0;
+    if (mm == null) Sys.println(&quot;Sem leitura&quot;); else Sys.println(mm + &quot; mm&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A pergunta que separa os ramos não é se choveu; é se alguém chegou a ler o instrumento.</p>
+</details>
+<p>Na apresentação, uma equipe pode preferir deixar a célula do dia sem leitura em branco. Isso não obriga a transformar o estado guardado em uma string vazia. Outro relatório pode querer escrevê-lo por extenso. Escolher uma representação para a tela e escolher o tipo da medição são decisões em camadas diferentes do trabalho.</p>
+</section>
+<section id="passo-3"><h2>3. Tratar a terceira possibilidade de uma confirmação</h2>
+<p>O caderno também registra se a estufa foi aberta. Uma resposta lógica tem duas possibilidades quando sabemos o que aconteceu: sim ou não. Há ainda o momento anterior ao telefonema da equipe, quando a resposta não veio. Se iniciar toda ficha com uma negativa, os dias não confirmados acabarão contados como fechamentos. Use uma resposta lógica que também possa faltar e separe primeiro a pendência.</p>
+<h3>Uma confirmação que pode estar pendente</h3>
+<p>Faça três cartões com as saídas desejadas antes de seguir as condições. A primeira condição responde se veio informação. A segunda só precisa decidir qual foi a informação recebida.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function porta(aberta:Null&lt;Bool&gt;):String {
+    if (aberta == null) return &quot;Sem resposta&quot;;
+    return aberta ? &quot;Aberta&quot; : &quot;Fechada&quot;;
+  }
+  static function main() {
+    Sys.println(porta(null));
+    Sys.println(porta(false));
+    Sys.println(porta(true));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Sem resposta
+Fechada
+Aberta</pre>
+<p>O dia sem resposta não foi classificado como fechado. O código não depende de uma palavra inventada para representar a terceira possibilidade e não precisa comparar a grafia dos avisos na tela.</p>
+<h3>O mesmo acordo para uma medida fracionária</h3>
+<p>A tarefa agora é ajustar uma medida apenas se ela já existir. O tipo entre as marcas mudou porque uma altura pode ter parte fracionária.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var altura:Null&lt;Float&gt; = null;
+    if (altura == null) Sys.println(&quot;A medir&quot;);
+    altura = 1.5;
+    if (altura != null) Sys.println(altura + 0.5);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+A medir
+2</pre>
+<p>A primeira saída descreve a ausência. A segunda veio de uma conta depois da atribuição. A aparência inteira do resultado mostrado não muda o fato de termos começado com uma medida fracionária.</p>
+<p>Os exemplos não dizem que toda variável da horta deveria ser opcional. Um contador de etiquetas impressas pode começar em zero porque esse é o fato conhecido no início. Reserve a possibilidade de ausência para os campos em que ela representa algo real no processo. Dar esse estado a tudo indiscriminadamente torna mais difícil distinguir pendências genuínas das inicializações habituais.</p>
+</section>
+<section id="passo-4"><h2>4. Contar somente os dias observados</h2>
+<p>O boletim precisa somar a chuva e contar quantas medições entraram na soma. Faça no papel três fichas: dia seco, dia pendente e dia chuvoso. A soma das quantidades pode até ficar igual se alguém tratar a ausência como zero. O erro aparece na contagem dos dias usados para distribuir o total. Por isso o primeiro teste não pode olhar só a soma final.</p>
+<h3>Tratar presença antes de atualizar os dois totais</h3>
+<p>O tipo da lista diz que cada posição contém uma leitura que pode faltar. Ainda existem três posições no calendário. A pergunta do relatório é quantas delas receberam leitura.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var diario:Array&lt;Null&lt;Int&gt;&gt; = [0, null, 6];
+    var dias = 0;
+    var soma = 0;
+    for (mm in diario) {
+      if (mm != null) {
+        dias++;
+        soma += mm;
+      }
+    }
+    Sys.println(&quot;Dias: &quot; + dias);
+    Sys.println(&quot;Soma: &quot; + soma);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Dias: 2
+Soma: 6</pre>
+<p>O dia seco passou pela condição de presença e aumentou a contagem. O dia sem leitura não entrou. Uma média correta para estes dados usaria dois dias, não três, mesmo que o total acumulado de chuva fosse seis nos dois raciocínios.</p>
+<h3>Experimente: contar uma medição seca</h3>
+<div class="tryhaxe" data-goal="2">
+<p class="try-task"><strong>Missão:</strong> O programa conta apenas dias com chuva maior que zero. O boletim precisa da quantidade de leituras existentes, inclusive as secas. Mantenha a lista e troque apenas o teste dentro do laço.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var diario:Array&lt;Null&lt;Int&gt;&gt; = [0, null, 6];
+    var dias = 0;
+    for (mm in diario) if (mm != null &amp;&amp; mm &gt; 0) dias++;
+    Sys.println(dias);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var diario:Array&lt;Null&lt;Int&gt;&gt; = [0, null, 6];
+    var dias = 0;
+    for (mm in diario) if (mm != null) dias++;
+    Sys.println(dias);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Dias em que choveu e dias observados são números diferentes. O dia seco fornece uma leitura tão presente quanto a do dia chuvoso.</p>
+</details>
+<p>Antes de acrescentar uma divisão, pense no calendário sem nenhuma observação. Nesse caso não há dias para distribuir o total. O próximo relatório precisaria de uma política para a média ausente em vez de realizar uma divisão sem sentido. A notação ajuda a representar o dado de entrada; não elimina a necessidade de interpretar as regras seguintes do cálculo.</p>
+</section>
+<section id="passo-5"><h2>5. Entender por que o alvo entra na conversa</h2>
+<p>Haxe prepara programas para ambientes com regras de representação distintas. Em alguns alvos estáticos, os tipos básicos usados diretamente não aceitam a atribuição de ausência. A anotação explícita informa que a ausência é permitida para aquele inteiro. Em alvos dinâmicos a representação pode não precisar desse envoltório, mas a anotação ainda comunica a intenção de quem escreveu o programa. Vamos observar uma verificação específica, sem gerar ou executar um programa C++.</p>
+<h3>Verificar a atribuição a um inteiro simples para C++</h3>
+<p>Esta transcrição é da verificação do compilador para o alvo indicado no próprio comando. A opção final evita gerar a saída. Não é uma execução interpretada do pluviômetro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var chuva:Int = null;
+    Sys.println(chuva);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --cpp saida --no-output
+Main.hx:3: characters 21-25 : On static platforms, null can&#x27;t be used as basic type Int
+Main.hx:3: characters 21-25 : On static platforms, null can&#x27;t be used as basic type Int</pre>
+<p>O diagnóstico rejeitou atribuir a ausência diretamente ao inteiro simples nesse alvo. A resposta não deve ser usada para adivinhar o comportamento de todos os alvos. Compare a mesma preparação apenas com a anotação ajustada.</p>
+<h3>Verificar o acordo que inclui ausência</h3>
+<p>A primeira chamada continua sendo apenas uma verificação para C++. A segunda executa o exemplo com o interpretador para que a mensagem da horta seja observada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var chuva:Null&lt;Int&gt; = null;
+    if (chuva == null) Sys.println(&quot;A medir&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --cpp saida --no-output
+ana@notebook:~$ haxe -main Main --interp
+A medir</pre>
+<p>A verificação bem-sucedida não imprimiu a frase. Quem a imprimiu foi a execução interpretada. Não estamos dizendo que rodamos o binário de C++ quando somente verificamos se a anotação foi aceita naquele alvo.</p>
+<p>Essa experiência explica por que o material usa a notação explícita mesmo que um exemplo de seu ambiente aceite escrever uma atribuição mais permissiva. Um programa que comunica corretamente a presença possível de ausência é mais claro para o próximo leitor e reduz surpresas ao mudar de alvo. Verificação estrita de nulos é assunto de outra aula e não está ativada como condição escondida deste teste.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Contar itens que já se sabe serem zero na abertura.</td><td>Use um inteiro comum inicializado com a quantidade verdadeira.</td><td>Não há pendência a preservar apenas porque a contagem começa em zero.</td></tr><tr><td>Registrar uma medição que pode não chegar.</td><td>Use um inteiro ou decimal que admite ausência, conforme a medida.</td><td>Teste a presença antes de alimentar os totais e não perca o dia seco.</td></tr><tr><td>Distinguir sim, não e ninguém informou.</td><td>Use uma resposta lógica que também admite ausência.</td><td>Pergunte pela pendência antes de escolher a mensagem de confirmação positiva ou negativa.</td></tr><tr><td>Descrever uma pendência no boletim.</td><td>Construa texto a partir do estado, sem substituir o estado pelo texto.</td><td>A ficha continua útil para cálculos mesmo quando a apresentação muda.</td></tr></tbody></table></div>
+<p>Ao revisar o modelo dos campos, conte uma história curta para cada valor especial. Se não consegue imaginar o que significa faltar o contador, provavelmente ele não precisa ser opcional. Se a manutenção ainda não sabe se a porta estava aberta, forçar uma resposta falsa hoje inventa um fato. Essa história é o critério para escolher o tipo, não a vontade de economizar uma condição no código.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Aceitar ausência não significa aceitar palavras</h3>
+<p>Uma pessoa quis usar a palavra seco como leitura. O tipo permite um inteiro ou ausência, não um rótulo de estado no lugar de qualquer um dos dois.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mm:Null&lt;Int&gt; = &quot;seco&quot;;
+    Sys.println(mm);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 5-31 : String should be Null&lt;Int&gt;</pre>
+<p>Se foi medido zero, registre o número. Se a leitura não aconteceu, registre ausência. Monte a palavra do boletim em uma etapa separada ao apresentar os dados.</p>
+<h3>Esquecer que tipo pode faltar</h3>
+<p>A anotação genérica precisa dizer qual tipo de valor poderá aparecer quando houver leitura. A palavra da possibilidade sozinha não descreve esse valor.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mm:Null = null;
+    Sys.println(mm);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 12-16 : Not enough type parameters for Null</pre>
+<p>Preencha o lugar do tipo com inteiro para a contagem de milímetros deste exercício. O trecho entre as marcas é parte da anotação, não uma comparação opcional que possa ser descartada.</p>
+<h3>Escrever um tipo que não está definido</h3>
+<p>A notação de ausência está completa, mas o tipo escrito dentro dela foi traduzido livremente. O compilador precisa de um tipo que conheça.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mm:Null&lt;Inteiro&gt; = null;
+    Sys.println(mm);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-24 : Type not found : Inteiro</pre>
+<p>Use o nome do tipo inteiro da linguagem, mostrado no primeiro passo. Não troque a palavra por um valor numérico: o lugar indica a espécie do dado, não a leitura de hoje.</p>
+<h3>O programa só avisa quando há leitura</h3>
+<p>O arquivo tem anotação válida e tem uma chamada de saída. Escolha o ramo que será seguido com o valor inicial antes de prever a tela.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mm:Null&lt;Int&gt; = null;
+    if (mm != null) Sys.println(mm);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não quer dizer que a notação falhou ou que ocorreu uma leitura zero. Se o relatório exige um aviso de pendência, escreva também o caminho em que não há medida.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>O que significam as marcas em volta do tipo?</td><td>Elas especificam o tipo dos valores presentes.</td><td>Atribua somente valores compatíveis ou a ausência que a anotação permite.</td></tr><tr><td>O dia seco deve ficar fora da contagem?</td><td>Confira se está contando chuva ou observações.</td><td>Uma leitura zero aumenta o número de observações feitas.</td></tr><tr><td>Uma negativa é o mesmo que falta de confirmação?</td><td>Um valor lógico pode ser falso mesmo depois de a equipe responder.</td><td>Preserve separadamente o estado em que a resposta não chegou.</td></tr><tr><td>A notação garante automaticamente uma conta correta?</td><td>Não; ela descreve os estados permitidos, e cabe ao programa escolher o que fazer em cada um.</td><td>Nos relatórios, verifique a presença antes de transformar o dado em quantidade usada.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o tipo da medição, que aceita ausência ou um inteiro.</p>
+<div class="ex-code">var milimetros:<input aria-label="Complete o tipo da medição, que aceita ausência ou um inteiro." data-answer="Null&lt;Int&gt;"> = null;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Qual é uma boa representação enquanto não se sabe se a estufa foi aberta?</p><label><input type="radio" name="revisao-null-t"> Um Bool fixado em false, porque ainda não há confirmação.</label>
+<label><input type="radio" name="revisao-null-t"> Um Null&lt;Bool&gt; inicialmente ausente, se sim e não forem respostas diferentes de não sabemos.</label>
+<label><input type="radio" name="revisao-null-t"> O texto zero, que pode ser lido como qualquer resposta.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Uma confirmação ainda não recebida precisa continuar diferente de uma negativa. Com uma resposta lógica que pode faltar, os três estados permanecem disponíveis.</p>
+</details>
+<h3>Uma média que parece razoável</h3>
+<p>No calendário do exemplo, uma pessoa somou seis e dividiu pela quantidade de posições da lista. Outra usou apenas as leituras existentes. Em que etapa elas discordaram e que caso pequeno revela o erro?</p>
+<details><summary>Comparar o raciocínio</summary><p>A diferença apareceu no denominador. Uma posição de calendário sem observação não é um dia medido com zero de chuva. Uma lista com um dia seco, um desconhecido e um com chuva já distingue os resultados, embora a soma se conserve.</p>
+</details>
+<h3>Quem abriu a estufa?</h3>
+<p>O primeiro telefone ainda não foi atendido. O segundo confirmou que a porta ficou fechada. Como manter os dois registros disponíveis para o próximo plantão sem depender de frases escritas na tela?</p>
+<details><summary>Comparar o raciocínio</summary><p>Guarde ausência no primeiro e o valor lógico falso no segundo. Ao imprimir, escolha os recados que o plantão entende. Assim uma mudança no texto do boletim não converte uma resposta pendente em uma confirmação negativa.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Use a notação de valor ou ausência quando o tipo faz parte do acordo do programa. Teste a presença antes de calcular e conserve o valor zero ou falso quando forem respostas de verdade.</p>
+<p>Ler o tipo como um acordo ajuda a prever os testes necessários. Para uma quantidade opcional, experimente ausência, zero e uma quantidade diferente. Para uma confirmação opcional, experimente as três situações da porta. Se o relatório trata dois casos como iguais, confira se essa igualdade foi uma decisão da horta ou um dado perdido no caminho.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/types-nullability.html">Nulabilidade no manual</a>, <a href="https://api.haxe.org/v/4.3.7/Null.html">Null na API do Haxe 4.3.7</a>.</p>
+<p>Na próxima aula os dados de um problema começam a ser reunidos em classes. A decisão sobre quais campos podem ficar sem valor continua importante dentro de um objeto.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

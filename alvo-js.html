@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerar JavaScript e executar no Node | Guia Haxe</title>
+<meta name="description" content="Separe o fonte Haxe do JavaScript gerado e confirme no Node o comportamento da aplicação, sem exigir um navegador."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · ALVOS</p><h1>Gerar JavaScript e executar no Node</h1><p class="lead">Uma sala de ensaio quer entregar um pequeno programa para uma máquina que já roda Node. O arquivo que a equipe edita é Haxe. Qual deles vai para o Node, e em que momento devemos esperar o aviso da sala?</p></header><p>Neste roteiro o Haxe 4.3.7 prepara JavaScript e o Node do laboratório executa o produto. Nenhuma etapa exige instalar um pacote de Node, abrir porta ou publicar um site. O objetivo é construir um programa curto de terminal, distinguir ferramentas e passar ao responsável uma forma inequívoca de executar a versão correta.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>A sala de ensaio usa uma lousa para escrever os avisos e uma impressora para produzir os cartazes da porta. Mudar a lousa não altera um cartaz já impresso. No nosso exemplo, o fonte Haxe é o lugar de manutenção e o JavaScript é o produto preparado para outro ambiente. O Node é um executor de JavaScript fora do navegador. Ele não é o compilador Haxe, não procura a classe no arquivo Haxe e não precisa de uma janela com página para começar este pequeno programa.</p>
+<p>Desenhe três caixas na folha: texto Haxe, arquivo gerado e execução no Node. Ponha a pergunta o arquivo foi salvo na primeira, o produto foi preparado na segunda e qual aviso apareceu na terceira. Uma resposta positiva numa caixa não responde automaticamente às outras. Por exemplo, um arquivo JavaScript gerado ontem pode ser executado com sucesso hoje e ainda assim não representar a alteração de agora há pouco.</p>
+<p>Trabalhe numa pasta de estudo que contenha apenas os exemplos desta aula ou dê nomes de saída exclusivos aos testes. Em cada quadro, as linhas com o convite do terminal são comandos; a resposta do programa aparece depois da execução relevante. Não copie o convite para o arquivo Haxe. Se estiver apenas acompanhando pela caixa de prática, lembre que ela testa uma regra portátil e não gera o arquivo do seu computador.</p>
+</section>
+<section id="passo-1"><h2>1. Identificar as ferramentas antes da primeira geração</h2>
+<p>Comece perguntando pelo nome e pela versão das ferramentas que o roteiro de referência usou. Isso serve para documentar o ambiente, não para demonstrar que seu programa específico está correto. Uma máquina pode ter Node e não ter Haxe, ou ter Haxe e não ter Node. A primeira serviria para abrir um produto já preparado sob as condições certas; a segunda poderia preparar o exemplo sem conseguir executá-lo por este leitor.</p>
+<h3>Confirmar as ferramentas usadas no ensaio</h3>
+<p>As duas perguntas são independentes e não dependem da presença de Main.hx. Use as respostas para saber quem está disponível antes de interpretar um problema no seu arquivo.</p>
+<pre class="term">ana@notebook:~$ haxe --version
+4.3.7
+ana@notebook:~$ node --version
+v24.21.0</pre>
+<p>A primeira versão é a do compilador de referência, a segunda é a do ambiente de execução usado nesta medição. Outra versão do Node não é automaticamente um erro, mas uma comparação rigorosa identifica as versões de fato usadas.</p>
+<h3>Preparar um único JavaScript e ouvir sua fala</h3>
+<p>Salve o fonte como Main.hx no diretório do teste. A primeira chamada pede à ferramenta Haxe que escreva o arquivo de saída. A segunda entrega o arquivo gerado ao Node.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js aviso.js
+ana@notebook:~$ node aviso.js
+Main.hx:3: SALA ABERTA</pre>
+<p>O aviso não saiu na geração bem-sucedida. Ele apareceu quando Node executou o produto. O rastro neste ambiente traz a posição no fonte Haxe que originou a mensagem; isso não quer dizer que Node tenha executado o arquivo Haxe diretamente.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>haxe</dt><dd>É o programa que lê a classe e prepara o destino. Uma falha aqui pode impedir que a versão atual do produto seja gerada.</dd>
+<dt>-main Main</dt><dd>Escolhe a classe de entrada pelo nome, sem extensão. Não é o caminho de um arquivo JavaScript pronto.</dd>
+<dt>--js aviso.js</dt><dd>Seleciona o alvo e o nome do arquivo que o compilador vai escrever. Escolha um destino de teste para não sobrescrever um arquivo seu que não faz parte deste exercício.</dd>
+<dt>node aviso.js</dt><dd>Abre o produto JavaScript no ambiente Node. Esse comando não recompila o programa Haxe automaticamente antes de executar.</dd>
+</dl>
+</section>
+<section id="passo-2"><h2>2. Distinguir verificar a escrita de executar o comportamento</h2>
+<p>O responsável quer saber se recebeu um JavaScript que o Node consegue analisar. Existe uma opção de verificação de sintaxe que não executa o corpo do programa. Esse teste é útil, mas não garante que a mensagem esperada será exibida nem que as APIs disponíveis sejam as de um navegador. Faça primeiro a verificação e depois uma execução real, usando um programa com uma conta simples cuja resposta foi prevista no papel.</p>
+<h3>Checar o JS e só depois executar a conta</h3>
+<p>Doze mesas ou doze lugares? Para esta experiência basta saber que três grupos de quatro dão doze. A pergunta sobre o resultado só é respondida quando há execução, não quando o arquivo passa pela verificação de sintaxe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(3 * 4);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js mesas.js
+ana@notebook:~$ node --check mesas.js
+ana@notebook:~$ node mesas.js
+Main.hx:3: 12</pre>
+<p>O verificador do Node terminou sem texto e sem produzir o rastro. A terceira chamada mostrou o resultado. Uma conta escolhida de modo errado também poderia ser JavaScript válido; não confunda uma verificação do formato com um teste da regra da sala.</p>
+<h3>O nome de saída é uma escolha da compilação</h3>
+<p>Não há exigência de chamar todo produto de aviso. Nesta pasta de teste o comando do meio é uma pergunta simples sobre a existência do arquivo com o nome escolhido.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js sala-tarde.js
+ana@notebook:~$ test -f sala-tarde.js &amp;&amp; echo &quot;Produto da tarde presente&quot;
+Produto da tarde presente
+ana@notebook:~$ node sala-tarde.js
+Main.hx:3: SALA ABERTA</pre>
+<p>Mudar o nome do produto não mudou a classe no fonte nem a frase da sala. A execução precisou usar aquele nome novo. Quando alguém relata que o arquivo não apareceu, confronte primeiro a opção de saída com o nome que a pessoa procurou.</p>
+<p>Faça a distinção na folha de entrega. Presente significa que existe um arquivo com o nome procurado. Válido para análise significa que o leitor consegue verificar sua sintaxe. Comportamento correto exige executar um caso representativo e confrontar a resposta prevista. No nosso diretório controlado as três condições puderam ser testadas. Numa pasta antiga a existência sozinha poderia vir de outra compilação.</p>
+</section>
+<section id="passo-3"><h2>3. Guardar produtos diferentes sem confundir as versões</h2>
+<p>A companhia tem uma sessão regular e uma prévia. Para tornar reproduzível a comparação, o mesmo fonte de exemplo possui um pequeno trecho condicional escolhido na preparação. Não é necessário editar duas vezes entre os comandos. Uma compilação escolhe a fala padrão e grava um produto; outra ativa uma definição com nome de estreia e grava outro. Os dois produtos ficam disponíveis para provar o que acontece ao abrir cada um.</p>
+<h3>Dois arquivos gerados podem contar histórias diferentes</h3>
+<p>As marcas da escolha são tratadas pelo compilador Haxe. As duas execuções finais não recebem a opção de estreia; elas somente abrem os respectivos arquivos preparados.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    #if estreia
+    trace(&quot;PREVIA&quot;);
+    #else
+    trace(&quot;REGULAR&quot;);
+    #end
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js regular.js
+ana@notebook:~$ haxe -main Main -D estreia --js previa.js
+ana@notebook:~$ node regular.js
+Main.hx:6: REGULAR
+ana@notebook:~$ node previa.js
+Main.hx:4: PREVIA</pre>
+<p>O primeiro arquivo continuou regular mesmo depois de prepararmos a prévia. Isso mostra por que executar um produto antigo não é prova contra uma correção no fonte. Confira qual produto foi criado depois da alteração e qual você realmente abriu.</p>
+<h3>Experimente: corrigir a regra portátil antes de gerar o produto</h3>
+<div class="tryhaxe" data-goal="Main.hx:3: Sessao da tarde">
+<p class="try-task"><strong>Missão:</strong> Na prática do editor você trabalha com a lógica Haxe comum, não com o comando de Node. Altere o texto que a classe observa para anunciar a sessão da tarde. A meta inclui a posição do rastro no interpretador de referência.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Sessao da manha&quot;);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;Sessao da tarde&quot;);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A frase pertence ao fonte. Fora da caixa, uma alteração assim precisa ser salva e recompilada para chegar ao produto JavaScript.</p>
+</details>
+<p>Se uma pasta tiver vários produtos, dê nomes que indiquem sua finalidade e anote o comando usado para cada um. Renomear um arquivo de teste não converte seu conteúdo nem o atualiza. Para revisar uma falha, repita a geração com um nome claramente identificado e execute exatamente esse nome. Assim você reduz a chance de comparar o fonte novo com um arquivo que outra pessoa recebeu antes.</p>
+</section>
+<section id="passo-4"><h2>4. Não confundir o alvo JavaScript com o ambiente navegador</h2>
+<p>JavaScript pode rodar em ambientes diferentes. Um navegador oferece recursos ligados à página e seus elementos; Node oferece um ambiente para programas fora dessa página. Compartilhar a linguagem do produto não quer dizer que os dois ofereçam os mesmos objetos. Vamos fazer uma pergunta pequena e segura sobre a existência do documento global no Node do laboratório, sem tentar abrir sites nem depender de uma janela visível.</p>
+<h3>Perguntar por um documento de navegador no Node</h3>
+<p>Esta linha usa uma construção específica do alvo JavaScript para fazer a pergunta typeof document. Ela é demonstração de ambiente e não uma missão portátil a compilar em qualquer alvo.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var tipo:String = js.Syntax.code(&quot;typeof document&quot;);
+    trace(tipo);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js aviso.js
+ana@notebook:~$ node aviso.js
+Main.hx:4: undefined</pre>
+<p>O Node desta experiência informou que não havia esse documento global. A execução não falhou, pois a pergunta só verificou o tipo do nome. Um resultado medido no Node não substitui um teste num navegador se sua aplicação realmente precisa manipular uma página.</p>
+<h3>Uma regra sem objeto de página também roda no Node</h3>
+<p>Agora o cálculo usa apenas dados e operações comuns ao exemplo. Conserve o mesmo alvo e o mesmo leitor para isolar a mudança de dependência.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var lugares = [2, 3, 4];
+    var soma = 0;
+    for (n in lugares) soma += n;
+    trace(soma);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js aviso.js
+ana@notebook:~$ node aviso.js
+Main.hx:6: 9</pre>
+<p>O total de nove não exigiu uma página nem uma extensão de Node. Manter a regra de negócio separada da entrada e da apresentação facilita conferir partes portáteis em vários ambientes, sem prometer que toda biblioteca de um ambiente existirá no outro.</p>
+<p>Observe de onde vem uma eventual dependência. O fato de o programa estar sendo executado no terminal físico não disponibiliza automaticamente toda a classe Sys do Haxe para o alvo JavaScript. O compilador escolhe a API apropriada ao destino. Para este curso os rastros portáteis bastam para observar contas; integrações reais com recursos específicos de Node pedem uma API adequada e uma verificação própria.</p>
+</section>
+<section id="passo-5"><h2>5. Entregar a versão que passou pelo teste</h2>
+<p>O técnico do teatro precisa de instruções que consiga repetir. Indique qual arquivo de texto é mantido pelo autor, qual produto foi gerado, qual versão do executor você verificou e qual aviso prova que o caso de teste rodou. Um produto sem uma abertura visível pode estar perfeitamente correto; escolha uma demonstração cuja resposta seja observável e documente separadamente o caso legítimo de silêncio.</p>
+<h3>Comparar a mesma conta em dois percursos</h3>
+<p>A primeira resposta vem do interpretador de Haxe. A segunda vem do programa gerado e executado no Node. Os comandos são diferentes mesmo quando o conteúdo deste pequeno rastro coincide.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(8 - 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: 5
+ana@notebook:~$ haxe -main Main --js saldo.js
+ana@notebook:~$ node saldo.js
+Main.hx:3: 5</pre>
+<p>Esse teste ajuda a perceber se uma mudança no cálculo alterou o significado ao mudar de destino. Não use a coincidência para adivinhar que todo detalhe de horário, arquivos ou interface visual se comportará igualmente nos dois ambientes.</p>
+<h3>Experimente: conferir a quantidade anunciada</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 8">
+<p class="try-task"><strong>Missão:</strong> Prática portátil: a sala tem duas fileiras de quatro lugares. Corrija a expressão de Haxe para que o rastro entregue o total correto. A caixa não tenta abrir o Node; o teste do produto real aparece nos terminais da aula.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var fileiras = 2;
+    trace(fileiras + 4);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var fileiras = 2;
+    trace(fileiras * 4);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Primeiro valide o significado da conta com um desenho. A escolha do alvo não pode corrigir uma soma que deveria ser multiplicação.</p>
+</details>
+<p>Para uma entrega enxuta, não envie por hábito todo o diretório que estava aberto no seu editor. Saiba quais arquivos de execução este exemplo realmente utiliza e quais são apenas entradas ou anotações de estudo. Se sua aplicação maior depender de módulos externos ou arquivos de dados, o contrato de entrega será outro. O programa medido aqui usa um único produto JavaScript sem dependências adicionais instaladas para o exercício.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Experimentar uma regra Haxe sem gerar arquivo.</td><td>Use o interpretador como referência de comportamento portátil.</td><td>Isso não produz nem testa um JavaScript para a equipe de Node.</td></tr><tr><td>Preparar o produto que a máquina de execução receberá.</td><td>Compile a classe para um nome de saída JavaScript conhecido.</td><td>Uma preparação silenciosa pode ser bem-sucedida; observe também o arquivo produzido.</td></tr><tr><td>Conferir sintaxe sem iniciar a aplicação.</td><td>Use a verificação de sintaxe do Node quando essa for a pergunta.</td><td>A falta de fala não prova que a entrada seja vazia; nessa operação o programa não rodou.</td></tr><tr><td>Entregar comportamento comprovado.</td><td>Execute o arquivo com Node e compare um caso real.</td><td>Se a aplicação precisar de recursos de navegador, faça também o teste no ambiente apropriado.</td></tr></tbody></table></div>
+<p>Resuma o percurso para a pessoa que vai abrir a sala. Quem recebe o produto já preparado não precisa repetir todas as provas de desenvolvimento para ouvir a abertura, mas precisa do executor compatível e dos arquivos exigidos por aquele produto. Quem precisa modificar a regra precisa do fonte e do caminho de compilação. São duas formas diferentes de entregar trabalho.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Pedir uma API de sistema não disponível neste alvo</h3>
+<p>A mesma chamada foi útil em várias aulas do interpretador. Agora o compilador recebeu o alvo JavaScript. Antecipe em que etapa o problema será apontado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Sala aberta&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js aviso.js
+Main.hx:3: characters 9-16 : Accessing this field requires a system platform (php,neko,cpp,etc.)</pre>
+<p>A compilação não gerou o novo produto desta tentativa. Neste exercício use o rastro como no primeiro passo, ou escolha uma integração apropriada se a tarefa realmente exigir recursos de Node. Não suponha que qualquer API terminal esteja disponível só porque Node é iniciado no terminal.</p>
+<h3>Informar o tipo de entrada errado</h3>
+<p>A pasta contém Main.hx e não contém a classe Sala. O nome depois da opção de entrada não é um apelido livre para o produto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;SALA ABERTA&quot;);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Sala --js aviso.js
+Type not found : Sala</pre>
+<p>Use Main como classe deste fonte e mantenha a liberdade de escolher o nome do arquivo depois da opção de JavaScript. Um erro ao localizar a entrada deve ser resolvido antes de investigar o leitor Node.</p>
+<h3>Uma conta inválida não vira JavaScript aceito</h3>
+<p>A operação exige dados numéricos e o texto sala não é um número. A escolha de JavaScript não desliga a verificação da expressão escrita em Haxe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    trace(&quot;sala&quot; - 1);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js aviso.js
+Main.hx:3: characters 11-17 : String should be Int</pre>
+<p>Corrija a conta ou proponha uma mensagem textual sem subtração. Só depois de uma geração bem-sucedida faz sentido comparar o comportamento do produto correspondente.</p>
+<h3>Um produto gerado e executado sem recado</h3>
+<p>A entrada existe e não manda mostrar nada. Faça a previsão para ambos os comandos deste quadro sem depender de o terminal imprimir uma confirmação automática.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --js aviso.js
+ana@notebook:~$ node aviso.js</pre>
+<p>O silêncio da execução é esperado. Para testar uma aplicação que deveria anunciar algo, acrescente uma observação válida no caminho executado, recompile e abra o arquivo novo. Reexecutar indefinidamente o mesmo produto vazio não acrescenta uma fala a ele.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual arquivo edito?</td><td>O fonte Haxe da classe de entrada e dos componentes usados.</td><td>Evite corrigir diretamente o produto gerado como se a mudança sobrevivesse à próxima compilação.</td></tr><tr><td>Qual arquivo entrego ao Node?</td><td>O JavaScript produzido no caminho escolhido pelo compilador.</td><td>Não passe o arquivo Haxe como se fosse um programa de Node.</td></tr><tr><td>Por que a versão antiga ainda roda?</td><td>O produto já gerado contém as escolhas daquele momento.</td><td>Refaça a geração e confirme o caminho exato usado para executar.</td></tr><tr><td>Como sei se um recurso estará presente?</td><td>Separe as regras do alvo Haxe das APIs do ambiente JavaScript concreto.</td><td>Um teste no Node não comprova disponibilidade de documento ou janela em todos os ambientes.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a opção que seleciona o destino JavaScript.</p>
+<div class="ex-code">haxe -main Main --<input aria-label="Complete a opção que seleciona o destino JavaScript." data-answer="js"> aviso.js</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Depois de editar Main.hx, o Node ainda mostra o aviso antigo de aviso.js. Qual passo é necessário para atualizar esse produto?</p><label><input type="radio" name="revisao-alvo-js"> Alterar o nome de Node.</label>
+<label><input type="radio" name="revisao-alvo-js"> Executar novamente a compilação que escreve aviso.js e rodar o arquivo novo.</label>
+<label><input type="radio" name="revisao-alvo-js"> Acrescentar as opções Haxe diretamente à frase do aviso.</label>
+</div><details><summary>Por que essa resposta?</summary><p>Node abre o arquivo JavaScript indicado; não consulta a última aba que você editou em Haxe. A preparação do produto precisa acontecer depois da alteração do fonte.</p>
+</details>
+<h3>O teste que não falou</h3>
+<p>Uma pessoa executou a verificação de sintaxe do Node e esperou ouvir a abertura da sala. A ferramenta terminou sem texto. Que passo falta para testar o comportamento sem alterar o fonte?</p>
+<details><summary>Comparar o raciocínio</summary><p>Abra o mesmo arquivo JavaScript com uma execução normal do Node. A opção de verificação tem outra finalidade e não inicia o corpo do programa. Se a execução também ficar silenciosa, confirme que esse produto veio do fonte que contém o aviso.</p>
+</details>
+<h3>Classes e nomes de arquivo</h3>
+<p>Você quer entregar um arquivo chamado sala-tarde, mas sua classe de entrada continua Main. Qual parte da compilação escolheria para renomear e qual manteria intacta?</p>
+<details><summary>Comparar o raciocínio</summary><p>Mantenha a seleção da classe Main e escolha o nome sala-tarde.js como destino de geração. Depois execute esse caminho com Node. Mudar o nome da classe procurada sem mudar o fonte causaria um erro diferente e não serviria para batizar o produto.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>O fonte Haxe guarda a regra. A opção de destino cria JavaScript. Node executa esse produto. Confira a preparação, a identidade do arquivo e o comportamento no ambiente real como três provas distintas.</p>
+<p>Sempre que comparar dois alvos, identifique quem leu o fonte, quem escreveu o produto e quem executou a versão entregue. Você pode repetir esse mapa com outras ferramentas sem tratar cada geração silenciosa como falha ou cada execução antiga como atualização.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/target-javascript-getting-started.html">Começar com Haxe/JavaScript</a>, <a href="https://haxe.org/manual/target-javascript.html">O alvo JavaScript</a>, <a href="https://nodejs.org/api/cli.html">Interface de linha de comando do Node</a>.</p>
+<p>Na próxima aula o mesmo tipo de separação entre compilação e execução produzirá um arquivo Python, com outra ferramenta para iniciá-lo e possíveis diferenças de apresentação.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

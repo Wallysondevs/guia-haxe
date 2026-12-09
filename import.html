@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trazer nomes com import | Guia Haxe</title>
+<meta name="description" content="Use importações explícitas, apelidos, tipos secundários e funções estáticas em projetos Haxe realmente separados em arquivos.">
+<link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2</p><h1>Trazer nomes com import</h1><p class="lead">Quando a mesma gaveta aparece em muitas linhas, repetir todo o endereço pode esconder a parte que interessa. Uma importação permite usar uma referência curta no arquivo que a declara. A gaveta não muda de lugar e nenhuma peça é entregue só porque seu nome apareceu no cabeçalho.</p></header>
+<section id="ideia"><h2>A ideia</h2>
+<p>Vamos montar uma bancada com caixas de papel e de pano. O cliente consulta as etiquetas das caixas. Primeiro ele vê o endereço completo de um tipo; depois aprende a trazer o nome curto, escolher apelidos e importar uma operação específica. Cada conjunto apresenta todos os arquivos necessários. Observe sempre em qual arquivo a declaração import foi escrita.</p>
+<p>Importar um nome é uma decisão de leitura e de resolução do código. Não é baixar uma biblioteca da internet, copiar o arquivo para a pasta principal nem mandar o programa executar uma função. A fonte importada precisa estar disponível ao compilador por algum caminho que o projeto já ofereça. O import diz qual nome queremos usar sem repetir o endereço comprido em todas as linhas. Se a fonte nem existe, escrever uma importação não a cria.</p>
+<p>No exemplo, as casas da rua são os arquivos do projeto. Um bilhete na mesa do cliente pode dizer que “Caixa” se refere à casa do papel. Outro cliente pode ter um bilhete diferente. O fornecedor não precisa mudar de nome em sua casa. Essa comparação tem um limite importante: o import é resolvido na compilação, não é um lembrete lido pelo programa a cada visita. Ao acompanhar as saídas, separe o efeito de encontrar um nome do efeito de chamar uma função que imprime ou devolve um valor.</p>
+</section>
+<section id="passo-1"><h2>1. Trazer o nome de um tipo que já existe</h2>
+<p>A fonte da caixa fica na subpasta papel. O cliente traz seu nome no alto do arquivo, antes da declaração da classe principal. Leia o caminho escrito na importação e compare com o caminho do arquivo auxiliar. Dentro da função principal o nome curto ocupa o lugar em que antes precisaríamos escrever o endereço completo do tipo.</p>
+<p>Guarde sua previsão e confronte-a com a saída deste arquivo completo.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo1">import papel.Caixa;
+class Main {
+  static function main() {
+    Sys.println(Caixa.rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="passo1">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<dl class="anatomy"><dt><code>import papel.Caixa;</code></dt><dd>Instrução do cabeçalho de Main que permite resolver o nome curto neste arquivo. O ponto e vírgula encerra a importação.</dd>
+<dt><code>papel/Caixa.hx</code></dt><dd>Fonte física que já existe no projeto. A importação não é responsável por baixá-la, criá-la nem mudar o pacote declarado.</dd>
+<dt><code>Caixa.rotulo()</code></dt><dd>O nome curto resolve o tipo, e a chamada solicita um campo estático disponível nele. São duas etapas mesmo quando cabem em uma linha.</dd>
+<dt><code>Sys.println(...)</code></dt><dd>A impressão torna observável a resposta. Sem uma ação de saída, o fato de o nome estar resolvido não produziria uma linha para o usuário.</dd></dl>
+<p>Em cada passo, grave Main.hx na raiz e os auxiliares nos caminhos indicados. O nome acima de cada bloco é um endereço relativo da fonte, não uma linha de Haxe. Abra o terminal na pasta de Main.hx. O comando depois do cifrão seleciona a classe principal para o interpretador. Os casos são independentes; ao fazer uma variante, use todos os arquivos daquele caso. Em particular, não copie automaticamente as importações de um Main para outro sem conferir quais nomes esse novo cliente utiliza.</p>
+<pre class="term" data-exemplo="passo1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+<p>Confira separadamente o comando e cada linha que ele realmente produziu.</p>
+<p>Nada na importação chamou rotulo. Essa chamada ficou dentro de main, com parênteses e sem argumentos. A função da caixa devolveu uma palavra, e então a impressão a colocou no terminal. Se retirássemos somente o pedido de impressão e mantivéssemos uma atribuição silenciosa, a importação continuaria funcionando. A grafia completa papel.Caixa.rotulo também pode ser usada quando se quer evidenciar a origem em uma linha específica. Escolha a forma que deixa o assunto daquelas linhas mais visível para quem precisa alterá-las.</p>
+</section>
+<section id="passo-2"><h2>2. Dar apelidos a fornecedores com o mesmo nome</h2>
+<p>Agora dois materiais têm uma Caixa. O arquivo principal precisa das duas no mesmo trecho. Em vez de obrigar o leitor a descobrir qual importação sem apelido teria prioridade, dê um nome diferente a cada fornecedor. Os novos nomes aparecem depois da palavra as e só servem ao código que está sendo escrito neste cliente.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo2">import papel.Caixa as CaixaPapel;
+import pano.Caixa as CaixaPano;
+class Main {
+  static function main() {
+    Sys.println(CaixaPapel.rotulo());
+    Sys.println(CaixaPano.rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="passo2">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<p>Arquivo: <code>pano/Caixa.hx</code></p><pre class="file" data-file="pano/Caixa.hx" data-exemplo="passo2">package pano;
+class Caixa {
+  public static function rotulo():String return &quot;fio&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha
+fio</pre>
+<p>A primeira fonte auxiliar continua declarando a classe Caixa no pacote papel. A segunda continua declarando Caixa em pano. Não há arquivos chamados CaixaPapel ou CaixaPano. Esses nomes são escolhas locais de Main, válidas para a escrita das duas consultas. Um bom apelido acrescenta a informação que estava faltando; abreviar tudo para duas letras tornaria duas linhas mais curtas, mas esconderia novamente qual material está sendo atendido. A saída segue a ordem das chamadas, não a ordem de leitura das declarações import.</p>
+</section>
+<section id="passo-3"><h2>3. Importar um módulo que declara mais de um tipo</h2>
+<p>A feira mantém uma fonte chamada Caderno com duas declarações públicas: Caderno e Faixa. Em Haxe o import de um módulo permite resolver os tipos que ele oferece. Confira os nomes curtos usados no cliente e compare com a lista de fontes. Só há uma fonte auxiliar neste passo; a classe Faixa não mora em uma pasta secreta nem possui sua própria cópia.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo3">import feira.Caderno;
+class Main {
+  static function main() {
+    Sys.println(Caderno.titulo());
+    Sys.println(Faixa.nome());
+  }
+}</pre>
+<p>Arquivo: <code>feira/Caderno.hx</code></p><pre class="file" data-file="feira/Caderno.hx" data-exemplo="passo3">package feira;
+class Caderno {
+  public static function titulo():String return &quot;banca&quot;;
+}
+class Faixa {
+  public static function nome():String return &quot;verde&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+banca
+verde</pre>
+<p>A primeira linha usa o tipo que tem o mesmo nome do módulo. A segunda usa a declaração secundária disponível por causa da importação desse módulo. Isso não é uma busca em todas as fontes do pacote feira. Outros módulos desse pacote não ganham automaticamente um nome curto por causa dessa linha. Se quiser indicar de forma bem restrita a peça secundária, você também pode importar o caminho completo do tipo secundário. Lembre a diferença entre selecionar o módulo e selecionar uma declaração de dentro dele.</p>
+<h3>Experimente: Escolher o apelido do fornecedor de pano</h3>
+<p>A tentativa inicial é válida porque ambos os fornecedores expõem a mesma função. O erro só aparece quando a saída é comparada ao material do pedido.</p>
+<div class="tryhaxe" data-goal="fio"><p class="try-task"><strong>Missão:</strong> As duas importações já estão corretas. A expedição pediu o material de pano; modifique apenas a consulta do cliente, sem alterar os rótulos dos fornecedores.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m1i">import papel.Caixa as CaixaPapel;
+import pano.Caixa as CaixaPano;
+class Main {
+  static function main() {
+    Sys.println(CaixaPapel.rotulo());
+  }
+}</pre>
+<pre class="script" data-file="papel/Caixa.hx" data-exemplo="m1i">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="script" data-file="pano/Caixa.hx" data-exemplo="m1i">package pano;
+class Caixa {
+  public static function rotulo():String return &quot;fio&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m1s">import papel.Caixa as CaixaPapel;
+import pano.Caixa as CaixaPano;
+class Main {
+  static function main() {
+    Sys.println(CaixaPano.rotulo());
+  }
+}</pre>
+<pre class="solucao" data-file="papel/Caixa.hx" data-exemplo="m1s">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="solucao" data-file="pano/Caixa.hx" data-exemplo="m1s">package pano;
+class Caixa {
+  public static function rotulo():String return &quot;fio&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Procure no cabeçalho o apelido dado ao pacote pano. O nome da função é igual nos dois tipos.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m1i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m1s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+fio</pre>
+<p>Não foi o apelido em si que produziu fio. Ele permitiu que a chamada alcançasse a caixa correta, cuja implementação já continha esse rótulo.</p>
+</details>
+</section>
+<section id="passo-4"><h2>4. Trazer uma função estática sem trazê-la para dentro de Main</h2>
+<p>O cliente só precisa pedir um rótulo e não usa os demais nomes da caixa. O próximo cabeçalho aponta até um campo estático da classe. No corpo da função principal, rotulo aparece sem o nome do tipo na frente. Antes de rodar o programa, procure a única declaração que possui o corpo dessa função e veja se ela está no cliente ou no fornecedor.</p>
+<p>Use os arquivos deste caso, sem misturar as versões de passos anteriores.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo4">import papel.Caixa.rotulo;
+class Main {
+  static function main() {
+    Sys.println(rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="passo4">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+<p>Veja abaixo o que essa mudança permite observar.</p>
+<p>A implementação continua na fonte da caixa. A importação habilita uma forma curta de solicitar a operação; não duplica o corpo em Main. Isso ajuda com uma função muito usada e de significado evidente, mas pode criar dúvida quando vários fornecedores expõem operações curtas como nome, abrir ou ler. Se for preciso procurar o cabeçalho a cada chamada para descobrir de quem é a regra, manter Caixa.rotulo pode ser mais claro. O ganho de poucas letras nunca deve esconder uma diferença de responsabilidade importante.</p>
+<h3>Experimente: Usar a peça secundária que o módulo já oferece</h3>
+<p>Encontre primeiro a origem do título. Depois encontre a origem da cor. As duas pertencem ao mesmo arquivo, mas a missão não pede o mesmo serviço.</p>
+<div class="tryhaxe" data-goal="verde"><p class="try-task"><strong>Missão:</strong> O cliente importa o módulo Caderno e quer a cor da faixa. Selecione o tipo e o campo que representam esse pedido sem criar uma nova classe ou alterar a fonte auxiliar.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m2i">import feira.Caderno;
+class Main {
+  static function main() {
+    Sys.println(Caderno.titulo());
+  }
+}</pre>
+<pre class="script" data-file="feira/Caderno.hx" data-exemplo="m2i">package feira;
+class Caderno {
+  public static function titulo():String return &quot;banca&quot;;
+}
+class Faixa {
+  public static function nome():String return &quot;verde&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m2s">import feira.Caderno;
+class Main {
+  static function main() {
+    Sys.println(Faixa.nome());
+  }
+}</pre>
+<pre class="solucao" data-file="feira/Caderno.hx" data-exemplo="m2s">package feira;
+class Caderno {
+  public static function titulo():String return &quot;banca&quot;;
+}
+class Faixa {
+  public static function nome():String return &quot;verde&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>O módulo expõe mais de um tipo neste exemplo. Leia os nomes das duas declarações, não apenas o nome da capa.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m2i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+banca</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m2s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+verde</pre>
+<p>Uma única importação do módulo bastou neste exercício. O resultado diferente identifica que a chamada passou a usar a declaração apropriada do mesmo arquivo.</p>
+</details>
+</section>
+<section id="passo-5"><h2>5. Distinguir um nível de pacote de toda a árvore</h2>
+<p>Um asterisco pode trazer nomes de um pacote sem enumerar cada módulo diretamente nele. Ele não desce recursivamente pelas subpastas. Nesta feira há Turno no primeiro nível e Posto no setor sul. O programa combina uma importação com asterisco e outra explícita. Compare o número de níveis entre a pasta onde está cada arquivo e o nome que o cabeçalho usa.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="passo5">import feira.*;
+import feira.sul.Posto;
+class Main {
+  static function main() {
+    Sys.println(Turno.nome());
+    Sys.println(Posto.nome());
+  }
+}</pre>
+<p>Arquivo: <code>feira/Turno.hx</code></p><pre class="file" data-file="feira/Turno.hx" data-exemplo="passo5">package feira;
+class Turno {
+  public static function nome():String return &quot;manhã&quot;;
+}</pre>
+<p>Arquivo: <code>feira/sul/Posto.hx</code></p><pre class="file" data-file="feira/sul/Posto.hx" data-exemplo="passo5">package feira.sul;
+class Posto {
+  public static function nome():String return &quot;sul&quot;;
+}</pre>
+<pre class="term" data-exemplo="passo5" data-status="0">ana@notebook:~$ haxe -main Main --interp
+manhã
+sul</pre>
+<p>A primeira consulta encontra Turno no nível coberto pelo asterisco. A segunda depende da linha explícita para o setor sul. Não interprete o asterisco como uma ordem para procurar qualquer classe de qualquer profundidade com o nome desejado. Na maior parte dos exemplos pequenos, importar explicitamente as duas origens deixa mais fácil rever de onde vêm as dependências. Um conjunto grande pode justificar outra escolha, mas vale manter a regra do alcance de um único nível em mente ao investigar um tipo que não foi encontrado.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer</h2>
+<p>Quando um nome curto aparece, o leitor precisa conseguir voltar à sua origem. Em um exemplo de uma linha, o caminho completo costuma ensinar mais que uma lista de importações. Em uma rotina com muitas consultas da mesma família, repetir todo o pacote pode esconder justamente as operações que variam. Use o tamanho do trecho, os nomes em conflito e o público do código para escolher a forma.</p>
+<div class="table-wrap"><table class="ref"><caption>Quando usar: tipos, apelidos e campos</caption><thead><tr><th scope="col">Situação</th><th scope="col">Forma</th><th scope="col">Quando usar</th></tr></thead><tbody>
+<tr><td>Um fornecedor aparece uma única vez e sua origem é importante.</td><td>Usar o nome completo no corpo do código.</td><td>Quem lê precisa comparar setores e ganha mais vendo o caminho do que economizando caracteres.</td></tr>
+<tr><td>Um tipo conhecido aparece repetidamente no mesmo arquivo.</td><td>Importar o módulo ou o tipo de forma explícita.</td><td>O nome curto não tem concorrente e o cabeçalho permanece pequeno o suficiente para ser lido de relance.</td></tr>
+<tr><td>Dois tipos só diferem pelo pacote.</td><td>Usar apelidos que expressem a diferença.</td><td>Ambos participam do mesmo raciocínio e escolher silenciosamente um deles mudaria o significado da operação.</td></tr>
+<tr><td>Uma função estática curta domina o trecho.</td><td>Importar o campo ou mantê-lo qualificado pelo tipo.</td><td>A leitura curta ajuda apenas quando o papel da função fica claro sem procurar a implementação a cada linha.</td></tr>
+</tbody></table></div>
+<p>Não escolha uma importação para corrigir uma fonte cujo pacote está declarado de forma incompatível com a pasta. Nesse caso o endereço que ela promete já está errado. E não use import no lugar de uma configuração para disponibilizar uma dependência que falta. Primeiro faça o compilador encontrar o recurso; só depois decida como nomeá-lo neste arquivo. Essa ordem evita tentar resolver problemas de instalação com uma mudança puramente de escrita.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<p>Leia o cabeçalho e o corpo juntos. Um nome curto pode estar sem origem, uma declaração pode estar fora de posição ou o endereço de um campo pode terminar com o nome errado. Os três programas são pequenos o bastante para corrigir apenas uma dessas coisas por vez. O último exemplo compila normalmente e mostra por que um import bem-sucedido não imprime uma confirmação.</p>
+<h3>Usar o nome curto sem trazê-lo para o cliente</h3>
+<p>O auxiliar está na pasta correta e sua classe é pública. A função principal tenta usar Caixa como se ela já estivesse disponível pelo nome curto. O exemplo não possui uma importação nem está no mesmo pacote dessa classe.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro1">class Main {
+  static function main() {
+    Sys.println(Caixa.rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="erro1">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro1" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 17-22 : Type not found : Caixa</pre>
+<p>Acrescente a importação no alto do arquivo ou escreva o caminho completo na chamada. Aqui escolhemos o import para conservar a chamada curta. Não precisamos copiar a classe da caixa para Main nem mudar o nome do arquivo auxiliar.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao1">import papel.Caixa;
+class Main {
+  static function main() {
+    Sys.println(Caixa.rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="correcao1">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+</details>
+<h3>Colocar a importação depois de declarar um tipo</h3>
+<p>Um auxiliar vazio foi escrito antes do import no mesmo arquivo. A posição do import não é decorativa: ele pertence ao cabeçalho do módulo, depois de uma eventual declaração de pacote e antes das declarações de tipos.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro2">class Auxiliar {}
+import papel.Caixa;
+class Main {
+  static function main() {
+    Sys.println(Caixa.rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="erro2">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:2: characters 1-20 : import and using may not appear after a declaration</pre>
+<p>Mova a importação para cima da declaração Auxiliar. O corpo da classe e a fonte da caixa permanecem iguais. Se uma edição automática juntou dois blocos de código, confira a ordem do cabeçalho antes de culpar o nome da classe ou o caminho do pacote.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao2">import papel.Caixa;
+class Auxiliar {}
+class Main {
+  static function main() {
+    Sys.println(Caixa.rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="correcao2">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+</details>
+<h3>Apontar a importação para um campo com grafia diferente</h3>
+<p>O módulo existe e a classe também. O último trecho do endereço, porém, pede rotulos no plural quando a função pública se chama rotulo. A chamada no corpo repete a grafia equivocada e pode gerar mensagens adicionais.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro3">import papel.Caixa.rotulos;
+class Main {
+  static function main() {
+    Sys.println(rotulos());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="erro3">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 1-28 : Class&lt;papel.Caixa&gt; has no field rotulos (Suggestion: rotulo)
+Main.hx:4: characters 17-24 : Unknown identifier : rotulos
+Main.hx:4: characters 17-24 : ... For function argument &#39;v&#39;</pre>
+<p>Leia primeiro a mensagem que identifica a classe e o campo ausente. Em seguida compare o nome com a fonte e corrija tanto o cabeçalho quanto a chamada curta. A sugestão oferecida por um compilador é uma pista; o contrato que você queria usar continua sendo a referência para a decisão.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao3">import papel.Caixa.rotulo;
+class Main {
+  static function main() {
+    Sys.println(rotulo());
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="correcao3">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+</details>
+<h3>Tornar o nome disponível e esquecer a saída</h3>
+<p>O cliente consegue chamar o fornecedor e guarda a palavra. Nada no import pediu que essa palavra aparecesse na tela. Teste o programa antes de decidir que a origem do nome está errada.</p>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="erro4">import papel.Caixa;
+class Main {
+  static function main() {
+    var palavra = Caixa.rotulo();
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="erro4">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="erro4" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>A variável recebeu o resultado normalmente. Acrescente uma impressão ao fim do caminho para ver a resposta. Um import não chama o campo importado; mesmo uma chamada que produz um valor não o imprime sozinha quando o valor foi apenas atribuído.</p>
+<details><summary>Ver a correção testada</summary>
+<p>Arquivo: <code>Main.hx</code></p><pre class="file" data-file="Main.hx" data-exemplo="correcao4">import papel.Caixa;
+class Main {
+  static function main() {
+    var palavra = Caixa.rotulo();
+    Sys.println(palavra);
+  }
+}</pre>
+<p>Arquivo: <code>papel/Caixa.hx</code></p><pre class="file" data-file="papel/Caixa.hx" data-exemplo="correcao4">package papel;
+class Caixa {
+  public static function rotulo():String return &quot;folha&quot;;
+}</pre>
+<pre class="term" data-exemplo="correcao4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+folha</pre>
+</details>
+<p>Os diagnósticos acima pertencem aos arquivos exatamente como aparecem aqui, no Haxe 4.3.7 com --interp. Se mudar o recuo ou inserir uma linha, os números das posições podem mudar sem que a causa do erro tenha mudado. O estado zero indica execução normal; o estado um aparece nos exemplos que o compilador recusou. Uma saída diferente da esperada, por si só, não muda esse estado.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<p>Pense no cabeçalho como a legenda de um mapa. Ele diz como interpretar certos nomes curtos quando eles aparecem no restante daquela fonte.</p>
+<dl><dt>Nome completo</dt><dd>Expõe a origem no próprio ponto de uso. É uma boa ferramenta para conferir se o problema está no endereço ou apenas no nome curto.</dd>
+<dt>Importação explícita</dt><dd>Torna disponível um nome a partir de um caminho. Não instala dependências nem faz uma chamada por conta própria.</dd>
+<dt>Apelido</dt><dd>Nome local introduzido por as. Ajuda a distinguir origens mantendo os nomes públicos intactos para os demais clientes.</dd>
+<dt>Asterisco</dt><dd>Trata um nível, não uma árvore inteira de subpacotes. Use conscientemente e prefira origens explícitas quando a comparação entre elas importa.</dd></dl>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a palavra que introduz o apelido local do tipo importado.</p><div class="ex-code">import papel.Caixa <input aria-label="Palavra para criar apelido" data-answer="as"> CaixaPapel;</div></div>
+<div class="mc" data-answer="3"><p class="mc-q">O que muda no fornecedor quando Main decide usar um apelido?</p>
+<label><input type="radio" name="revisao-import"> O arquivo do fornecedor é renomeado.</label>
+<label><input type="radio" name="revisao-import"> A função do fornecedor executa imediatamente.</label>
+<label><input type="radio" name="revisao-import"> Nada no fornecedor; o apelido pertence ao cliente.</label>
+</div>
+<details><summary>Conferir o raciocínio</summary>
+<p>O apelido é uma maneira de o arquivo consumidor resolver um nome. O endereço público da classe e o conteúdo de seu arquivo não foram modificados.</p>
+<p>Se outro arquivo também quiser usar o mesmo apelido, não conclua que a decisão local de Main passa automaticamente para ele. Observe o cabeçalho e o contexto dessa outra fonte.</p>
+</details>
+<h3>Desenhe um cabeçalho que um colega consiga explicar</h3>
+<p>Duas lojas distintas oferecem um tipo Tabela com a função preco. Você precisa comparar os dois resultados numa mesma rotina. Proponha dois apelidos diferentes e escreva por extenso o que cada um indica. Depois explique por que uma única importação sem apelido e duas chamadas ao mesmo nome curto não atenderiam ao pedido de comparar origens.</p>
+<details><summary>Uma forma de justificar</summary>
+<p>Os apelidos podem assumir os nomes dos setores, como TabelaFeira e TabelaOficina. Cada um deve apontar para o caminho completo da classe de seu fornecedor. A comparação consulta uma tabela por origem. Fazer duas chamadas à mesma tabela pode até produzir dois números, mas não prova que os dois fornecedores foram ouvidos. Usar nomes claros transforma esse requisito de negócio em uma diferença visível no código.</p>
+</details>
+<h3>Experimente: Mostrar as duas origens segundo o roteiro</h3>
+<p>Prioridade de importações e ordem de impressão são conceitos distintos. Desenhe as duas consultas na sequência desejada antes de editar a função principal.</p>
+<div class="tryhaxe" data-goal="sul&#10;manhã"><p class="try-task"><strong>Missão:</strong> O cabeçalho já permite consultar Turno e Posto. Depois do nome do posto, mostre o nome do turno. Não troque a ordem pedida nem escreva as palavras como constantes no cliente.</p>
+<pre class="script" data-file="Main.hx" data-exemplo="m3i">import feira.*;
+import feira.sul.Posto;
+class Main {
+  static function main() {
+    Sys.println(Posto.nome());
+  }
+}</pre>
+<pre class="script" data-file="feira/Turno.hx" data-exemplo="m3i">package feira;
+class Turno {
+  public static function nome():String return &quot;manhã&quot;;
+}</pre>
+<pre class="script" data-file="feira/sul/Posto.hx" data-exemplo="m3i">package feira.sul;
+class Posto {
+  public static function nome():String return &quot;sul&quot;;
+}</pre>
+<pre class="solucao" data-file="Main.hx" data-exemplo="m3s">import feira.*;
+import feira.sul.Posto;
+class Main {
+  static function main() {
+    Sys.println(Posto.nome());
+    Sys.println(Turno.nome());
+  }
+}</pre>
+<pre class="solucao" data-file="feira/Turno.hx" data-exemplo="m3s">package feira;
+class Turno {
+  public static function nome():String return &quot;manhã&quot;;
+}</pre>
+<pre class="solucao" data-file="feira/sul/Posto.hx" data-exemplo="m3s">package feira.sul;
+class Posto {
+  public static function nome():String return &quot;sul&quot;;
+}</pre>
+</div>
+<details><summary>Uma pista</summary>
+<p>Os nomes curtos já estão disponíveis. Falta pedir ao segundo fornecedor sua informação e enviá-la ao terminal.</p>
+</details>
+<details><summary>Comparar a tentativa inicial e a solução</summary>
+<p>Saída do arquivo inicial:</p>
+<pre class="term" data-exemplo="m3i" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul</pre>
+<p>Saída da solução:</p>
+<pre class="term" data-exemplo="m3s" data-status="0">ana@notebook:~$ haxe -main Main --interp
+sul
+manhã</pre>
+<p>Os imports continuam idênticos entre a tentativa e a solução. O comportamento mudou porque o fluxo de execução acrescentou uma consulta após a outra.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Import deixa um caminho conhecido mais curto. Não instala o recurso, não o executa e não muda a fonte que o declara.</p>
+<p>Antes de corrigir um nome, confira onde está sua declaração e em que arquivo você quer usá-lo. Um apelido resolve ambiguidade local; um campo estático importado encurta uma chamada; um asterisco alcança um nível, não todos os subpacotes. Mantenha visível a origem quando ela muda o significado do resultado.</p>
+<p>Na próxima aula você verá como using permite uma forma de chamada diferente para certas funções estáticas.</p>
+<p>Para consultar: <a href="https://haxe.org/manual/type-system-import.html">Manual Haxe: Import</a> (documentação oficial).</p>
+</section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

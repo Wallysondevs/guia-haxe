@@ -1,0 +1,209 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ler linhas da entrada padrão | Guia Haxe</title><meta name="description" content="Uma pessoa informa um nome, depois duas cores e, às vezes, termina sem fornecer outra linha. Como ler os textos na ordem certa e distinguir uma linha vazia do fim da entrada?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Ler linhas da entrada padrão</h1><p class="lead">Uma pessoa informa um nome, depois duas cores e, às vezes, termina sem fornecer outra linha. Como ler os textos na ordem certa e distinguir uma linha vazia do fim da entrada?</p></header><p>Você vai usar a entrada padrão do processo de verdade. Os comandos fornecem dados fixos com uma saída de texto ligada à entrada do programa, para que as experiências possam ser repetidas sem medir quanto tempo alguém leva para digitar.</p>
+<section><h2 id="ideia">A ideia</h2><p>Uma aplicação de terminal tem uma entrada da qual pode ler dados. O teclado é uma possibilidade quando ela é usada de forma interativa. Um processo também pode receber na entrada um texto produzido por outro comando. Em ambos os casos, o programa Haxe pode pedir a próxima linha ao fluxo de entrada padrão. Isso não é a lista de argumentos escolhida quando a aplicação começou.</p><p>Nos ensaios, o comando de impressão do shell envia exatamente as linhas mostradas à esquerda da barra vertical. A barra liga essa saída à entrada do comando Haxe à direita. Assim você consegue reproduzir inclusive uma linha vazia ou o fim de uma sequência sem depender da interação manual. As aspas e o formato da impressão pertencem ao shell; não fazem parte do nome lido pelo programa.</p><p>Para interpretar uma leitura, separe três situações. O fluxo pode fornecer uma linha com caracteres. Pode fornecer uma linha que termina imediatamente, com texto vazio. Pode também terminar antes de existir uma próxima linha para devolver. As três condições pedem decisões diferentes. A bancada de contagem e o caso de fim antecipado mostram o que acontece de verdade, inclusive a forma como a aplicação escolhe relatar o problema.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Receber uma linha inteira e formar a saudação</h2><p>A entrada pede a próxima linha e guarda seu resultado como texto. Depois acrescenta uma saudação e imprime a linha completa. Observe no comando qual texto está sendo fornecido e de que lado da barra vertical ele aparece. Não há argumento de nome passado à função de leitura do Haxe.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = Sys.stdin().readLine();
+    Sys.println(&quot;Olá, &quot; + nome);
+  }
+}</pre><dl class="anatomy"><dt><code>Sys.stdin()</code></dt><dd>Obtém o fluxo de entrada padrão disponível ao processo. Ele é separado dos argumentos fornecidos na inicialização.</dd><dt><code>readLine()</code></dt><dd>Pede a próxima linha desse fluxo como texto. Não recebe o número da linha nem a mensagem que será mostrada para a pessoa.</dd><dt>Prefixo e texto lido</dt><dd>A aplicação monta a saudação depois da leitura. O nome vem da entrada; o prefixo vem da regra de apresentação.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; Lia | haxe -main Main --interp
+Olá, Lia</pre><p>O programa mostra a saudação de Lia. A quebra usada para encerrar a linha de entrada não aparece no meio da saudação. A operação de leitura devolveu o conteúdo daquela linha e a impressão da aplicação é que produziu o encerramento da linha apresentada no resultado.</p><h3>Agora mude uma coisa</h3><p>Troque o nome enviado pelo comando para Caio sem mudar a fonte Haxe. Faça a previsão identificando qual parte da resposta fica fixa porque está no código e qual vem dos caracteres recebidos pelo fluxo. Rode o comando completo da variação para garantir que os dados entregues sejam os novos.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = Sys.stdin().readLine();
+    Sys.println(&quot;Olá, &quot; + nome);
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; Caio | haxe -main Main --interp
+Olá, Caio</pre><p>A saudação agora inclui Caio. Uma aplicação que tivesse escrito Lia diretamente na impressão passaria no primeiro ensaio e falharia no segundo. Alterar a entrada real ajuda a comprovar que o programa observou o fluxo, e não apenas uma constante escolhida para coincidir com um exemplo.</p></section>
+<section><h2 id="passo-2">2. Consumir duas linhas na ordem em que chegam</h2><p>A primeira chamada de leitura fornece um texto à variável inicial. A segunda chamada continua a partir da posição seguinte no mesmo fluxo. A entrada une os dois textos usando um separador que não estava nas linhas enviadas pelo shell. Antes de rodar, diga o que veio dos dados e o que foi acrescentado pela aplicação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.stdin().readLine();
+    var b = Sys.stdin().readLine();
+    Sys.println(a + &quot; / &quot; + b);
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; azul verde | haxe -main Main --interp
+azul / verde</pre><p>A saída apresenta azul, a barra de separação e verde. O fluxo não foi aberto de novo com os mesmos dados para cada consulta. Ele avançou entre os pedidos. Essa diferença explica por que duas chamadas iguais a uma operação de leitura podem devolver textos diferentes na mesma execução.</p><h3>Agora mude uma coisa</h3><p>Inverta a ordem das linhas fornecidas pelo shell e deixe as chamadas na ordem original. Não inverta também a expressão que forma a resposta, ou você estará mudando duas coisas de uma vez e poderá esconder o efeito que deseja observar.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.stdin().readLine();
+    var b = Sys.stdin().readLine();
+    Sys.println(a + &quot; / &quot; + b);
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; verde azul | haxe -main Main --interp
+verde / azul</pre><p>Verde passa à primeira posição e azul à segunda. Se a primeira linha representa um nome e a segunda uma escolha, a ordem faz parte do protocolo de entrada. Documentá-la evita que um programa bem tipado interprete corretamente duas strings, mas atribua cada uma ao significado errado.</p><div class="tryhaxe" data-stdin="Lia&#10;" data-goal="nome: Lia"><p class="try-task"><strong>Experimente: Saudar o nome recebido.</strong> A atividade fornece a linha Lia pela entrada padrão. Use o resultado real da leitura para exibir nome, dois-pontos, espaço e o nome recebido.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    Sys.println(s);
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    Sys.println(&quot;nome: &quot; + s);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>O programa já lê a string. Ajuste a expressão exibida em vez de substituir a leitura por um nome fixo.</p></details></section>
+<section><h2 id="passo-3">3. Distinguir uma linha vazia de uma palavra</h2><p>O comando envia uma linha formada apenas por seu encerramento. A leitura consegue entregar uma string, mas ela não contém caracteres. A entrada compara com o texto vazio e mostra uma mensagem escolhida pela aplicação. Nesse arquivo há, portanto, uma leitura bem-sucedida mesmo sem uma palavra para apresentar.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    if (s == &quot;&quot;) Sys.println(&quot;linha vazia&quot;);
+    else Sys.println(&quot;texto: &quot; + s);
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;&#x27; | haxe -main Main --interp
+linha vazia</pre><p>A mensagem linha vazia vem de uma condição normal depois da leitura. Não é o texto de uma exceção. Essa distinção será importante quando o fluxo terminar de fato: nesse outro cenário, tentar obter outra linha pode interromper o caminho antes de chegar à comparação com texto vazio.</p><h3>Agora mude uma coisa</h3><p>Forneça a palavra sol seguida de quebra. A aplicação usa o mesmo teste e agora deve seguir o outro ramo. Antes de executar, decida se a quebra final deveria entrar no conteúdo de texto que será mostrado junto do prefixo.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    if (s == &quot;&quot;) Sys.println(&quot;linha vazia&quot;);
+    else Sys.println(&quot;texto: &quot; + s);
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; sol | haxe -main Main --interp
+texto: sol</pre><p>A saída informa texto e o conteúdo sol na mesma linha. A decisão foi baseada no valor retornado por uma leitura concluída. Se um cadastro proíbe nomes vazios, esse é um ponto possível para explicar a regra à pessoa. Uma leitura de fim de fluxo exige outro tratamento, não apenas a mesma comparação.</p></section>
+<section><h2 id="passo-4">4. Interpretar um número somente depois da leitura</h2><p>A próxima linha deve representar uma quantidade. O método de leitura continua entregando texto, mesmo quando ele contém apenas um algarismo. A entrada tenta interpretá-lo como inteiro, trata o caso sem número adequado e, no caso aceito, soma uma unidade antes de imprimir.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    var n = Std.parseInt(s);
+    if (n == null) Sys.println(&quot;não é inteiro&quot;);
+    else Sys.println(n + 1);
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; 4 | haxe -main Main --interp
+5</pre><p>Com quatro, o programa apresenta cinco. O fluxo não somou nada e não devolveu um inteiro pronto. Ele forneceu os caracteres do dado. A função de conversão e a regra aritmética posterior pertencem à aplicação que decidiu o significado daquela linha.</p><h3>Agora mude uma coisa</h3><p>Envie a letra x em lugar do algarismo. Ainda existe uma linha de entrada e ela não está vazia. Faça a previsão indicando em que etapa surgirá a diferença: obtenção da linha, verificação de vazio ou interpretação como inteiro.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    var n = Std.parseInt(s);
+    if (n == null) Sys.println(&quot;não é inteiro&quot;);
+    else Sys.println(n + 1);
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; x | haxe -main Main --interp
+não é inteiro</pre><p>O relatório informa que não é inteiro. O ensaio cobre essa entrada inválida e a entrada simples anterior; ele não define uma regra rígida para todo formato numérico possível. Se a ferramenta exigir que a linha inteira siga um formato específico, planeje e teste essa validação além da simples tentativa de conversão.</p></section>
+<section><h2 id="passo-5">5. Contar linhas até que o fluxo termine</h2><p>A fonte usa um laço e tenta ler outra linha a cada volta. O contador aumenta somente depois de uma leitura bem-sucedida. Quando chega o fim real, o código trata especificamente a indicação de final de fluxo e depois imprime a contagem. No primeiro comando são entregues duas linhas completas.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var lidas = 0;
+    try {
+      while (true) { Sys.stdin().readLine(); lidas++; }
+    } catch (_:haxe.io.Eof) {}
+    Sys.println(lidas);
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; uma duas | haxe -main Main --interp
+2</pre><p>A resposta é dois. O encerramento do fluxo não é uma terceira linha vazia inventada pelo programa. A tentativa que encontra o fim não chegou à instrução de incremento. Essa ordem é importante para não contar um registro que nunca foi recebido.</p><h3>Agora mude uma coisa</h3><p>Agora forneça uma entrada realmente vazia: o comando à esquerda não escreve qualquer caractere nem quebra. Compare a situação com a linha vazia do terceiro passo. Lá havia uma quebra que formava uma linha; aqui a primeira leitura já encontra o fim.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var lidas = 0;
+    try {
+      while (true) { Sys.stdin().readLine(); lidas++; }
+    } catch (_:haxe.io.Eof) {}
+    Sys.println(lidas);
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ printf %s &#x27;&#x27; | haxe -main Main --interp
+0</pre><p>A contagem dá zero. O caso difere de enviar uma linha vazia e contá-la como um registro recebido, ainda que seu texto esteja vazio. Se sua aplicação precisa ignorar linhas vazias, acrescente essa regra depois de cada leitura válida, sem confundi-la com o mecanismo que encerra o fluxo.</p><div class="tryhaxe" data-stdin="4&#10;" data-goal="5"><p class="try-task"><strong>Experimente: Acrescentar uma unidade à quantidade lida.</strong> A entrada da caixa fornece a linha quatro. Converta-a como já está indicado e faça o resultado observado ser cinco pela soma.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    var n = Std.parseInt(s);
+    if (n != null) Sys.println(n);
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    var n = Std.parseInt(s);
+    if (n != null) Sys.println(n + 1);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A soma deve acontecer depois de verificar que a conversão produziu um inteiro.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha o modo de leitura pelo contrato dos dados. Um formulário simples pode esperar um número conhecido de linhas e informar quando faltar alguma. Um relatório de tamanho desconhecido pode consumir até o fim. Uma aplicação interativa também pode tratar uma linha vazia como um comando especial, desde que essa decisão seja documentada e não seja confundida com o encerramento da entrada.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Receber um nome ou uma resposta textual inteira</td><td>Ler uma linha e trabalhar com o texto devolvido</td><td>Espaços internos pertencem ao dado e não precisam dividir o nome em vários argumentos.</td></tr><tr><td>Processar registros até o fluxo acabar</td><td>Ler em sequência e tratar especificamente o fim da entrada</td><td>Permite contar somente as leituras realmente concluídas, inclusive quando nenhuma chegou.</td></tr><tr><td>Trabalhar com quantidades digitadas</td><td>Ler primeiro como texto e depois validar a conversão</td><td>Existência de linha não garante que seu conteúdo seja um inteiro apropriado para o cálculo.</td></tr></tbody></table></div><h3>Fornecer duas palavras na mesma linha</h3><p>O comando prepara mesa azul como uma linha única. A fonte faz somente uma leitura e exibe o que recebeu. Compare com a aula de argumentos: neste caso a divisão importante para o Haxe é a fronteira entre linhas do fluxo, não uma regra que divida todo espaço em um novo elemento.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.stdin().readLine();
+    Sys.println(a);
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;mesa azul&#x27; | haxe -main Main --interp
+mesa azul</pre><p>A resposta conserva a expressão inteira na mesma linha. O espaço interno não foi apagado nem usado como separador de duas leituras. Se a aplicação precisar interpretar palavras ou colunas dentro da linha, faça isso explicitamente depois de obter o texto.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Guardar o resultado da leitura diretamente em um inteiro</h3><p>A entrada do comando contém um algarismo, mas a operação de leitura foi declarada para devolver texto. A tentativa atribui diretamente esse resultado a uma variável inteira. O compilador aponta a diferença sem precisar examinar o conteúdo que o shell pretendia fornecer em uma execução.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var n:Int = Sys.stdin().readLine();
+    Sys.println(n);
+  }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ printf &#x27;%s\n&#x27; 2 | haxe -main Main --interp
+Main.hx:3: characters 5-40 : String should be Int</pre><p>A correção lê o texto e usa a conversão, verificando o resultado antes de somar. O arquivo corrigido tem uma entrada fixa de quatro e mostra cinco. Não confunda a quantidade esperada pela aplicação com o tipo de dado que a operação de leitura realmente fornece.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    var n = Std.parseInt(s);
+    if (n == null) Sys.println(&quot;não é inteiro&quot;);
+    else Sys.println(n + 1);
+  }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; 4 | haxe -main Main --interp
+5</pre></details><h3>Passar uma mensagem como argumento da leitura</h3><p>A tentativa fornece uma palavra dentro dos parênteses como se o método fosse exibi-la antes de ler. O compilador indica argumentos demais. Neste programa, apresentar uma pergunta e obter a resposta são duas ações; não existe esse argumento de mensagem na chamada usada.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine(&quot;linha&quot;);
+    Sys.println(s);
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;chá&#x27; | haxe -main Main --interp
+Main.hx:3: characters 34-41 : Too many arguments</pre><p>Na correção, a leitura não recebe argumentos. Se uma interface interativa precisar fazer uma pergunta, escreva essa mensagem em uma instrução de saída separada. Lembre-se de que acrescentar uma pergunta ao terminal também altera as linhas observadas pelo teste de apresentação.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = Sys.stdin().readLine();
+    Sys.println(&quot;Olá, &quot; + nome);
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; Lia | haxe -main Main --interp
+Olá, Lia</pre></details><h3>Pedir a segunda linha depois do fim real</h3><p>O comando fornece uma linha, mas o programa espera duas. A segunda leitura encontra a indicação real de fim de fluxo. Para produzir um diagnóstico curto, o arquivo de teste captura o valor do tipo de fim, escreve sua representação no canal de erro e termina com código um. Essa política foi escolhida pela aplicação.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.stdin().readLine();
+    try {
+      var b = Sys.stdin().readLine();
+      Sys.println(a + b);
+    } catch (e:haxe.io.Eof) {
+      Sys.stderr().writeString(Std.string(e) + &quot;\n&quot;);
+      Sys.exit(1);
+    }
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ printf &#x27;%s\n&#x27; uma | haxe -main Main --interp
+Eof</pre><p>A correção demonstra outro contrato: contar somente as linhas que existirem e terminar normalmente ao alcançar o fim. Para esta entrada a contagem fica em um. Se o seu formulário realmente exige duas linhas, conte o que recebeu e dê uma mensagem de dados incompletos em vez de inventar o segundo campo.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var lidas = 0;
+    try {
+      while (true) { Sys.stdin().readLine(); lidas++; }
+    } catch (_:haxe.io.Eof) {}
+    Sys.println(lidas);
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; uma | haxe -main Main --interp
+1</pre></details><h3>Pedir uma operação de leitura que não existe</h3><p>O nome escrito nessa tentativa parece descrever a intenção em inglês, mas não é um método oferecido pelo tipo do fluxo. O compilador informa qual membro não encontrou. O problema está na assinatura conhecida em Haxe, não no nome Lia que poderia chegar pelo terminal.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err4" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = Sys.stdin().readTextLine();
+    Sys.println(&quot;Olá, &quot; + nome);
+  }
+}</pre><pre class="term" data-exemplo="err4" data-status="1">ana@notebook:~$ printf &#x27;%s\n&#x27; Lia | haxe -main Main --interp
+Main.hx:3: characters 28-40 : haxe.io.Input has no field readTextLine</pre><p>A versão corrigida usa o método de linha existente, que dispensa argumento. Depois pode usar normalmente a string devolvida. Trocar o conteúdo do comando à esquerda não consertaria uma chamada que nem chegou a compilar.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix4" data-file="Main.hx">class Main {
+  static function main() {
+    var nome = Sys.stdin().readLine();
+    Sys.println(&quot;Olá, &quot; + nome);
+  }
+}</pre><pre class="term" data-exemplo="fix4" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; Lia | haxe -main Main --interp
+Olá, Lia</pre></details><h3>Quando não aparece nada</h3><p>Uma leitura bem-sucedida consome o texto mesmo que o programa não o apresente. A bancada recebe a palavra lida e apenas a guarda. O retorno sem mensagem não indica, sozinho, que o terminal estava vazio nem que a aplicação esperou para sempre.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; lida | haxe -main Main --interp</pre><p>O segundo programa imprime o valor guardado. A fonte de dados no comando permanece igual. Esse pequeno teste ajuda a diferenciar falta de observação de falta de entrada. Para o segundo caso, use também o ensaio que realmente fornece zero caracteres.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    Sys.println(s);
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; lida | haxe -main Main --interp
+lida</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Entrada padrão</dt><dd>É um fluxo do processo, não o array de argumentos. Pode receber texto de um teclado ou de um comando ligado à entrada.</dd><dt>Linha vazia</dt><dd>Uma leitura pode terminar corretamente com uma string sem caracteres quando existe a quebra que encerra aquela linha.</dd><dt>Fim de fluxo</dt><dd>Não é uma nova linha de texto. Decida se a aplicação deve terminar normalmente ou indicar que faltava um registro obrigatório.</dd><dt>Dados numéricos</dt><dd>A leitura de linha entrega texto. Valide o conteúdo e só depois use o inteiro em uma conta.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Contar registros recebidos de verdade</h3><p>Em cada ensaio o comando fornece uma quantidade conhecida de linhas à entrada do Haxe. A fonte da tabela não conhece antecipadamente a quantidade: ela faz leituras e conta as que deram certo. Compare o número de linhas enviadas com o número observado pelo programa no fim.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var lidas = 0;
+    try {
+      while (true) { Sys.stdin().readLine(); lidas++; }
+    } catch (_:haxe.io.Eof) {}
+    Sys.println(lidas);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ printf %s &#x27;&#x27; | haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>0</code></td><td>Não há caracteres nem quebra. A primeira tentativa encontra o fim e o contador preserva seu valor inicial.</td></tr><tr><td>1</td><td><code>1</code></td><td>Uma linha é lida e só a tentativa seguinte encontra o encerramento. O fim não acrescenta uma unidade.</td></tr><tr><td>2</td><td><code>2</code></td><td>Duas linhas reproduzem a quantidade do quinto passo, com outros textos de controle no fluxo.</td></tr><tr><td>3</td><td><code>3</code></td><td>Três comprovam que a regra não está fixada nas duas chamadas individuais do exercício de cores.</td></tr><tr><td>4</td><td><code>4</code></td><td>Quatro entradas válidas aumentam o contador quatro vezes. O conteúdo de cada palavra não é usado para calcular o total.</td></tr><tr><td>6</td><td><code>6</code></td><td>Seis termina com o número de linhas enviadas, não com o número de caracteres nem com o total acumulado dos ensaios anteriores.</td></tr></tbody></table></div><p>Escolha dois casos consecutivos e procure o efeito de acrescentar exatamente uma linha à entrada, mantendo o programa idêntico. Se a contagem estiver sempre uma unidade acima, procure um incremento executado antes de a leitura ter sucesso, principalmente na tentativa que encontra o fim.</p><div class="exercise"><p>Complete a operação que pede uma linha do fluxo.</p><div class="ex-code">Sys.stdin().<input aria-label="Complete a instrução" data-answer="readLine">()</div></div><div class="mc" data-answer="2"><p class="mc-q">Uma linha que só contém a quebra e um fluxo sem caractere algum são o mesmo caso para a leitura?</p><label><input type="radio" name="q-entrada"> Sim, ambos devolvem sempre o mesmo texto.</label><label><input type="radio" name="q-entrada"> Não, uma linha pode ser lida como vazia; um fluxo já encerrado não oferece outra linha.</label><label><input type="radio" name="q-entrada"> Sim, quando não existe argumento de linha de comando.</label></div><details><summary>Conferir o raciocínio</summary><p>O terceiro passo recebeu uma linha vazia e conseguiu compará-la. Na variação do quinto, a entrada já estava encerrada e a contagem válida permaneceu zero.</p></details><h3>Preservar espaços nas pontas da resposta</h3><p>O comando fornece uma linha com espaços antes e depois de chá. A aplicação coloca colchetes em torno do texto lido para que as bordas fiquem observáveis. Preveja o que acontecerá com a quebra final e o que acontecerá com os espaços que estavam dentro da linha.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    Sys.println(&quot;[&quot; + s + &quot;]&quot;);
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ printf &#x27;%s\n&#x27; &#x27;  chá  &#x27; | haxe -main Main --interp
+[  chá  ]</pre><p>Os colchetes revelam os espaços preservados nas pontas. A operação de ler uma linha não deve ser confundida com uma etapa de aparar o texto. Se um nome de produto não pode ter espaços extras, decida explicitamente se vai removê-los ou rejeitar o dado depois de ler.</p><div class="tryhaxe" data-stdin="azul&#10;verde&#10;" data-goal="azul / verde"><p class="try-task"><strong>Experimente: Mostrar as duas linhas na ordem recebida.</strong> A atividade fornece azul e verde em duas linhas da entrada padrão. Leia ambas e apresente uma linha com as cores separadas por espaço, barra e espaço.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.stdin().readLine();
+    Sys.println(a);
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Sys.stdin().readLine();
+    var b = Sys.stdin().readLine();
+    Sys.println(a + &quot; / &quot; + b);
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A primeira leitura já consome azul. A próxima chamada no mesmo fluxo fornece a segunda cor.</p></details><p>Monte uma pequena matriz para sua própria entrada: nome normal, nome com espaço interno, linha vazia e fim antes de receber o nome. Registre a resposta desejada de cada caso. Essas entradas têm efeitos diferentes mesmo que uma exibição sem delimitadores esconda algumas diferenças.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Trate separadamente receber a linha, interpretar seu conteúdo e observar o resultado. Uma string vazia pode ter vindo de uma leitura válida; fim de fluxo informa que outra linha não está disponível. Use dados de entrada reproduzíveis quando quiser confirmar a diferença.</p><p>Na próxima aula, o programa passará a trabalhar com datas e instantes fixos. Assim como nestes testes de entrada, escolher dados conhecidos evita resultados que mudam só por causa do momento em que você resolveu estudar.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

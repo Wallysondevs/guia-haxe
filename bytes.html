@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manipular bytes com haxe.io.Bytes | Guia Haxe</title>
+<meta name="description" content="Leia e escreva dados binários com posições, comprimentos, cópias e texto UTF-8."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3 · BIBLIOTECA E FERRAMENTAS</p><h1>Manipular bytes com haxe.io.Bytes</h1><p class="lead">Um painel recebe pacotes de três posições. A primeira diz qual é a sala, a segunda guarda um estado e a terceira informa a quantidade. O pacote não precisa ser uma palavra.</p></header><p>Vamos inspecionar pequenos cartões binários inventados, sem abrir arquivos de ninguém. Comece por valores que possam ser desenhados em quadradinhos. Depois compare um cartão com uma palavra codificada. Eles podem morar no mesmo tipo sem ter o mesmo significado.</p>
+<section id="ideia"><h2>A ideia</h2>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>haxe.io.Bytes</dt><dd>Tipo que reúne uma sequência de bytes e operações de acesso.</dd>
+<dt>pos</dt><dd>Índice de início; o primeiro byte está na posição zero.</dd>
+<dt>len</dt><dd>Quantidade de bytes que participam da operação, não o índice do último.</dd>
+</dl>
+<p>Imagine uma fileira de pequenos compartimentos numerados. Cada compartimento pode guardar um inteiro sem sinal de zero a duzentos e cinquenta e cinco. Isso é um byte. Por enquanto não existe a noção de letra, temperatura ou identificação de sala: quem desenhou o protocolo escolhe o significado. O mesmo valor pode ser uma quantidade em um cartão e parte da representação de uma palavra em outro. Ler um número corretamente não garante que você o interpretou com a regra combinada.</p>
+<p>Um pacote permite separar estrutura e conteúdo. A estrutura do nosso cartão manda olhar a terceira posição para descobrir a quantidade. O conteúdo de hoje pode dizer quatro; o cartão de amanhã poderá dizer sete sem mudar a estrutura. Escreva a legenda em palavras antes de mexer nos números. Se a legenda disser “quantidade na terceira posição”, você será obrigado a converter a posição humana em índice contado a partir de zero. Esse pequeno esforço previne um erro muito mais comum do que uma conta difícil.</p>
+<p>Não vamos implementar uma rede nem depender de um medidor conectado. O objetivo é transformar uma amostra que você consegue inspecionar com os olhos. Depois de aprender a conferir três posições conhecidas, ficará mais fácil investigar por que um programa mostra um valor inesperado. Os exemplos separam três unidades desde o começo: byte no cartão, dígito na notação usada para apresentá-lo e letra na palavra que uma pessoa vê.</p>
+</section>
+<section id="passo-1"><h2>1. Desenhe as posições</h2>
+<h3>Veja os mesmos bytes de duas maneiras</h3>
+<p>Pares hexadecimais descrevem um byte cada. A saída usa decimal para os valores isolados e hexadecimal para o conjunto.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.ofHex(&quot;4100ff&quot;);
+    Sys.println(v.length);
+    Sys.println(v.get(0));
+    Sys.println(v.get(2));
+    Sys.println(v.toHex());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+3
+65
+255
+4100ff</pre>
+<p>Quarenta e um em hexadecimal corresponde a sessenta e cinco em decimal. O zero do meio continua ocupando uma posição.</p>
+<h3>Uma sequência pode ter comprimento zero</h3>
+<p>Não tente ler a primeira posição de uma sequência vazia. Apenas consulte o comprimento.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.alloc(0);
+    Sys.println(v.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0</pre>
+<p>Não ter nenhuma posição não é o mesmo que ter uma posição contendo zero.</p>
+<p>Escreva três retângulos e coloque dentro deles os pares que aparecem no programa. Abaixo do primeiro escreva zero; abaixo do segundo, um; abaixo do terceiro, dois. Agora conte os retângulos sem olhar os índices. Você encontra três, embora o maior índice seja dois. O comprimento de um material e o índice do último byte não são iguais. Subtrair um funciona para localizar o último só depois de confirmar que a sequência não é vazia.</p>
+<p>Por que aparece uma letra no último par? Na notação hexadecimal, os símbolos permitidos são os dez algarismos habituais e as seis letras de a até f. Um só símbolo representa dezesseis possibilidades. Dois símbolos juntos representam duzentas e cinquenta e seis combinações, exatamente a quantidade que um byte precisa. Neste capítulo usamos a notação para enxergar os limites de cada posição. Não é preciso decorar uma tabela completa de conversão para acompanhar a ordem dos pares.</p>
+<p>O par de zeros é uma informação existente, não um fim obrigatório da mensagem. Alguns formatos de texto adotam uma convenção de término especial, mas ela não nasce de toda sequência de bytes. Se o programa cortar o cartão no primeiro zero, perderá o último valor deste exemplo. Quando a regra do formato manda contar o comprimento completo, é esse comprimento que estabelece onde a leitura termina. Evite usar um valor particular como sentinela sem que o formato tenha prometido isso.</p>
+</section>
+<section id="passo-2"><h2>2. Reserve e inicialize antes de ler</h2>
+<h3>Carimbe cada peça do pacote</h3>
+<p>Reservamos três posições. A operação de preencher inicializa todas; em seguida uma única posição é substituída.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.alloc(3);
+    v.fill(0, v.length, 0);
+    v.set(1, 5);
+    Sys.println(v.toHex());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+000500</pre>
+<p>Os zeros fazem parte da regra do nosso programa. Não dependemos dos valores iniciais que a plataforma deixou na memória.</p>
+<h3>Modificar sem publicar</h3>
+<p>O programa constrói o cartão, mas ninguém solicita nem um resumo nem uma saída.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.alloc(2);
+    v.fill(0, v.length, 3);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Retorno sem mensagem não quer dizer que a operação de preenchimento foi rejeitada. Mostre uma leitura se você quiser observar o estado.</p>
+<p>Reservar espaço diz quantos compartimentos você terá, não qual história os compartimentos contam. A documentação não promete que as posições devolvidas pela alocação comecem em zero em todos os alvos. Por isso a operação de preencher faz parte da receita do cartão. Uma execução particular poderia aparentar funcionar sem ela e ensinar uma regra falsa. Inicialize as posições que pretende ler ou garanta que cada posição recebeu um valor por outro caminho.</p>
+<p>Desenhe o destino como três compartimentos riscados, isto é, ainda sem valor que o programa aceite como definido. A primeira operação de escrita troca os três riscos por zeros escolhidos. A segunda percorre a fileira até o índice um e escreve cinco. O resultado final tem o cinco no meio. A fileira não ganhou um elemento; só mudou o que já havia naquele endereço. Acrescentar a uma lista e substituir um byte de uma sequência são tarefas diferentes.</p>
+<p>Se futuramente o número vier de um formulário, outro cuidado aparece antes do armazenamento. Não é suficiente saber que se trata de um inteiro; o dado precisa caber no intervalo permitido pela aplicação. Um nível de brilho de zero a cem tem limite ainda mais estreito do que um byte. Rejeite ou trate explicitamente o valor fora da faixa, em vez de usar como regra uma conversão que descarta parte da informação. O cartão deve expressar o valor que o leitor pensa ter enviado.</p>
+</section>
+<section id="passo-3"><h2>3. Converta texto com uma codificação</h2>
+<h3>Conte os bytes de café</h3>
+<p>Escolhemos a forma de café escrita com a letra é precomposta. A codificação padrão dessas operações é UTF-8.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var texto = &quot;café&quot;;
+    var v = haxe.io.Bytes.ofString(texto);
+    Sys.println(v.length);
+    Sys.println(v.toHex());
+    Sys.println(v.getString(0, v.length));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5
+636166c3a9
+café</pre>
+<p>A parte final tem dois bytes. Os cinco bytes voltam a quatro letras visíveis quando o intervalo inteiro é decodificado.</p>
+<h3>Experimente: Meça o arquivo codificado</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 5">
+<p class="try-task"><strong>Missão:</strong> Troque o texto curto pela palavra café, com é precomposto. Meça o comprimento em bytes, não a largura desenhada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofString(&quot;sol&quot;);
+    trace(b.length);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofString(&quot;café&quot;);
+    trace(b.length);
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O método de criação do exemplo já usa UTF-8. Mude a entrada em vez de somar um ajuste artificial à saída.</p>
+</details>
+<p>Separe a palavra da forma como é transportada. Olhando o café escrito na página, a pessoa conta quatro letras. O programa precisa representar essas letras segundo uma codificação. Em UTF-8 as três primeiras são representadas por um byte cada e a letra final, na forma usada no exemplo, por dois. Assim entendemos a saída sem dizer que a palavra cresceu ou que ganhou uma letra misteriosa. Cresceu apenas o número de unidades necessárias para representar o texto naquela codificação.</p>
+<p>Ao recortar texto por bytes, cuidado para não quebrar uma sequência que representa uma letra. Se a regra pede as primeiras três letras de uma palavra qualquer, cortar simplesmente os três primeiros bytes pode funcionar com texto sem acentos e falhar com outro nome. Se a regra pede exatamente três bytes, ela tem finalidade diferente e pode produzir um pedaço que não é texto válido por si só. Decida a finalidade antes de escolher a operação.</p>
+<p>Também evite tratar um pacote arbitrário como se fosse uma palavra. O terceiro byte do primeiro cartão é um dado numérico, não a promessa de uma letra imprimível. Hexadecimal é uma representação adequada para inspecionar até bytes que não viram símbolos legíveis. Texto decodificado, por outro lado, é a escolha certa quando o formato indica a codificação e o intervalo contém a palavra inteira. O método de apresentação deveria ajudar a perceber defeitos, não escondê-los com símbolos inesperados.</p>
+</section>
+<section id="passo-4"><h2>4. Separe um trecho e copie para um destino</h2>
+<h3>Leve dois bytes do meio para outra sequência</h3>
+<p>A cópia começa na posição um. O segundo argumento conta quantos bytes devem entrar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.ofHex(&quot;10203040&quot;);
+    var parte = v.sub(1,2);
+    parte.set(0, 255);
+    Sys.println(parte.toHex());
+    Sys.println(v.toHex());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+ff30
+10203040</pre>
+<p>A mudança no trecho não alterou a sequência original. Neste caso existe uma nova sequência para a parte.</p>
+<h3>Escolha dois pontos de partida</h3>
+<p>O destino começa com quatro bytes conhecidos. A origem entrega dois bytes a partir da posição um.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var destino = haxe.io.Bytes.ofHex(&quot;00000000&quot;);
+    var origem = haxe.io.Bytes.ofHex(&quot;aabbcc&quot;);
+    destino.blit(1, origem, 1, 2);
+    Sys.println(destino.toHex());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+00bbcc00</pre>
+<p>O primeiro índice pertence ao destino; o outro, à origem. Os bytes das pontas do destino ficam intactos.</p>
+<p>Há três perguntas na cópia para um destino: de onde começa a leitura, onde começa a escrita e quantos bytes atravessam a ponte. Elas são independentes. Uma origem pode começar no primeiro byte enquanto o destino começa no quinto. Um jeito simples de revisar o trabalho é desenhar as duas fileiras uma embaixo da outra e ligar com setas apenas as posições que devem ser copiadas. As pontas que não ganharem setas não deveriam mudar.</p>
+<p>No exemplo em que extraímos uma parte, a nova sequência é independente da original. Essa independência é útil para experimentar uma alteração sem estragar a mensagem recebida. A operação que copia para um destino já existente atende a outro pedido: montar um pacote maior por etapas. Ela não decide qual deve ser o tamanho do destino. Se o cartão final precisa conter um cabeçalho, um corpo e duas pontas de verificação, reserve o espaço total antes de encaixar as partes.</p>
+<p>Confira os dois limites, não apenas o da origem. É possível ter dois bytes disponíveis para leitura e apenas um lugar restante no destino. Também é possível reservar um grande destino e receber uma origem mais curta do que o remetente prometeu. A conta útil compara início mais quantidade com o comprimento do lado correspondente. Para trabalhar com índices vindos de fora, confirme ainda que início e quantidade não são negativos antes de usar essa conta em condições normais de tamanho.</p>
+</section>
+<section id="passo-5"><h2>5. Não leia um pacote incompleto</h2>
+<h3>Faça a verificação antes da leitura</h3>
+<p>Queremos o terceiro campo; um cartão com menos de três posições não pode fornecer esse dado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    for (codigo in [&quot;070104&quot;, &quot;0701&quot;]) {
+      var v = haxe.io.Bytes.ofHex(codigo);
+      if (v.length &lt; 3) Sys.println(&quot;incompleto&quot;);
+      else Sys.println(&quot;quantidade: &quot; + v.get(2));
+    }
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+quantidade: 4
+incompleto</pre>
+<p>A segunda resposta é uma escolha do programa. Não precisamos provocar um acesso inválido para descobrir que o material chegou incompleto.</p>
+<p>Um pacote incompleto não é necessariamente um programa com erro de sintaxe. O código pode estar correto e os dados terem chegado só pela metade. Dar uma resposta legível para esse caso é parte da regra do aplicativo. Aqui a resposta escolhida é um aviso simples. Num programa que recebe fragmentos ao longo do tempo, talvez faça sentido guardar a parte disponível e aguardar o restante. A aula não adivinha qual decisão um protocolo verdadeiro exigiria.</p>
+<p>Os nossos dois testes diferem por um único campo. Isso é proposital. Se a entrada curta também mudasse toda a estrutura e usasse outra codificação, seria difícil saber qual diferença acionou a resposta. Para o caminho de sucesso, use um valor de quantidade diferente do identificador de sala. Assim, se alguém trocar os índices, a resposta errada fica visível. Um pacote cheio de números iguais é um péssimo detector de posição trocada.</p>
+<p>Pense agora numa ficha que passa a ter um campo opcional depois da quantidade. O programa consegue continuar lendo a quantidade quando chegam quatro bytes? Para a regra demonstrada, sim: o teste exige um mínimo, não uma igualdade exata. Outro protocolo poderia rejeitar bytes excedentes para evitar versões desconhecidas. Quando decidir entre testar o mínimo ou o tamanho exato, escreva ao lado um exemplo de entrada com um byte extra. Assim a regra fica documentada pelo comportamento.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Escolha pela natureza do dado</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Escolha</th><th scope="col">Como conferir</th></tr></thead><tbody><tr><td>Uma pessoa vai ler?</td><td>Codificar ou decodificar texto.</td><td>Compare a palavra inteira.</td></tr><tr><td>Você recebeu pares de dígitos hexadecimais?</td><td>Transformar de hexadecimal.</td><td>Contar uma posição por par.</td></tr><tr><td>Quer uma cópia independente?</td><td>Extrair um trecho.</td><td>Mudar a parte e conferir a origem.</td></tr><tr><td>Já conhece o destino?</td><td>Copiar para o lugar definido.</td><td>Conferir as bordas dos dois lados.</td></tr></tbody></table></div>
+<p>Para guardar um aviso que uma pessoa vai ler, começa-se pelo texto e se escolhe uma codificação. Para comparar dois cabeçalhos binários, comece por uma representação que preserve as posições, inclusive zeros. Para alterar dados sem modificar o original, comece por uma cópia independente. Não copie dados só para consultar um valor que já está em uma posição conhecida. As perguntas diminuem o número de operações e ajudam a reconhecer quando um programa está tratando um arquivo como se fosse uma palavra.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Um índice não é um endereço escrito</h3>
+<p>O método espera a posição inteira, não o texto representando esse número.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.ofHex(&quot;4100ff&quot;);
+    Sys.println(v.get(&quot;1&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-26 : String should be Int
+Main.hx:4: characters 23-26 : ... For function argument &#x27;pos&#x27;</pre>
+<p>Leia a posição com um inteiro ou valide e converta a entrada textual antes de consultá-la.</p>
+<h3>Para gravar é preciso dizer o que gravar</h3>
+<p>A posição foi dada, mas o valor do byte não foi informado.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.ofHex(&quot;4100ff&quot;);
+    v.set(0);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-13 : Not enough arguments, expected v:Int</pre>
+<p>Forneça posição e valor, como no segundo passo. Uma leitura, por outro lado, precisa apenas da posição.</p>
+<h3>Comprimento não se altera por atribuição</h3>
+<p>Um pacote com três posições não ganha uma quarta por meio desta propriedade.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var v = haxe.io.Bytes.ofHex(&quot;4100ff&quot;);
+    v.length = 4;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 7-13 : This expression cannot be accessed for writing</pre>
+<p>Se precisar de quatro posições, crie outro destino com a capacidade desejada e copie o intervalo existente.</p>
+<p>Os três diagnósticos apontam defeitos no próprio programa: tipo de posição, quantidade de argumentos e tentativa de escrever numa propriedade de leitura. Uma falha de formato é diferente. Entregar um par incompleto de dígitos para a conversão hexadecimal viola sua condição de entrada. Se o texto hexadecimal vier de uma pessoa, confira se o comprimento é par e se os símbolos são permitidos. Não transforme o resultado ocasional de uma entrada fora do contrato em garantia para todos os alvos.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Conferência de bolso</caption><thead><tr><th scope="col">Decisão</th><th scope="col">Medida</th><th scope="col">Sinal de erro</th></tr></thead><tbody><tr><td>Escolher o fim de uma fatia.</td><td>Início mais quantidade.</td><td>Contar o fim duas vezes.</td></tr><tr><td>Comparar uma palavra e um pacote.</td><td>Codificação e bytes.</td><td>Usar o número de letras como comprimento do arquivo.</td></tr><tr><td>Ler o último campo.</td><td>Comprimento mínimo.</td><td>Supor que toda mensagem veio completa.</td></tr></tbody></table></div>
+<h3>Experimente: Leia o terceiro campo</h3>
+<div class="tryhaxe" data-goal="Main.hx:4: 4">
+<p class="try-task"><strong>Missão:</strong> O primeiro campo identifica a sala. A quantidade está no terceiro. Mude apenas a posição consultada.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofHex(&quot;070104&quot;);
+    trace(b.get(0));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var b = haxe.io.Bytes.ofHex(&quot;070104&quot;);
+    trace(b.get(2));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>Os três índices válidos são zero, um e dois.</p>
+</details>
+<p>Na revisão final, invente amostras em que cada posição tenha uma identidade visível. Use uma origem com os pares diferentes e um destino com uma moldura bem marcada. Se as pontas mudarem, a cópia passou dos limites previstos pela regra. Se os pares aparecerem em ordem diferente, a troca está nos índices ou na interpretação do formato. Se os bytes coincidirem, mas a palavra não, examine a codificação. Essa sequência de perguntas evita corrigir o que já estava certo.</p>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Qual método lê um byte em uma posição?</p>
+<div class="ex-code">var x = b.<input aria-label="Qual método lê um byte em uma posição?" data-answer="get">(0);</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Uma letra acentuada ocupa dois bytes em UTF-8. O que isso significa?</p><label><input type="radio" name="revisao-bytes"> Que é preciso contar dois bytes ao avançar naquele texto codificado.</label>
+<label><input type="radio" name="revisao-bytes"> Que existem duas letras visíveis por obrigação.</label>
+<label><input type="radio" name="revisao-bytes"> Que toda letra de qualquer idioma ocupa dois bytes.</label>
+</div><details><summary>Por que essa resposta?</summary><p>A contagem diz respeito à representação em uma codificação. A aparência do texto e a quantidade de bytes não são medidas intercambiáveis.</p>
+</details>
+<h3>Um envelope pequeno</h3>
+<p>O protocolo pede dois bytes a partir da posição dois. Qual é o comprimento mínimo do envelope?</p>
+<details><summary>Comparar o raciocínio</summary><p>São necessárias as posições dois e três. Como a contagem começa em zero, o envelope precisa de pelo menos quatro bytes.</p>
+</details>
+<h3>Uma cópia torta</h3>
+<p>Você pretendia trocar só o segundo byte da cópia, mas a origem também mudou. O que comparar?</p>
+<details><summary>Comparar o raciocínio</summary><p>Confira se criou uma nova sequência de bytes ou simplesmente deu outro nome ao mesmo objeto. Teste mudando um byte visível e imprimindo os dois hexadecimais.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Trate posição, quantidade e significado como escolhas diferentes. Primeiro determine o intervalo válido; depois leia, copie ou interprete os dados.</p>
+<p>Um zero pode ser um byte válido, um índice pode perfeitamente ser zero, e uma sequência vazia pode ter comprimento zero. Esses três zeros respondem a perguntas distintas.</p>
+<p>Reserve um momento para ler o pacote nos dois sentidos: da regra até os bytes escolhidos e dos bytes observados de volta até o significado. Uma aplicação confiável faz as duas leituras concordarem nos exemplos válidos e tem uma resposta definida para uma entrada pequena demais.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/haxe/io/Bytes.html">Bytes na API Haxe</a>, <a href="https://api.haxe.org/haxe/io/Encoding.html">Encoding na API Haxe</a>.</p>
+<p>Na próxima aula vamos reunir verificações pequenas num relatório de testes.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

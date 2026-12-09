@@ -3,9 +3,15 @@
 <title>Guardar opções em um arquivo .hxml | Guia Haxe</title>
 <meta name="description" content="Crie e execute um arquivo HXML, compare-o com as opções digitadas no terminal e localize erros no arquivo de configuração certo."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
 <body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
-<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Guardar opções em um arquivo .hxml</h1><p class="lead">Se toda aula começa com as mesmas opções, como deixar uma receita pronta para a próxima pessoa não ter de redigitá-las?</p></header>
-<p>Um arquivo <code>.hxml</code> é uma receita de argumentos para o compilador Haxe. Ele não substitui o programa: Main.hx guarda o que você quer fazer; rodar.hxml guarda como pedir ao compilador que execute esse programa.</p>
-<h2>Conferir que duas formas fazem a mesma coisa</h2>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · PRIMEIROS PASSOS</p><h1>Guardar opções em um arquivo .hxml</h1><p class="lead">Se toda aula começa com as mesmas opções, como deixar uma receita pronta para a próxima pessoa não ter de redigitá-las?</p></header><p>Um arquivo <code>.hxml</code> é uma receita de argumentos para o compilador Haxe. Ele não substitui o programa: Main.hx guarda o que você quer fazer; rodar.hxml guarda como pedir ao compilador que execute esse programa.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Na papelaria há duas fichas. Uma contém o desenho que será impresso. A outra diz qual desenho escolher e em que modo trabalhar. Se o desenho mudar, ninguém precisa mudar o nome da máquina; se o modo mudar, não é preciso redesenhar o cartaz. O arquivo de opções do Haxe serve para separar essas duas decisões. Ele registra como chamar o compilador, sem tomar para si o papel das instruções que a classe deve executar.</p>
+<p>Neste primeiro contato, a receita será um arquivo de texto simples com duas linhas úteis. Uma escolhe a classe de entrada. Outra pede o modo interpretado da aula anterior. O terminal continua chamando o compilador pelo nome; apenas parte do que se digitava no comando passa a viver na receita. Esse arranjo facilita repetir um teste amanhã ou explicar a outra pessoa exatamente como executar o exemplo de hoje.</p>
+<p>Para se orientar no começo, desenhe três caixinhas em uma folha. Na primeira ponha o terminal, onde o pedido começa. Na segunda ponha a receita, onde o compilador lê as opções. Na terceira ponha o programa, onde estão os avisos que poderão aparecer. A cada mudança dos passos seguintes, aponte a caixa que mudou. Isso ajuda a entender por que uma receita encontrada com sucesso ainda pode levar a uma classe que não existe.</p>
+</section>
+<section id="passo-1"><h2>1. Comparar o comando escrito por extenso com a receita</h2>
+<p>Comece com um programa que você consegue reconhecer pela frase que imprime. Guarde dois arquivos na mesma pasta, mas não no mesmo campo de texto: uma aba do editor para o programa e outra para as opções. Eles não são duas partes de um documento só. Quando salvar, confira as terminações dos nomes. A diferença entre as letras depois do ponto ajuda a saber quem vai ler cada conteúdo.</p>
+<h3>Conferir que duas formas fazem a mesma coisa</h3>
 <p>Crie dois arquivos lado a lado. No primeiro, escreva o recado; no segundo, coloque uma opção por linha. Execute primeiro a forma longa e depois a curta, sempre na pasta desses arquivos.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -19,13 +25,32 @@ Ficha pronta
 ana@notebook:~$ haxe rodar.hxml
 Ficha pronta</pre>
 <p>Duas execuções, a mesma linha e código 0 em ambas. O segundo comando lê as opções de rodar.hxml. Não coloque a palavra haxe dentro do arquivo: ela já é o programa chamado no terminal.</p>
-<h2>Anatomia: leia por partes</h2>
+<h3>Anatomia: leia por partes</h3>
 <dl class="anatomy"><dt>rodar.hxml</dt><dd>É um nome escolhido para a receita. A extensão é .hxml, diferente de .hx; o conteúdo não é HTML nem XML.</dd>
 <dt>-main Main</dt><dd>Primeira linha da receita: escolha a classe de entrada. Nesta escrita a opção e seu valor ficam na mesma linha.</dd>
 <dt>--interp</dt><dd>Segunda linha da receita: execute com o compilador. Essa opção não recebe nome de arquivo de saída.</dd>
 <dt>haxe rodar.hxml</dt><dd>Comando do terminal que aplica a receita. O sinal $ da transcrição não faz parte dele.</dd>
 </dl>
-<h2>Experimente: escrever as duas linhas da receita</h2>
+<p>Dobre o comando longo em dois lugares no papel. O nome da ferramenta continua na primeira coluna, porque é isso que o terminal precisa abrir. Os pedaços que selecionam a classe e o modo passam para a segunda coluna, cada opção na sua linha da receita. O nome do arquivo de opções ocupa no comando curto o lugar dessas instruções. O resultado igual não é coincidência: as duas formas representam as mesmas escolhas para este programa.</p>
+</section>
+<section id="passo-2"><h2>2. Ler a receita sem executá-la</h2>
+<p>Uma receita pode ser lida por uma pessoa antes de ser usada pelo compilador. Essa distinção parece óbvia num livro de cozinha: ler a lista de ingredientes não prepara o jantar. No terminal os dois atos podem acontecer na mesma janela e deixar textos próximos, por isso vamos separá-los. Primeiro inspecionamos as linhas de opções. Depois pedimos ao Haxe que as aplique. Preveja qual das duas ações pode mostrar a frase da ficha.</p>
+<h3>Olhar o conteúdo e só depois pedir execução</h3>
+<p>A primeira linha de comando usa uma ferramenta de leitura de arquivos num terminal Linux. Em outro sistema você pode simplesmente abrir a receita no editor para fazer essa inspeção.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+--interp</pre>
+<pre class="term">ana@notebook:~$ cat rodar.hxml
+-main Main
+--interp
+ana@notebook:~$ haxe rodar.hxml
+Ficha pronta</pre>
+<p>Ler mostrou as duas opções. Executar mostrou o aviso do programa. Se sua meta é reproduzir o teste, copiar a frase de saída para a receita não substitui nenhuma das duas opções.</p>
+<h3>Experimente: escrever as duas linhas da receita</h3>
 <div class="tryhaxe" data-goal="-main Main&#10;--interp">
 <p class="try-task"><strong>Missão:</strong> Este pequeno impressor prepara um HXML como texto. Ele ainda imprime apenas a escolha da classe. Acrescente uma segunda chamada para que a saída completa seja <code>-main Main</code> e <code>--interp</code>, nessa ordem. Compare a saída com o rodar.hxml testado acima.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -42,7 +67,11 @@ Ficha pronta</pre>
 </div>
 <details><summary>Uma pista</summary><p>As aspas pertencem ao programa que imprime; não aparecem no HXML produzido. Esta missão gera o texto da receita, não executa o texto como comando.</p>
 </details>
-<h2>Uma anotação para quem lê a receita</h2>
+<p>Na caixa de prática você produz duas linhas de texto para demonstrar que sabe escrever a receita. Fora dela, salve essas linhas no arquivo com a extensão certa e chame o compilador para usá-las. Mostrar a receita e executar uma receita são objetivos diferentes, ambos úteis. Quando alguém lhe entregar uma saída que contém os sinais de opção em vez do aviso da ficha, pergunte qual dos objetivos a pessoa estava testando.</p>
+</section>
+<section id="passo-3"><h2>3. Deixar uma orientação para quem recebe os arquivos</h2>
+<p>Duas pessoas podem receber a mesma pasta da papelaria. Uma sabe que a receita é para treino. Outra pode achar que ela produz um arquivo para entregar à gráfica. Escrever uma anotação curta na própria receita preserva essa informação junto das opções. A anotação não deve fingir que é um recado emitido pelo programa. Ela orienta a pessoa que abre a configuração para decidir o que fazer com ela.</p>
+<h3>Uma anotação para quem lê a receita</h3>
 <p>A receita aceita um comentário em linha iniciada por #. Use-o para explicar a finalidade de uma configuração sem misturar essa explicação com o texto produzido pelo programa.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -55,7 +84,25 @@ Ficha pronta</pre>
 <pre class="term">ana@notebook:~$ haxe rodar.hxml
 Ficha pronta</pre>
 <p>O comentário não apareceu no terminal. Foi escrito para quem lê o HXML. A linha Ficha pronta veio de Main.hx. Dentro de arquivos .hx a escrita de comentários é diferente; não copie o # da receita para uma instrução Haxe.</p>
-<h2>Duas receitas para escolher qual ficha rodar</h2>
+<h3>Uma linha vazia e uma nota entre as opções</h3>
+<p>Aqui a opção de entrada e a de execução continuam exatamente as mesmas, mas não estão encostadas. A nota foi escrita numa linha própria.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+
+# Executar para conferir o texto.
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe rodar.hxml
+Ficha pronta</pre>
+<p>O aviso voltou sem a anotação. Esta é uma organização da receita testada no laboratório. A comparação não implica que se possa colar uma explicação em qualquer ponto de uma opção.</p>
+<p>Uma nota útil responde a uma dúvida que a própria opção não resolve. Por exemplo, indicar que a equipe usa esta receita para conferir o que vai dizer o aviso ajuda mais do que repetir, em português, que o arquivo contém uma linha de execução. Revise a nota quando mudar a finalidade. Uma explicação desatualizada não impede o compilador de aceitar o arquivo, mas pode levar quem trabalha com ele a esperar um produto que não será gerado.</p>
+</section>
+<section id="passo-4"><h2>4. Escolher a ficha certa sem reescrever o programa</h2>
+<p>O setor de estoque também quer um aviso, mas não deve tomar o lugar do letreiro usado na entrada. Em vez de renomear arquivos sempre que trocar de tarefa, dê uma entrada e uma receita a cada atividade. Esses nomes precisam fazer sentido para quem os lê, não para a máquina adivinhar sua intenção. O vínculo entre a receita e a classe vem da opção de entrada escrita no arquivo, não de uma tentativa de combinar nomes parecidos.</p>
+<h3>Duas receitas para escolher qual ficha rodar</h3>
 <p>Aqui há dois programas, cada um com a própria classe de entrada. Abaixo estão somente os dois arquivos necessários para rodar a versão de estoque; eles podem conviver com Main.hx e rodar.hxml do primeiro exemplo.</p>
 <pre class="file" data-file="Estoque.hx">class Estoque {
   static function main() {
@@ -67,7 +114,7 @@ Ficha pronta</pre>
 <pre class="term">ana@notebook:~$ haxe estoque.hxml
 Consulta de estoque</pre>
 <p>A classe que inicia o programa passou a ser Estoque. Não precisamos alterar a instrução de Main.hx nem renomear a primeira receita. Se apenas a mensagem da ficha mudar, edite o .hx correspondente, não o .hxml.</p>
-<h2>Experimente: preparar a receita para a classe Estoque</h2>
+<h3>Experimente: preparar a receita para a classe Estoque</h3>
 <div class="tryhaxe" data-goal="-main Estoque&#10;--interp">
 <p class="try-task"><strong>Missão:</strong> O impressor aponta para Main por engano. Faça-o produzir <code>-main Estoque</code> e <code>--interp</code>, em duas linhas. Não modifique a linha da opção --interp. A saída deve coincidir com estoque.hxml do exemplo anterior.</p>
 <pre class="script" data-file="Main.hx">class Main {
@@ -85,7 +132,54 @@ Consulta de estoque</pre>
 </div>
 <details><summary>Uma pista</summary><p>Nesta missão, Main é a classe do pequeno impressor. O texto que ele deve produzir para a outra receita contém o nome Estoque.</p>
 </details>
-<h2>Erro comum: a receita aponta para uma classe que não existe</h2>
+<h3>Duas entradas realmente presentes na mesma pasta</h3>
+<p>Neste teste os quatro arquivos coexistem. Repare que os nomes das receitas foram escolhidos pela finalidade, não como cópias obrigatórias dos nomes das classes.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="Estoque.hx">class Estoque {
+  static function main() {
+    Sys.println(&quot;Consulta de estoque&quot;);
+  }
+}</pre>
+<pre class="file" data-file="aviso.hxml">-main Main
+--interp</pre>
+<pre class="file" data-file="contagem.hxml">-main Estoque
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe contagem.hxml
+Consulta de estoque
+ana@notebook:~$ haxe aviso.hxml
+Ficha pronta</pre>
+<p>O primeiro pedido chegou ao estoque; o segundo chegou à ficha de entrada. As mensagens não trocaram de corpo. Cada receita selecionou a classe que já sabia o próprio aviso.</p>
+<p>Agora pense numa correção de português no aviso do estoque. Em qual dos quatro arquivos ela deve entrar? Mudar o nome da receita não altera uma letra do texto impresso. Trocar o nome da classe na opção pode até mostrar outro aviso, mas não corrigiu o primeiro. A separação vale como ferramenta de revisão: para mudar o comportamento da classe, abra o fonte; para mudar qual comportamento foi escolhido, abra a configuração.</p>
+</section>
+<section id="passo-5"><h2>5. Usar outra receita para responder outra pergunta</h2>
+<p>A equipe quer conferir o programa algumas vezes sem executar o aviso. Apagar a opção de uma receita compartilhada sempre que alguém muda de ideia torna difícil reproduzir os resultados. Faça outra receita com uma finalidade própria e deixe no projeto o mesmo programa que já passou pelo teste. Assim a diferença entre os resultados pode ser explicada pela mudança de modo, e não por outra frase escondida numa segunda cópia do fonte.</p>
+<h3>Uma receita verifica; a outra executa</h3>
+<p>Leia os dois arquivos e encontre a única escolha que muda. O que o programa diria se fosse executado continua escrito no mesmo lugar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="verificar.hxml">-main Main
+--no-output</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe verificar.hxml
+ana@notebook:~$ haxe rodar.hxml
+Ficha pronta</pre>
+<p>A verificação sem saída terminou sem recado. A execução mostrou a ficha. A falta do aviso na primeira chamada não significa que ficou faltando um texto no programa; a receita não pediu que ele rodasse.</p>
+<p>Se guardar as duas receitas, dê nomes que expliquem o uso. Chamar ambas de teste, com apenas um número diferente, obriga quem vier depois a abrir as duas antes de saber qual usar. Um bom nome não substitui a leitura das opções quando houver dúvida, mas torna a primeira escolha mais segura. Na sua folha das três caixas, o terminal pode agora apontar para duas receitas. Ambas levam à mesma classe, só que fazem pedidos diferentes ao compilador.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Tentar uma opção uma única vez.</td><td>Digite o comando completo e confira o resultado.</td><td>É simples comparar a hipótese com o que foi escrito agora; o histórico do terminal não substitui uma receita que outra pessoa precisa receber.</td></tr><tr><td>Repetir uma escolha em vários dias.</td><td>Guarde opções num arquivo com nome claro.</td><td>A próxima execução usa a mesma lista salva, sem depender da memória de quem digita.</td></tr><tr><td>Verificar e executar como tarefas separadas.</td><td>Faça receitas diferentes para a mesma classe.</td><td>Inspecione a opção que muda o modo em vez de criar cópias do programa só para variar o comando.</td></tr><tr><td>Explicar a finalidade das opções.</td><td>Use uma linha de comentário na receita.</td><td>O comentário aparece para quem lê a configuração e não deve aparecer no aviso produzido pela classe.</td></tr></tbody></table></div>
+<p>A receita ganha valor quando outra pessoa consegue usá-la sem uma conversa longa. Isso não quer dizer que ela distribui sozinha o compilador ou o fonte. Quem receber só as opções ainda precisará da ferramenta e dos arquivos que essas opções mencionam. Para compartilhar um exercício, indique quais arquivos devem morar juntos e em qual pasta se inicia o comando. Nesta aula os exemplos supõem que o terminal está na pasta do par de arquivos.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Erro comum: a receita aponta para uma classe que não existe</h3>
 <p>Salve os dois arquivos desta amostra em uma pasta de teste. O compilador encontra rodar.hxml, mas a instrução -main pede uma classe com um nome diferente da classe disponível.</p>
 <pre class="file" data-file="Main.hx">class Main {
   static function main() {
@@ -97,16 +191,70 @@ Consulta de estoque</pre>
 <pre class="term">ana@notebook:~$ haxe rodar.hxml
 Type not found : Ficha</pre>
 <p>O código 1 é um erro, não uma execução silenciosa. Como o fonte disponível é Main.hx com a classe Main, altere a primeira linha da receita para -main Main e rode a receita de novo. Essa é a versão que já passou no primeiro quadro.</p>
-<h2 id="exercicios">Verifique o que aprendeu</h2>
+<h3>Uma opção incorreta dentro da receita</h3>
+<p>A receita existe e a classe pedida também. Sobrou uma letra na linha que deveria selecionar a execução pelo interpretador.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha pronta&quot;);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+--interpp</pre>
+<pre class="term">ana@notebook:~$ haxe rodar.hxml
+Error: : unknown option &#x27;--interpp&#x27;.
+Did you mean:
+  --interp   interpret the program using internal macro system</pre>
+<p>Restaure a grafia da opção de execução. Não troque o nome do programa: o pedido foi lido, mas uma das escolhas dentro dele não foi aceita. Compare com a receita de duas linhas que funcionou.</p>
+<h3>A receita certa chegou a um fonte errado</h3>
+<p>A receita tem a mesma forma que antes. Neste arquivo, porém, tentamos subtrair um número da palavra Ficha. Antecipe em qual dos dois arquivos o diagnóstico vai apontar a expressão.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    Sys.println(&quot;Ficha&quot; - 1);
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe rodar.hxml
+Main.hx:3: characters 17-24 : String should be Int
+Main.hx:3: characters 17-24 : ... For function argument &#x27;v&#x27;</pre>
+<p>Um erro no fonte não se resolve reorganizando as opções. Retire a operação indevida e use o aviso do primeiro passo. O compilador conseguiu chegar à classe; é a instrução dentro dela que precisa de correção.</p>
+<h3>Receita executada sem um aviso</h3>
+<p>Diferentemente da receita de verificação, esta pede mesmo a execução. A classe selecionada tem uma entrada sem impressões.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+
+  }
+}</pre>
+<pre class="file" data-file="rodar.hxml">-main Main
+--interp</pre>
+<pre class="term">ana@notebook:~$ haxe rodar.hxml</pre>
+<p>O silêncio é compatível com o que foi pedido ao programa. Confira o modo na receita e a presença de uma ação visível no fonte antes de decidir que o arquivo de opções foi ignorado.</p>
+<p>Um jeito de localizar problemas é comparar com o comando por extenso, mantendo a mesma classe e o mesmo modo. Se a forma extensa funciona e a curta não, confronte as opções salvas e a pasta da receita. Se ambas apresentam a mesma mensagem apontando a mesma expressão da classe, concentrar a investigação no fonte costuma render mais. Mude apenas uma das duas folhas antes de repetir para descobrir o que fez diferença.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Onde altero o texto de um aviso?</td><td>No corpo da classe guardado no fonte.</td><td>A receita não é um arquivo de legendas e não traduz o aviso.</td></tr><tr><td>O que o terminal abre primeiro?</td><td>O comando chama o compilador informando o nome da receita.</td><td>O compilador lê as opções e procura a classe indicada.</td></tr><tr><td>Como diferenciar duas tarefas?</td><td>Dê nomes úteis às receitas e confira a opção de entrada e o modo.</td><td>Dois nomes de receita diferentes ainda podem selecionar a mesma classe.</td></tr><tr><td>Como distinguir uma falha de um silêncio esperado?</td><td>Leia a receita, confronte o modo e procure diagnósticos no terminal.</td><td>Uma verificação sem execução e uma execução sem impressões podem ser silenciosas por motivos distintos.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
 <div class="exercise"><p>Complete a extensão da receita de opções.</p>
 <div class="ex-code">rodar.<input aria-label="Complete a extensão da receita de opções." data-answer="hxml"></div></div>
 <div class="mc" data-answer="3"><p class="mc-q">Onde você alteraria apenas a frase Ficha pronta, sem mudar a forma de executar?</p><label><input type="radio" name="revisao-hxml"> Na opção --interp.</label>
 <label><input type="radio" name="revisao-hxml"> No nome rodar.hxml.</label>
 <label><input type="radio" name="revisao-hxml"> Na chamada a Sys.println em Main.hx.</label>
-</div>
-<details><summary>Conferir a explicação</summary><p>O HXML escolhe como compilar; o conteúdo a imprimir pertence ao programa.</p>
+</div><details><summary>Por que essa resposta?</summary><p>O HXML escolhe como compilar; o conteúdo a imprimir pertence ao programa.</p>
 </details>
-<h2 id="resumo">Resumo</h2><p>Guarde o fonte em .hx e as opções em .hxml. Experimente explicar por que editar uma receita pode escolher outro programa sem mudar o texto de nenhuma classe.</p>
+<h3>A correção foi parar no arquivo errado</h3>
+<p>O nome do setor mudou na fachada e a papelaria quer atualizar só a frase entregue ao público. Alguém propõe editar a primeira linha do arquivo de opções para pôr o novo nome do setor. O que você verificaria antes?</p>
+<details><summary>Comparar o raciocínio</summary><p>Descubra qual classe já emite a frase e altere o texto dentro dela. Mexer na primeira opção troca qual entrada será procurada, não o conteúdo do aviso. Faça a mesma chamada depois da correção para comprovar que a seleção permaneceu igual.</p>
+</details>
+<h3>O colega recebeu só a receita</h3>
+<p>Uma pessoa copiou a receita de estoque para uma pasta vazia e tentou executar o exemplo. Por que conhecer todas as opções não substitui o arquivo da classe? Que par você entregaria para esse teste?</p>
+<details><summary>Comparar o raciocínio</summary><p>A receita indica uma classe; não contém o corpo que sabe imprimir a consulta. Entregue o fonte que declara Estoque e a receita que a seleciona no modo interpretado. Combine de começar a execução na pasta dos dois e de usar uma versão compatível do compilador.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Guarde o fonte em .hx e as opções em .hxml. Experimente explicar por que editar uma receita pode escolher outro programa sem mudar o texto de nenhuma classe.</p>
+<p>Ao revisar uma pasta, tente explicar sem executá-la o caminho entre o comando, a configuração e o aviso. Depois rode uma receita conhecida e confronte a previsão. Ter um caminho de execução estável ajuda na próxima aula: se uma mensagem mudar de origem, ficará mais fácil descobrir se você chamou outro programa ou se apenas moveu uma linha no mesmo fonte.</p>
+</section>
 <p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/compiler-usage-hxml.html">Formato HXML</a>, <a href="https://haxe.org/manual/compiler-usage.html">Opções do compilador</a>.</p>
 <p>Com a execução organizada, a próxima aula usa trace para descobrir o valor e a linha que o produziu.</p>
 <nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

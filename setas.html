@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usar a sintaxe de seta | Guia Haxe</title>
+<meta name="description" content="Escreva funções locais curtas, passe uma regra como valor e separe criar uma função de chamá-la."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · FUNÇÕES</p><h1>Usar a sintaxe de seta</h1><p class="lead">Uma cafeteria imprime etiquetas para pedidos individuais e para duplas. O papel e a impressora continuam os mesmos; muda só a regra que calcula quantos copos preparar. Como passar essa regra sem rodá-la antes da hora?</p></header><p>Nesta aula a seta descreve uma função curta. Use números pequenos e faça as contas no papel para ter uma previsão independente. Você vai ver a função nascer como valor, receber um argumento quando for chamada e devolver a resposta para quem fez o pedido.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>A atendente da cafeteria tem dois bilhetes que parecem instruções, mas fazem trabalhos diferentes. O primeiro diz o resultado de um pedido: seis copos. O segundo diz como preparar qualquer pedido de duplas: multiplique a quantidade de mesas por dois. O segundo bilhete continua útil quando o número de mesas muda. Em Haxe podemos guardar a regra numa função e entregar essa função a outro trecho do programa. A seta oferece uma escrita curta para definir uma regra assim.</p>
+<p>Não pense na seta como a tecla de executar. Escrevê-la cria uma função; a conta só é pedida quando há uma chamada. Para acompanhar, desenhe um quadrado com uma entrada e uma saída. Na entrada, ponha o valor recebido no pedido. Dentro do quadrado, escreva a transformação. Na saída, escreva o resultado da chamada. O nome escolhido para a função fica na etiqueta do quadrado, não no lugar de um dos números calculados.</p>
+<p>Também existe uma seta que aparece em tipos de função. Ali ela descreve que espécie de entrada e de saída é esperada. Ela não fornece um cálculo para executar. Ao ler os exemplos, veja se a seta aparece numa anotação de tipo ou onde está sendo criado um valor. As duas escritas tratam de funções, mas só uma contém a instrução que decide quantos copos serão preparados.</p>
+</section>
+<section id="passo-1"><h2>1. Escrever uma regra de uma entrada</h2>
+<p>A primeira regra transforma o número de mesas em copos para duas pessoas por mesa. Antes de olhar o arquivo, desenhe três mesas e coloque dois círculos em cada. Anote o total na margem. O programa não receberá os desenhos, só o número que você escolher na chamada. A função continua a mesma mesmo quando a cafeteria atende outro número de mesas.</p>
+<h3>Criar a regra e usá-la em dois pedidos</h3>
+<p>A anotação ao lado do nome diz que a entrada e a resposta são inteiros. A outra seta está na parte que fornece a regra. Identifique as duas antes de repetir os cálculos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var copos:Int-&gt;Int = mesas -&gt; mesas * 2;
+    Sys.println(copos(3));
+    Sys.println(copos(5));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+6
+10</pre>
+<p>A primeira chamada usou três como mesas; a segunda usou cinco. O valor da variável copos não foi substituído pelo resultado seis. Ele continua sendo uma função utilizável em outro pedido.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>copos</dt><dd>É o nome da variável que guarda a função. Não é ainda um número de copos prontos e não deve ser somado ao estoque como se fosse a resposta de uma chamada.</dd>
+<dt>Int-&gt;Int</dt><dd>Nesta anotação, leia recebe um inteiro e devolve outro inteiro. Ela estabelece um acordo de tipos para a função sem dizer que conta deve ser feita.</dd>
+<dt>mesas -&gt; mesas * 2</dt><dd>Aqui nasce o valor função. O nome à esquerda da seta identifica o parâmetro e pode ser usado na expressão à direita para calcular a resposta.</dd>
+<dt>copos(3)</dt><dd>Os parênteses fazem a chamada com o argumento três. A impressão recebe o resultado calculado para esse pedido, não a descrição da regra.</dd>
+</dl>
+<p>Em sua folha, deixe a multiplicação escrita dentro do quadrado depois de terminar a primeira chamada. Apague apenas a entrada e a resposta quando passar à segunda. Esse pequeno gesto explica por que guardar uma função não é guardar a última resposta obtida. A cafeteria consegue aplicar a regra novamente sem reescrever o corpo nem produzir antecipadamente uma lista de todas as respostas possíveis.</p>
+</section>
+<section id="passo-2"><h2>2. Comparar com a escrita longa que você já conhece</h2>
+<p>Uma forma curta só ajuda se você souber expandi-la. A cafeteria quer revisar se duas pessoas que escreveram o cálculo em estilos diferentes chegaram ao mesmo comportamento. Conserve os mesmos dados de entrada e use uma função local escrita com a palavra function ao lado de outra escrita com seta. O teste precisa comparar resultados, não comparar a aparência dos caracteres no arquivo.</p>
+<h3>Duas escritas para a mesma regra</h3>
+<p>O parâmetro da forma curta foi escrito com seu tipo entre parênteses. A multiplicação é a expressão entregue ao chamador. Na forma longa o retorno foi escrito por extenso.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var longa = function(mesas:Int):Int { return mesas * 2; };
+    var curta = (mesas:Int) -&gt; mesas * 2;
+    Sys.println(longa(4));
+    Sys.println(curta(4));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8
+8</pre>
+<p>As duas respostas coincidem para quatro mesas. Saber converter uma escrita em outra ajuda a revisar funções que chegaram de colegas. Não conclua que duas regras são idênticas só porque coincidiram em um único número.</p>
+<h3>Escolher um dado que separa duas regras</h3>
+<p>Para duas mesas as duas propostas coincidem. Depois a equipe pede uma experiência com três para distinguir dobrar a quantidade de adicionar dois copos fixos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var dupla = (n:Int) -&gt; n * 2;
+    var maisDois = (n:Int) -&gt; n + 2;
+    Sys.println(dupla(2));
+    Sys.println(maisDois(2));
+    Sys.println(dupla(3));
+    Sys.println(maisDois(3));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+4
+4
+6
+5</pre>
+<p>A mudança de entrada revelou a diferença. A seta não decide se a regra é a apropriada para o salão. Ela expressa o cálculo que você escreveu; a previsão feita com as mesas confirma se aquele cálculo atende à necessidade.</p>
+<h3>Experimente: preparar duas bebidas por mesa</h3>
+<div class="tryhaxe" data-goal="10">
+<p class="try-task"><strong>Missão:</strong> A etiqueta está somando dois copos fixos. Corrija o corpo da função para atender duas pessoas por mesa. Mantenha a chamada com cinco mesas, sem escrever o total pronto na impressão.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var preparar = (n:Int) -&gt; n + 2;
+    Sys.println(preparar(5));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var preparar = (n:Int) -&gt; n * 2;
+    Sys.println(preparar(5));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A função deve funcionar também com outra quantidade de mesas. Altere a transformação aplicada à entrada.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Receber duas informações na mesma chamada</h2>
+<p>Agora o salão anota quantas mesas há e quantas canecas serão reservadas em cada uma. Não queremos criar uma função diferente para cada tamanho de grupo. Uma segunda informação pode entrar como outro parâmetro. Quando há mais de um, escreva o grupo de parâmetros entre parênteses. A ordem importa: ela diz a qual nome dentro do corpo cada argumento da chamada será associado.</p>
+<h3>Uma regra que recebe as duas quantidades</h3>
+<p>Faça um desenho diferente para cada chamada. A segunda não usa o valor de porMesa que ficou na primeira; cada execução recebe seu próprio par de argumentos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var preparar = (mesas:Int, porMesa:Int) -&gt; mesas * porMesa;
+    Sys.println(preparar(3, 2));
+    Sys.println(preparar(2, 4));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+6
+8</pre>
+<p>A função aceitou duas entradas e devolveu um resultado por chamada. Como a multiplicação dá o mesmo número se trocarmos as entradas, esse exemplo sozinho não expõe todos os erros de ordem.</p>
+<h3>Um cálculo que denuncia a ordem trocada</h3>
+<p>Agora a ordem representa perguntas diferentes. Quantos ainda faltam não é o mesmo que quantos já estavam prontos menos o total pedido. Faça a previsão de sinal antes de rodar.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var faltam = (pedidos:Int, prontos:Int) -&gt; pedidos - prontos;
+    Sys.println(faltam(8, 3));
+    Sys.println(faltam(3, 8));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+5
+-5</pre>
+<p>Os dois argumentos têm o mesmo tipo, por isso o compilador não pode adivinhar qual era a intenção da cafeteria. O nome de cada parâmetro e um teste com resposta conhecida dão significado à posição.</p>
+<p>Quando uma função for lida por outra pessoa, escolha nomes que expliquem o papel de cada entrada. Letras muito curtas podem bastar numa conta isolada que a equipe já conhece. Para números que representam coisas diferentes, escrever pedidos e prontos evita uma investigação posterior que os tipos, sozinhos, não conseguem fazer. O ganho de espaço da seta não depende de esconder o significado dos dados.</p>
+</section>
+<section id="passo-4"><h2>4. Entregar uma função a quem decide quando chamá-la</h2>
+<p>A impressora do balcão deve servir a mais de uma regra. Ela recebe um número de mesas e uma função que sabe calcular o material. A impressora não precisa conhecer por dentro a política de duplas ou de bandejas; precisa apenas saber como chamá-la. Esse acordo é escrito como um tipo de função no parâmetro. Observe a diferença entre entregar a regra e entregar o resultado de uma chamada antecipada.</p>
+<h3>A mesma operação de balcão recebe regras diferentes</h3>
+<p>Na primeira chamada a função entrou pelo nome dupla, sem parênteses. Na segunda a regra foi escrita no próprio lugar do argumento. Quem realmente a executa está dentro de etiqueta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function etiqueta(mesas:Int, regra:Int-&gt;Int):String {
+    return &quot;Separar: &quot; + regra(mesas);
+  }
+  static function main() {
+    var dupla = (n:Int) -&gt; n * 2;
+    Sys.println(etiqueta(3, dupla));
+    Sys.println(etiqueta(3, n -&gt; n + 1));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Separar: 6
+Separar: 4</pre>
+<p>O formato da etiqueta não mudou, mas o total veio da política fornecida. Passar uma regra é útil aqui porque deixa a decisão de quando executá-la com o trecho que prepara a etiqueta.</p>
+<h3>Experimente: selecionar a regra de duplas</h3>
+<div class="tryhaxe" data-goal="8">
+<p class="try-task"><strong>Missão:</strong> As duas regras já existem e ambas têm o tipo esperado. O balcão escolheu a de degustação de um copo por mesa. Faça a etiqueta do pedido de duplas escolhendo a função certa.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var individual = (n:Int) -&gt; n;
+    var dupla = (n:Int) -&gt; n * 2;
+    var ativa = individual;
+    Sys.println(ativa(4));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var individual = (n:Int) -&gt; n;
+    var dupla = (n:Int) -&gt; n * 2;
+    var ativa = dupla;
+    Sys.println(ativa(4));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>A variável ativa deve guardar uma função. Não grave nela um resultado obtido para apenas uma mesa.</p>
+</details>
+<p>Repare que a impressão da etiqueta não obriga a regra a imprimir nada por conta própria. Uma boa separação é calcular em um lugar e decidir como mostrar em outro. Assim, testar a regra pode exigir apenas comparar números. Quando o pedido mudar de papel para um painel eletrônico, a função que distribui os copos continuará útil sem aprender o formato da nova tela.</p>
+</section>
+<section id="passo-5"><h2>5. Saber quando abrir um corpo maior</h2>
+<p>Uma regra curta cabe bem em uma expressão. Mas o balcão pode precisar de uma etapa de preparação, de uma explicação por nome ou de uma decisão antes de chegar ao resultado. Nesse momento um bloco entre chaves torna a função mais fácil de acompanhar. Use um retorno claro para a resposta que o chamador espera, em vez de espalhar observações por um corpo difícil de ler.</p>
+<h3>Separar a quantidade base da reserva técnica</h3>
+<p>A reserva é uma caneca extra para o salão, não uma caneca extra por mesa. Anote em que momento ela entra na conta e confira se o corpo deixa essa escolha evidente.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var preparar = (mesas:Int) -&gt; {
+      var base = mesas * 2;
+      var reserva = 1;
+      return base + reserva;
+    };
+    Sys.println(preparar(3));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+7</pre>
+<p>O nome base registra a quantidade para as duplas. Só depois entra uma unidade de reserva. O bloco não muda o princípio da chamada: ainda entregamos uma entrada e recebemos o resultado escolhido.</p>
+<p>Se a regra crescer a ponto de exigir uma explicação longa toda vez que aparece, dê um nome a ela ou use uma função declarada de modo mais amplo. A escrita curta serve à leitura, não a uma disputa por menos caracteres. Uma forma de comparar é pedir a alguém que diga em uma frase o que entra e o que sai. Se a pessoa precisa adivinhar qual efeito escondido acontece no meio, a forma mais explícita provavelmente será melhor.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Transformar uma entrada com uma expressão simples.</td><td>Use uma seta curta com o parâmetro à esquerda e a expressão à direita.</td><td>A chamada pode ser repetida com valores diferentes sem reescrever a regra.</td></tr><tr><td>Deixar vários parâmetros legíveis.</td><td>Agrupe os parâmetros entre parênteses e dê nomes que expliquem sua ordem.</td><td>Teste um caso em que trocar a ordem mudaria a resposta.</td></tr><tr><td>Entregar uma política a outro trecho.</td><td>Passe o valor função pelo nome ou escreva a seta no argumento.</td><td>Quem recebeu a função decide quando chamar com a entrada real.</td></tr><tr><td>Explicar uma transformação em etapas.</td><td>Use um bloco com nomes intermediários e retorno explícito, ou dê um nome próprio à função.</td><td>Prefira a escrita que permite prever o resultado sem decifrar uma linha longa.</td></tr></tbody></table></div>
+<p>A escolha envolve duração e público. Uma regra curta usada uma vez pode aparecer perto do pedido a que serve. Uma política que será discutida pela equipe e aplicada em vários lugares merece um nome que sobreviva à primeira impressão. A seta não exige que você abandone as funções escritas por extenso; é outra maneira de expressar uma função quando isso deixa a intenção clara.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Chamar a regra sem informar as mesas</h3>
+<p>A função existe e sua regra é válida, mas a chamada não entregou a quantidade que preencheria o parâmetro. O par de parênteses vazio não fornece zero por conta própria.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var copos = (n:Int) -&gt; n * 2;
+    Sys.println(copos());
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 17-24 : Not enough arguments, expected n:Int</pre>
+<p>Passe o inteiro que representa as mesas como nos exemplos de abertura. Se a política realmente puder funcionar sem entrada, seria outra assinatura, não a conta exigida aqui.</p>
+<h3>Entregar uma saudação no lugar da quantidade</h3>
+<p>O número de entradas está correto. A pergunta agora é se a espécie de valor entregue corresponde ao tipo escolhido no parâmetro.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var copos = (n:Int) -&gt; n * 2;
+    Sys.println(copos(&quot;tres&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 23-29 : String should be Int
+Main.hx:4: characters 23-29 : ... For function argument &#x27;n&#x27;</pre>
+<p>Forneça um inteiro. Se o dado vier de um formulário, interprete e valide o texto antes de chamar a regra. Acrescentar aspas a uma palavra não a converte na quantidade correspondente.</p>
+<h3>Tentar chamar o resultado como se ainda fosse a regra</h3>
+<p>A primeira atribuição depois da definição já executou a regra e guardou um inteiro. Siga o que ficou em recebido antes de aceitar uma segunda lista de argumentos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var copos = (n:Int) -&gt; n * 2;
+    var recebido = copos(3);
+    Sys.println(recebido(4));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:5: characters 17-25 : Int cannot be called
+Main.hx:5: characters 17-25 : ... For function argument &#x27;v&#x27;</pre>
+<p>Se quer usar a regra em novos pedidos, guarde a própria função, sem a chamada inicial. Se queria mostrar somente a primeira resposta, imprima o inteiro sem tentar chamá-lo.</p>
+<h3>Guardar uma regra que nunca foi pedida</h3>
+<p>Nenhuma chamada aplica a função e nenhuma instrução mostra seu retorno. A presença de uma multiplicação no arquivo não manda imprimir uma resposta.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var copos = (n:Int) -&gt; n * 2;
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>Para observar o cálculo, entregue uma quantidade na chamada e mostre o retorno. O silêncio de uma definição válida é diferente de um diagnóstico por argumentos ausentes.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Estou vendo uma anotação ou um cálculo?</td><td>Olhe a posição da seta: o tipo descreve o acordo, a expressão fornece a implementação.</td><td>Não tente executar uma descrição de tipos como se fosse o corpo da regra.</td></tr><tr><td>A conta já aconteceu?</td><td>Procure uma chamada com argumentos, não apenas a criação da função.</td><td>Salvar a regra e guardar a resposta de um pedido são ações distintas.</td></tr><tr><td>Os argumentos podem ser trocados?</td><td>Confira o papel de cada parâmetro e teste com números que revelem a ordem.</td><td>Ter o mesmo tipo não significa representar o mesmo dado da cafeteria.</td></tr><tr><td>A forma curta ainda ajuda?</td><td>Tente explicar em voz alta o caminho da entrada até a resposta.</td><td>Abra um bloco ou nomeie a regra quando isso deixar as etapas mais claras.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete a seta que separa o parâmetro da expressão.</p>
+<div class="ex-code">n <input aria-label="Complete a seta que separa o parâmetro da expressão." data-answer="-&gt;"> n + 1</div></div>
+<div class="mc" data-answer="1"><p class="mc-q">Qual pedido entrega a regra para ser usada depois sem aplicá-la agora?</p><label><input type="radio" name="revisao-setas"> Passar a variável que guarda a função.</label>
+<label><input type="radio" name="revisao-setas"> Passar o número obtido chamando a variável com um argumento.</label>
+<label><input type="radio" name="revisao-setas"> Imprimir a regra num texto entre aspas.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O nome da variável fornece o valor função. Os parênteses da chamada mandam executar e fornecem o resultado, que é outro valor.</p>
+</details>
+<h3>A conta que coincidiu</h3>
+<p>Uma função acrescenta dois e a outra dobra. Alguém testou só duas mesas e disse que as duas regras eram equivalentes. Como desenhar um teste melhor sem precisar de números grandes?</p>
+<details><summary>Comparar o raciocínio</summary><p>Use outra entrada, como as três mesas do exemplo, e calcule à mão as duas previsões. Uma coincidência não basta para definir equivalência. Escolha entradas em que duas interpretações plausíveis produziriam respostas diferentes.</p>
+</details>
+<h3>A etiqueta quer a regra</h3>
+<p>Uma colega entregou à impressora o resultado de uma regra aplicada a três mesas, mas a impressora precisa trabalhar com quantidades que só conhecerá mais tarde. O que a colega deveria passar e por quê?</p>
+<details><summary>Comparar o raciocínio</summary><p>Ela deve entregar a própria função ou defini-la com uma seta no argumento. Um número já calculado não sabe receber um novo pedido. A impressora usará a função recebida quando tiver em mãos a quantidade real de mesas.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Uma seta pode escrever uma função em poucas palavras. Do lado esquerdo vêm os parâmetros; do direito, o cálculo ou o corpo. Use a chamada para executar e passe a própria função quando a outra parte precisa aplicá-la mais tarde.</p>
+<p>Quando ler uma seta num novo exemplo, pergunte onde a função nasce, onde é chamada e qual resposta foi guardada. Essas três perguntas evitam tomar um cálculo ainda por fazer por um número pronto. Elas também ajudam a entender a próxima aula, em que a regra utiliza uma informação trazida do lugar onde foi criada.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://haxe.org/manual/expression-arrow-function.html">Funções locais e sintaxe de seta</a>, <a href="https://haxe.org/manual/types-function.html">Tipos de função</a>.</p>
+<p>Na próxima aula uma função vai lembrar uma variável do lugar em que foi criada. Essa captura é outro conceito: escrever uma seta curta, por si só, não explica o que uma função pode lembrar.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

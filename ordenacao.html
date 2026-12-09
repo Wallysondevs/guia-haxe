@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ordenar com uma função de comparação | Guia Haxe</title>
+<meta name="description" content="Escreva um comparador coerente, cuide dos empates e escolha entre ordenar a lista original ou uma cópia."><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head>
+<body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside>
+<main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 2 · SEQUÊNCIAS</p><h1>Ordenar com uma função de comparação</h1><p class="lead">Uma feira vai anunciar os trabalhos pela pontuação. Dois trabalhos empataram. O que significa vir antes, quem resolve o empate e o que acontece com a lista original da inscrição?</p></header><p>Um comparador recebe dois elementos e informa qual deve vir antes segundo um critério. Não precisa mover os itens com as próprias mãos. Vamos separar a regra de comparação do procedimento de ordenar, começando por números e depois por fichas que têm pontos e nome.</p>
+<section id="ideia"><h2>A ideia</h2>
+<p>Recorte quatro cartões com números diferentes e coloque-os sobre a mesa sem uma ordem definida. Em vez de pedir a uma pessoa que organize tudo, peça só uma decisão: entre estes dois cartões, qual deveria sair antes? Se houver uma regra consistente para qualquer par, um procedimento de ordenação pode usar essas decisões para reorganizar o conjunto. A função que fornece a decisão local é o comparador. O método que conduz a reorganização é outra peça do programa.</p>
+<p>A resposta do comparador não é uma pergunta de sim ou não. Precisamos representar três relações. Um número negativo indica que o primeiro item deve preceder o segundo. Zero informa que os dois empatam segundo o critério escolhido. Um número positivo indica que o primeiro deve vir depois. O tamanho exato do número não representa a distância entre colocados; o sinal é que indica o sentido da decisão.</p>
+<p>Escolha um critério para a feira antes de escrever a função. Pode ser número de mesa crescente, pontuação decrescente ou pontuação com desempate pelo nome. Não existe uma ordem universalmente correta para as fichas. Antes de testar, faça no papel a classificação que a equipe espera. Se você usar como previsão apenas a saída do programa que acabou de escrever, uma ordem invertida parecerá tão plausível quanto a desejada.</p>
+</section>
+<section id="passo-1"><h2>1. Testar o comparador sem ordenar uma lista</h2>
+<p>A primeira experiência cabe em três pares de números. Um par deve dar resposta negativa, outro positiva e outro representar empate. Testar o comparador isoladamente ajuda a localizar erros pequenos antes de introduzir uma lista longa. Pense em sua resposta como o parecer de uma pessoa que vê somente o cartão da esquerda e o da direita, não sabe como estão os demais e nem precisa decidir onde é a posição final de ninguém.</p>
+<h3>Observar as três respostas possíveis</h3>
+<p>Leia o corpo da função por caminhos: se o primeiro valor é menor, termine com um resultado negativo; se é maior, termine com positivo; se nenhuma comparação distinguiu os dois, indique empate.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    Sys.println(crescente(2, 8));
+    Sys.println(crescente(8, 2));
+    Sys.println(crescente(5, 5));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+-1
+1
+0</pre>
+<p>Os dois primeiros testes trocaram a posição dos argumentos e inverteram o sinal. Isso é uma pista útil de coerência. Comparar um item consigo mesmo deve indicar empate, não uma preferência arbitrária por vir antes.</p>
+<h3>Anatomia: leia por partes</h3>
+<dl class="anatomy"><dt>a, b</dt><dd>São os elementos do par que o procedimento escolheu consultar. Eles não significam necessariamente o primeiro e o segundo elemento da lista original.</dd>
+<dt>Int</dt><dd>É o tipo de resposta do comparador. O sinal expressa uma das três relações; uma resposta lógica não distingue, por si só, empate de vir depois.</dd>
+<dt>return 0</dt><dd>Significa empate para este critério. Duas fichas com nomes diferentes podem empatar por pontuação e continuar sendo objetos distintos.</dd>
+<dt>sort</dt><dd>É a ação que reorganiza o array usando a função fornecida. Você passa a função, sem executá-la previamente para um par específico.</dd>
+</dl>
+<p>Evite depender da ordem ou da quantidade exata de perguntas que um algoritmo fará. O comparador deve fornecer a relação do par independentemente de ter sido chamado antes e independentemente de qual outro par acabou de comparar. Acrescentar um contador que muda a preferência em toda chamada faria o parecer deixar de ser coerente e a classificação perderia significado.</p>
+</section>
+<section id="passo-2"><h2>2. Observar a lista antes e depois da ordenação</h2>
+<p>A feira recebe mesas na ordem oito, dois e cinco, mas quer orientar a montagem pelos números crescentes. Escreva primeiro a entrada e a ordem esperada. O método é chamado no próprio array; o que será alterado é a ordem de seus elementos. Não será necessário guardar um retorno contendo outra coleção para poder ver a mudança. Em vez disso, imprima a lista antes e consulte o mesmo nome depois da chamada.</p>
+<h3>Ordenar na própria sequência de mesas</h3>
+<p>A função crescente entra no método pelo nome. Não há parênteses ao lado dela nessa passagem. Será o procedimento de ordenação que escolherá os pares e chamará a função.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var mesas = [8, 2, 5];
+    Sys.println(mesas.join(&quot;,&quot;));
+    mesas.sort(crescente);
+    Sys.println(mesas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8,2,5
+2,5,8</pre>
+<p>A segunda consulta à variável mesas encontrou outra ordem. Os três números continuam presentes; eles não viraram os resultados negativos e positivos do comparador. Esses resultados serviram de orientação e não se tornaram os itens do array.</p>
+<h3>Preservar a ordem da inscrição</h3>
+<p>A diferença em relação ao teste anterior acontece antes da ordenação. Uma nova sequência é criada para a equipe que vai montar as mesas. A referência da chegada continua ligada ao array original.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var chegada = [8, 2, 5];
+    var montagem = chegada.copy();
+    montagem.sort(crescente);
+    Sys.println(chegada.join(&quot;,&quot;));
+    Sys.println(montagem.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8,2,5
+2,5,8</pre>
+<p>Uma atribuição simples de um nome ao outro não faria essa separação. A cópia aqui é do array; se houvesse objetos como elementos, a cópia da sequência não seria uma duplicação profunda de todos os campos desses objetos.</p>
+<h3>Experimente: não mexer na fila de chegada</h3>
+<div class="tryhaxe" data-goal="3,1,2&#10;1,2,3">
+<p class="try-task"><strong>Missão:</strong> O programa precisa exibir a inscrição original e a ordem crescente. A equipe colocou outro nome na mesma sequência e acabou alterando ambas as consultas. Crie uma cópia do array no ponto correto.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var chegada = [3, 1, 2];
+    var montagem = chegada;
+    montagem.sort(crescente);
+    Sys.println(chegada.join(&quot;,&quot;));
+    Sys.println(montagem.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var chegada = [3, 1, 2];
+    var montagem = chegada.copy();
+    montagem.sort(crescente);
+    Sys.println(chegada.join(&quot;,&quot;));
+    Sys.println(montagem.join(&quot;,&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O comparador já sabe ordenar. A falha é a escolha do array sobre o qual a mudança acontece.</p>
+</details>
+</section>
+<section id="passo-3"><h2>3. Inverter o critério sem inverter o seu significado</h2>
+<p>Para a premiação queremos anunciar os maiores pontos antes dos menores. A convenção de sinais do comparador não troca: negativo continua significando que o primeiro deve vir antes. O que muda é a relação do negócio. Um valor maior será o escolhido para preceder um menor. Reutilizar o critério crescente com os argumentos invertidos é uma forma curta de expressar essa decisão sem inventar outra convenção para o método sort.</p>
+<h3>Ordenar pontos maiores primeiro</h3>
+<p>Faça uma pergunta direta antes de rodar: quando os pontos são oito e dois nessa ordem, o parecer da nova regra precisa indicar antes ou depois? A resposta deve corresponder ao anúncio da premiação.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var pontos = [2, 8, 5];
+    pontos.sort((a, b) -&gt; crescente(b, a));
+    Sys.println(pontos.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8,5,2</pre>
+<p>A sequência ficou decrescente porque a função consultou a ordem crescente no sentido oposto. Continuamos entregando um inteiro com as três relações possíveis. A entrada não precisou ser multiplicada por um número negativo.</p>
+<h3>Conservar a quantidade de itens repetidos</h3>
+<p>Dois cartões têm a mesma pontuação. A ordenação deve eliminar um deles, somar os dois ou conservar duas participações? Escreva a previsão incluindo a quantidade de elementos.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var pontos = [5, 8, 5, 2];
+    pontos.sort((a, b) -&gt; crescente(b, a));
+    Sys.println(pontos.join(&quot;,&quot;));
+    Sys.println(pontos.length);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+8,5,5,2
+4</pre>
+<p>As notas repetidas ficaram juntas e a lista ainda tem quatro itens. Ordenar não significa tirar duplicatas. Como aqui os cincos são números indistinguíveis, não dá para descobrir a ordem de chegada deles olhando apenas a saída.</p>
+<p>Para comparar inteiros gerais, os testes deste material usam decisões explícitas de menor, maior e empate. Uma subtração entre os argumentos pode parecer mais curta em exemplos pequenos, mas seu resultado precisa caber na representação inteira; não faça o sinal depender de uma diferença grande demais. O objetivo do critério não é medir quantos pontos separam trabalhos, mas fornecer a direção relativa de modo confiável.</p>
+</section>
+<section id="passo-4"><h2>4. Definir o que acontece quando as chaves empatam</h2>
+<p>Agora cada ficha tem nome e pontos. Duas equipes podem ter oito pontos sem ser a mesma equipe. Se o regulamento disser que o nome será usado como segundo critério, compare nomes somente quando os pontos empatarem. Não misture as duas decisões em uma soma improvisada; uma diferença no nome não pode derrotar uma pontuação maior se o regulamento diz que os pontos vêm primeiro.</p>
+<h3>Aplicar o segundo critério só em caso de empate</h3>
+<p>Os nomes deste exemplo usam poucas letras simples com grafia comparável diretamente. Não estamos implementando as regras de ordem alfabética de todas as línguas e acentuações.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var fichas = [{nome:&quot;Bia&quot;, pontos:8}, {nome:&quot;Ana&quot;, pontos:8}, {nome:&quot;Cris&quot;, pontos:5}];
+    fichas.sort((a, b) -&gt; {
+      if (a.pontos &gt; b.pontos) return -1;
+      if (a.pontos &lt; b.pontos) return 1;
+      if (a.nome &lt; b.nome) return -1;
+      if (a.nome &gt; b.nome) return 1;
+      return 0;
+    });
+    for (f in fichas) Sys.println(f.nome + &quot;:&quot; + f.pontos);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Ana:8
+Bia:8
+Cris:5</pre>
+<p>Ana e Bia empataram nos pontos e então o nome decidiu. Cris permaneceu depois delas apesar da grafia do nome. Se tanto os pontos quanto o nome forem iguais, a comparação deve poder informar empate.</p>
+<h3>Conservar a chegada entre notas iguais</h3>
+<p>O regulamento alternativo agora não usa o nome para desempatar. Ele pede que fichas de mesma nota conservem a ordem de inscrição. Para isso usamos a operação estável indicada pela biblioteca.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var fichas = [{nome:&quot;Bia&quot;, p:8}, {nome:&quot;Cris&quot;, p:5}, {nome:&quot;Ana&quot;, p:8}];
+    haxe.ds.ArraySort.sort(fichas, (a, b) -&gt; {
+      if (a.p &gt; b.p) return -1;
+      if (a.p &lt; b.p) return 1;
+      return 0;
+    });
+    for (f in fichas) Sys.println(f.nome);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Bia
+Ana
+Cris</pre>
+<p>Bia chegou antes de Ana e permaneceu antes entre as notas iguais. O método comum de Array não promete estabilidade; não baseie um regulamento na ordem de empate que apareceu uma única vez no seu computador.</p>
+<p>Estabilidade e desempate por nome são políticas diferentes. Preservar a chegada pode ser justo num guichê que atende reservas na ordem em que foram feitas. O desempate por nome pode servir a um índice de consulta. Escolher uma ferramenta estável não faz surgir uma regra alfabética que não foi escrita; inversamente, escrever um segundo critério não garante preservar a chegada se esse critério decidir de outro modo.</p>
+</section>
+<section id="passo-5"><h2>5. Fazer testes que o comparador possa realmente reprovar</h2>
+<p>Um teste de ordenação deve verificar mais do que se o programa terminou. Escolha uma entrada fora de ordem, inclua um empate, confirme a quantidade de fichas e verifique se preservou a lista que não deveria ser alterada. Teste ainda a lista vazia e uma lista de um elemento para não exigir que sempre exista um par a comparar. Concentre a verificação na ordem final, não em uma suposta sequência interna de perguntas.</p>
+<h3>Separar os limites do caso normal</h3>
+<p>As duas listas podem estar corretamente ordenadas sem que seja preciso comparar dois itens diferentes. Escreva a resposta esperada pela forma do resultado, não pela quantidade de chamadas ao critério.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var nenhuma:Array&lt;Int&gt; = [];
+    var soUma = [7];
+    nenhuma.sort(crescente);
+    soUma.sort(crescente);
+    Sys.println(nenhuma.length);
+    Sys.println(soUma.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+0
+7</pre>
+<p>A lista vazia continuou vazia e o item único não mudou. Um comparador que imprime toda consulta não é uma maneira confiável de saber se a ordenação aconteceu, especialmente nessas fronteiras.</p>
+<h3>Experimente: anunciar o maior primeiro</h3>
+<div class="tryhaxe" data-goal="9,6,4">
+<p class="try-task"><strong>Missão:</strong> O painel usa corretamente uma função de comparação, mas escolheu o sentido crescente para as notas da premiação. Inverta a relação entregue à ordenação sem mudar as notas nem apenas inverter o texto impresso.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var notas = [4, 9, 6];
+    notas.sort((a, b) -&gt; crescente(a, b));
+    Sys.println(notas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var notas = [4, 9, 6];
+    notas.sort((a, b) -&gt; crescente(b, a));
+    Sys.println(notas.join(&quot;,&quot;));
+  }
+}</pre>
+</div>
+<details><summary>Uma pista</summary><p>O contrato de sinais não muda. A premiação é que trata o maior valor como o que deve preceder o menor.</p>
+</details>
+<p>Se a lista sai invertida, teste o critério diretamente com um par de pontos desiguais e confira o sinal. Se só os empates estão errados, procure a política aplicada quando os valores principais coincidem. Se o relatório de chegada se alterou, volte à criação da cópia. Cada sintoma aponta para uma parte diferente do trabalho e não exige trocar todo o algoritmo.</p>
+</section>
+<section id="formas"><h2>Formas diferentes de fazer: quando usar cada uma</h2>
+<div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th scope="col">Quando você quer…</th><th scope="col">Escolha</th><th scope="col">Como reconhecer o resultado</th></tr></thead><tbody><tr><td>Organizar a única lista que continuará em uso.</td><td>Ordene o próprio array com a função de comparação.</td><td>Consulte esse array após a chamada, sem esperar um novo array como retorno.</td></tr><tr><td>Conservar a ordem original em outro relatório.</td><td>Crie uma cópia da sequência antes de ordenar.</td><td>Mudar apenas o nome da variável não cria outra estrutura de posições.</td></tr><tr><td>Resolver empates por outro dado.</td><td>Compare a segunda chave somente quando a primeira empatar.</td><td>Teste duas fichas diferentes com a mesma nota para expor o regulamento.</td></tr><tr><td>Manter a chegada entre itens empatados.</td><td>Use uma ordenação que garanta estabilidade para os pares com comparação zero.</td><td>Não confunda ordem anterior preservada com uma ordem alfabética inventada pelo programa.</td></tr></tbody></table></div>
+<p>Em uma conversa com a equipe, peça um exemplo de empate antes de iniciar a implementação. Os números desiguais costumam deixar a ordem principal evidente; são os itens equivalentes que revelam a política ainda não combinada. Escolher esse detalhe antes de imprimir o painel é mais simples do que tentar explicar aos participantes por que a posição deles mudou entre duas execuções.</p>
+</section>
+<section id="erros"><h2>Quando dá errado</h2>
+<h3>Retornar verdadeiro ou falso para uma comparação de três vias</h3>
+<p>A expressão sabe responder se o primeiro é menor, mas o contrato da ordenação exige um inteiro. Com só duas respostas não foi indicada separadamente a relação de empate.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mesas = [3, 1];
+    mesas.sort((a, b) -&gt; a &lt; b);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 26-31 : Bool should be Int
+Main.hx:4: characters 26-31 : ... For function argument &#x27;f&#x27;</pre>
+<p>Use uma função que devolva resultado negativo, zero ou positivo segundo as relações. O primeiro passo prova os três caminhos diretamente.</p>
+<h3>Chamar o método sem entregar critério</h3>
+<p>A coleção está presente, mas o método não recebeu a função que decide o que vem antes. A feira pode querer números crescentes ou decrescentes; sua política não está implícita nesta chamada.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var mesas = [3, 1];
+    mesas.sort();
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 5-17 : Not enough arguments, expected f:(Int, Int) -&gt; Int</pre>
+<p>Entregue a função crescente ou outra comparação coerente. Não forneça apenas o resultado de comparar um par, pois o método precisará consultar outros pares durante a ordenação.</p>
+<h3>Tratar a ação de ordenar como lista nova</h3>
+<p>O pedido espera preencher uma variável com uma coleção, mas a operação reorganiza o array que recebeu e não fornece esse valor de retorno.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var mesas = [3, 1];
+    var novas:Array&lt;Int&gt; = mesas.sort(crescente);
+    Sys.println(novas.join(&quot;,&quot;));
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:9: characters 5-50 : Void should be Array&lt;Int&gt;</pre>
+<p>Se precisar de outra lista, faça a cópia antes, ordene-a como instrução e consulte essa mesma cópia. Não tente transformar a resposta sem valor em uma lista por anotação de tipo.</p>
+<h3>Ordenar corretamente sem exibir classificação</h3>
+<p>Os dados foram reorganizados, porém não existe pedido de impressão. O corpo do comparador tampouco produz recado para a equipe.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function crescente(a:Int, b:Int):Int {
+    if (a &lt; b) return -1;
+    if (a &gt; b) return 1;
+    return 0;
+  }
+  static function main() {
+    var mesas = [3, 1];
+    mesas.sort(crescente);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp</pre>
+<p>O silêncio não significa que a lista manteve a ordem anterior. Consulte o resultado no array depois da ação e compare com a previsão do regulamento.</p>
+</section>
+<section id="referencia"><h2>Referência rápida</h2>
+<div class="table-wrap"><table class="ref"><caption>Consulte pela pergunta</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Onde olhar</th><th scope="col">O que decidir</th></tr></thead><tbody><tr><td>Qual deve vir antes?</td><td>Escreva o critério de negócio e só depois escolha o sinal para o par.</td><td>O sinal responde sobre o primeiro em relação ao segundo, não informa a posição final.</td></tr><tr><td>Como tratar iguais?</td><td>Decida se o empate permanece, se conserva a chegada ou se outra chave desempata.</td><td>Teste com fichas distinguíveis e mesma chave principal.</td></tr><tr><td>Onde está o resultado?</td><td>No array que foi ordenado.</td><td>Copie primeiro se a inscrição original ainda for uma informação necessária.</td></tr><tr><td>O conjunto de testes é suficiente?</td><td>Inclua precedência nos dois sentidos, empate e fronteiras pequenas.</td><td>Não dependa da quantidade de comparações internas ou do acaso de uma única entrada.</td></tr></tbody></table></div>
+</section>
+<section id="exercicios"><h2>Exercícios</h2>
+<div class="exercise"><p>Complete o retorno que indica empate segundo o critério.</p>
+<div class="ex-code">if (a == b) return <input aria-label="Complete o retorno que indica empate segundo o critério." data-answer="0">;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Você precisa manter a ordem das inscrições e fornecer outra lista por pontuação. O que deve fazer primeiro?</p><label><input type="radio" name="revisao-ordenacao"> Copiar o array para outra variável apenas por atribuição e ordenar a mesma referência.</label>
+<label><input type="radio" name="revisao-ordenacao"> Criar uma cópia do array e ordenar a cópia.</label>
+<label><input type="radio" name="revisao-ordenacao"> Imprimir o retorno de sort como se ele fosse um novo array.</label>
+</div><details><summary>Por que essa resposta?</summary><p>O método sort muda a ordem do array recebido. Use uma cópia da sequência se a lista de inscrição ainda precisar ser consultada na ordem de chegada.</p>
+</details>
+<h3>A classificação parecia estável</h3>
+<p>Uma lista pequena ordenada pelo método comum manteve sem querer as duas fichas empatadas na ordem de chegada. É suficiente para prometer esse comportamento no regulamento da feira?</p>
+<details><summary>Comparar o raciocínio</summary><p>Não. Uma observação isolada não substitui a garantia da operação. Escolha um método estável quando a ordem prévia entre empatados fizer parte do pedido, ou inclua um critério explícito de chegada se ele estiver representado nas fichas.</p>
+</details>
+<h3>Crescente nos pontos, empate estranho</h3>
+<p>O painel apresenta os menores pontos primeiro e, nos empates, os nomes parecem fora da política. Que dois testes pequenos você faria separadamente antes de editar toda a ordenação?</p>
+<details><summary>Comparar o raciocínio</summary><p>Primeiro compare diretamente um par com notas diferentes e confira se o maior deve produzir o sinal de precedência. Depois use duas fichas com a mesma nota e nomes distintos para isolar o desempate. Corrigir o sentido principal não define por si só o critério secundário.</p>
+</details>
+</section>
+<section id="resumo"><h2>Resumo</h2>
+<p>Compare pares com um inteiro de sinal coerente, defina o que fazer com os empates e lembre que a ordenação do array é feita no próprio array. O resultado útil é a nova ordem dos elementos, não um array entregue por sort.</p>
+<p>Um comparador confiável deixa a regra explicável para quem organiza e para quem participa. O programa cuida de reposicionar elementos; você cuida da relação entre pares, da política de empate e da preservação do que será usado em outros relatórios.</p>
+</section>
+<p><strong>Fontes oficiais:</strong> <a href="https://api.haxe.org/v/4.3.7/Array.html#sort">Array.sort na API do Haxe 4.3.7</a>, <a href="https://api.haxe.org/v/4.3.7/haxe/ds/ArraySort.html">Ordenação estável em haxe.ds.ArraySort</a>.</p>
+<p>Na próxima aula um programa vai lançar e tratar exceções. Aqui separamos um comparador malformado dos casos em que a ordenação funciona, mas segue uma regra diferente da pretendida.</p>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

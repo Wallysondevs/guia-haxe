@@ -150,6 +150,92 @@ class Total {
 </div>
 </section>
 
+<section id="entrada-vazia"><h2>Uma etiqueta vazia não é o fim da entrada</h2>
+<p>Imagine um leitor de etiquetas que manda uma linha por pacote. No primeiro teste, o operador aperta Enter sem digitar; no segundo, passa uma etiqueta com espaços nas pontas; no terceiro, o leitor é desligado antes de mandar qualquer linha. Se você chamar os três casos de “não tem código”, perde a informação de que precisa para decidir entre pedir outra leitura, aceitar a etiqueta ou encerrar o atendimento.</p>
+<p>O exemplo a seguir foi executado no laboratório. Os sinais de menor e maior que são só marcas desenhadas por nós: tornam visíveis os espaços que costumam desaparecer aos olhos. A contagem inclui esses espaços, mas não inclui a quebra que encerrou a linha. Quando não há linha para devolver, o fluxo de controle vai para o tratamento de fim de entrada, não para o trecho que imprime a contagem.</p>
+<pre class="file" data-file="Main.hx" data-ensaio="entrada">class Main {
+  static function main() {
+    try {
+      var etiqueta = Sys.stdin().readLine();
+      Sys.println(etiqueta.length + &quot; caracteres: &lt;&quot; + etiqueta + &quot;&gt;&quot;);
+    } catch (_:haxe.io.Eof) {
+      Sys.println(&quot;Fim antes da primeira linha&quot;);
+    }
+  }
+}</pre>
+<pre class="term" data-ensaio="entrada">ana@notebook:~$ printf &#x27;\n&#x27; | haxe -main Main --interp
+0 caracteres: &lt;&gt;
+ana@notebook:~$ printf &#x27;  A12  \n&#x27; | haxe -main Main --interp
+7 caracteres: &lt;  A12  &gt;
+ana@notebook:~$ haxe -main Main --interp &lt; /dev/null
+Fim antes da primeira linha</pre>
+<p>Leia as três saídas em ordem. A primeira prova que existia uma linha, mesmo que não houvesse caracteres dentro dela. Na segunda, conte os dois espaços de cada lado de A12 antes de conferir o sete. Na última, o texto vem de outro ramo do programa. Nenhum desses resultados autoriza concluir que a pessoa deve digitar uma linha adicional na caixa: o editor recebe a entrada fornecida pela atividade antes de começar. Para experimentar as três entradas à vontade, use os três comandos acima no terminal.</p>
+<p>Ao investigar um atendimento que nunca termina, anote também o que deveria encerrar a leitura: uma etiqueta em branco, o fim do fluxo ou uma palavra escolhida pela aplicação? São três contratos diferentes. Repetir a leitura dentro de um laço continua fazendo a mesma pergunta. Quem decide o momento de sair é a regra do seu programa. Em <a href="entrada.html">entrada padrão</a> você pode estudar essa regra sem misturar a leitura com o restante do atendimento.</p></section>
+
+<section id="tres-medidas"><h2>Guarde três informações, não uma captura de tela</h2>
+<p>Um programa mostrou uma saudação, depois avisou que algo não terminou. Seu colega recebeu apenas a imagem com a saudação e marcou o pedido como concluído. O que faltou no relato? A saída normal, a saída de erro e o estado final são três observações separadas. Uma informa os dados para o próximo programa; outra pode explicar um problema; a terceira permite a quem chamou saber se a operação terminou com sucesso.</p>
+<pre class="file" data-file="Main.hx" data-ensaio="canais">class Main {
+  static function main() {
+    var s = Sys.stdin().readLine();
+    Sys.stdout().writeString(s + &quot;!&quot;);
+    Sys.stderr().writeString(&quot;aviso&quot;);
+    Sys.exit(3);
+  }
+}</pre>
+<pre class="term" data-ensaio="canais">ana@notebook:~$ printf &#x27;olá\n&#x27; | haxe -main Main --interp &gt; normal.txt 2&gt; avisos.txt
+ana@notebook:~$ estado=$?; printf &#x27;status: %s\nnormal: &lt;%s&gt;\nerro: &lt;%s&gt;\n&#x27; &quot;$estado&quot; &quot;$(cat normal.txt)&quot; &quot;$(cat avisos.txt)&quot;
+status: 3
+normal: &lt;olá!&gt;
+erro: &lt;aviso&gt;</pre>
+<p>O primeiro comando mandou uma linha em português para o programa e separou os dois canais em arquivos. O segundo guardou imediatamente o estado do comando anterior e imprimiu os três valores com rótulos. Os sinais em volta dos valores foram colocados pelo comando de conferência; não fazem parte da mensagem original. Se você executasse outro comando antes de guardar o estado, poderia acabar anotando o sucesso da conferência em vez do resultado que pretendia investigar.</p>
+<p>A mesma experiência foi feita no compilador do editor: entrada “olá”, saída normal “olá!”, saída de erro “aviso”, estado três. Isso demonstra que o texto e o acento atravessaram a entrada e a saída e que o estado não foi confundido com a saudação. Não demonstra que cada aviso escrito na saída de erro encerra o programa. Aqui quem escolhe o estado é a chamada na última linha. Na terceira missão desta página, por contraste, o programa inicial termina normalmente; a meta falha porque o texto foi para o outro canal.</p>
+<p>Se a tela tiver as palavras esperadas mas o exercício ainda não aceitar, comece pelo estado. Falhou? Resolva primeiro o motivo dessa falha. Terminou normalmente? Confira então canal, espaços e número de linhas, um por vez. O comparador iguala as terminações de linha de sistemas diferentes e desconsidera uma quebra final. Não retira os espaços da etiqueta nem apaga uma linha vazia extra. Compare o texto que saiu, não apenas a aparência de duas frases alinhadas na tela.</p></section>
+
+<section id="arquivo-que-falta"><h2>O segundo arquivo faz parte da pergunta</h2>
+<p>Você mandou a alguém o arquivo principal do exercício que dobra uma quantidade. A pessoa responde que não consegue executar nem a primeira linha. Antes de sugerir a instalação de outra versão do Haxe, descubra exatamente quais arquivos viajaram junto com a mensagem. Eis o que aconteceu no laboratório quando a pasta continha somente este arquivo principal:</p>
+<pre class="file" data-file="Main.hx" data-ensaio="modulo">import loja.Total;
+
+class Main {
+  static function main() Sys.println(Total.dobrar(8));
+}</pre>
+<pre class="term" data-ensaio="modulo">ana@notebook:~$ haxe -main Main --interp
+Main.hx:1: characters 8-18 : Type not found : loja.Total
+Main.hx:4: characters 38-43 : Type not found : Total</pre>
+<p>A primeira mensagem aponta para a importação; a segunda aponta para o uso posterior do nome. Não há necessariamente dois defeitos independentes. Nesse ensaio tiramos uma única peça do conjunto. Ao ler a primeira linha do diagnóstico, reconstrua o caminho: o pacote se chama <code>loja</code>, o módulo se chama <code>Total</code> e a extensão é <code>.hx</code>. Recoloque o arquivo da segunda missão sob o nome <code>loja/Total.hx</code>, com sua declaração de pacote, antes de tentar mexer na multiplicação.</p>
+<p>No editor, use <strong>Adicionar um arquivo à caixa</strong> em vez de colar uma segunda classe no final do arquivo errado. Dê ao novo campo o caminho do módulo. Abra os dois campos e procure a única linha em que a regra de cálculo é decidida. No ensaio com os dois módulos, a conta devolveu dezesseis tanto no editor quanto no laboratório. Esse segundo resultado testa mais do que a igualdade de um número: mostra também que o módulo foi encontrado e que a chamada pôde usá-lo. Uma constante escrita no arquivo principal poderia imitar o número sem comprovar nenhuma dessas duas coisas.</p></section>
+
+<section id="silencio-e-memoria"><h2>Separe silêncio, zero e recomeço</h2>
+<p>Calcular zero e imprimir zero são ações diferentes. No exemplo abaixo há um resultado numérico perfeitamente válido e nenhuma instrução para mostrá-lo. Examine primeiro o estado do processo. A única linha visível na transcrição veio do comando que conferiu esse estado. Não foi o Haxe anunciando o valor da variável.</p>
+<pre class="file" data-file="Main.hx" data-ensaio="silencio">class Main {
+  static function main() {
+    var lugares = 8 - 8;
+  }
+}</pre>
+<pre class="term" data-ensaio="silencio">ana@notebook:~$ haxe -main Main --interp; printf &#x27;status: %s\n&#x27; &quot;$?&quot;
+status: 0</pre>
+<p>Se a pergunta era “quantos lugares sobraram?”, acrescente uma impressão do valor calculado e execute novamente. Se a pergunta era “o texto pode ser compilado sem erro?”, você já tem a resposta para esse alvo. Ao descrever o defeito, prefira “não há uma linha com o saldo” a “não funciona”. A primeira frase indica uma observação que outra pessoa consegue repetir. No editor, o rótulo de falta de saída pertence à interface; seu programa não imprimiu essa frase.</p>
+<p>Também é comum confundir dois atendimentos dentro da mesma execução com dois cliques em <strong>Executar</strong>. Este contador separa os casos: durante uma execução, as duas chamadas encontram o mesmo campo estático. O segundo comando do terminal, por sua vez, inicia o programa de novo.</p>
+<pre class="file" data-file="Main.hx" data-ensaio="sessao">class Main {
+  static var consultas = 0;
+
+  static function contar() {
+    consultas++;
+    Sys.println(&quot;Consulta &quot; + consultas);
+  }
+
+  static function main() {
+    contar();
+    contar();
+  }
+}</pre>
+<pre class="term" data-ensaio="sessao">ana@notebook:~$ haxe -main Main --interp
+Consulta 1
+Consulta 2
+ana@notebook:~$ haxe -main Main --interp
+Consulta 1
+Consulta 2</pre>
+<p>A sequência volta a um na terceira linha embora o texto do programa não tenha mudado. O valor que sobreviveu à primeira chamada não foi salvo para o próximo processo. Na caixa você pode recriar o experimento: faça duas chamadas no mesmo programa, execute, e execute de novo sem mexer no código. Compare as duas linhas de cada tentativa em vez de somar os números que viu ao longo da tarde. Se um aplicativo precisa lembrar a quantidade amanhã, a pergunta passa a ser sobre persistência, não sobre um campo estático. O <a href="projeto-tarefas.html">projeto de tarefas</a> testa essa outra promessa gravando e reabrindo um arquivo de verdade.</p></section>
+
 <section id="tempo"><h2>Se a execução parecer demorada</h2>
 <p>Em um ensaio local, sem acesso externo, o pacote comprimido tinha 3.180.813 bytes; aberto, 14.061.685. No Chromium do teste, o primeiro programa levou 10,73 s do pedido à resposta, e a edição seguinte, com o compilador já baixado pela aba, 10,39 s. Em janela móvel simulada de 375 px, a lista de nomes levou 10,88 s. São observações daquela máquina, não uma promessa de velocidade em um telefone. O maior custo foi compilar, não imprimir o resultado.</p>
 <p>O guia dá à compilação até 30 s e ao programa gerado até 3,5 s. Um exemplo com laço sem saída foi encerrado com status 124, sem prender a página. O limite também pode interromper trabalho legítimo em um dispositivo lento: teste primeiro uma entrada menor. Cada caixa aceita até 16 arquivos de até 100.000 caracteres e no máximo 131.072 unidades de texto na saída combinada (um emoji pode ocupar duas). Nada disso constitui uma especificação geral dos limites do Haxe.</p></section>

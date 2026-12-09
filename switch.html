@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selecionar um caso com switch | Guia Haxe</title><meta name="description" content="Cada selo desenhado no bilhete encaminha a pessoa para uma mesa diferente. O atendente olha uma só informação, o desenho, e procura seu caso na lista. Como escrever essa regra de maneira que um selo desconhecido não deixe ninguém sem orientação?">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script>
+</head><body><div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo">
+<header><p class="eyebrow">HAXE 4.3.7 · ESCOLHAS E REPETIÇÕES</p>
+<h1>Selecionar um caso com switch</h1><p class="lead">Cada selo desenhado no bilhete encaminha a pessoa para uma mesa diferente. O atendente olha uma só informação, o desenho, e procura seu caso na lista. Como escrever essa regra de maneira que um selo desconhecido não deixe ninguém sem orientação?</p></header><p><code>switch</code> examina um valor e seleciona um caso. Você vai selecionar uma ação, agrupar valores que recebem a mesma resposta e usar o resultado da escolha para preencher uma variável.</p>
+<section><h2 id="primeiro">Um desenho, uma orientação</h2><p>A entrada tem um selo de folha. Localize o caso que corresponde exatamente a essa palavra antes de executar. Repare também na posição da mensagem “fim”.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var selo = &quot;folha&quot;;
+    switch (selo) {
+      case &quot;onda&quot;: Sys.println(&quot;mesa azul&quot;);
+      case &quot;folha&quot;: Sys.println(&quot;mesa verde&quot;);
+      default: Sys.println(&quot;pergunte na entrada&quot;);
+    }
+    Sys.println(&quot;fim&quot;);
+  }
+}</pre>
+<dl class="anatomy"><dt>switch (selo)</dt><dd>Indica qual valor será examinado nesta seleção.</dd>
+<dt>case &quot;folha&quot;:</dt><dd>Apresenta o caso do texto “folha”. O código após os dois-pontos executa quando esse caso corresponde ao valor.</dd>
+<dt>default:</dt><dd>É a saída restante: executa se nenhum dos casos anteriores corresponder.</dd></dl>
+<p>Salve o programa como <code>Main.hx</code>. No terminal, entre na pasta do arquivo. No comando abaixo, <code>haxe</code> inicia o compilador, <code>-main Main</code> escolhe a classe de entrada e <code>--interp</code> executa o exemplo sem gerar um aplicativo. Não digite o prompt antes do comando.</p>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+mesa verde
+fim</pre><p>O terminal mostra somente a mesa verde. Um caso não continua automaticamente para o próximo; não é preciso inserir <code>break</code> entre casos. “fim” é impresso porque está depois de todo o <code>switch</code>, não porque pertence ao caso seguinte.</p></section>
+<section><h2 id="missao-1">Experimente: Abrir uma ala para o novo selo</h2>
+<div class="tryhaxe" data-goal="ala sul">
+<p class="try-task"><strong>Missão:</strong> Um bilhete de estrela agora leva à <code>ala sul</code>. Acrescente um caso específico sem alterar o valor do bilhete nem o comportamento de “lua” ou dos selos desconhecidos.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var sinal = &quot;estrela&quot;;
+    switch (sinal) {
+      case &quot;lua&quot;: Sys.println(&quot;ala norte&quot;);
+      default: Sys.println(&quot;portaria&quot;);
+    }
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var sinal = &quot;estrela&quot;;
+    switch (sinal) {
+      case &quot;lua&quot;: Sys.println(&quot;ala norte&quot;);
+      case &quot;estrela&quot;: Sys.println(&quot;ala sul&quot;);
+      default: Sys.println(&quot;portaria&quot;);
+    }
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>Insira um novo <code>case</code> antes de <code>default</code>. Assim a portaria continua sendo o ponto de atendimento para qualquer outro selo.</p></details></section>
+<section><h2 id="segundo">Quando vários códigos levam à mesma sala</h2><p>Os códigos um e dois representam oficinas no térreo. O três vai ao mezanino. Em vez de imprimir dentro de cada ramo, o <code>switch</code> abaixo produz o texto que a variável <code>sala</code> vai receber.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var codigo = 3;
+    var sala = switch (codigo) {
+      case 1, 2: &quot;térreo&quot;;
+      case 3: &quot;mezanino&quot;;
+      default: &quot;recepção&quot;;
+    };
+    Sys.println(sala);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+mezanino</pre><p><code>case 1, 2</code> reúne duas alternativas num ramo: basta o código corresponder a uma delas. A vírgula não cria o intervalo de um a dois; enumera os valores. O ponto e vírgula após a chave final termina a declaração de <code>sala</code>. Como o código é três, a sala impressa foi o mezanino.</p></section>
+<div class="table-wrap"><table class="ref"><caption>Como escolher ao escrever seu programa</caption>
+<thead><tr><th scope="col">O que você quer fazer</th><th scope="col">Forma</th><th scope="col">O que muda</th></tr></thead>
+<tbody><tr><td>Escolher uma ação pelo rótulo</td><td><code>case &quot;folha&quot;: …</code></td><td>Só a ação do caso correspondente roda.</td></tr>
+<tr><td>Dois valores compartilham a mesma resposta</td><td><code>case 1, 2: …</code></td><td>Escreva a resposta uma vez, não em dois blocos.</td></tr>
+<tr><td>Dar um valor aos demais códigos</td><td><code>default: &quot;recepção&quot;;</code></td><td>Também satisfaz a necessidade de um resultado para valores desconhecidos.</td></tr>
+<tr><td>Tomar uma decisão por faixa numérica</td><td>Considere <code>if</code> e <code>else if</code>.</td><td>Para iniciantes, expressar “pelo menos” com uma comparação deixa o limite evidente.</td></tr></tbody></table></div>
+<section><h2 id="missao-2">Experimente: Compartilhar a mesma cor em dois turnos</h2>
+<div class="tryhaxe" data-goal="amarela">
+<p class="try-task"><strong>Missão:</strong> Os turnos um e dois usam a pulseira <code>amarela</code>; os demais continuam com cinza. Amplie o ramo já existente e mantenha a saída alternativa.</p>
+<pre class="script" data-file="Main.hx">class Main {
+  static function main() {
+    var turno = 2;
+    var cor = switch (turno) {
+      case 1: &quot;amarela&quot;;
+      default: &quot;cinza&quot;;
+    };
+    Sys.println(cor);
+  }
+}</pre>
+<pre class="solucao" data-file="Main.hx">class Main {
+  static function main() {
+    var turno = 2;
+    var cor = switch (turno) {
+      case 1, 2: &quot;amarela&quot;;
+      default: &quot;cinza&quot;;
+    };
+    Sys.println(cor);
+  }
+}</pre>
+</div><details><summary>Uma pista</summary><p>Você pode enumerar os dois valores depois de um único <code>case</code>.</p></details></section>
+<section><h2 id="diagnostico">Usar uma seleção sem resposta para todos os valores</h2><p>Um <code>Int</code> pode conter muito mais do que um único código. Aqui <code>sala</code> precisa receber um texto mesmo quando o código é nove. O arquivo oferece um texto apenas para um.</p>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var codigo = 9;
+    var sala = switch (codigo) {
+      case 1: &quot;térreo&quot;;
+    };
+    Sys.println(sala);
+  }
+}</pre>
+<pre class="term">ana@notebook:~$ haxe -main Main --interp
+Main.hx:4: characters 24-30 : Unmatched patterns: _</pre><p>“Unmatched patterns: _” indica que a seleção usada como valor deixou possibilidades de fora. O sublinhado da mensagem representa os outros valores, não um caractere que você precisa digitar nos dados. Acrescente o caso alternativo <code>default: &quot;recepção&quot;;</code>. A chamada de impressão só executa depois que a atribuição puder produzir um texto.</p>
+<details><summary>Ver o arquivo corrigido e o resultado</summary>
+<pre class="file" data-file="Main.hx">class Main {
+  static function main() {
+    var codigo = 9;
+    var sala = switch (codigo) {
+      case 1: &quot;térreo&quot;;
+      default: &quot;recepção&quot;;
+    };
+    Sys.println(sala);
+  }
+}</pre><pre class="term">ana@notebook:~$ haxe -main Main --interp
+recepção</pre></details>
+<p>O arquivo com erro terminou com código <strong>1</strong>; o corrigido terminou com <strong>0</strong> (sucesso). As linhas e colunas do diagnóstico correspondem ao arquivo mostrado. Os exemplos foram executados no Haxe 4.3.7 com <code>--interp</code>.</p></section>
+<section><h2 id="exercicios">Verifique o que aprendeu</h2><div class="exercise"><p>Que palavra apresenta a alternativa para os valores restantes?</p>
+<div class="ex-code"><input data-answer="default" aria-label="Complete a instrução">: &quot;recepção&quot;;</div></div>
+<div class="mc" data-answer="2"><p class="mc-q">Depois de corresponder a <code>case &quot;folha&quot;</code>, o primeiro exemplo também imprime a mensagem de <code>default</code>?</p>
+<label><input type="radio" name="q-switch"> Sim, se não houver <code>break</code>.</label>
+<label><input type="radio" name="q-switch"> Não; a escolha termina, e o código depois do <code>switch</code> continua.</label>
+<label><input type="radio" name="q-switch"> Não; o programa inteiro para.</label></div>
+<details><summary>Conferir o motivo da resposta</summary><p>Não há passagem automática entre os ramos, mas a execução normal prossegue depois das chaves.</p></details></section>
+<section><h2 id="resumo">Resumo</h2><p>Comece pelo valor examinado, liste os resultados reconhecidos e escolha uma resposta para o restante. Diferencie uma seleção que executa ações daquela que precisa produzir um valor. Para esta última, pergunte: “que valor chega à variável se o código ainda não estiver na minha lista?”.</p><p>As próximas aulas passam de escolher um caminho a executá-lo várias vezes, começando com <code>while</code>.</p></section>
+<nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

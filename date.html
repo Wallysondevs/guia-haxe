@@ -1,0 +1,235 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trabalhar com Date sem depender do relógio atual | Guia Haxe</title><meta name="description" content="Dois registros guardam os momentos de entrada e saída. Como descobrir quanto tempo passou e apresentar o dia certo sem confundir milissegundos, mês, dia do mês e dia da semana?"><link rel="stylesheet" href="assets/style.css"><script defer src="assets/publicadas.js"></script><script defer src="assets/site.js"></script></head><body><div class="layout"><aside id="sidebar" class="sidebar" aria-label="Índice de aulas"></aside><main class="content" id="conteudo"><header><p class="eyebrow">HAXE 4.3.7 · NÍVEL 3</p><h1>Trabalhar com Date sem depender do relógio atual</h1><p class="lead">Dois registros guardam os momentos de entrada e saída. Como descobrir quanto tempo passou e apresentar o dia certo sem confundir milissegundos, mês, dia do mês e dia da semana?</p></header><p>Você vai construir datas com valores fixos e comparar leituras locais e em UTC. Nenhum exercício depende da hora atual. Quando a resposta depender do fuso do laboratório, esse fuso será informado para que você não interprete uma diferença legítima como erro no seu computador.</p>
+<section><h2 id="ideia">A ideia</h2><p>Uma data pode responder a perguntas de tipos diferentes. Um sistema pode guardar um instante como um número de milissegundos desde uma origem. Uma tela pode precisar mostrar ano, mês e dia. Um relatório de duração pode querer apenas a diferença entre dois instantes. Escolher a operação errada pode produzir um número aparentemente razoável em uma unidade ou interpretação completamente diferente da desejada.</p><p>Comece distinguindo o instante da forma de apresentá-lo. O mesmo instante pode corresponder a uma hora em UTC e a outra hora no relógio local. Isso não significa que dois acontecimentos ocorreram. São leituras do mesmo momento usando referências de horário diferentes. Por isso testes de formato precisam deixar claro qual referência esperam.</p><p>Nas experiências desta aula, o laboratório usa o fuso America/Sao_Paulo e trabalha com entradas fixas. O início da contagem usado nos primeiros testes corresponde ao começo de janeiro de 1970 em UTC. Não é necessário consultar o relógio real, esperar uma virada de segundo ou adivinhar o horário do aluno. Essa escolha permite verificar cada número repetidamente.</p><p>Para repetir um exemplo, salve cada arquivo com o nome indicado, na mesma pasta. Digite o que vem depois de cada cifrão, seguindo a ordem do terminal. A opção <code>-main Main</code> escolhe a entrada e <code>--interp</code> executa com o interpretador do compilador. Quando um comando apenas compila sem imprimir, a linha seguinte começa com outro prompt. As caixas têm suas próprias instruções de prática.</p></section>
+<section><h2 id="passo-1">1. Reconhecer a origem da contagem de milissegundos</h2><p>O programa cria um instante a partir do número zero. Depois consulta o valor numérico novamente, o ano em UTC e o dia do mês em UTC. São três operações diferentes. Antes de executar, não suponha que zero milissegundos represente um campo de dia com valor zero ou a ausência de data.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="a" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getTime());
+    Sys.println(d.getUTCFullYear());
+    Sys.println(d.getUTCDate());
+  }
+}</pre><dl class="anatomy"><dt><code>Date.fromTime(0)</code></dt><dd>Cria o instante que está a zero milissegundos da origem usada por essa representação. Zero não significa ausência.</dd><dt><code>getTime()</code></dt><dd>Devolve o valor temporal em milissegundos. Use a mesma unidade ao subtrair instantes ou converter para segundos.</dd><dt><code>getUTCDate()</code></dt><dd>Consulta o número do dia dentro do mês segundo UTC. Não é o número do dia da semana.</dd></dl><pre class="term" data-exemplo="a" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+1970
+1</pre><p>As três linhas mostram zero, o ano de 1970 e o primeiro dia do mês. O zero é uma coordenada válida na escala temporal utilizada por Date. A consulta de dia dentro do mês usa outra convenção e começa em um. A leitura numérica continua sendo zero, mesmo quando a mesma data tem campos de calendário não nulos.</p><h3>Agora mude uma coisa</h3><p>Troque o número inicial por oitenta e seis milhões e quatrocentos mil milissegundos. Esse total corresponde a vinte e quatro horas. O ensaio consulta os mesmos campos em UTC, preservando a referência para que a comparação não dependa do fuso local de quem está lendo.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="va" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(86400000);
+    Sys.println(d.getTime());
+    Sys.println(d.getUTCFullYear());
+    Sys.println(d.getUTCDate());
+  }
+}</pre></details><pre class="term" data-exemplo="va" data-status="0">ana@notebook:~$ haxe -main Main --interp
+86400000
+1970
+2</pre><p>O valor devolvido em milissegundos acompanha a entrada. O ano permanece 1970 e o dia do mês passa a dois. O teste faz uma observação sobre esse intervalo fixo em UTC; não está afirmando que todas as diferenças entre datas locais de calendário possam ser tratadas como dias locais de duração idêntica.</p></section>
+<section><h2 id="passo-2">2. Construir uma data local com componentes explícitos</h2><p>O construtor recebe ano, mês, dia, hora, minuto e segundo. No exemplo, o mês informado por índice é um. Para apresentar o mês como as pessoas costumam numerar de um a doze, a entrada soma um à leitura. O dia do mês, por outro lado, já é usado com sua numeração habitual.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="c" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Date(2024, 1, 29, 9, 5, 0);
+    Sys.println(d.getFullYear());
+    Sys.println(d.getMonth() + 1);
+    Sys.println(d.getDate());
+  }
+}</pre><pre class="term" data-exemplo="c" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2024
+2
+29</pre><p>O resultado apresenta o ano de 2024, o mês dois e o dia vinte e nove. A data escolhida cai em fevereiro de um ano bissexto. A soma aplicada ao mês é uma adaptação de apresentação neste trecho; ela não deve ser aplicada também ao dia nem ao ano.</p><h3>Agora mude uma coisa</h3><p>Construa agora uma data com índice de mês zero e dia quinze. Mantenha as três consultas locais como estavam. Pergunte qual campo precisa da soma para aparecer em formato de calendário e qual já deveria mostrar exatamente o número fornecido.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vc" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Date(2024, 0, 15, 9, 5, 0);
+    Sys.println(d.getFullYear());
+    Sys.println(d.getMonth() + 1);
+    Sys.println(d.getDate());
+  }
+}</pre></details><pre class="term" data-exemplo="vc" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2024
+1
+15</pre><p>A saída apresenta janeiro como mês um e o dia quinze. Observe que os testes usam componentes válidos conhecidos. Não deduza destes dois casos uma estratégia completa para aceitar datas digitadas sem validação. Validar um formulário de calendário requer definir o que fazer com dias e meses inexistentes.</p><div class="tryhaxe" data-stdin="" data-goal="5"><p class="try-task"><strong>Experimente: Mostrar cinco segundos em UTC.</strong> Use uma data criada a partir dos milissegundos apropriados para que a consulta de segundos em UTC informe cinco. Não use o relógio atual.</p><pre class="script" data-exemplo="m1i" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getUTCSeconds());
+  }
+}</pre><pre class="solucao" data-exemplo="m1s" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(5000);
+    Sys.println(d.getUTCSeconds());
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A criação recebe milissegundos. Um valor de cinco mil fica cinco segundos depois da origem.</p></details></section>
+<section><h2 id="passo-3">3. Ler hora, minuto e segundo de um texto conhecido</h2><p>A fonte oferece uma data e um horário em um formato concreto. Depois consulta as partes locais de hora, minuto e segundo. O programa não está tentando interpretar palavras de uma conversa nem criar um analisador de datas de qualquer país. Reproduza primeiro o formato usado para poder distinguir formato inválido de uma leitura de campo equivocada.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="b" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromString(&quot;2024-07-10 14:05:06&quot;);
+    Sys.println(d.getHours());
+    Sys.println(d.getMinutes());
+    Sys.println(d.getSeconds());
+  }
+}</pre><pre class="term" data-exemplo="b" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14
+5
+6</pre><p>A linha da hora mostra quatorze, a do minuto mostra cinco e a do segundo mostra seis. No texto de entrada havia zeros à esquerda. As consultas devolvem quantidades numéricas; imprimir esses inteiros diretamente não preserva os dois caracteres usados na escrita do horário.</p><h3>Agora mude uma coisa</h3><p>Mude só a parte de horário para oito horas, trinta minutos e nove segundos. Mantenha a data e os separadores. Antes de executar, separe a questão de interpretar os campos da questão de formatar a saída com zeros à esquerda.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vb" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromString(&quot;2024-07-10 08:30:09&quot;);
+    Sys.println(d.getHours());
+    Sys.println(d.getMinutes());
+    Sys.println(d.getSeconds());
+  }
+}</pre></details><pre class="term" data-exemplo="vb" data-status="0">ana@notebook:~$ haxe -main Main --interp
+8
+30
+9</pre><p>As linhas mostram a hora oito, o minuto trinta e o segundo nove. A última linha contém apenas o inteiro nove, sem um zero à esquerda. Se o painel precisar sempre de duas casas, isso deve ser resolvido na apresentação depois da leitura, não alterando o instante para tentar obter um zero impresso.</p></section>
+<section><h2 id="passo-4">4. Subtrair instantes para obter uma duração</h2><p>O primeiro instante está em mil milissegundos e o segundo em quatro mil e quinhentos. Para medir o intervalo, o programa pede o valor temporal de cada data e subtrai o começo do fim. Escreva ao lado da conta a unidade milissegundo antes de interpretar o número que chegará ao terminal.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="d" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Date.fromTime(1000);
+    var b = Date.fromTime(4500);
+    Sys.println(b.getTime() - a.getTime());
+  }
+}</pre><pre class="term" data-exemplo="d" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3500</pre><p>A diferença é três mil e quinhentos milissegundos. Ela não representa o ano, a hora local nem uma quantidade pronta de minutos. Para expressar o mesmo intervalo em segundos, divida pelo número de milissegundos de um segundo. Tomar o número puro como segundos daria uma duração mil vezes maior.</p><h3>Agora mude uma coisa</h3><p>Troque apenas o instante final por dois mil milissegundos. Preserve o início em mil. A diferença deve ficar menor sem que seja necessário consultar qualquer parte local de calendário. Faça a previsão e compare o sinal da conta com a ordem em que os registros foram subtraídos.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="vd" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Date.fromTime(1000);
+    var b = Date.fromTime(2000);
+    Sys.println(b.getTime() - a.getTime());
+  }
+}</pre></details><pre class="term" data-exemplo="vd" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1000</pre><p>A duração fica em mil milissegundos. Subtrair início e fim em ordem inversa produziria uma interpretação diferente. Se a aplicação não permite um fim anterior ao começo, verifique essa condição antes de apresentar uma duração como se fosse válida.</p></section>
+<section><h2 id="passo-5">5. Ler a hora local e a hora em UTC no mesmo instante</h2><p>A entrada usa um único instante fixo e pede primeiro a hora em UTC, depois a hora local. No laboratório foi usado o fuso America/Sao_Paulo. Essa informação faz parte do ensaio. Uma pessoa em outro fuso pode obter outra segunda linha sem que seu compilador esteja defeituoso.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="e" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getUTCHours());
+    Sys.println(d.getHours());
+  }
+}</pre><pre class="term" data-exemplo="e" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+21</pre><p>No instante de origem a hora em UTC é zero e a hora local observada é vinte e uma. O horário local corresponde à noite do dia local anterior, não a um evento realizado vinte e uma horas depois do evento em UTC. Ambas as consultas foram feitas sobre a mesma data criada no começo.</p><h3>Agora mude uma coisa</h3><p>Avance três horas na escala de milissegundos e mantenha exatamente a mesma dupla de consultas. Pergunte qual leitura chegará à meia-noite no fuso fixado na bancada. Compare primeiro em UTC e só depois aplique a interpretação local daquele instante.</p><details><summary>Conferir as fontes desta variação</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="ve" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(10800000);
+    Sys.println(d.getUTCHours());
+    Sys.println(d.getHours());
+  }
+}</pre></details><pre class="term" data-exemplo="ve" data-status="0">ana@notebook:~$ haxe -main Main --interp
+3
+0</pre><p>A leitura internacional traz três e a local zero. Não transforme a diferença observada nessas duas datas numa regra universal para todos os lugares e épocas. Fuso é parte do contexto de apresentação; para uma missão automática que precisa funcionar em mais de um ambiente, prefira componentes em UTC ou entradas locais construídas e consultadas sob a mesma convenção explícita.</p><div class="tryhaxe" data-stdin="" data-goal="2024"><p class="try-task"><strong>Experimente: Construir o ano pedido.</strong> Use os componentes do construtor para obter o ano local de 2024 com a mesma leitura. Os componentes são conhecidos e o teste não depende de que dia é hoje.</p><pre class="script" data-exemplo="m2i" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Date(2023, 0, 10, 12, 0, 0);
+    Sys.println(d.getFullYear());
+  }
+}</pre><pre class="solucao" data-exemplo="m2s" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Date(2024, 0, 10, 12, 0, 0);
+    Sys.println(d.getFullYear());
+  }
+}</pre></div><details><summary>Uma pista</summary><p>A primeira posição informa o ano; a posição do índice do mês não precisa mudar.</p></details></section>
+<section><h2 id="formas">Formas diferentes de fazer</h2><p>Escolha a criação e a consulta a partir da tarefa. Para duração e comparação de instantes, trabalhe com milissegundos e unidades explícitas. Para um compromisso local fornecido por componentes conhecidos, use o construtor completo e a convenção correta de mês. Para uma apresentação padronizada entre computadores, indique UTC quando essa for a regra desejada. Um formato textual de entrada exige ainda conhecer o formato aceito pela função escolhida.</p><div class="table-wrap"><table class="ref"><caption>Quando usar cada forma</caption><thead><tr><th>Quando usar</th><th>Forma</th><th>Por quê</th></tr></thead><tbody><tr><td>Calcular a duração entre dois registros</td><td>Subtrair os valores em milissegundos e converter a unidade desejada</td><td>Evita confundir campos separados do calendário com uma diferença temporal contínua.</td></tr><tr><td>Representar uma data local conhecida por partes</td><td>Usar ano, índice de mês, dia e horário completos</td><td>O programa declara diretamente os componentes e pode conferir a numeração de mês durante a apresentação.</td></tr><tr><td>Reproduzir o mesmo campo de calendário em vários ambientes</td><td>Usar um instante fixo e consultar em UTC</td><td>A resposta não muda apenas porque o fuso local de quem executa é diferente.</td></tr></tbody></table></div><h3>Identificar mês, dia do mês e dia da semana em UTC</h3><p>A entrada consulta mais campos do mesmo instante de origem. Leia os nomes dos métodos com cuidado: o dia dentro do mês e o índice do dia da semana não respondem à mesma pergunta. O resultado é apresentado em linhas separadas para que você não atribua o último número à numeração do mês.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="outra" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getUTCFullYear());
+    Sys.println(d.getUTCMonth() + 1);
+    Sys.println(d.getUTCDate());
+    Sys.println(d.getUTCDay());
+  }
+}</pre><pre class="term" data-exemplo="outra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1970
+1
+1
+4</pre><p>A data de origem aparece em janeiro, no primeiro dia do mês. O índice de dia da semana nessa amostra é quatro, correspondente à quinta-feira na convenção que começa em zero no domingo. Esse quatro não deve substituir o um usado na apresentação do dia de janeiro.</p></section>
+<section><h2 id="erros">Quando dá errado</h2><p>As tentativas seguintes têm diagnósticos reais. Uma mensagem de tipo é detectada na compilação. Quando a falha aparece durante o uso de um arquivo ou uma leitura, o texto explica a diferença. As posições e mensagens pertencem aos ensaios mostrados. Compare cada correção com a causa, não só com a última linha de saída.</p><h3>Passar um texto para a criação por milissegundos</h3><p>A entrada oferece o número mil entre aspas. A função escolhida pede um valor numérico, e o compilador informa a incompatibilidade com texto. O erro aparece antes de qualquer interpretação de fuso ou calendário. O método não serve para adivinhar o formato de um texto pela aparência de seus caracteres.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(&quot;1000&quot;);
+    Sys.println(d.getTime());
+  }
+}</pre><pre class="term" data-exemplo="err" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 27-33 : String should be Float
+Main.hx:3: characters 27-33 : ... For function argument &#x27;t&#x27;</pre><p>A correção fornece mil como quantidade numérica e depois recupera o valor temporal. Se a origem real entregar texto, decida se ele representa milissegundos ou uma data escrita, e só então escolha a conversão adequada.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(1000);
+    Sys.println(d.getTime());
+  }
+}</pre><pre class="term" data-exemplo="fix" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1000</pre></details><h3>Omitir os componentes de horário do construtor</h3><p>A tentativa fornece ano, mês e dia, mas a forma de construtor usada exige também hora, minuto e segundo. O diagnóstico enumera os argumentos faltantes. Ele não informa que fevereiro seja inválido nem que o dia vinte e nove de 2024 deveria ser recusado.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err2" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Date(2024, 1, 29);
+    Sys.println(d.getDate());
+  }
+}</pre><pre class="term" data-exemplo="err2" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:3: characters 13-34 : Not enough arguments, expected hour:Int, min:Int, sec:Int</pre><p>O programa corrigido entrega todos os componentes e depois confere os campos de calendário. Se o objetivo for representar meia-noite, forneça os componentes de horário correspondentes de forma explícita em vez de presumir que qualquer omissão criará zeros.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix2" data-file="Main.hx">class Main {
+  static function main() {
+    var d = new Date(2024, 1, 29, 9, 5, 0);
+    Sys.println(d.getFullYear());
+    Sys.println(d.getMonth() + 1);
+    Sys.println(d.getDate());
+  }
+}</pre><pre class="term" data-exemplo="fix2" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2024
+2
+29</pre></details><h3>Entregar uma palavra a um leitor de formato específico</h3><p>Desta vez a chamada aceita o tipo texto, mas a palavra amanhã não está no formato de data usado pela função. A execução produz uma exceção real de formato inválido. Esse é outro momento de falha: o tipo da entrada foi aceito, o conteúdo é que não pôde ser interpretado daquele modo.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err3" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromString(&quot;amanhã&quot;);
+    Sys.println(d.getTime());
+  }
+}</pre><pre class="term" data-exemplo="err3" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Uncaught exception Invalid date format : amanhã
+Main.hx:3: characters 13-38 : Called from here</pre><p>A correção usa uma data completa em um formato reproduzido no laboratório. Interpretar uma palavra relativa como amanhã também exigiria escolher uma data de referência e um fuso, o que não faz parte desta função. Não substitua essa decisão por uma consulta ao relógio atual em um teste que se pretende determinístico.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix3" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromString(&quot;2024-07-10 14:05:06&quot;);
+    Sys.println(d.getHours());
+    Sys.println(d.getMinutes());
+    Sys.println(d.getSeconds());
+  }
+}</pre><pre class="term" data-exemplo="fix3" data-status="0">ana@notebook:~$ haxe -main Main --interp
+14
+5
+6</pre></details><h3>Inventar o nome da operação de dia do mês</h3><p>A tentativa usa um nome que parece descrever a pergunta em inglês, mas que não existe no tipo Date ensaiado. O compilador informa o membro ausente. O erro não tem relação com a origem em milissegundos usada na construção.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="err4" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getTime());
+    Sys.println(d.getUTCFullYear());
+    Sys.println(d.getDayOfMonth());
+  }
+}</pre><pre class="term" data-exemplo="err4" data-status="1">ana@notebook:~$ haxe -main Main --interp
+Main.hx:6: characters 19-32 : Date has no field getDayOfMonth</pre><p>A correção consulta o dia do mês pela operação disponível em UTC. Se a pergunta da aplicação for dia da semana, use a operação correspondente e documente sua convenção de índice. Corrigir apenas a grafia sem revisar qual dos dois significados se deseja poderia gerar uma resposta bem tipada e conceitualmente errada.</p><details><summary>Ver a correção executada no laboratório</summary><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="fix4" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getTime());
+    Sys.println(d.getUTCFullYear());
+    Sys.println(d.getUTCDate());
+  }
+}</pre><pre class="term" data-exemplo="fix4" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0
+1970
+1</pre></details><h3>Quando não aparece nada</h3><p>O programa pode construir o instante de origem e guardá-lo sem imprimir nenhuma parte dele. Voltar sem texto não quer dizer que a data seja inexistente nem que o relógio do sistema esteja parado. O código não pediu um efeito visível.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="silent" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+  }
+}</pre><pre class="term" data-exemplo="silent" data-status="0">ana@notebook:~$ haxe -main Main --interp</pre><p>No arquivo seguinte a entrada apresenta o ano em UTC da data já construída. A observação é determinística porque tanto o instante quanto a referência de fuso da consulta estão determinados. Não é necessário recorrer à data de hoje para provar que a construção funciona.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="show" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(0);
+    Sys.println(d.getUTCFullYear());
+  }
+}</pre><pre class="term" data-exemplo="show" data-status="0">ana@notebook:~$ haxe -main Main --interp
+1970</pre></section>
+<section><h2 id="ref">Referência rápida</h2><dl><dt>Instante em milissegundos</dt><dd>Use a unidade com o número. Um segundo corresponde a mil milissegundos, e um valor de tempo não é automaticamente uma duração.</dd><dt>Índice do mês</dt><dd>No construtor e na consulta de mês usados aqui, janeiro é zero. Ao apresentar mês contado de um a doze, faça a adaptação no ponto apropriado.</dd><dt>Dia do mês e da semana</dt><dd>São campos distintos. Identifique se deseja um número de calendário ou uma posição na semana.</dd><dt>Local e UTC</dt><dd>Um instante só pode ter componentes de calendário diferentes conforme a referência escolhida. Não revise uma saída local sem considerar o fuso do ensaio.</dd></dl></section>
+<section><h2 id="ex">Exercícios</h2><h3>Medir intervalos em segundos a partir de instantes fixos</h3><p>A bancada fixa o início em mil milissegundos e escolhe o fim de modo que cada ensaio tenha a duração em segundos indicada na tabela. A resposta é calculada pelas datas reais, não pela impressão direta do número de entrada. A expressão subtrai primeiro e divide depois.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="caso1" data-file="Main.hx">class Main {
+  static function main() {
+    var inicio = Date.fromTime(1000);
+    var finalizado = Date.fromTime(1000);
+    Sys.println((finalizado.getTime() - inicio.getTime()) / 1000);
+  }
+}</pre><pre class="term" data-exemplo="caso1" data-status="0">ana@notebook:~$ haxe -main Main --interp
+0</pre><div class="table-wrap"><table class="ref"><caption>Seis entradas conferidas em execuções independentes</caption><thead><tr><th>Entrada alterada</th><th>Saída real</th><th>O que observar</th></tr></thead><tbody><tr><td>0</td><td><code>0</code></td><td>Os instantes coincidem, portanto a duração é zero. Isso é diferente de não haver uma das datas do registro.</td></tr><tr><td>1</td><td><code>1</code></td><td>Mil milissegundos de diferença correspondem a um segundo. A conta remove a unidade menor ao dividir por mil.</td></tr><tr><td>2</td><td><code>2</code></td><td>Dois segundos dobram a distância do fim ao começo em relação ao ensaio anterior; o instante inicial permanece fixo.</td></tr><tr><td>3</td><td><code>3</code></td><td>Três segundos permitem conferir a subtração antes da conversão. Não conte o próprio instante inicial como um segundo consumido.</td></tr><tr><td>6</td><td><code>6</code></td><td>Seis usam o mesmo cálculo sem consultar a hora do computador. O teste não precisa esperar seis segundos para ser válido.</td></tr><tr><td>12</td><td><code>12</code></td><td>Doze é o maior intervalo da tabela. A duração continua em segundos depois da divisão, sem confundir o valor com um número de mês.</td></tr></tbody></table></div><p>O caso zero usa início e fim coincidentes. Os seguintes afastam o fim por quantidades inteiras de segundos. Se o resultado aparecer multiplicado por mil em todos, confira a unidade e a divisão antes de procurar um defeito nos campos de calendário.</p><div class="exercise"><p>Complete a operação que recupera o instante em milissegundos.</p><div class="ex-code">data.<input aria-label="Complete a instrução" data-answer="getTime">()</div></div><div class="mc" data-answer="2"><p class="mc-q">A mesma data pode mostrar zero na hora em UTC e vinte e uma na hora local no laboratório?</p><label><input type="radio" name="q-date"> Não, isso obrigatoriamente significa que foram construídas duas datas.</label><label><input type="radio" name="q-date"> Sim, são leituras do mesmo instante em referências diferentes.</label><label><input type="radio" name="q-date"> Sim, mas apenas quando o relógio real está em movimento.</label></div><details><summary>Conferir o raciocínio</summary><p>O quinto passo criou uma única data com valor fixo e mostrou as duas horas. A diferença observada depende do fuso escolhido, não de uma espera entre as impressões.</p></details><h3>Comparar os dois significados de dia</h3><p>A entrada avança exatamente um dia em relação à origem em UTC e pergunta tanto o dia do mês quanto o dia da semana. Faça duas previsões usando o ensaio modular da origem como referência, sem consultar a data de hoje.</p><p><strong>Main.hx</strong></p><pre class="file" data-exemplo="extra" data-file="Main.hx">class Main {
+  static function main() {
+    var d = Date.fromTime(86400000);
+    Sys.println(d.getUTCDate());
+    Sys.println(d.getUTCDay());
+  }
+}</pre><pre class="term" data-exemplo="extra" data-status="0">ana@notebook:~$ haxe -main Main --interp
+2
+5</pre><p>A resposta traz dois para o dia do mês e cinco para o índice de dia da semana, que corresponde à sexta-feira nesse caso. As duas quantidades avançaram uma posição entre esses instantes, mas não usam o mesmo ponto de partida nem representam a mesma informação.</p><div class="tryhaxe" data-stdin="" data-goal="3500"><p class="try-task"><strong>Experimente: Medir três mil e quinhentos milissegundos.</strong> O registro inicial vale mil. Ajuste o instante final para que a diferença consultada resulte em três mil e quinhentos, sem escrever a duração pronta na impressão.</p><pre class="script" data-exemplo="mi" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Date.fromTime(1000);
+    var b = Date.fromTime(2500);
+    Sys.println(b.getTime() - a.getTime());
+  }
+}</pre><pre class="solucao" data-exemplo="ms" data-file="Main.hx">class Main {
+  static function main() {
+    var a = Date.fromTime(1000);
+    var b = Date.fromTime(4500);
+    Sys.println(b.getTime() - a.getTime());
+  }
+}</pre></div><details><summary>Uma pista</summary><p>Some ao instante inicial a diferença desejada para descobrir qual data final deve ser construída.</p></details><p>Quando montar uma tabela de testes de datas, inclua o instante de origem, uma troca de dia em UTC e um exemplo construído por componentes locais conhecidos. Escreva a unidade e a referência em cada expectativa para que a pessoa que testar não precise adivinhar o significado de um inteiro isolado.</p></section>
+<section><h2 id="resumo">Resumo</h2><p>Separe instante, duração e apresentação de calendário. Registre a unidade em contas de tempo, confira a convenção do mês e escolha conscientemente entre hora local e UTC. Uma entrada fixa torna o teste reproduzível sem depender da sorte de executá-lo no mesmo segundo ou no mesmo lugar.</p><p>Ao combinar datas com relatórios e arquivos, guarde uma referência clara para quem os ler depois. Um valor sem unidade ou uma hora sem indicação de contexto pode ser difícil de interpretar mesmo quando o cálculo original estava correto.</p></section><nav class="pager" aria-label="Aulas vizinhas"></nav></main></div></body></html>

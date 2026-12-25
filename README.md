@@ -1,11 +1,29 @@
 # Guia Haxe
 
-Material em português para quem nunca programou. A versão ensinada é **Haxe 4.3.7**. O percurso aprovado tem **132 entradas**, contando a abertura. Consulte o menu para saber quais aulas já estão disponíveis.
+Guia em português do Brasil para quem nunca programou, ensinando **Haxe 4.3.7**. São **132 entradas**: 46 no Nível 1 (contando a abertura), 35 no Nível 2, 34 no Nível 3, 6 projetos e 11 páginas de referência.
 
-- [Currículo completo](CURRICULO.md): 46 entradas iniciais, 35 intermediárias, 34 avançadas, seis projetos e 11 referências. A página inicial está nas 46.
-- [Como escrever uma aula](CONTRIBUINDO.md) e [fontes e versões](RECURSOS.md).
-- [Laboratório e verificação](LABORATORIO.md) e [plano do editor](PLANO-MOTOR.md).
+## O que tem em cada aula
 
-Para conferir a abertura na sua própria cópia, entre na pasta que contém `index.html` e execute `python3 -m http.server 8000 --bind 127.0.0.1`. O módulo serve arquivos estáticos; o endereço de loopback atende só à máquina onde o processo roda. Abra `http://127.0.0.1:8000/` nessa máquina. Não é preciso construir o site nem instalar pacotes no navegador.
+- Explicação passo a passo, com a anatomia de cada parte do código.
+- Saídas de terminal e mensagens de erro reais, tiradas do Haxe 4.3.7 no laboratório (eval, JavaScript, Python, Neko, HashLink e C++).
+- Caixas "Experimente" com missões: o editor roda o **compilador oficial do Haxe 4.3.7 compilado para JavaScript**, dentro do próprio navegador. Não há servidor de compilação e o código digitado não sai da página. As diferenças em relação ao Haxe instalado no computador estão em [simulador.html](simulador.html).
+- Erros comuns, exercícios e resumo.
 
-O menu, a pesquisa, os exercícios e o estilo foram adaptados da base didática do **Guia Kotlin** (revisão `cc61fd2`). O editor daquele guia não faz parte deste projeto. O motor desta edição e as aulas são desenvolvidos na etapa de construção.
+## Abrir na sua máquina
+
+Entre na pasta que contém `index.html` e rode:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Depois abra `http://127.0.0.1:8000/`. Não é preciso construir o site nem instalar pacotes.
+
+## Documentos do projeto
+
+- [Currículo completo](CURRICULO.md)
+- [Como escrever uma aula](CONTRIBUINDO.md) e [fontes e versões](RECURSOS.md)
+- [Laboratório e verificação](LABORATORIO.md)
+- [Motor do editor](MOTOR.md): como o compilador roda no navegador, com [fonte, patch e receita de reconstrução](tools/fontes-motor/README.md)
+
+O menu, a pesquisa, os exercícios e o estilo foram adaptados do Guia Kotlin, do mesmo autor.
